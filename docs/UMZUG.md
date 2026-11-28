@@ -2,6 +2,8 @@
 
 Stand: 26.11.2026 · Ziel: Die Holz-Gehlen-Funnels laufen ohne Unterbrechung über TapTell statt Onepage, unter denselben Adressen. Der Feedback-Funnel liefert weiter dieselben Webhook-Daten an das Dashboard auf taptell.info.
 
+> ✅ **Umzug durchgeführt am 28.11.2026:** Webhook in `gehlen` live, A-Eintrag `taptell.de` → `216.198.79.1`, SSL von Let's Encrypt aktiv, Test-Feedback aus `taptell.de/gehlen` in TapTell angekommen. Rückweg bis 3.12.: A-Eintrag zurück auf `216.162.200.200`.
+
 **Grundsatz:** Alles wird vorher fertig gebaut und unter `taptell.vercel.app` getestet. Der eigentliche Umzug ist **eine einzige DNS-Änderung** bei United Domains, ausgelöst erst auf dein Kommando **„START UMZUG“**. Der Rückweg ist dieselbe Änderung rückwärts und wirkt in etwa 10 Minuten.
 
 > ⚠️ **Frist: Die Onepage-Kündigung wird am 4. Dezember 2026 wirksam** (Hinweis im Onepage-Konto). Danach sind die Onepage-Seiten vermutlich offline. Das letzte Wochenende davor ist **28./29. November**. Alternativ ein Abend unter der Woche bis spätestens 3. Dezember, oder die Kündigung in Onepage verschieben, falls mehr Zeit nötig ist (👤 entscheidet).
@@ -62,7 +64,7 @@ Nameserver bleiben bei United Domains. Die TTL von 600 s heißt: Änderung und R
 | 2.4 | `gehlen-montagebericht`: nach dem Umzug (du) | 👤 | später |
 | 2.5 | Edge Functions deployen (CLI-Login von dir: `npx supabase@3.1.0 login`) und den Server-Webhook für `gehlen` in TapTell anlegen. Alternative ohne Deploy: der Browser-Webhook im Funnel, den Insights ebenfalls annimmt | 👤 Login · 🤖 | ⏳ |
 | 2.6 | Kunde „Holz Gehlen“ und alle Funnels mit **exakt denselben Adressen** anlegen und veröffentlichen | 🤖 | ⏳ |
-| 2.7 | In Vercel `taptell.de` und `www.taptell.de` als Domains hinzufügen. Ohne DNS-Änderung passiert dabei nichts, Vercel zeigt nur den Wert, der bei United Domains einzutragen ist | 🤖 | ⏳ |
+| 2.7 | ✅ `taptell.de` (Production, ohne Weiterleitung auf www) und `www.taptell.de` in Vercel eingetragen. Vercel erwartet **A `@` → `216.198.79.1`**. Vorab getestet: `/` Landingpage, `/gehlen` und `/gehlen-konfigurator` Funnel, `www` → `taptell.de` | 🤖 | ✅ |
 | 2.8 | Resend und E-Mail-Benachrichtigungen für Konfigurator und Angebot: nach dem Umzug (laut dir) | 👤 / 🤖 | später |
 | 2.9 | GTM/Cookie-Banner: nur falls du den Container nutzt | 🤖 | ❓ |
 
@@ -86,7 +88,7 @@ Vorher: Du schreibst **„START UMZUG“**. Bis dahin ändere ich bei United Dom
 | Min | Schritt | Wer |
 |---|---|---|
 | 0 | Alten A-Wert notieren (`216.162.200.200`), Bildschirmfoto der DNS-Seite | 🤖 |
-| 1 | United Domains: A-Eintrag `taptell.de` von `216.162.200.200` auf den Vercel-Wert ändern (Vercel zeigt ihn in 2.7 an). **Nur dieser eine Eintrag**, MX und TXT bleiben | 🤖 |
+| 1 | United Domains: A-Eintrag `taptell.de` von `216.162.200.200` auf **`216.198.79.1`** ändern (Wert laut Vercel). **Nur dieser eine Eintrag**, MX und TXT bleiben | 🤖 |
 | 2–10 | Warten, bis die Änderung sichtbar ist, und von außen prüfen; Vercel stellt das SSL-Zertifikat aus. In diesen Minuten sehen manche Besucher noch Onepage, manche schon TapTell. Beides funktioniert | 🤖 |
 | 10 | Alle Adressen und `www.taptell.de/gehlen` mit HTTPS aufrufen: TapTell, gültiges Zertifikat | 🤖 |
 | 12 | `config.js`: `publicUrl` auf `https://taptell.de` (Links und QR-Codes im Dashboard), pushen. Supabase: Site URL und `APP_URL` prüfen | 🤖 |
