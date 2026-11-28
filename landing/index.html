@@ -617,23 +617,25 @@ p{text-wrap:pretty}
 .dm-ph .sc{height:100%;background:#fff;border-radius:33px;padding:40px 14px 14px;position:relative;display:flex;flex-direction:column;text-align:center}
 .dm-ph .sc::before{content:"";position:absolute;top:10px;left:50%;width:54px;height:15px;margin-left:-27px;border-radius:10px;background:#0c0c14}
 .dm-ph .sc::after{content:"";position:absolute;bottom:7px;left:50%;width:62px;height:4px;margin-left:-31px;border-radius:2px;background:#0c0c14;opacity:.85}
-.dm-ph .pg{width:76px;height:5px;border-radius:3px;margin:0 auto 14px;background:linear-gradient(90deg,var(--v1) 70%,var(--line2) 70%)}
-.dm-ph .q{font:600 15px/1.2 var(--head);letter-spacing:-.02em;margin-bottom:14px}
-.dm-ph .day{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}
-.dm-ph .day span{border-radius:9px;background:var(--soft);padding:6px 0;font:500 9.5px/1.25 var(--body);color:var(--mut)}
-.dm-ph .day span b{display:block;font:600 13px/1.2 var(--body);color:var(--ink)}
-.dm-ph .day span.on{background:var(--ink);color:rgba(255,255,255,.7)}.dm-ph .day span.on b{color:#fff}
-.dm-ph .tm{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.dm-ph .tm span{border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);padding:7px 0;font:500 11px/1 var(--body);color:var(--ink2)}
-.dm-ph .tm span.on{box-shadow:inset 0 0 0 1.5px var(--v1);color:var(--v1);background:#f5f2ff}
-.dm-ph .go{margin-top:auto;margin-bottom:12px;height:34px;border-radius:9px;background:var(--ink);color:#fff;font:600 12px/34px var(--body)}
-.dm-note{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:252px;display:flex;gap:11px;align-items:center;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:16px;box-shadow:var(--sh-3);padding:11px 13px}
-.dm-note i{width:36px;height:36px;border-radius:10px;background:#e3f9ee;color:#0a8f4a;display:grid;place-items:center;flex:none}
-.dm-note i svg{width:18px;height:18px}
-.dm-note b{display:block;font:600 13.5px/1.25 var(--body)}
-.dm-note small{display:block;font-size:12px;color:var(--mut);margin-top:1px}
-.dm.open .dm-note{animation:dmNote 520ms var(--ease-out) 260ms both}
-@keyframes dmNote{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
+.dm-ph .pg{width:76px;height:5px;border-radius:3px;margin:0 auto 14px;background:linear-gradient(90deg,var(--v1) 45%,var(--line2) 45%)}
+/* Skizze eines Funnels: nur Pastellflächen, kein Inhalt */
+.sk .im{display:block;height:92px;border-radius:14px;background:linear-gradient(135deg,var(--pink),#ffe3ec 60%,var(--peach));margin-bottom:14px}
+.sk .ln{display:block;height:9px;border-radius:5px;background:#ececf3;margin:0 auto 7px}
+.sk .ln.w80{width:80%;height:11px;background:#e4e4ee}.sk .ln.w55{width:55%;margin-bottom:14px}
+.sk .tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sk .tiles span{height:58px;border-radius:12px}
+.sk .t1{background:var(--lav);box-shadow:inset 0 0 0 1.5px rgba(91,61,245,.45)}.sk .t2{background:var(--mint)}.sk .t3{background:var(--peach)}.sk .t4{background:#fff6d6}
+.sk .go{display:block;margin-top:auto;margin-bottom:12px;height:34px;border-radius:9px;background:linear-gradient(95deg,var(--v1),var(--v2) 40%,var(--v3))}
+.dm-fl1,.dm-fl2{position:absolute;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:16px;box-shadow:var(--sh-3);padding:14px 16px}
+.dm-fl1{left:28px;top:30%;width:132px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+.dm-fl1 .dot{grid-row:span 2;width:30px;height:30px;border-radius:9px;background:var(--mint)}
+.dm-fl2{right:26px;bottom:20%;width:120px}
+.dm-fl1 .ln,.dm-fl2 .ln{display:block;height:8px;border-radius:4px;background:#ececf3}
+.dm-fl2 .ln + .ln{margin-top:7px}
+.dm-fl1 .w70{width:100%}.dm-fl1 .w45{width:60%}.dm-fl2 .w60{width:60%;background:#e4e4ee}.dm-fl2 .w85{width:85%}
+.dm.open .dm-fl1{animation:dmFl 560ms var(--ease-out) 220ms both}
+.dm.open .dm-fl2{animation:dmFl 560ms var(--ease-out) 320ms both}
+@keyframes dmFl{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* Danke-Zustand */
 .dm-done{display:none;text-align:left;padding-top:8px}
 .dm.sent .dm-form{display:none}.dm.sent .dm-done{display:block}
@@ -655,7 +657,7 @@ html.dm-lock{overflow:hidden}
 @media (max-width:420px){.dm-row{grid-template-columns:1fr;gap:0}}
 @media (prefers-reduced-motion:reduce){
   .dm-card,.dm.open .dm-card{transform:none;transition:opacity 200ms ease}
-  .dm.open .dm-note{animation:none}
+  .dm.open .dm-fl1,.dm.open .dm-fl2{animation:none}
   .dm.sent .dm-done .ic path{animation:none;stroke-dashoffset:0}
 }
 
@@ -1215,14 +1217,15 @@ footer{padding:56px 0 8px;overflow:hidden}
       </div>
     </div>
     <div class="dm-art" aria-hidden="true">
-      <div class="dm-ph"><div class="sc">
+      <div class="dm-ph"><div class="sc sk">
         <span class="pg"></span>
-        <div class="q">Wann passt dir die Demo?</div>
-        <div class="day"><span>Mo<b>1</b></span><span class="on">Di<b>2</b></span><span>Mi<b>3</b></span><span>Do<b>4</b></span></div>
-        <div class="tm"><span>09:00</span><span class="on">10:00</span><span>14:00</span><span>16:30</span></div>
-        <div class="go">Termin wählen</div>
+        <span class="im"></span>
+        <span class="ln w80"></span><span class="ln w55"></span>
+        <div class="tiles"><span class="t1"></span><span class="t2"></span><span class="t3"></span><span class="t4"></span></div>
+        <span class="go"></span>
       </div></div>
-      <div class="dm-note"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></i><div><b>Demo angefragt</b><small>Wir melden uns mit Terminen</small></div></div>
+      <div class="dm-fl1"><span class="dot"></span><span class="ln w70"></span><span class="ln w45"></span></div>
+      <div class="dm-fl2"><span class="ln w60"></span><span class="ln w85"></span></div>
     </div>
   </div>
 </div>
