@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
-    { "source": "/:path*", "has": [{ "type": "host", "value": "www.taptell.de" }], "destination": "https://taptell.de/:path*", "permanent": true }
+    { "source": "/:path*", "has": [{ "type": "host", "value": "www.taptell.de" }], "destination": "https://taptell.de/:path*", "permanent": true },
+    { "source": "/", "has": [{ "type": "host", "value": "taptell.vercel.app" }], "destination": "https://taptell.de/app", "permanent": true },
+    { "source": "/:path*", "has": [{ "type": "host", "value": "taptell.vercel.app" }], "destination": "https://taptell.de/:path*", "permanent": true },
+    { "source": "/dashboard", "destination": "/app", "permanent": false }
   ],
   "rewrites": [
     { "source": "/", "has": [{ "type": "host", "value": "taptell.de" }], "destination": "/landing/index.html" },

@@ -38,7 +38,8 @@ export function varsFor(lead, funnel, origin) {
   v.telefon = lead.phone ?? v.telefon ?? '';
   v.total = +lead.total ? money(+lead.total, funnel.settings?.currency) : '';
   v.datum = new Date(lead.created_at ?? Date.now()).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });
-  v.link = origin ? origin.replace(/\/$/, '') + '/#contacts' : '';
+  const base = origin ? origin.replace(/\/$/, '') : '';
+  v.link = base ? base + (/^https?:\/\/[^/]+$/.test(base) ? '/' : '') + '#contacts' : ''; // https://taptell.de/app#contacts
   return v;
 }
 export function renderText(tpl, vars) {
