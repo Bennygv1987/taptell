@@ -1026,7 +1026,7 @@ FP.renderShell = function(f, idx, inner, opts){
   if(showProg){
     var pf = t.progFill && t.progFill !== 'solid' ? ' pf-'+t.progFill : '', pa = ' pa-'+(t.progAnim || 'smooth');
     if(t.progress === 'steps'){ prog = '<div class="fp-steps'+pf+pa+'">'; for(var i=0;i<n;i++) prog += '<i class="'+(i<=idx?'on':'')+(i===idx?' cur':'')+'"></i>'; prog += '</div>'; }
-    else prog = '<div class="fp-prog'+pf+pa+'" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i data-pct="'+Math.max(pct,4)+'" style="width:'+Math.max(pct,4)+'%"></i></div>';
+    else prog = '<div class="fp-prog'+pf+pa+'" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-valuetext="'+pct+' %"><i data-pct="'+Math.max(pct,4)+'" style="width:'+Math.max(pct,4)+'%"></i></div>';
     /* Beschriftung: „Schritt 2 von 6“, „40 %“ oder „Noch 3 Schritte“ */
     var left = n - 1 - idx, pl = t.progLabel === 'steps' ? 'Schritt '+(idx+1)+' von '+n : t.progLabel === 'percent' ? pct+' %' : t.progLabel === 'left' ? (left <= 0 ? 'Geschafft' : left === 1 ? 'Noch 1 Schritt' : 'Noch '+left+' Schritte') : '';
     if(pl) prog = '<div class="fp-progw"><span class="fp-progl">'+pl+'</span>'+prog+'</div>';
@@ -1067,9 +1067,9 @@ FP.renderShell = function(f, idx, inner, opts){
   var spImg = !t.chat && t.split ? (page.splitImg || t.splitImg || '') : '';
   if(spImg){
     var slq = FP.lqSrc(spImg);
-    return '<div class="'+cls+' split'+(t.splitSide === 'right' ? ' sp-r' : '')+'"'+(fsid?' data-fs="'+fsid+'"':'')+' style="'+style+'">'+css+'<div class="fp-sp"><div class="fp-spm" style="background-image:url(&quot;'+esc(spImg)+'&quot;)'+(slq?',url(&quot;'+slq+'&quot;)':'')+'"></div><div class="fp-spc">'+ov+top+'<div class="fp-body">'+inner+'</div>'+foot+'</div></div>'+(opts.fab||'')+(opts.overlay||'')+'</div>';
+    return '<div class="'+cls+' split'+(t.splitSide === 'right' ? ' sp-r' : '')+'"'+(fsid?' data-fs="'+fsid+'"':'')+' style="'+style+'">'+css+'<div class="fp-sp"><div class="fp-spm" style="background-image:url(&quot;'+esc(spImg)+'&quot;)'+(slq?',url(&quot;'+slq+'&quot;)':'')+'"></div><div class="fp-spc">'+ov+top+'<div class="fp-body" role="main">'+inner+'</div>'+foot+'</div></div>'+(opts.fab||'')+(opts.overlay||'')+'</div>';
   }
-  return '<div class="'+cls+'"'+(fsid?' data-fs="'+fsid+'"':'')+' style="'+style+'">'+css+ov+top+'<div class="fp-body">'+inner+'</div>'+foot+(opts.fab||'')+(opts.overlay||'')+'</div>';
+  return '<div class="'+cls+'"'+(fsid?' data-fs="'+fsid+'"':'')+' style="'+style+'">'+css+ov+top+'<div class="fp-body" role="main">'+inner+'</div>'+foot+(opts.fab||'')+(opts.overlay||'')+'</div>';
 };
 
 /* ---------- Konfetti: fällt von oben, nach erfolgreicher Anfrage auf der Danke-Seite ---------- */

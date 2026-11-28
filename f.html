@@ -230,7 +230,7 @@ textarea.fp-in{min-height:110px;resize:vertical}
 .fp-cd div{background:var(--sf);border-radius:12px;padding:10px 0;width:64px;text-align:center}
 .fp-cd b{display:block;font-family:var(--hf);font-size:24px}
 .fp-cd small{font-size:11px;color:var(--mt);text-transform:uppercase}
-.fp-badge{display:inline-flex;align-items:center;gap:6px;font-size:calc(12.5px*var(--sc,1));font-weight:600;padding:6px 12px;border-radius:99px;background:color-mix(in srgb,var(--p) 12%,transparent);color:var(--p)}
+.fp-badge{display:inline-flex;align-items:center;gap:6px;font-size:calc(12.5px*var(--sc,1));font-weight:600;padding:6px 12px;border-radius:99px;background:color-mix(in srgb,var(--p) 12%,transparent);color:color-mix(in srgb,var(--p) 50%,var(--tx))} /* Schrift etwas zur Textfarbe gezogen: helle Markenfarben (z. B. Hellgrün) wären auf dem getönten Grund sonst schlecht lesbar */
 .fp-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding-top:40px}
 .fp-done .ok{width:72px;height:72px;border-radius:50%;background:color-mix(in srgb,var(--p) 14%,transparent);display:grid;place-items:center}
 .fp-done .ok svg{width:34px;height:34px;stroke:var(--p)}
@@ -363,7 +363,7 @@ a.fp-tt:active{transform:scale(.97)}
 .fp.prog-top .fp-prog,.fp.prog-top .fp-prog i{border-radius:var(--prr,0)}
 .fp.prog-top .fp-progw .fp-progl{padding-right:var(--pad,20px)}
 
-.fp-btn.two{flex-direction:row}.fp-btn.two .tx{display:flex;flex-direction:column;align-items:center;gap:2px}.fp-btn.two .sb{font-size:.78em;font-weight:400;opacity:.85;text-transform:none;letter-spacing:normal}
+.fp-btn.two{flex-direction:row}.fp-btn.two .tx{display:flex;flex-direction:column;align-items:center;gap:2px}.fp-btn.two .sb{font-size:.78em;font-weight:400;opacity:1;text-transform:none;letter-spacing:normal}
 .fp-txt a,.fp-h1 a,.fp-h2 a,.fp-h3 a,.fp-cb a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 
 .fp-var{display:inline-block;padding:0 .35em;border-radius:.35em;background:color-mix(in srgb,var(--p) 14%,transparent);color:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--p) 35%,transparent);font-weight:inherit;line-height:1.25;white-space:nowrap}
@@ -2099,7 +2099,7 @@ FP.renderShell = function(f, idx, inner, opts){
   if(showProg){
     var pf = t.progFill && t.progFill !== 'solid' ? ' pf-'+t.progFill : '', pa = ' pa-'+(t.progAnim || 'smooth');
     if(t.progress === 'steps'){ prog = '<div class="fp-steps'+pf+pa+'">'; for(var i=0;i<n;i++) prog += '<i class="'+(i<=idx?'on':'')+(i===idx?' cur':'')+'"></i>'; prog += '</div>'; }
-    else prog = '<div class="fp-prog'+pf+pa+'" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i data-pct="'+Math.max(pct,4)+'" style="width:'+Math.max(pct,4)+'%"></i></div>';
+    else prog = '<div class="fp-prog'+pf+pa+'" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-valuetext="'+pct+' %"><i data-pct="'+Math.max(pct,4)+'" style="width:'+Math.max(pct,4)+'%"></i></div>';
     /* Beschriftung: „Schritt 2 von 6“, „40 %“ oder „Noch 3 Schritte“ */
     var left = n - 1 - idx, pl = t.progLabel === 'steps' ? 'Schritt '+(idx+1)+' von '+n : t.progLabel === 'percent' ? pct+' %' : t.progLabel === 'left' ? (left <= 0 ? 'Geschafft' : left === 1 ? 'Noch 1 Schritt' : 'Noch '+left+' Schritte') : '';
     if(pl) prog = '<div class="fp-progw"><span class="fp-progl">'+pl+'</span>'+prog+'</div>';
@@ -2140,9 +2140,9 @@ FP.renderShell = function(f, idx, inner, opts){
   var spImg = !t.chat && t.split ? (page.splitImg || t.splitImg || '') : '';
   if(spImg){
     var slq = FP.lqSrc(spImg);
-    return '<div class="'+cls+' split'+(t.splitSide === 'right' ? ' sp-r' : '')+'"'+(fsid?' data-fs="'+fsid+'"':'')+' style="'+style+'">'+css+'<div class="fp-sp"><div class="fp-spm" style="background-image:url(&quot;'+esc(spImg)+'&quot;)'+(slq?',url(&quot;'+slq+'&quot;)':'')+'"></div><div class="fp-spc">'+ov+top+'<div class="fp-body">'+inner+'</div>'+foot+'</div></div>'+(opts.fab||'')+(opts.overlay||'')+'</div>';
+    return '<div class="'+cls+' split'+(t.splitSide === 'right' ? ' sp-r' : '')+'"'+(fsid?' data-fs="'+fsid+'"':'')+' style="'+style+'">'+css+'<div class="fp-sp"><div class="fp-spm" style="background-image:url(&quot;'+esc(spImg)+'&quot;)'+(slq?',url(&quot;'+slq+'&quot;)':'')+'"></div><div class="fp-spc">'+ov+top+'<div class="fp-body" role="main">'+inner+'</div>'+foot+'</div></div>'+(opts.fab||'')+(opts.overlay||'')+'</div>';
   }
-  return '<div class="'+cls+'"'+(fsid?' data-fs="'+fsid+'"':'')+' style="'+style+'">'+css+ov+top+'<div class="fp-body">'+inner+'</div>'+foot+(opts.fab||'')+(opts.overlay||'')+'</div>';
+  return '<div class="'+cls+'"'+(fsid?' data-fs="'+fsid+'"':'')+' style="'+style+'">'+css+ov+top+'<div class="fp-body" role="main">'+inner+'</div>'+foot+(opts.fab||'')+(opts.overlay||'')+'</div>';
 };
 
 /* ---------- Konfetti: fällt von oben, nach erfolgreicher Anfrage auf der Danke-Seite ---------- */
