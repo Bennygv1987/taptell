@@ -477,50 +477,59 @@ function tFeedbackOp(c){
   /* [Label, Onepage-_id, Beschreibung] – Beschreibung nur, wenn Onepage eine hat (auch leer) */
   var opts = function(items){ return items.map(function(l){ var o = O(l[0], '', {oid:l[1]}); if(l.length > 2){ o.odesc = l[2]; if(l[2]) o.sub = l[2]; } return o; }); };
   var btn = function(label, extra){ return B('button', Object.assign({label:label, full:false, shadow:false, icon:'none', align:'center', btnBg:PRI, mt:8}, extra||{})); };
-  var note = function(){ return B('input', {label:'', placeholder:'Magst du uns kurz mehr dazu sagen?', inputType:'textarea', key:'Kommentar zum Grund', rows:5, required:false, mb:24}); };
+  /* Texte mit Vorgabe (Kölner Zoo); andere Betriebe überschreiben einzelne über c.t */
+  var t = Object.assign({
+    startBadge:'Es dauert nur 2 minuten', problemHead:'😲\nSchade, dass nicht alles perfekt lief.', problemSub:'Was können wir verbessern?',
+    problemNote:'Magst du uns kurz mehr dazu sagen?', gutHead:'😊 Das freut uns sehr!\nWas hat dir besonders gut gefallen?', gutNote:'Magst du uns kurz mehr dazu sagen?', gutKey:'Kommentar zum Grund',
+    wunschBadge:'NUR NOCH 1 SCHRITT', wunschText:'Dürfen wir uns **per Email** persönlich bei dir melden und eine Lösung finden?',
+    kontaktHead:'Hinterlasse uns bitte kurz deine Kontaktdaten und wir melden uns bei dir.',
+    jaHead:'Vielen Dank für dein ehrliches Feedback - wir kümmern uns sofort darum!', jaText:'',
+    neinHead:'Danke für dein ehrliches Feedback 🙌', neinText:'Auch anonymes Feedback hilft uns dabei, besser zu werden und Probleme schneller zu erkennen.', voucher:true,
+    googleHead:'Würdest du uns eine positive Bewertung auf Google dalassen?'
+  }, c.t || {});
+  var note = function(ph, key){ return B('input', {label:'', placeholder:ph || t.problemNote, inputType:'textarea', key:key || 'Kommentar zum Grund', rows:5, required:false, mb:24}); };
   var MUST = 'Wählen Sie mindestens eine Option', REQ = 'Feld ist erforderlich';
 
   var pGoogle = P('Finish Bewertung', [img(c.img.google, c.heroRatio, c.pos.google), heart(),
-    h('Würdest du uns eine positive Bewertung auf Google dalassen?', {size:24}),
+    h(t.googleHead, {size:24}),
     B('text', {text:c.googleText || 'Das würde uns als familiengeführtes Unternehmen sehr weiterhelfen!', align:'center', mb:28}),
     btn('Jetzt auf Google bewerten', {action:'url', url:c.googleUrl, full:true})], {opStep:9, allowBack:false, submitOnEnter:true, autoButton:false});
   var pDankeNein = P('Finish NEIN', [img(c.img.nein, c.heroRatio, c.pos.nein), heart(),
-    h('Danke für dein ehrliches Feedback 🙌', {size:24}),
-    B('text', {text:'Auch anonymes Feedback hilft uns dabei, besser zu werden und Probleme schneller zu erkennen.', align:'center', mb:16}),
-    B('text', {text:'Als kleines Dankeschön, dass du dir die Zeit für das ehrliche Feedback genommen hast, findest du '+(c.voucherUrl ? '[hier]('+c.voucherUrl+')' : '**hier**')+' einen Gutschein für deinen nächsten Besuch. Vielleicht können wir es ja dann wieder gut machen :)', align:'center'})], {opStep:8, allowBack:false, submitOnEnter:true, autoButton:false});
+    h(t.neinHead, {size:24}),
+    B('text', {text:t.neinText, align:'center', mb:16})].concat(!t.voucher ? [] : [
+    B('text', {text:'Als kleines Dankeschön, dass du dir die Zeit für das ehrliche Feedback genommen hast, findest du '+(c.voucherUrl ? '[hier]('+c.voucherUrl+')' : '**hier**')+' einen Gutschein für deinen nächsten Besuch. Vielleicht können wir es ja dann wieder gut machen :)', align:'center'})]), {opStep:8, allowBack:false, submitOnEnter:true, autoButton:false});
   var pDankeJa = P('Finish', [img(c.img.finish, c.heroRatio, c.pos.finish), heart(),
-    h('Vielen Dank für dein ehrliches Feedback - wir kümmern uns sofort darum!', {size:24})], {opStep:7, allowBack:false, submitOnEnter:true, autoButton:false});
+    h(t.jaHead, {size:24})].concat(t.jaText ? [B('text', {text:t.jaText, align:'center'})] : []), {opStep:7, allowBack:false, submitOnEnter:true, autoButton:false});
   var pKontakt = P('Kontakt ja', [
     img(c.img.kontakt, '3:2', c.pos.kontakt, {mb:32}),
-    h('Hinterlasse uns bitte kurz deine Kontaktdaten und wir melden uns bei dir.'),
+    h(t.kontaktHead),
     B('text', {text:'🔒 Deine Daten werden ***ausschließlich*** zur Kontaktaufnahme bezüglich deines Feedbacks verwendet.', align:'center', mb:32}),
     B('input', {label:'', placeholder:'Vorname', key:'name.firstName', required:true, errorText:REQ, half:true, mb:12}),
     B('input', {label:'', placeholder:'Nachname (optional)', key:'name.lastName', required:false, half:true, mb:12}),
     B('input', {label:'', placeholder:'Deine E-Mail Adresse', inputType:'email', key:'email-adresse', required:true, errorText:REQ, mb:20}),
     B('checkbox', {text:c.consent, key:'zustimmung', oid:c.ids.consent, required:true, errorText:MUST, mb:24}),
     btn('Mein Feedback absenden', {action:'page', target:pDankeJa.id})], {opStep:6});
-  var pWunsch = P('Kontakt gewünscht', [badge('NUR NOCH 1 SCHRITT'),
+  var pWunsch = P('Kontakt gewünscht', [badge(t.wunschBadge),
     h('Wir würden das gerne wieder gut machen.'),
-    B('text', {text:'Dürfen wir uns **per Email** persönlich bei dir melden und eine Lösung finden?', align:'center', mb:32}),
+    B('text', {text:t.wunschText, align:'center', mb:32}),
     B('choice', {question:'', key:'Kontaktwunsch', layout:'image', ratio:'4:3', required:false, autoNext:true, options:[
       O('Ja, gerne!', '', {oid:c.ids.ja, odesc:'Du kannst Auswählen in welcher Form wir Dich kontaktieren dürfen.', img:A+c.img.ja, pos:c.pos.ja, sub:'Du kannst Auswählen in welcher Form wir Dich kontaktieren dürfen.', goto:pKontakt.id}),
       O('Nein, das passt schon...', '', {oid:c.ids.nein, img:A+c.img.nein2, pos:c.pos.nein2, goto:pDankeNein.id})]})], {opStep:4});
   var pGut = P('Was hat gut gefallen', [
-    h('😊 Das freut uns sehr!\nWas hat dir besonders gut gefallen?', {mb:32}),
+    h(t.gutHead, {mb:32}),
     B('choice', {question:'', key:'lob', layout:'checklist', multi:true, autoNext:false, required:true, errorText:MUST, mb:16, options:opts(c.lob)}),
-    note(),
+    note(t.gutNote, t.gutKey),
     btn('Weiter geht\'s')], {opStep:3, next:pGoogle.id});
   var pProblem = P('Problem', [
-    h('😲\nSchade, dass nicht alles perfekt lief.', {mb:4}),
-    B('text', {text:'Was können wir verbessern?', align:'center', mb:32}),
+    h(t.problemHead, {mb:t.problemSub ? 4 : 32})].concat(t.problemSub ? [B('text', {text:t.problemSub, align:'center', mb:32})] : []).concat([
     B('choice', {question:'', key:'Problemgrund', layout:'checklist', multi:true, autoNext:false, required:true, errorText:MUST, mb:16, options:opts(c.problem)}),
     note(),
-    btn('Weiter geht\'s')], {opStep:2, next:pWunsch.id});
-  var pStart = P('Grundstimmung', [badge('Es dauert nur 2 minuten'), img(c.img.start, c.startRatio, null),
+    btn('Weiter geht\'s')]), {opStep:2, next:pWunsch.id});
+  var pStart = P('Grundstimmung', [badge(t.startBadge), img(c.img.start, c.startRatio, null),
     h(c.start.head, {mb:8}),
-    B('text', {text:c.start.sub, align:'center', size:13, mb:36}),
-    B('rating', {label:'', style:'emoji', max:5, emojis:'😥 🙁 😐 🙂 😀', key:'Grundstimmung', autoNext:true, required:true, align:'left', minLabel:'nicht so gut', maxLabel:'mega zufrieden',
-      routes:[{min:1, max:3, goto:pProblem.id}, {min:4, max:5, goto:pGut.id}]})], {opStep:1});
+  ].concat(c.start.sub ? [B('text', {text:c.start.sub, align:'center', size:13, mb:36})] : []).concat([
+    B('rating', {label:'', style:'emoji', max:5, emojis:'😥 🙁 😐 🙂 😀', key:'Grundstimmung', autoNext:true, required:true, align:'left', minLabel:t.minLabel || 'nicht so gut', maxLabel:t.maxLabel || 'mega zufrieden',
+      routes:[{min:1, max:3, goto:pProblem.id}, {min:4, max:5, goto:pGut.id}]})]), {opStep:1});
 
   var css = [
     '.fp.prog-top .fp-top{padding-top:56px}',
@@ -576,6 +585,72 @@ function tSchwimmbad(){
     ids:{ja:'0gLuIqUWYVO0BR1XNw_E0', nein:'rrWKbtcXQ4X8KykDNfxa0', consent:'i0cc6l6lp_gQ8uNghK-Pu'},
     problem:[['Sauberkeit','eaiKE4Y6PeYclgMvzPfv_'],['Wasser-/Temperatur','G6M7YontboiAHFW8ieDdy'],['Wartezeiten','dhDtlCkYabDupkhEugKBE'],['Personal','PodE58WyHEU511hHCFi0Q'],['Umkleiden/Duschen','JfiJHMXG19xk7wHdH6RZp',''],['Gastronomie','KjutYn9xgv75vwvqPqBZi',''],['zu voll','WP1WaA41iHn6XYpJPUKKa'],['Technik/Defekte','6eA5EQp3yKnjym6ACgK5q',''],['Sonstiges','86ad8893-ac98-459f-9348-f4bc9d3dca67','Bitte gehe näher darauf ein']],
     lob:[['Sauberkeit','mcPHxpYjilVdRLJc6d4k2'],['Freundliches Personal','f5ncr4lxDuBXZqJsty5jo'],['Familienfreundlich','UAvbtdONpX7IVyFRqD96x',''],['Rutschen/Attraktionen','-B7rpccsdSzC30uZSz_Rd'],['Ruhe/Entspannung','WCWY0VMnxQdVSG25DSOIy'],['Gastronomie','m1K39SEqS56O0HqUJhgVe'],['Preis/Leistung','fQe9Xdsn4Jr2Q5sLq8LyG',''],['Allgemeine Atmosphäre','d92f38c5-38a7-413f-9554-daff490ad583']]});
+}
+
+/* Feedback-Funnel Cafe Extrablatt – nach Onepage /extrablatt. Google-Bewertungslink stand in Onepage nicht drin:
+   echten Link im Editor auf der Seite „Finish Bewertung“ eintragen. */
+function tExtrablatt(){
+  return tFeedbackOp({name:'Feedback-Funnel Cafe Extrablatt', desc:'Smiley-Bewertung mit Weiterleitung: Zufriedene zu Google, Unzufriedene zu Kontakt. Übernommen aus Onepage.',
+    assets:'/assets/extrablatt/', primary:'#e3000f', logoH:40, form:'Extrablatt', formId:'', startRatio:'16:9', heroRatio:'7:3', googleUrl:'https://www.google.com/maps/search/Cafe+Extrablatt',
+    googleText:'Wenn Dir Dein Besuch gefallen hat, würden wir uns sehr über eine kurze Google-Bewertung freuen. ❤️',
+    consent:'Ich möchte eine persönliche Rückmeldung von Cafe Extrablatt per E-Mail zu meinem Feedback erhalten.',
+    start:{head:'Wie war __Dein Besuch__ heute bei uns?', sub:''},
+    img:{start:'start.jpg', finish:'finish.jpg', nein:'finish.jpg', google:'google.jpg', kontakt:'kontakt.jpg', ja:'kontakt-ja.jpg', nein2:'kontakt-nein.jpg'},
+    pos:{finish:'50% 50%', nein:'50% 50%', google:'50% 50%', kontakt:'50% 50%', ja:'50% 30%', nein2:'50% 50%'},
+    ids:{ja:'96175095-b1bb-410b-8bcf-126f3a80b1c4', nein:'', consent:'b6df9801-ac12-412e-991c-a354fc0a8421'},
+    t:{startBadge:'Es dauert nur 1 Minute', minLabel:'sehr schlecht', maxLabel:'sehr gut',
+      problemHead:'😲 Ohje!\nWas lief nicht so gut?', problemSub:'', problemNote:'Magst du uns kurz sagen, was genau passiert ist?',
+      gutHead:'🤩 Was hat dir besonders gut gefallen?', gutNote:'Magst du uns kurz sagen, was dir besonders gefallen hat?', gutKey:'lob_kommentar',
+      wunschBadge:'NUR NOCH 1 SCHRITT. VERSPROCHEN', wunschText:'Dürfen wir uns persönlich **per E-Mail** bei dir melden und eine Lösung finden?',
+      kontaktHead:'Hinterlasse uns bitte deine Kontaktdaten und wir melden uns bei dir.',
+      jaHead:'Vielen Dank für Dein ehrliches Feedback.', jaText:'Es tut uns leid, dass Dein Besuch nicht perfekt war. Ein Mitarbeiter vom Cafe Extrablatt wird sich zeitnah persönlich bei Dir melden.',
+      neinHead:'Vielen Dank für Dein ehrliches Feedback.', neinText:'Wir nehmen Deine Rückmeldung ernst und werden daran arbeiten, uns weiter zu verbessern.', voucher:false,
+      googleHead:'Vielen Dank für Dein tolles Feedback.'},
+    problem:[['Zu lange gewartet',''],['Bestellung war falsch oder unvollständig',''],['Essen / Getränke nicht gut',''],['Service unfreundlich oder unaufmerksam',''],['Tisch/Laden nicht sauber',''],['Zu laut/ungemütlich',''],['Preis-Leistung passt nicht',''],['Produkt war nicht verfügbar',''],['Sonstiges','']],
+    lob:[['Essen',''],['Service',''],['Atmosphäre',''],['Freundlichkeit',''],['Schnelligkeit',''],['Ambiente',''],['Sonstiges','']]});
+}
+
+/* Montagebericht Holz Gehlen – nach Onepage /gehlen-montagebericht (dort noch nicht im Einsatz).
+   Reihenfolge: Start → Auftrags- und Kundendaten → Arbeiten → Fotos → Fertigstellung → Danke. Feld-Schlüssel wie in Onepage. */
+function tGehlenMontage(){
+  var A = '/assets/gehlen-montagebericht/';
+  var times = function(){ var o = []; for(var m = 7*60; m <= 10*60; m += 15) o.push(O(('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2))); return o; };
+  var next = function(label){ return B('button', {label:label || 'Weiter', full:true, mt:8}); };
+  return {name:'Montagebericht Holz Gehlen', desc:'Einsatz dokumentieren: Auftrag, Mitarbeiter, Arbeitszeit, Arbeiten, Fotos und Fertigstellung.', cats:['Handwerk'],
+    theme:modern({primary:'#aac520', logoImg:A+'logo.png', logoH:32, logoText:''}), settings:{currency:'EUR', address:'du'},
+    pages:[
+      P('Start', [B('image', {src:A+'start.jpg', alt:'Montage beim Kunden', ratio:'4:3', pos:'50% 40%', radius:12, mb:24}),
+        B('heading', {text:'Montagebericht erstellen', level:1, align:'center', mb:8}),
+        B('text', {text:'Bitte dokumentiere den Einsatz vollständig und sorgfältig. Die Angaben helfen bei Nachweisen, Rückfragen und der späteren Kundenabnahme.', align:'center', mb:24}),
+        next('Bericht starten')]),
+      P('Grunddaten', [B('heading', {text:'Auftrags- und Kundendaten', level:2, mb:16}),
+        B('badge', {text:'Auftragsdaten', align:'left', mb:8}),
+        B('input', {label:'', placeholder:'Auftragsnummer', key:'auftragsnummer', required:false, mb:20}),
+        B('badge', {text:'Kundendaten', align:'left', mb:8}),
+        B('input', {label:'', placeholder:'Vorname', key:'full_name.firstName', required:false, half:true, mb:12}),
+        B('input', {label:'', placeholder:'Nachname', key:'full_name.lastName', required:false, half:true, mb:12}),
+        B('input', {label:'', placeholder:'Straße, Hausnummer, PLZ und Ort', key:'adresse', required:false, mb:20}),
+        B('badge', {text:'Mitarbeiter', align:'left', mb:8}),
+        B('choice', {question:'Wer war im Einsatz?', key:'mitarbeiter', layout:'checklist', multi:true, autoNext:false, required:true, mb:20, options:[O('Aber'), O('Felix'), O('Elvis')]}),
+        B('choice', {question:'Beginn der Tätigkeit', key:'uhrzeit_beginn', layout:'chips', multi:false, autoNext:false, required:false, mb:20, options:times()}),
+        B('choice', {question:'Ende der Tätigkeit', key:'uhrzeit_ende', layout:'chips', multi:false, autoNext:false, required:false, mb:20, options:times()}),
+        next()]),
+      P('Arbeiten', [B('heading', {text:'Welche Arbeiten wurden beim Kunden durchgeführt?', level:2, mb:16}),
+        B('choice', {question:'', key:'durchgefuehrte_arbeiten', layout:'checklist', multi:true, autoNext:false, required:false, mb:16, options:[O('Zaunmontage'), O('Bodenverlegung'), O('Garagentormontage'), O('Lieferung'), O('Türmontage'), O('Sonstiges (bitte unten angeben)')]}),
+        B('input', {label:'', placeholder:'Schreibe hier genauere Infos rein', inputType:'textarea', key:'durchgefuehrte_arbeiten_infos', rows:5, required:false, mb:20}),
+        next()]),
+      P('Upload', [B('heading', {text:'Fotoupload', level:2, mb:16}),
+        B('upload', {label:'Fotos vom Einsatz', key:'Fotoupload', required:false, accept:'image/*', hint:'JPG oder PNG'}),
+        next()]),
+      P('Fertigstellung', [B('badge', {text:'Nur noch 1 Schritt. Versprochen', align:'center', mb:12}),
+        B('heading', {text:'Wurde die Arbeit fertiggestellt?', level:2, align:'center', mb:16}),
+        B('choice', {question:'', key:'Fertigstellung_j_n', layout:'list', multi:false, autoNext:false, required:true, mb:20, options:[O('Ja'), O('Teilweise'), O('Nein')]}),
+        B('input', {label:'Anmerkungen', placeholder:'Hier ist Platz für Deine Anmerkungen zur Fertigstellung', inputType:'textarea', key:'Fertigstellung_j_n_infos', rows:5, required:false, mb:20}),
+        B('button', {label:'Bericht absenden', full:true, action:'submit', mt:8})]),
+      P('Finish', [B('image', {src:A+'finish.svg', alt:'', radius:0, height:120, fit:'contain', mb:8}),
+        B('heading', {text:'Dein Montagebericht ist eingegangen', level:1, align:'center', mb:8}),
+        B('text', {text:'Danke! Der Bericht liegt jetzt im Dashboard.', align:'center'})], {hideProgress:true, allowBack:false})
+    ]};
 }
 
 /* Feedback-Funnel Holz Gehlen – 1:1 nach taptell.de/gehlen (Onepage).
@@ -1009,7 +1084,7 @@ function aiFallback(prompt, o){
 Object.keys(SPECS).forEach(function(k){ var sp = SPECS[k]; TEMPLATES_EXTRA.push({id:k, make:function(){ return fromSpec(sp); }}); });
 
 var TEMPLATES = [
-  {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
+  {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
   {id:'freebie', make:tFreebie}, {id:'blank', make:tBlank}
 ];
