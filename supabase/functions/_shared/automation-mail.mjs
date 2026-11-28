@@ -16,11 +16,22 @@ export function samplePrice(funnel) {
 export function sampleLead(funnel) {
   const name = 'Max Mustermann', email = 'max@beispiel.de', phone = '+49 170 1234567';
   const values = {name, vorname:'Max', email, telefon:phone}, fields = [];
-  for (const page of funnel.pages || []) for (const block of page.blocks || []) {
-    const {key, label, question, inputType, options, def} = block.props || {};
-    if (!key || !['choice','input','slider','rating','calendar','checkbox'].includes(block.type)) continue;
-    const value = values[key] || (inputType === 'email' ? email : inputType === 'tel' ? phone : options?.[0]?.label || def || 'Beispiel');
-    fields.push({key, label:label || question || page.name || key, type:block.type, inputType, value:String(value)});
+  // Einem Weg durch den Funnel folgen (jeweils erste Option, deren Sprungziel bzw. „Weiter zu“),
+  // damit die Testmail keine Felder aus Zweigen enthält, die sich gegenseitig ausschließen.
+  const pages = funnel.pages || [], seen = new Set();
+  let i = 0;
+  while (i >= 0 && i < pages.length && !seen.has(i)) {
+    const page = pages[i]; seen.add(i);
+    let jump = page.next || '';
+    for (const block of page.blocks || []) {
+      const {key, label, question, inputType, options, def} = block.props || {};
+      if (block.type === 'choice' && options?.[0]?.goto) jump = options[0].goto;
+      if (!key || !['choice','input','slider','rating','calendar','checkbox'].includes(block.type)) continue;
+      const value = values[key] || (inputType === 'email' ? email : inputType === 'tel' ? phone : options?.[0]?.label || def || 'Beispiel');
+      fields.push({key, label:label || question || page.name || key, type:block.type, inputType, value:String(value)});
+    }
+    const j = jump ? pages.findIndex((p) => p.id === jump) : -1;
+    i = j >= 0 ? j : i + 1;
   }
   return {id:'test',name,email,phone,total:samplePrice(funnel),status:'neu',created_at:new Date().toISOString(),data:{fields}};
 }

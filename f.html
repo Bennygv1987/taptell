@@ -1351,6 +1351,14 @@ FP.logicTest = function(rule, f, answers){
 FP.allBlocks = function(f){ var out=[]; (f.pages||[]).forEach(function(p){ (p.blocks||[]).forEach(function(b){ out.push(b); }); }); return out; };
 var keyOf = function(b){ return (b.props && b.props.key) || b.id; };
 FP.keyOf = keyOf;
+/* Nur Antworten von Seiten, die der Besucher zuletzt tatsächlich durchlaufen hat.
+   Wer zurückgeht und einen anderen Zweig wählt (z. B. Außen- statt Zentralgestell), schickt die Antwort aus dem verlassenen Zweig nicht mit. */
+FP.pathAnswers = function(f, answers, path){
+  var onPath = {}, known = {}, out = {};
+  (f.pages||[]).forEach(function(pg){ var hit = path.indexOf(pg.id) >= 0; (pg.blocks||[]).forEach(function(b){ var k = keyOf(b); known[k] = 1; if(hit) onPath[k] = 1; }); });
+  Object.keys(answers || {}).forEach(function(k){ if(onPath[k] || !known[k]) out[k] = answers[k]; });
+  return out;
+};
 
 FP.money = function(n, cur){
   try { return new Intl.NumberFormat('de-DE',{style:'currency',currency:cur||'EUR',maximumFractionDigits:0}).format(n||0); }
@@ -2437,9 +2445,10 @@ FP.mount = function(root, f, opts){
   function submit(silent){
     if(st.done) return;
     st.done = true; clearTimeout(rsT); try{ localStorage.removeItem(resumeKey); }catch(e){}
-    var r = FP.readable(f, st.answers), tot = FP.computeTotal(f, st.answers);
     var path = st.hist.concat([st.i]).map(function(i){ return pages[i] && pages[i].id; }).filter(Boolean);
-    var lead = {answers: JSON.parse(JSON.stringify(st.answers)), values: FP.values(f, st.answers), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000)};
+    var ans = FP.pathAnswers(f, st.answers, path);
+    var r = FP.readable(f, ans), tot = FP.computeTotal(f, ans);
+    var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(f, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000)};
     r.forEach(function(x){
       if(x.inputType === 'email' && !lead.email) lead.email = x.value;
       else if(x.inputType === 'tel' && !lead.phone) lead.phone = x.value;
@@ -2447,7 +2456,7 @@ FP.mount = function(root, f, opts){
     });
     if((f.settings||{}).webhookFormat === 'onepage'){
       var hex = ''; for(var hx = 0; hx < 24; hx++) hex += '0123456789abcdef'[Math.floor(Math.random()*16)];
-      lead.onepage = FP.onepagePayload(f, st.answers, path, {id: hex, slug: f.slug, userAgent: (typeof navigator !== 'undefined' && navigator.userAgent) || ''});
+      lead.onepage = FP.onepagePayload(f, ans, path, {id: hex, slug: f.slug, userAgent: (typeof navigator !== 'undefined' && navigator.userAgent) || ''});
     }
     emit('complete', lead);
     if(opts.onSubmit) opts.onSubmit(lead);
