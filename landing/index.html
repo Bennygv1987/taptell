@@ -253,6 +253,117 @@ p{text-wrap:pretty}
 }
 @media (max-width:560px){.bcard .ico{margin-bottom:36px}.bcard{padding:24px}}
 
+/* ---- Warum TapTell: Tempo, Persönlich, Mobil, Datenschutz (weiße Karten auf hellem Grau) ---- */
+.why{background:var(--soft);padding:120px 0}
+.wgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.wc{position:relative;background:var(--card);border-radius:var(--r-xl);box-shadow:var(--sh-2);padding:56px;overflow:hidden;min-width:0}
+.wc.s12{grid-column:span 12}.wc.s7{grid-column:span 7}.wc.s5{grid-column:span 5}
+.wc .kick{display:inline-block;font:600 14px/1 var(--body);margin-bottom:16px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wc p.wt{color:var(--mut);margin:16px 0 0;font-size:16.5px;max-width:30em}
+.wsplit{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center}
+.wnote{display:flex;gap:10px;align-items:center;margin-top:26px;font-size:13.5px;color:var(--mut)}
+.wnote svg{width:18px;height:18px;flex:none;color:#0a8f4a}
+/* Tempo: PageSpeed-Karte, hell */
+.psi{position:relative;background:var(--card);border-radius:26px;box-shadow:var(--sh-2);padding:24px 26px 20px}
+.psi .psh{display:flex;align-items:center;gap:8px;font:500 13px/1 var(--body);color:var(--mut)}
+.psi .psh i{width:8px;height:8px;border-radius:50%;background:#0cce6b;box-shadow:0 0 0 4px #e3f9ee}
+.psi .pbody{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;margin:20px 0 16px}
+.gauge{position:relative;width:132px;height:132px;display:grid;place-items:center;text-align:center}
+.gauge svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:9}
+.gauge .gt{stroke:#e3f9ee}
+.gauge .gv{stroke:#0cce6b;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:3}
+.js .gauge .gv{stroke-dashoffset:100}
+.psi.on .gauge .gv{stroke-dashoffset:3;transition:stroke-dashoffset 1100ms var(--ease-out) 150ms}
+.gauge b{font:600 40px/1 var(--head);letter-spacing:-.04em;color:#0a8f4a;font-variant-numeric:tabular-nums}
+.gauge span{display:block;font-size:12.5px;color:var(--mut);margin-top:4px}
+.pm{list-style:none;margin:0;padding:0}
+.pm li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink2)}
+.pm li:first-child{border-top:0}
+.pm b{font-weight:600;color:#0a8f4a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.psi .pfoot{font-size:12px;color:var(--faint);padding-top:12px;border-top:1px dashed var(--line2)}
+.pchip{position:absolute;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;box-shadow:var(--sh-3);padding:10px 14px;font:500 13.5px/1.2 var(--body);color:var(--ink);white-space:nowrap}
+.pchip svg{width:18px;height:18px;flex:none}
+.pchip.c1{top:-18px;right:-10px}.pchip.c2{bottom:-20px;left:-22px}
+.pchip.c1 svg{color:var(--v4)}.pchip.c2 svg{color:var(--v1)}
+/* Persönlich: verzweigter Ablauf */
+.flow{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:64px;margin-top:44px;padding-bottom:40px;align-items:start}
+.flow .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.flow .lines path{fill:none;stroke:var(--line2);stroke-width:2;stroke-linecap:round}
+.flow .lines .hd{fill:var(--line2);stroke:none}
+.fcd{position:relative;background:var(--card);border-radius:22px;box-shadow:var(--sh-2);padding:24px 22px;text-align:center}
+.fcd.f2{margin-top:-6px}.fcd.f3{margin-top:150px}
+.fcd .q{font:600 19px/1.25 var(--head);letter-spacing:-.02em;margin:0 0 16px}
+.fcd .vn{display:inline-block;background:#efeaff;color:var(--v1);border-radius:8px;padding:0 7px;margin:0 2px}
+.fcd .an{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:var(--soft);font:500 14.5px/1.2 var(--body);text-align:left;margin-top:8px}
+.fcd .an.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink),0 6px 16px -10px rgba(12,12,20,.35)}
+.fcd .an svg,.fcd .em svg{width:24px;height:24px;flex:none}
+.fcd .em{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:var(--soft)}
+.fcd .em svg{width:30px;height:30px}
+.fcd .sub{font-size:13.5px;color:var(--mut);margin:-8px 0 16px}
+.fcd .gb{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:12px;background:var(--ink);color:#fff;font:600 14px/1 var(--body)}
+.fcd .gb svg{width:16px;height:16px}
+.fcd .ta{display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line2);padding:0 12px;color:var(--faint);font-size:14px;text-align:left}
+.fcd .ta svg{width:16px;height:16px}
+.fcd .lb{position:absolute;top:-12px;left:50%;transform:translateX(-50%);height:24px;padding:0 10px;border-radius:999px;font:600 11.5px/24px var(--body);white-space:nowrap;box-shadow:var(--sh-1);background:var(--card)}
+.fcd .lb.g{color:#0a8f4a}.fcd .lb.r{color:#d4495c}
+/* Mobil: Laptop + Handy mit demselben Funnel */
+.devs{position:relative;margin-top:40px;height:300px}
+.lap{position:absolute;left:0;right:124px;top:0;border-radius:16px 16px 6px 6px;background:#fff;box-shadow:var(--sh-3);padding:10px 10px 0}
+.lap .bar{display:flex;gap:5px;align-items:center;height:16px;margin:0 2px 8px}
+.lap .bar i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.lap .bar span{flex:1;height:8px;border-radius:4px;background:var(--soft);margin-left:10px;max-width:46%}
+.lap .sc{background:var(--soft);border-radius:8px 8px 0 0;padding:20px 22px 22px;text-align:center}
+.mini .mq{font:600 15px/1.2 var(--head);letter-spacing:-.02em;margin:4px 0 14px}
+.mini .mp{display:block;width:64px;height:5px;border-radius:3px;margin:0 auto 12px;background:linear-gradient(90deg,var(--v1) 40%,var(--line2) 40%)}
+.mini .tl{display:grid;gap:8px}
+.lap .tl{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mini .tl span{background:#fff;border-radius:10px;box-shadow:var(--sh-1);overflow:hidden;font:500 11px/1 var(--body);padding:0 0 7px;color:var(--ink2);white-space:nowrap;text-overflow:ellipsis}
+.mini .tl img{width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:6px}
+.mini .tl span.on{box-shadow:0 0 0 2px var(--v1)}
+.lap .base{height:10px;margin:0 -24px;border-radius:0 0 12px 12px;background:linear-gradient(#ececf1,#dcdce4)}
+.phn{position:absolute;right:0;bottom:0;width:150px;border-radius:26px;background:#0c0c14;padding:6px;box-shadow:var(--sh-3)}
+.phn .sc{background:#fff;border-radius:21px;padding:22px 10px 12px;text-align:center;position:relative}
+.phn .sc::before{content:"";position:absolute;top:7px;left:50%;width:44px;height:12px;margin-left:-22px;border-radius:8px;background:#0c0c14}
+.phn .tl{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.phn .mq{font-size:12.5px;margin-bottom:10px}
+.phn .tl span{font-size:10px;border-radius:8px}
+/* Datenschutz */
+.ccm{margin-top:30px;background:var(--soft);border-radius:20px;padding:16px 18px}
+.ccm .ch{display:flex;justify-content:space-between;align-items:center;font:600 14px/1.2 var(--body);margin-bottom:6px}
+.ccm .ch small{font:500 12px/1 var(--body);color:var(--mut)}
+.ccm .rw{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.ccm .rw:first-of-type{border-top:0}
+.ccm .sw{width:36px;height:22px;border-radius:999px;background:var(--line2);position:relative;flex:none}
+.ccm .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(12,12,20,.2)}
+.ccm .sw.on{background:var(--c-green)}.ccm .sw.on::after{left:17px}
+.ccm .sw.lk{opacity:.55}
+.eu{width:64px;height:64px;border-radius:18px;background:linear-gradient(150deg,#2f4fd6,#1d3297);box-shadow:0 12px 26px -12px rgba(29,50,151,.6);display:grid;place-items:center;margin-bottom:28px}
+.eu svg{width:52px;height:52px}
+.wlist{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:12px}
+.wlist li{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--ink2);line-height:1.45}
+.wlist li svg{width:18px;height:18px;flex:none;color:var(--v2);margin-top:2px}
+@media (max-width:980px){
+  .wc.s7,.wc.s5{grid-column:span 12}
+  .wsplit{grid-template-columns:1fr;gap:40px}
+  .flow{grid-template-columns:1fr;gap:28px;max-width:360px;margin-left:auto;margin-right:auto}
+  .flow .lines{display:none}
+  .fcd.f2,.fcd.f3{margin-top:0}
+  .flow{padding-bottom:0}
+}
+@media (max-width:560px){
+  .why{padding:80px 0}
+  .wc{padding:28px 22px;border-radius:var(--r-lg)}
+  .psi{padding:20px 18px 16px}
+  .psi .pbody{grid-template-columns:1fr;justify-items:center;gap:18px}
+  .pm{width:100%}
+  .pchip.c1{right:-4px;top:-16px}.pchip.c2{left:-4px;bottom:-18px}
+  .devs{height:250px}
+  .lap{right:104px}.lap .sc{padding:14px 12px 16px}.lap .mq{font-size:13px}.lap .tl{grid-template-columns:repeat(2,minmax(0,1fr))}.lap .tl span:nth-child(n+3){display:none}
+  .phn{width:118px;border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){.psi.on .gauge .gv{transition:stroke-dashoffset 300ms ease}}
+
 /* ---- Funktionen: Zeilen auf Pastellflächen ---- */
 .features{padding:120px 0 40px}
 .frow{display:grid;grid-template-columns:1fr 1.05fr;gap:48px;align-items:center;border-radius:var(--r-xl);padding:64px;margin-bottom:20px;overflow:hidden}
@@ -724,6 +835,113 @@ footer{padding:56px 0 0;overflow:hidden}
   </div>
 </section>
 
+<!-- ================= Warum TapTell ================= -->
+<section class="why" id="technik">
+  <div class="wrap">
+    <div class="sec-head center" data-r>
+      <span class="pill"><i></i>Warum TapTell</span>
+      <h2 class="h2">Schnell, persönlich und sicher.</h2>
+      <p class="lead">Ein Funnel muss laden, bevor der Daumen weiterscrollt – und sich anfühlen wie ein Gespräch, nicht wie ein Formular.</p>
+    </div>
+    <div class="wgrid">
+
+      <article class="wc s12" data-r>
+        <div class="wsplit">
+          <div>
+            <span class="kick">Ladezeit</span>
+            <h3 class="h3">Schneller geladen, als dein Kunde blinzelt.</h3>
+            <p class="wt">Jeder TapTell-Funnel kommt aus einem weltweiten CDN, Bilder werden automatisch fürs Handy verkleinert. Wer länger als drei Sekunden wartet, ist oft schon weg – bei dir steht der Funnel sofort.</p>
+            <div class="wnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><span>Gemessen mit Google PageSpeed an einem echten Kunden-Funnel, auf dem Handy mit gedrosseltem 4G.</span></div>
+          </div>
+          <div class="frame r">
+            <div class="psi" id="psi" role="img" aria-label="Google PageSpeed auf dem Handy: Leistung 97 von 100. Erste Inhalte nach 1,2 Sekunden, größtes Element nach 2,0 Sekunden, Blockierzeit 0 Millisekunden.">
+              <div class="psh"><i></i>PageSpeed Insights · Handy</div>
+              <div class="pbody">
+                <div class="gauge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="gt" cx="60" cy="60" r="52"/><circle class="gv" cx="60" cy="60" r="52" pathLength="100"/></svg><div><b id="psiN">97</b><span>Leistung</span></div></div>
+                <ul class="pm" aria-hidden="true">
+                  <li><span>Erste Inhalte</span><b>1,2 s</b></li>
+                  <li><span>Größtes Element</span><b>2,0 s</b></li>
+                  <li><span>Blockierzeit</span><b>0 ms</b></li>
+                  <li><span>Layout stabil</span><b>0,09</b></li>
+                </ul>
+              </div>
+              <div class="pfoot" aria-hidden="true">Moto G Power · langsames 4G · Best Practices 100</div>
+              <div class="pchip c1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Aus dem CDN geliefert</div>
+              <div class="pchip c2" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Bilder bis zu 90 % kleiner</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="wc s12" data-r>
+        <div class="center">
+          <span class="kick">Personalisierung</span>
+          <h3 class="h3">Persönlich, wie im echten Gespräch.</h3>
+          <p class="wt" style="margin-left:auto;margin-right:auto">Jede Antwort kann zu einer eigenen Seite führen. Sprich Besucher mit Namen an, zeig passende Ergebnisse und frag nur, was wirklich zählt.</p>
+        </div>
+        <div class="flow" aria-hidden="true">
+          <svg class="lines" id="flowLines"></svg>
+          <div class="fcd f1">
+            <div class="q">Wie war dein Besuch, <span class="vn">Lena</span>?</div>
+            <div class="an on" data-from="f2"><svg viewBox="0 0 24 24" fill="none" stroke="#34c58a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 13c2.2 3.6 6.8 3.6 9 0Z" fill="#34c58a" fill-opacity=".18"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>Richtig gut</div>
+            <div class="an" data-from="f3"><svg viewBox="0 0 24 24" fill="none" stroke="#ef7d8d" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16.5c2-1.8 5-1.8 7 0M9 10h.01M15 10h.01"/></svg>Nicht so gut</div>
+          </div>
+          <div class="fcd f2">
+            <span class="lb g">bei „Richtig gut“</span>
+            <div class="em"><svg viewBox="0 0 24 24" fill="none" stroke="#34c58a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 13c2.2 3.6 6.8 3.6 9 0Z" fill="#34c58a" fill-opacity=".18"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></div>
+            <div class="q">Schön, dass es dir gefallen hat!</div>
+            <p class="sub">Magst du uns kurz auf Google bewerten?</p>
+            <div class="gb"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.8 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L3 9.4l6.2-.9z"/></svg>Bei Google bewerten</div>
+          </div>
+          <div class="fcd f3">
+            <span class="lb r">bei „Nicht so gut“</span>
+            <div class="em"><svg viewBox="0 0 24 24" fill="none" stroke="#ef7d8d" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16.5c2-1.8 5-1.8 7 0M9 10h.01M15 10h.01"/></svg></div>
+            <div class="q">Was können wir besser machen?</div>
+            <p class="sub">Deine Nachricht geht direkt an das Team.</p>
+            <div class="ta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/></svg>Hier schreiben …</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="wc s7" data-r>
+        <span class="kick">Mobile First</span>
+        <h3 class="h3">Fürs Handy gemacht. Schön auf jedem Gerät.</h3>
+        <p class="wt">Die meisten deiner Kunden kommen übers Smartphone. Darum ist jeder Funnel zuerst für den Daumen gebaut – und sieht auf Tablet und Desktop genauso gut aus.</p>
+        <div class="devs" aria-hidden="true">
+          <div class="lap"><div class="bar"><i></i><i></i><i></i><span></span></div>
+            <div class="sc mini"><span class="mp"></span><div class="mq">Welche Form gefällt dir am besten?</div>
+              <div class="tl"><span class="on"><img src="../assets/gehlen/form-eckig.jpg" alt="" loading="lazy">Eckig</span><span><img src="../assets/gehlen/form-rund.jpg" alt="" loading="lazy">Rund</span><span><img src="../assets/gehlen/form-oval.jpg" alt="" loading="lazy">Oval</span><span><img src="../assets/gehlen/form-organisch.jpg" alt="" loading="lazy">Baumkante</span></div>
+            </div>
+            <div class="base"></div>
+          </div>
+          <div class="phn"><div class="sc mini"><span class="mp"></span><div class="mq">Welche Form gefällt dir?</div>
+            <div class="tl"><span class="on"><img src="../assets/gehlen/form-eckig.jpg" alt="" loading="lazy">Eckig</span><span><img src="../assets/gehlen/form-rund.jpg" alt="" loading="lazy">Rund</span><span><img src="../assets/gehlen/form-oval.jpg" alt="" loading="lazy">Oval</span><span><img src="../assets/gehlen/form-organisch.jpg" alt="" loading="lazy">Natur</span></div>
+          </div></div>
+        </div>
+      </article>
+
+      <article class="wc s5" data-r style="--d:80ms">
+        <span class="eu" aria-hidden="true"><svg viewBox="0 0 52 52"><path fill="#ffd23f" transform="translate(43.0 26.0)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(40.7 34.5)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(34.5 40.7)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(26.0 43.0)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(17.5 40.7)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(11.3 34.5)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(9.0 26.0)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(11.3 17.5)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(17.5 11.3)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(26.0 9.0)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(34.5 11.3)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><path fill="#ffd23f" transform="translate(40.7 17.5)" d="M0-2.6l.76 1.56 1.72.25-1.24 1.21.29 1.71L0 1.32l-1.53.81.29-1.71-1.24-1.21 1.72-.25z"/><rect x="20.5" y="24" width="11" height="9" rx="2" fill="#fff"/><path d="M22.8 24v-2.4a3.2 3.2 0 0 1 6.4 0V24" fill="none" stroke="#fff" stroke-width="1.8"/></svg></span>
+        <span class="kick">Datenschutz</span>
+        <h3 class="h3">Nach DSGVO, ohne Kopfzerbrechen.</h3>
+        <ul class="wlist">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Daten liegen auf Servern in der EU</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Cookie-Banner mit Einwilligung pro Zweck</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Einwilligung zu jeder Anfrage gespeichert</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>AV-Vertrag für deinen Betrieb</li>
+        </ul>
+        <div class="ccm" aria-hidden="true">
+          <div class="ch">Deine Cookie-Auswahl<small>pro Zweck</small></div>
+          <div class="rw"><span>Notwendig</span><span class="sw on lk"></span></div>
+          <div class="rw"><span>Statistik</span><span class="sw on"></span></div>
+          <div class="rw"><span>Marketing</span><span class="sw"></span></div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
 <!-- ================= Dashboard ================= -->
 <section class="dash" id="dashboard">
   <div class="wrap">
@@ -888,6 +1106,44 @@ footer{padding:56px 0 0;overflow:hidden}
     entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
   }, {rootMargin:'0px 0px -10% 0px', threshold:0.15});
   document.querySelectorAll('[data-r]').forEach(function(el){ io.observe(el); });
+
+  /* ----- PageSpeed-Karte: Ring füllt sich und die Zahl zählt hoch, sobald sie sichtbar ist ----- */
+  var psi = document.getElementById('psi'), psiN = document.getElementById('psiN');
+  if(psi && psiN){
+    var psiGo = function(){
+      psi.classList.add('on');
+      if(reduce){ psiN.textContent = '97'; return; }
+      var t0 = performance.now(), D = 1100;
+      (function tick(now){ var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); psiN.textContent = Math.round(97 * e); if(k < 1) requestAnimationFrame(tick); })(t0);
+    };
+    psiN.textContent = reduce ? '97' : '0';
+    new IntersectionObserver(function(en, o){ if(en[0].isIntersecting){ o.disconnect(); setTimeout(psiGo, 150); } }, {threshold:.5}).observe(psi);
+  }
+
+  /* ----- Verzweigung: Verbindungslinien aus den echten Kartenpositionen zeichnen ----- */
+  var flow = document.querySelector('.flow'), fl = document.getElementById('flowLines');
+  if(flow && fl){
+    var drawFlow = function(){
+      if(getComputedStyle(fl).display === 'none') return;
+      var b = flow.getBoundingClientRect(), out = '';
+      fl.setAttribute('viewBox', '0 0 ' + b.width + ' ' + b.height);
+      flow.querySelectorAll('[data-from]').forEach(function(a){
+        var t = flow.querySelector('.' + a.getAttribute('data-from')); if(!t) return;
+        var ra = a.getBoundingClientRect(), rt = t.getBoundingClientRect();
+        var x1 = ra.right - b.left + 10, y1 = ra.top + ra.height / 2 - b.top, x2 = rt.left - b.left - 12, y2 = rt.top + Math.min(70, rt.height / 2) - b.top, mx = (x1 + x2) / 2;
+        /* Liegt eine Karte dazwischen, läuft die Linie unter ihr entlang statt dahinter */
+        var mid = flow.querySelector('.f2'), rm = mid && t !== mid ? mid.getBoundingClientRect() : null, d;
+        if(rm){ var yb = rm.bottom - b.top + 34, l = rm.left - b.left, r = rm.right - b.left;
+          d = 'M' + x1 + ' ' + y1 + ' C ' + (x1 + 40) + ' ' + y1 + ', ' + (l - 50) + ' ' + yb + ', ' + l + ' ' + yb + ' L ' + r + ' ' + yb + ' C ' + (r + 40) + ' ' + yb + ', ' + (x2 - 50) + ' ' + y2 + ', ' + x2 + ' ' + y2;
+        } else d = 'M' + x1 + ' ' + y1 + ' C ' + mx + ' ' + y1 + ', ' + mx + ' ' + y2 + ', ' + x2 + ' ' + y2;
+        out += '<path d="' + d + '"/><path class="hd" d="M' + (x2 - 1) + ' ' + (y2 - 6) + ' l9 6 -9 6z"/>';
+      });
+      fl.innerHTML = out;
+    };
+    drawFlow(); window.addEventListener('resize', drawFlow, {passive:true});
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(drawFlow);
+    flow.closest('[data-r]').addEventListener('transitionend', drawFlow);
+  }
 
   /* ----- Leichte Parallaxe der schwebenden Karten (nur Maus/Desktop, nicht bei reduzierter Bewegung) ----- */
   var par = [].slice.call(document.querySelectorAll('[data-par]'));
