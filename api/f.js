@@ -51,7 +51,16 @@ const extOf = d => { const m = d.match(/^data:image\/([a-z+]+)/); const t = m ? 
 /* Bilder der ersten Seite früh anfordern – mit denselben Adressen, die der Player erzeugt (FP.ioImg),
    damit der Browser sie nicht doppelt lädt */
 const IO_W = [128, 256, 384, 640, 828, 1080, 1200, 1920];
-const ioPath = (src, origin) => { let x = String(src || ''); if (x.indexOf(origin + '/') === 0) x = x.slice(origin.length); return /^\/(assets|i)\/[^?#]+\.(jpe?g|png|webp|avif)$/i.test(x) ? x : ''; };
+/* /assets/… liegt als feste Datei im Projekt (lokale Quelle). /i/… erzeugt diese Funktion erst beim Aufruf –
+   das Bild-CDN verkleinert solche Bilder nur als entfernte Quelle, darum dort die volle https://taptell.de-Adresse */
+const CANON = 'https://taptell.de';
+const ioPath = (src, origin) => {
+  let x = String(src || '');
+  if (/^https:\/\/[^/]+\/i\/[a-z0-9-]+\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i.test(x)) return CANON + x.replace(/^https:\/\/[^/]+/, '');
+  if (x.indexOf(origin + '/') === 0) x = x.slice(origin.length);
+  if (/^\/i\/[a-z0-9-]+\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i.test(x)) return CANON + x;
+  return /^\/assets\/[^?#]+\.(jpe?g|png|webp|avif)$/i.test(x) ? x : '';
+};
 const ioUrl = (p, w) => '/_vercel/image?url=' + encodeURIComponent(p) + '&w=' + w + '&q=75';
 function preloadOne(src, sizes, maxW, origin, io) {
   const p = io ? ioPath(src, origin) : '';

@@ -655,9 +655,12 @@ FP.loaderOf = function(page){ return ((page && page.blocks) || []).filter(functi
 FP.IO_W = [128, 256, 384, 640, 828, 1080, 1200, 1920];
 FP.ioPath = function(src){
   if(typeof window === 'undefined' || !window.__TT_IO || !src) return '';
-  var s = String(src), o = location.origin;
+  var s = String(src), o = location.origin, I = /^\/i\/[a-z0-9-]+\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i;
+  /* /i/… erzeugt api/f.js beim Aufruf: das Bild-CDN verkleinert es nur als entfernte Quelle unter https://taptell.de */
+  if(/^https:\/\/[^\/]+\/i\//i.test(s) && I.test(s.replace(/^https:\/\/[^\/]+/, ''))) return 'https://taptell.de' + s.replace(/^https:\/\/[^\/]+/, '');
   if(s.indexOf(o + '/') === 0) s = s.slice(o.length);
-  if(!/^\/(assets|i)\/[^?#]+\.(jpe?g|png|webp|avif)$/i.test(s)) return '';
+  if(I.test(s)) return 'https://taptell.de' + s;
+  if(!/^\/assets\/[^?#]+\.(jpe?g|png|webp|avif)$/i.test(s)) return '';
   return s;
 };
 FP.io = function(src, w){ var p = FP.ioPath(src); if(!p) return src; var ww = FP.IO_W.filter(function(x){ return x >= w; })[0] || 1920; return '/_vercel/image?url=' + encodeURIComponent(p) + '&w=' + ww + '&q=75'; };

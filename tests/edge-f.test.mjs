@@ -47,7 +47,7 @@ test('große eingebettete Bilder werden zu eigenen Adressen, kleine bleiben', as
   const m = h.match(/https:\/\/taptell\.de\/i\/tisch\/([0-9a-f]{16})\.png/);
   assert.ok(m, 'Bildadresse im HTML');
   /* Vorladen mit denselben optimierten Adressen wie im Player (Vercel-Bild-CDN) */
-  assert.match(h, /<link rel="preload" as="image" href="\/_vercel\/image\?url=%2Fi%2Ftisch%2F[0-9a-f]{16}\.png&amp;w=1920&amp;q=75" imagesrcset="[^"]+ 128w, /);
+  assert.match(h, /<link rel="preload" as="image" href="\/_vercel\/image\?url=https%3A%2F%2Ftaptell\.de%2Fi%2Ftisch%2F[0-9a-f]{16}\.png&amp;w=1920&amp;q=75" imagesrcset="[^"]+ 128w, /);
   assert.match(h, /window\.__TT_IO=1;/);
   assert.match(h, /<link rel="preload" as="font" type="font\/woff2" href="\/assets\/fonts\/inter-latin-var\.woff2" crossorigin>/);
   const img = await get(m[0]);

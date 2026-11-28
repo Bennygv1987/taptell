@@ -23,6 +23,9 @@
     "localPatterns": [
       { "pathname": "^/assets/.*$", "search": "" },
       { "pathname": "^/i/[a-z0-9-]+/[0-9a-f]{16}\\.(jpg|jpeg|png|webp|avif)$", "search": "" }
+    ],
+    "remotePatterns": [
+      { "protocol": "https", "hostname": "^taptell\\.de$", "pathname": "^/i/[a-z0-9-]+/[0-9a-f]{16}\\.(jpg|jpeg|png|webp|avif)$", "search": "" }
     ]
   },
   "headers": [
