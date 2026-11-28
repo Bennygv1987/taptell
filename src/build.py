@@ -6,6 +6,7 @@ mark = 'data:image/jpeg;base64,' + base64.b64encode((d/'logo-mark.jpg').read_byt
 touch = 'data:image/jpeg;base64,' + base64.b64encode((d/'logo-touch.jpg').read_bytes()).decode()
 logow = 'data:image/png;base64,' + base64.b64encode((d/'logo-w.png').read_bytes()).decode()
 import re as _re
+import json as _json_mod
 # supabase-js fest gepinnt – dieselben Werte wie in app.js (SUPABASE_JS / SUPABASE_JS_SRI)
 _m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", r('app.js'))
 SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
@@ -52,23 +53,31 @@ def page(config_tag):
 (d/'funnel-studio.html').write_text(page(''))
 dep = d/'deploy'; dep.mkdir(exist_ok=True)
 (dep/'index.html').write_text(page('<script src="config.js"></script>'))
-(dep/'f.html').write_text(f"""<!DOCTYPE html>
+# Öffentliche Konfiguration (URL + publishable key) fest einbauen: spart beim Funnel die blockierende Anfrage an /config.js
+_cfg = (d.parent/'config.js').read_text()
+_cu = (_re.search(r"supabaseUrl:\s*'([^']*)'", _cfg) or [None, ''])[1]
+_ck = (_re.search(r"supabaseAnonKey:\s*'([^']*)'", _cfg) or [None, ''])[1]
+FCFG = _json_mod.dumps({'supabaseUrl': _cu, 'supabaseAnonKey': _ck})
+f_tpl = f"""<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>Funnel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="{_cu}" crossorigin>
+<!--TT_HEAD-->
 <style>
 html,body{{margin:0;min-height:100%}}html{{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}}.tt-embed #funnel{{min-height:0!important}}#funnel{{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}}#funnel>.fp{{flex:1}}.tt-msg{{font:15px/1.5 system-ui,sans-serif;color:#6b7280;text-align:center;padding:90px 24px}}
 {r('player.css')}
 </style>
-<script src="/config.js"></script>
-<script src="{SUPABASE_JS}" integrity="{SUPABASE_JS_SRI}" crossorigin="anonymous"></script>
+<script>window.FS_CONFIG={FCFG};</script>
 </head>
 <body>
 <div id="funnel"><div class="tt-msg">Lädt …</div></div>
+<!--TT_DATA-->
 <script>
 {r('player.js')}
 </script>
@@ -77,7 +86,12 @@ html,body{{margin:0;min-height:100%}}html{{-webkit-text-size-adjust:100%;overscr
 </script>
 </body>
 </html>
-""")
+"""
+(dep/'f.html').write_text(f_tpl.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', ''))
+# Vorlage für die Edge-Funktion api/f.js (liefert den Funnel samt Daten in einer Antwort aus dem CDN)
+(d.parent/'api').mkdir(exist_ok=True)
+(d.parent/'api/_f-template.js').write_text('// automatisch erzeugt von src/build.py – nicht von Hand ändern\nexport default ' + _json_mod.dumps(f_tpl) + ';\n')
+
 # fertige Dateien ins Projekt-Root kopieren (dort liegt die deploybare App)
 # app.html = Dashboard für das Hosting. index.html = dasselbe nur für die lokale Entwicklung
 # (gitignored und in .vercelignore): Auf Vercel hat eine vorhandene index.html Vorrang vor den Rewrites,

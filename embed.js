@@ -1110,7 +1110,7 @@ FP.renderPage = function(f, idx, ctx){
     var rt = f.theme || {}, rIcon = rt.logoImg ? '<span class="ri" style="background-image:url(&quot;'+esc(rt.logoImg)+'&quot;)"></span>' : '<span class="ri ri-t">'+esc(String(rt.logoText || f.name || 'T').trim().charAt(0).toUpperCase() || 'T')+'</span>';
     resume = '<div class="fp-resume" role="dialog" aria-live="polite" aria-label="Weitermachen" data-rsw><div class="rc">'+rIcon+'<div class="rt"><b>Willkommen zurück</b><span>Mach dort weiter, wo du aufgehört hast.</span></div></div><div class="ra"><button type="button" class="fp-rsx" data-act="fresh">Neu starten</button><button type="button" class="fp-rsb" data-act="resume">Weitermachen</button></div><i class="rg" aria-hidden="true"></i></div>';
   }
-  var anim = ctx.edit || ctx.noAnim || chatIn ? '' : (t.animation === 'none' ? '' : ' fp-anim-' + (t.animation||'slide') + (ctx.dir==='back'?' back':''));
+  var anim = ctx.edit || ctx.noAnim || ctx.noPageAnim || chatIn ? '' : (t.animation === 'none' ? '' : ' fp-anim-' + (t.animation||'slide') + (ctx.dir==='back'?' back':''));
   var body = '<div class="fp-page'+(page.vcenter?' v-center':'')+anim+(chat?' chat':'')+(chatIn?' chat-in':'')+'" data-page="'+page.id+'"'+(chat?' style="--dn:'+nBot+'"':'')+'>'+inner+'</div>';
   return FP.renderShell(f, idx, body, {edit:ctx.edit, back:ctx.back && !FP.loaderOf(page), scope:ctx.scope, noFab:ctx.noFab, overlay:resume});
 };
@@ -1208,6 +1208,8 @@ FP.mount = function(root, f, opts){
 
   /* stay = gleiche Seite neu zeichnen (ohne Einblend-Animation, Scrollposition bleibt) */
   var ldStop = null, ldTimer = null, aiStop = null;
+  /* Erste Seite beim Öffnen ohne Seiten-Übergang: sonst startet der Inhalt unsichtbar und der erste sichtbare Moment verschiebt sich um die Animationsdauer */
+  var firstPaint = !!opts.live;
   function render(stay, quiet){
     var page = pages[st.i];
     /* Zurück auf eine Ladeseite: überspringen, sonst ginge es sofort wieder vorwärts */
@@ -1217,7 +1219,7 @@ FP.mount = function(root, f, opts){
     }
     page.blocks.forEach(function(b){ if(b.type === 'slider' && st.answers[keyOf(b)] == null) st.answers[keyOf(b)] = +(b.props.def != null ? b.props.def : b.props.min); });
     var sc = stay ? scroller() : null, top = sc ? sc.scrollTop : 0;
-    root.innerHTML = FP.renderPage(f, st.i, {noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:st.answers, errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
+    root.innerHTML = FP.renderPage(f, st.i, {noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:st.answers, errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, noPageAnim:firstPaint, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
     if(sc) sc.scrollTop = top;
     initSignatures(); initCountdown();
     /* Fortschritt läuft weich vom alten zum neuen Stand */
@@ -1625,7 +1627,7 @@ FP.mount = function(root, f, opts){
     }, 1000);
   }
 
-  render();
+  render(); firstPaint = false;
   /* Cookie-Banner: im Live-Funnel bis zur Entscheidung, in der Vorschau auf Wunsch */
   var ccContainer = opts.inline ? root.parentNode : null;
   if(ccContainer && getComputedStyle(ccContainer).position === 'static') ccContainer.style.position = 'relative';

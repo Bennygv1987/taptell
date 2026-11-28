@@ -10,8 +10,16 @@
     if(window.ResizeObserver) new ResizeObserver(post).observe(document.documentElement); window.addEventListener('load', post);
   }
   var msg = function(t){ el.innerHTML = '<div class="tt-msg">' + t + '</div>'; };
-  if(!C.supabaseUrl || !window.supabase){ msg('Dieser Funnel ist nicht verfügbar.'); return; }
-  var sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, {auth:{persistSession:false, autoRefreshToken:false}});
+  if(!C.supabaseUrl){ msg('Dieser Funnel ist nicht verfügbar.'); return; }
+  /* Schlanker Ersatz für supabase-js: nur die vier öffentlichen RPCs, direkt per fetch.
+     Spart eine fremde, blockierende Bibliothek (~215 KB) auf dem Weg zum ersten Bild. */
+  var sb = {rpc:function(name, body){
+    return fetch(C.supabaseUrl + '/rest/v1/rpc/' + name, {method:'POST', keepalive:name === 'track_event', headers:{apikey:C.supabaseAnonKey, 'Content-Type':'application/json'}, body:JSON.stringify(body || {})})
+      .then(function(r){ return r.text().then(function(t){ if(!r.ok) return {error:r.status}; try{ return {data:t ? JSON.parse(t) : null}; }catch(e){ return {data:null}; } }); })
+      .catch(function(e){ return {error:e}; });
+  }};
+  /* Vom Server mitgelieferter Funnel (api/f.js): sofort anzeigen, ohne zweite Anfrage */
+  var pre = window.__TT_F; if(pre && !slug) slug = window.__TT_SLUG;
   /* Eigene Domain (z. B. konfigurator.firma.de): Funnel über den Hostnamen finden */
   if(!slug){
     sb.rpc('resolve_domain', {p_host:location.hostname}).then(function(r){ if(r.data){ slug = r.data; start(); } else msg('Dieser Funnel ist nicht verfügbar.'); });
@@ -20,7 +28,7 @@
   start();
   function start(){
   var Q = {}; qs.forEach(function(v, k){ if(/^(utm_|gclid|fbclid|ref)/.test(k)) Q[k] = v; });
-  sb.rpc('get_public_funnel', {p_slug:slug}).then(function(r){
+  (pre ? Promise.resolve({data:pre}) : sb.rpc('get_public_funnel', {p_slug:slug})).then(function(r){
     if(r.error || !r.data){ msg('Dieser Funnel ist nicht verfügbar.'); return; }
     var F = r.data, t = F.theme || {}, S = F.settings || {};
     document.title = F.name; document.body.style.background = t.bg || '#fff';
@@ -41,6 +49,10 @@
       if(!V2) return oldTrack(type, d);
       sb.rpc('track_event', {p_slug:slug, p_type:type, p_page:d.pageId || null, p_meta:meta, p_sid:SID}).then(function(r){ if(r.error){ V2 = false; oldTrack(type, d); } });
     };
+    /* Bilder der späteren Schritte im Leerlauf vorladen, damit beim Weiterklicken nichts nachlädt */
+    var warm = function(){ var seen = {}, js = JSON.stringify(F.pages || []); (js.match(/(?:https?:\/\/|\/assets\/)[^"\\\s)]+?(?:\.(?:jpe?g|png|webp|avif|gif)|[?&]img=[0-9a-f]{16}\.[a-z]+)(?=["\\\s)])/gi) || []).slice(0, 40).forEach(function(u){ if(seen[u]) return; seen[u] = 1; var i = new Image(); i.decoding = 'async'; i.src = u; }); };
+    var idle = function(){ (window.requestIdleCallback || function(cb){ setTimeout(cb, 1200); })(warm, {timeout:3000}); };
+    if(document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
     FP.mount(el, F, {live:true, history:true,
       onConsent:function(v){ if(v && v.mkt) initPixel(); },
       onEvent:function(type, d){

@@ -1,0 +1,108 @@
+/* TapTell – Funnel-Auslieferung als Vercel Edge Function.
+   Statt erst eine leere Seite zu laden und danach die Funnel-Daten bei Supabase abzufragen,
+   kommt der Funnel samt Daten in EINER Antwort aus dem CDN (Edge-Cache mit stale-while-revalidate).
+   Eingebettete Bilder (data:-URLs) werden herausgelöst und als eigene, dauerhaft cachebare Dateien
+   ausgeliefert – das HTML bleibt klein, die Bilder laden parallel.
+   Fällt Supabase aus, kommt die normale Seite ohne Daten; der Browser lädt sie dann selbst nach. */
+import TPL from './_f-template.js';
+
+export const config = {runtime: 'edge'};
+
+const CFG = (() => { const m = TPL.match(/window\.FS_CONFIG=(\{[^<]*?\});/); try { return JSON.parse(m[1]); } catch (e) { return {}; } })();
+const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
+const DATA_IMG = /data:image\/(png|jpe?g|webp|gif|svg\+xml|avif);base64,[A-Za-z0-9+/=]+/g;
+
+/* HTML: kurz im CDN, danach sofort den alten Stand ausliefern und im Hintergrund erneuern */
+const HTML_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=604800, stale-if-error=604800';
+const IMG_CACHE = 'public, max-age=31536000, immutable';
+
+async function rpc(name, body, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 3000);
+  try {
+    const r = await fetch(CFG.supabaseUrl + '/rest/v1/rpc/' + name, {
+      method: 'POST', signal: ctl.signal,
+      headers: {apikey: CFG.supabaseAnonKey, 'Content-Type': 'application/json'},
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) return null;
+    const t2 = await r.text();
+    return t2 ? JSON.parse(t2) : null;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+
+async function hash(s) {
+  const b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const cssColor = s => /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i.test(String(s || '')) ? s : '#fff';
+
+/* Alle eingebetteten Bilder durch Adressen ersetzen; liefert JSON-Text und die Liste der ersetzten Bilder */
+async function externalize(json, origin, slug) {
+  const found = json.match(DATA_IMG) || [], map = new Map();
+  for (const d of found) if (!map.has(d) && d.length > 2048) map.set(d, origin + '/api/f?s=' + slug + '&img=' + await hash(d) + '.' + extOf(d));
+  let out = json;
+  for (const [d, u] of map) out = out.split(d).join(u);
+  return {json: out, map};
+}
+const extOf = d => { const m = d.match(/^data:image\/([a-z+]+)/); const t = m ? m[1] : 'png'; return t === 'jpeg' ? 'jpg' : t === 'svg+xml' ? 'svg' : t; };
+
+/* Bilder der ersten Seite früh anfordern, damit das größte Bild nicht erst nach dem Skript startet */
+function preloads(F, json) {
+  const first = JSON.stringify([(F.theme || {}).logoImg || '', ((F.pages || [])[0] || {}).blocks || []]);
+  const urls = [...new Set((first.match(/https?:\/\/[^"\\\s)]+\/api\/f\?s=[a-z0-9-]+&img=[0-9a-f]+\.[a-z]+/g) || []))].slice(0, 3);
+  return urls.map(u => '<link rel="preload" as="image" href="' + esc(u) + '" fetchpriority="high">').join('\n');
+}
+
+async function servePage(req, url) {
+  let slug = url.searchParams.get('slug') || '';
+  /* Falls die Plattform die Original-Adresse durchreicht: Funnelname aus dem Pfad (/name oder /f/name) */
+  if (!slug) { const m = url.pathname.match(/^\/(?:f\/)?([a-z0-9][a-z0-9-]*)\/?$/); if (m && m[1] !== 'api') slug = m[1]; }
+  if (!slug) {
+    const host = url.hostname;
+    if (!/(^|\.)taptell\.de$|vercel\.app$|^localhost$/.test(host)) slug = await rpc('resolve_domain', {p_host: host}, 2000) || '';
+  }
+  if (!SLUG.test(slug)) return html(TPL.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', ''), 'public, max-age=0, s-maxage=60');
+  const F = await rpc('get_public_funnel', {p_slug: slug}, 3500);
+  if (!F) {
+    /* Nicht gefunden oder Supabase nicht erreichbar: normale Seite, der Browser versucht es selbst */
+    return html(TPL.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', '<script>window.__TT_SLUG=' + JSON.stringify(slug) + ';</script>\n'), 'public, max-age=0, s-maxage=5');
+  }
+  const t = F.theme || {};
+  const {json} = await externalize(JSON.stringify(F), url.origin, slug);
+  const safe = json.replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const head = '<link rel="preconnect" href="' + esc(CFG.supabaseUrl) + '">\n' + preloads(JSON.parse(json), json)
+    + '\n<style>html,body{background:' + cssColor(t.bg) + '}</style>\n';
+  const out = TPL
+    .replace('<title>Funnel</title>', '<title>' + esc(F.name || 'Funnel') + '</title>')
+    .replace('<meta name="theme-color" content="#ffffff">', '<meta name="theme-color" content="' + esc(cssColor(t.bg)) + '">')
+    .replace('<!--TT_HEAD-->\n', head)
+    .replace('<div id="funnel"><div class="tt-msg">Lädt …</div></div>', '<div id="funnel"></div>')
+    .replace('<!--TT_DATA-->\n', '<script>window.__TT_SLUG=' + JSON.stringify(slug) + ';window.__TT_F=' + safe + ';</script>\n');
+  return html(out, HTML_CACHE);
+}
+
+async function serveImage(url) {
+  const slug = url.searchParams.get('s') || '', want = (url.searchParams.get('img') || '').split('.')[0];
+  if (!SLUG.test(slug) || !/^[0-9a-f]{16}$/.test(want)) return new Response('Nicht gefunden', {status: 404});
+  const F = await rpc('get_public_funnel', {p_slug: slug}, 5000);
+  if (F) for (const d of JSON.stringify(F).match(DATA_IMG) || []) {
+    if (await hash(d) !== want) continue;
+    const m = d.match(/^data:([^;]+);base64,(.*)$/), bin = atob(m[2]), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Response(bytes, {headers: {'Content-Type': m[1], 'Cache-Control': IMG_CACHE, 'Access-Control-Allow-Origin': '*'}});
+  }
+  /* Bild gibt es (noch) nicht: kurz cachen, damit ein späteres Veröffentlichen greift */
+  return new Response('Nicht gefunden', {status: 404, headers: {'Cache-Control': 'public, max-age=0, s-maxage=30'}});
+}
+
+function html(body, cache) {
+  return new Response(body, {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff'}});
+}
+
+export default async function handler(req) {
+  const url = new URL(req.url);
+  if (url.searchParams.has('img')) return serveImage(url);
+  return servePage(req, url);
+}
