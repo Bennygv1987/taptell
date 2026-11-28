@@ -111,5 +111,5 @@ print('built', (d/'funnel-studio.html').stat().st_size//1024, 'KB')
 
 # ---- embed.js: Einbetten auf Kunden-Websites (Player + CSS + Laufzeit in einer Datei) ----
 (d.parent/'embed.js').write_text('/* TapTell Embed – automatisch erzeugt aus src/embed.runtime.js, src/player.js, src/player.css */\n'
-  + 'window.__TT_PLAYER_CSS=' + _json.dumps(r('player.css')) + ';\n'
+  + 'window.__TT_PLAYER_CSS=' + _json.dumps(r('player.css').replace('url(/assets/fonts/', 'url(https://taptell.de/assets/fonts/')) + ';\n'
   + r('player.js') + '\n' + r('embed.runtime.js'))

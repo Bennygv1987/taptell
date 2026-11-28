@@ -7,6 +7,7 @@
     { "source": "/dashboard", "destination": "/app", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/i/:slug/:file", "destination": "/api/f?s=:slug&img=:file" },
     { "source": "/", "has": [{ "type": "host", "value": "taptell.de" }], "destination": "/landing/index.html" },
     { "source": "/", "has": [{ "type": "host", "value": "app.taptell.de" }], "destination": "/app.html" },
     { "source": "/", "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }], "destination": "/app.html" },
@@ -15,7 +16,17 @@
     { "source": "/f/:slug", "destination": "/api/f?slug=:slug" },
     { "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public)$)[a-z0-9][a-z0-9-]*)", "destination": "/api/f?slug=:slug" }
   ],
+  "images": {
+    "sizes": [128, 256, 384, 640, 828, 1080, 1200, 1920],
+    "formats": ["image/avif", "image/webp"],
+    "minimumCacheTTL": 2678400,
+    "localPatterns": [
+      { "pathname": "^/assets/.*$", "search": "" },
+      { "pathname": "^/i/[a-z0-9-]+/[0-9a-f]{16}\\.(jpg|jpeg|png|webp|avif)$", "search": "" }
+    ]
+  },
   "headers": [
+    { "source": "/assets/fonts/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }, { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
     { "source": "/embed.js", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }, { "key": "Cache-Control", "value": "public, max-age=300" }] },
     { "source": "/config.js", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
   ]

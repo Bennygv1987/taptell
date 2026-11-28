@@ -44,9 +44,12 @@ test('große eingebettete Bilder werden zu eigenen Adressen, kleine bleiben', as
   const h = await (await get('https://taptell.de/api/f?slug=tisch')).text();
   assert.ok(!h.includes(png.slice(0, 200)), 'großes Bild nicht mehr im HTML');
   assert.ok(h.includes(tiny), 'kleines Bild bleibt eingebettet');
-  const m = h.match(/https:\/\/taptell\.de\/api\/f\?s=tisch&img=([0-9a-f]{16})\.png/);
+  const m = h.match(/https:\/\/taptell\.de\/i\/tisch\/([0-9a-f]{16})\.png/);
   assert.ok(m, 'Bildadresse im HTML');
-  assert.match(h, /<link rel="preload" as="image" href="https:\/\/taptell\.de\/api\/f\?s=tisch&amp;img=/);
+  /* Vorladen mit denselben optimierten Adressen wie im Player (Vercel-Bild-CDN) */
+  assert.match(h, /<link rel="preload" as="image" href="\/_vercel\/image\?url=%2Fi%2Ftisch%2F[0-9a-f]{16}\.png&amp;w=1920&amp;q=75" imagesrcset="[^"]+ 128w, /);
+  assert.match(h, /window\.__TT_IO=1;/);
+  assert.match(h, /<link rel="preload" as="font" type="font\/woff2" href="\/assets\/fonts\/inter-latin-var\.woff2" crossorigin>/);
   const img = await get(m[0]);
   assert.equal(img.status, 200);
   assert.equal(img.headers.get('content-type'), 'image/png');
@@ -62,6 +65,21 @@ test('Supabase nicht erreichbar: normale Seite, Browser lädt selbst', async () 
   assert.ok(h.includes('Lädt …'));
   assert.ok(!h.includes('window.__TT_F='));
   assert.match(r.headers.get('cache-control'), /s-maxage=5\b/);
+});
+
+test('Bild auch über die Pfad-Adresse /i/<funnel>/<datei>', async () => {
+  mode = 'ok';
+  const h = await (await get('https://taptell.de/api/f?slug=tisch')).text();
+  const m = h.match(/https:\/\/taptell\.de\/i\/tisch\/[0-9a-f]{16}\.png/);
+  const r = await get(m[0]);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'image/png');
+});
+
+test('lokal kein Bild-CDN (gibt es nur auf Vercel)', async () => {
+  mode = 'ok';
+  const h = await (await get('http://localhost:8097/api/f?slug=tisch')).text();
+  assert.ok(!h.includes('window.__TT_IO=1'));
 });
 
 test('ungültige Adresse und unbekanntes Bild', async () => {

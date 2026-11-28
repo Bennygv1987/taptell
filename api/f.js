@@ -41,18 +41,32 @@ const cssColor = s => /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i.test
 /* Alle eingebetteten Bilder durch Adressen ersetzen; liefert JSON-Text und die Liste der ersetzten Bilder */
 async function externalize(json, origin, slug) {
   const found = json.match(DATA_IMG) || [], map = new Map();
-  for (const d of found) if (!map.has(d) && d.length > 2048) map.set(d, origin + '/api/f?s=' + slug + '&img=' + await hash(d) + '.' + extOf(d));
+  for (const d of found) if (!map.has(d) && d.length > 2048) map.set(d, origin + '/i/' + slug + '/' + await hash(d) + '.' + extOf(d));
   let out = json;
   for (const [d, u] of map) out = out.split(d).join(u);
   return {json: out, map};
 }
 const extOf = d => { const m = d.match(/^data:image\/([a-z+]+)/); const t = m ? m[1] : 'png'; return t === 'jpeg' ? 'jpg' : t === 'svg+xml' ? 'svg' : t; };
 
-/* Bilder der ersten Seite früh anfordern, damit das größte Bild nicht erst nach dem Skript startet */
-function preloads(F, json) {
-  const first = JSON.stringify([(F.theme || {}).logoImg || '', ((F.pages || [])[0] || {}).blocks || []]);
-  const urls = [...new Set((first.match(/https?:\/\/[^"\\\s)]+\/api\/f\?s=[a-z0-9-]+&img=[0-9a-f]+\.[a-z]+/g) || []))].slice(0, 3);
-  return urls.map(u => '<link rel="preload" as="image" href="' + esc(u) + '" fetchpriority="high">').join('\n');
+/* Bilder der ersten Seite früh anfordern – mit denselben Adressen, die der Player erzeugt (FP.ioImg),
+   damit der Browser sie nicht doppelt lädt */
+const IO_W = [128, 256, 384, 640, 828, 1080, 1200, 1920];
+const ioPath = (src, origin) => { let x = String(src || ''); if (x.indexOf(origin + '/') === 0) x = x.slice(origin.length); return /^\/(assets|i)\/[^?#]+\.(jpe?g|png|webp|avif)$/i.test(x) ? x : ''; };
+const ioUrl = (p, w) => '/_vercel/image?url=' + encodeURIComponent(p) + '&w=' + w + '&q=75';
+function preloadOne(src, sizes, maxW, origin, io) {
+  const p = io ? ioPath(src, origin) : '';
+  if (!p) return /^(https?:\/\/|\/)/.test(String(src || '')) ? '<link rel="preload" as="image" href="' + esc(src) + '" fetchpriority="high">' : '';
+  const ws = IO_W.filter(x => x <= maxW);
+  return '<link rel="preload" as="image" href="' + esc(ioUrl(p, ws[ws.length - 1])) + '" imagesrcset="' + ws.map(x => esc(ioUrl(p, x)) + ' ' + x + 'w').join(', ') + '" imagesizes="' + esc(sizes) + '" fetchpriority="high">';
+}
+function preloads(F, origin, io) {
+  const t = F.theme || {}, out = [], lgH = +t.logoH || 28;
+  /* Selbst ausgelieferte Schrift sofort anfordern (Inter ist der Standard, wenn keine Schrift gewählt ist) */
+  if ([t.font || 'Inter', t.headingFont || t.font || 'Inter'].indexOf('Inter') >= 0) out.push('<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-var.woff2" crossorigin>');
+  if (t.logoImg) out.push(preloadOne(t.logoImg, Math.round(lgH * 5) + 'px', 640, origin, io));
+  const imgs = (((F.pages || []).filter(p => !p.hidden)[0] || {}).blocks || []).filter(b => b.type === 'image' && b.props && b.props.src).slice(0, 2);
+  imgs.forEach(b => out.push(preloadOne(b.props.src, '(max-width: 640px) 100vw, 640px', 1920, origin, io)));
+  return out.filter(Boolean).join('\n');
 }
 
 async function servePage(req, url) {
@@ -70,21 +84,24 @@ async function servePage(req, url) {
     return html(TPL.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', '<script>window.__TT_SLUG=' + JSON.stringify(slug) + ';</script>\n'), 'public, max-age=0, s-maxage=5');
   }
   const t = F.theme || {};
+  /* Vercels Bild-CDN gibt es nur auf Vercel, nicht beim lokalen Testen */
+  const IO = !/^(localhost|127\.0\.0\.1)$/.test(url.hostname);
   const {json} = await externalize(JSON.stringify(F), url.origin, slug);
   const safe = json.replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const head = '<link rel="preconnect" href="' + esc(CFG.supabaseUrl) + '">\n' + preloads(JSON.parse(json), json)
+  const head = '<link rel="preconnect" href="' + esc(CFG.supabaseUrl) + '">\n' + preloads(JSON.parse(json), url.origin, IO)
     + '\n<style>html,body{background:' + cssColor(t.bg) + '}</style>\n';
   const out = TPL
     .replace('<title>Funnel</title>', '<title>' + esc(F.name || 'Funnel') + '</title>')
     .replace('<meta name="theme-color" content="#ffffff">', '<meta name="theme-color" content="' + esc(cssColor(t.bg)) + '">')
     .replace('<!--TT_HEAD-->\n', head)
     .replace('<div id="funnel"><div class="tt-msg">Lädt …</div></div>', '<div id="funnel"></div>')
-    .replace('<!--TT_DATA-->\n', '<script>window.__TT_SLUG=' + JSON.stringify(slug) + ';window.__TT_F=' + safe + ';</script>\n');
+    .replace('<!--TT_DATA-->\n', '<script>' + (IO ? 'window.__TT_IO=1;' : '') + 'window.__TT_SLUG=' + JSON.stringify(slug) + ';window.__TT_F=' + safe + ';</script>\n');
   return html(out, HTML_CACHE);
 }
 
 async function serveImage(url) {
-  const slug = url.searchParams.get('s') || '', want = (url.searchParams.get('img') || '').split('.')[0];
+  const pm = url.pathname.match(/^\/i\/([a-z0-9-]+)\/([0-9a-f]{16})\.[a-z]+$/);
+  const slug = pm ? pm[1] : url.searchParams.get('s') || '', want = pm ? pm[2] : (url.searchParams.get('img') || '').split('.')[0];
   if (!SLUG.test(slug) || !/^[0-9a-f]{16}$/.test(want)) return new Response('Nicht gefunden', {status: 404});
   const F = await rpc('get_public_funnel', {p_slug: slug}, 5000);
   if (F) for (const d of JSON.stringify(F).match(DATA_IMG) || []) {
@@ -103,6 +120,6 @@ function html(body, cache) {
 
 export default async function handler(req) {
   const url = new URL(req.url);
-  if (url.searchParams.has('img')) return serveImage(url);
+  if (url.searchParams.has('img') || url.pathname.startsWith('/i/')) return serveImage(url);
   return servePage(req, url);
 }

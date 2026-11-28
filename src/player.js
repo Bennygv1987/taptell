@@ -240,9 +240,11 @@ FP.fontFaceCss = function(list){
   return list.filter(function(x){ return x.css; }).map(function(x){ return '@import url("' + String(x.css).replace(/"/g, '') + '");'; })
     .concat(list.filter(function(x){ return !x.css && x.data; }).map(function(x){ return "@font-face{font-family:'" + String(x.name).replace(/'/g, '') + "';src:url(" + x.data + ");font-weight:" + (+x.weight || 400) + ";font-style:" + (x.style === 'italic' ? 'italic' : 'normal') + ";font-display:swap}"; })).join('\n');
 };
-FP.fontLink = function(f){ if(!f || FP.SYSTEM_FONTS[f] || FP.FONT_ALIAS[f]) return ''; var m = FP.FONT_META[f]; return 'https://fonts.googleapis.com/css2?family=' + f.replace(/ /g,'+') + (m && m[1] ? ':wght@' + m[1] : '') + '&display=swap'; };
+/* Schriften, die TapTell selbst ausliefert (@font-face in player.css, mit maßgleicher Ersatzschrift) */
+FP.SELF_FONTS = {'Inter':'Inter Fallback'};
+FP.fontLink = function(f){ if(!f || FP.SYSTEM_FONTS[f] || FP.FONT_ALIAS[f] || FP.SELF_FONTS[f]) return ''; var m = FP.FONT_META[f]; return 'https://fonts.googleapis.com/css2?family=' + f.replace(/ /g,'+') + (m && m[1] ? ':wght@' + m[1] : '') + '&display=swap'; };
 FP.fontsUrl = function(list){ return FP.fontLink((list||[]).filter(Boolean)[0]); };
-FP.fontStack = function(f){ return FP.SYSTEM_FONTS[f] || ("'"+f+"'"+(FP.FONT_ALIAS[f] ? ",'"+FP.FONT_ALIAS[f]+"'" : '')+",system-ui,sans-serif"); };
+FP.fontStack = function(f){ return FP.SYSTEM_FONTS[f] || ("'"+f+"'"+(FP.FONT_ALIAS[f] ? ",'"+FP.FONT_ALIAS[f]+"'" : '')+(FP.SELF_FONTS[f] ? ",'"+FP.SELF_FONTS[f]+"'" : '')+",system-ui,sans-serif"); };
 FP.usedFonts = function(f){ var t = f.theme || {}, out = [t.font, t.headingFont]; FP.allBlocks(f).forEach(function(b){ if(b.props && b.props.ff) out.push(b.props.ff); if(b.type === 'arrow' && b.props && b.props.hand !== false && b.props.textSide !== 'none') out.push('Caveat'); }); return out.filter(function(x, i, a){ return x && a.indexOf(x) === i; }); };
 
 FP.themeVars = function(t){
@@ -645,6 +647,23 @@ FP.playLoaders = function(root, f){
 FP.loaderOf = function(page){ return ((page && page.blocks) || []).filter(function(b){ return b.type === 'loader'; })[0] || null; };
 
 /* Unscharfe Vorschau: winzige Version des Fotos als Hintergrund, bis das scharfe Bild geladen ist (Unsplash/imgix kann das per URL) */
+/* Bildoptimierung (nur im ausgelieferten Funnel, wenn api/f.js window.__TT_IO setzt):
+   eigene Bilder (/assets/…, /i/…) kommen über Vercels Bild-CDN in passender Breite als AVIF/WebP.
+   Fremde Adressen, SVG und GIF bleiben unverändert. Schlägt das Bild-CDN fehl, lädt das <img> das Original. */
+FP.IO_W = [128, 256, 384, 640, 828, 1080, 1200, 1920];
+FP.ioPath = function(src){
+  if(typeof window === 'undefined' || !window.__TT_IO || !src) return '';
+  var s = String(src), o = location.origin;
+  if(s.indexOf(o + '/') === 0) s = s.slice(o.length);
+  if(!/^\/(assets|i)\/[^?#]+\.(jpe?g|png|webp|avif)$/i.test(s)) return '';
+  return s;
+};
+FP.io = function(src, w){ var p = FP.ioPath(src); if(!p) return src; var ww = FP.IO_W.filter(function(x){ return x >= w; })[0] || 1920; return '/_vercel/image?url=' + encodeURIComponent(p) + '&w=' + ww + '&q=75'; };
+FP.ioImg = function(src, sizes, maxW){
+  var p = FP.ioPath(src); if(!p) return 'src="'+esc(src)+'"';
+  var ws = FP.IO_W.filter(function(x){ return x <= (maxW || 1920); });
+  return 'src="'+esc(FP.io(src, ws[ws.length - 1]))+'" srcset="'+ws.map(function(x){ return esc(FP.io(src, x))+' '+x+'w'; }).join(', ')+'" sizes="'+esc(sizes)+'" data-o="'+esc(src)+'" onerror="if(this.dataset.o){this.removeAttribute(\'srcset\');this.src=this.dataset.o;this.dataset.o=\'\'}"';
+};
 FP.lqSrc = function(src){ src = String(src || ''); if(!/^https:\/\/images\.unsplash\.com\//.test(src)) return ''; return src.replace(/([?&])w=\d+/, '$1w=24').replace(/([?&])q=\d+/, '$1q=30') + (/[?&]w=/.test(src) ? '' : (src.indexOf('?') < 0 ? '?' : '&') + 'w=24&q=30') + '&blur=40'; };
 FP.lqStyle = function(src){ var lq = FP.lqSrc(src); return lq ? ' style="background-image:url(&quot;'+lq+'&quot;)"' : ''; };
 
@@ -736,7 +755,7 @@ FP.renderBlock = function(b, ctx){
     case 'image':
       var ih = p.ratio ? 'aspect-ratio:'+esc(String(p.ratio).replace(':','/'))+';height:auto;' : p.height ? 'height:'+p.height+'px;' : '';
       var ilq = p.fit === 'contain' ? '' : FP.lqSrc(p.src);
-      h = p.src ? '<img class="fp-img" src="'+esc(p.src)+'" alt="'+esc(p.alt)+'" decoding="async" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+ih+(p.fit==='contain'?'object-fit:contain;':'')+(p.pos?'object-position:'+esc(p.pos)+';':'')+(ilq?'background-image:url(&quot;'+ilq+'&quot;);':'')+FP.edgeMask(p).replace(/"/g,'&quot;')+'">'
+      h = p.src ? '<img class="fp-img" '+FP.ioImg(p.src, '(max-width: 640px) 100vw, 640px', 1920)+' alt="'+esc(p.alt)+'" decoding="async" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+ih+(p.fit==='contain'?'object-fit:contain;':'')+(p.pos?'object-position:'+esc(p.pos)+';':'')+(ilq?'background-image:url(&quot;'+ilq+'&quot;);':'')+FP.edgeMask(p).replace(/"/g,'&quot;')+'">'
         : '<div class="fp-ph" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;height:'+(p.height||180)+'px">'+IC.img+'Bild hochladen</div>';
       break;
     case 'video':
@@ -793,7 +812,7 @@ FP.renderBlock = function(b, ctx){
         h += '<div class="fp-opts fp-cover cc'+(+p.cols||2)+' fd-'+esc(p.coverFade||'white')+' cva-'+esc(p.coverAlign||'bottom')+'" style="--cvr:'+esc(cvr)+';'+(hv0(p.coverRad)?'--cvrad:'+(+p.coverRad)+'px;':'')+(p.coverTx?'--cvt:'+esc(p.coverTx)+';':'')+(+p.coverSize?'--cvs:'+(+p.coverSize)+'px;':'')+(hv0(p.coverFadeS)?'--cvf:'+(+p.coverFadeS)+'%;':'')+'">';
         (p.options||[]).forEach(function(o){
           var on = sel.indexOf(o.id) >= 0, clq = o.img ? FP.lqSrc(o.img) : '';
-          var bg = o.img ? 'background-image:url(&quot;'+o.img+'&quot;)'+(clq?',url(&quot;'+clq+'&quot;)':'')+(o.pos?';background-position:'+esc(o.pos):'') : 'background:linear-gradient(135deg,color-mix(in srgb,var(--p) 22%,var(--sf)),var(--sf))';
+          var bg = o.img ? 'background-image:url(&quot;'+FP.io(o.img, 640)+'&quot;)'+(clq?',url(&quot;'+clq+'&quot;)':'')+(o.pos?';background-position:'+esc(o.pos):'') : 'background:linear-gradient(135deg,color-mix(in srgb,var(--p) 22%,var(--sf)),var(--sf))';
           var pr1 = p.showPrices && (+o.price || +o.unitPrice) ? '<span class="pr">'+(+o.price ? '+ '+FP.money(o.price,cur) : FP.money(o.unitPrice,cur)+(o.unitLabel?' / '+esc(o.unitLabel):''))+'</span>' : '';
           h += '<button class="fp-cv'+(on?' sel':'')+'" data-act="opt" data-bid="'+b.id+'" data-oid="'+o.id+'" aria-pressed="'+on+'"><span class="cvi" style="'+bg+'"></span><span class="cvo"></span>'
             + (o.img && p.zoom ? '<span class="zm" role="button" tabindex="0" data-act="zoom" data-bid="'+b.id+'" data-oid="'+o.id+'" aria-label="Bild vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5"/></svg></span>' : '')
@@ -810,7 +829,7 @@ FP.renderBlock = function(b, ctx){
         var chk = '<span class="chk'+(p.multi?' sq':'')+'">'+IC.check+'</span>';
         if(lay === 'image'){
           var olq = o.img ? FP.lqSrc(o.img) : '';
-          var bg = o.img ? 'background-image:url(&quot;'+o.img+'&quot;)'+(olq?',url(&quot;'+olq+'&quot;)':'')+(o.pos?';background-position:'+esc(o.pos):'') :'background:linear-gradient(135deg,color-mix(in srgb,var(--p) 18%,var(--sf)),var(--sf))';
+          var bg = o.img ? 'background-image:url(&quot;'+FP.io(o.img, 640)+'&quot;)'+(olq?',url(&quot;'+olq+'&quot;)':'')+(o.pos?';background-position:'+esc(o.pos):'') :'background:linear-gradient(135deg,color-mix(in srgb,var(--p) 18%,var(--sf)),var(--sf))';
           h += '<button class="fp-opt'+(on?' sel':'')+'" data-act="opt" data-bid="'+b.id+'" data-oid="'+o.id+'"><span class="im'+(!o.img && o.ic && FP.ICONS[o.ic] ? ' ic' : '')+'" style="'+bg+'">'+(o.img?'':(o.ic && FP.ICONS[o.ic] ? FP.ICONS[o.ic] : esc(o.icon||'')))+(o.img && p.zoom ? '<span class="zm" role="button" tabindex="0" data-act="zoom" data-bid="'+b.id+'" data-oid="'+o.id+'" aria-label="Bild vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5"/></svg></span>' : '')+'</span><span class="lbl">'+esc(o.label)+(o.sub?'<span class="sub">'+esc(o.sub)+'</span>':'')+price+'</span>'+chk+'</button>';
         } else {
           h += '<button class="fp-opt'+(on?' sel':'')+'" data-act="opt" data-bid="'+b.id+'" data-oid="'+o.id+'">'+(o.ic && FP.ICONS[o.ic] ? '<span class="ico ic">'+FP.ICONS[o.ic]+'</span>' : o.icon?'<span class="ico">'+esc(o.icon)+'</span>':'')+'<span class="lbl">'+esc(o.label)+(o.sub?'<span class="sub">'+esc(o.sub)+'</span>':'')+price+'</span>'+chk+'</button>';
@@ -997,7 +1016,7 @@ FP.renderShell = function(f, idx, inner, opts){
   var t = f.theme || {}, n = f.pages.length, page = f.pages[idx] || {};
   var bgImg = page.bgImage || t.bgImage;
   var baseBg = page.bg || t.bg || '#fff';
-  var style = FP.themeVars(t) + (t.progH ? '--prh:'+(+t.progH)+'px;' : '') + (t.progRadius != null && t.progRadius !== '' ? '--prr:'+(+t.progRadius)+'px;' : '') + (bgImg ? 'background-image:url(&quot;'+bgImg+'&quot;);' : (t.bgGrad ? 'background-image:linear-gradient('+(t.bgAngle||180)+'deg,'+baseBg+','+(t.bg2||baseBg)+');' : '')) + (page.bg ? 'background-color:'+page.bg+';--sbg:'+page.bg+';' : '');
+  var style = FP.themeVars(t) + (t.progH ? '--prh:'+(+t.progH)+'px;' : '') + (t.progRadius != null && t.progRadius !== '' ? '--prr:'+(+t.progRadius)+'px;' : '') + (bgImg ? 'background-image:url(&quot;'+FP.io(bgImg, 1200)+'&quot;);' : (t.bgGrad ? 'background-image:linear-gradient('+(t.bgAngle||180)+'deg,'+baseBg+','+(t.bg2||baseBg)+');' : '')) + (page.bg ? 'background-color:'+page.bg+';--sbg:'+page.bg+';' : '');
   var showProg = t.progress !== 'none' && !page.hideProgress;
   var pct = n > 1 ? Math.round(idx/(n-1)*100) : 100;
   var prog = '';
@@ -1009,7 +1028,7 @@ FP.renderShell = function(f, idx, inner, opts){
     var left = n - 1 - idx, pl = t.progLabel === 'steps' ? 'Schritt '+(idx+1)+' von '+n : t.progLabel === 'percent' ? pct+' %' : t.progLabel === 'left' ? (left <= 0 ? 'Geschafft' : left === 1 ? 'Noch 1 Schritt' : 'Noch '+left+' Schritte') : '';
     if(pl) prog = '<div class="fp-progw"><span class="fp-progl">'+pl+'</span>'+prog+'</div>';
   }
-  var logoIn = t.logoImg ? '<img src="'+t.logoImg+'" alt="'+esc(t.logoText||'Logo')+'"'+(+t.logoH?' style="max-height:'+(+t.logoH)+'px;max-width:'+(+t.logoH*5)+'px"':'')+'>' : t.logoText ? esc(t.logoText) : '';
+  var lgH = +t.logoH || 28, logoIn = t.logoImg ? '<img '+FP.ioImg(t.logoImg, Math.round(lgH*5)+'px', 640)+' alt="'+esc(t.logoText||'Logo')+'" height="'+lgH+'" style="height:'+lgH+'px;width:auto;max-height:none;object-fit:contain;max-width:'+(lgH*5)+'px">' : t.logoText ? esc(t.logoText) : '';
   /* Klick aufs Logo: zur ersten Seite des Funnels oder zu einer Adresse (z. B. Website des Betriebs) */
   var logo = !logoIn ? '' : opts.edit || !t.logoLink ? '<div class="fp-logo">'+logoIn+'</div>'
     : t.logoLink === 'url' && t.logoUrl ? '<a class="fp-logo fp-logo-l" href="'+esc(t.logoUrl)+'"'+(t.logoNewTab?' target="_blank" rel="noopener"':'')+'>'+logoIn+'</a>'
@@ -1487,7 +1506,7 @@ FP.mount = function(root, f, opts){
       var o = opts2[i], sel = [].concat(st.answers[keyOf(b)] == null ? [] : st.answers[keyOf(b)]).indexOf(o.id) >= 0;
       var price = b.props.showPrices && (+o.price || +o.unitPrice) ? '<span class="pr">'+(+o.price ? '+ '+FP.money(o.price, cur2) : FP.money(o.unitPrice, cur2)+(o.unitLabel?' / '+esc(o.unitLabel):''))+'</span>' : '';
       lb.innerHTML = '<div class="lbbg" data-lb="close"></div><div class="lbc"><button type="button" class="lbx" data-lb="close" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
-        + '<div class="lbi'+(dir ? ' in-'+dir : '')+'"><img src="'+esc(o.img)+'" alt="'+esc(o.label)+'"></div>'
+        + '<div class="lbi'+(dir ? ' in-'+dir : '')+'"><img src="'+esc(FP.io(o.img, 1200))+'" alt="'+esc(o.label)+'"></div>'
         + '<div class="lbt"><div><b>'+esc(o.label)+'</b>'+(o.sub ? '<span>'+esc(o.sub)+'</span>' : '')+price+'</div><button type="button" class="lbs'+(sel ? ' on' : '')+'" data-lb="sel">'+(sel ? IC.check+'Ausgewählt' : 'Auswählen')+'</button></div>'
         + (opts2.length > 1 ? '<button type="button" class="lbn p" data-lb="prev" aria-label="Vorheriges Bild">'+IC.back+'</button><button type="button" class="lbn n" data-lb="next" aria-label="Nächstes Bild">'+IC.back+'</button><div class="lbd">'+(i+1)+' / '+opts2.length+'</div>' : '')
         + '</div>';

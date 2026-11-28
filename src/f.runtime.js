@@ -50,7 +50,7 @@
       sb.rpc('track_event', {p_slug:slug, p_type:type, p_page:d.pageId || null, p_meta:meta, p_sid:SID}).then(function(r){ if(r.error){ V2 = false; oldTrack(type, d); } });
     };
     /* Bilder der späteren Schritte im Leerlauf vorladen, damit beim Weiterklicken nichts nachlädt */
-    var warm = function(){ var seen = {}, js = JSON.stringify(F.pages || []); (js.match(/(?:https?:\/\/|\/assets\/)[^"\\\s)]+?(?:\.(?:jpe?g|png|webp|avif|gif)|[?&]img=[0-9a-f]{16}\.[a-z]+)(?=["\\\s)])/gi) || []).slice(0, 40).forEach(function(u){ if(seen[u]) return; seen[u] = 1; var i = new Image(); i.decoding = 'async'; i.src = u; }); };
+    var warm = function(){ var seen = {}, js = JSON.stringify(F.pages || []); (js.match(/(?:https?:\/\/|\/assets\/)[^"\\\s)]+?(?:\.(?:jpe?g|png|webp|avif|gif)|[?&]img=[0-9a-f]{16}\.[a-z]+)(?=["\\\s)])/gi) || []).slice(0, 40).forEach(function(u){ if(seen[u]) return; seen[u] = 1; var i = new Image(); i.decoding = 'async'; i.src = FP.io(u, 640); }); };
     var idle = function(){ (window.requestIdleCallback || function(cb){ setTimeout(cb, 1200); })(warm, {timeout:3000}); };
     if(document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
     FP.mount(el, F, {live:true, history:true,
