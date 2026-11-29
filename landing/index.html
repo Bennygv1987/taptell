@@ -332,6 +332,20 @@ p{text-wrap:pretty}
 .phn .tl span{font-size:9.5px;border-radius:8px;padding-bottom:5px}
 .phn .tl img{margin-bottom:4px}
 .phn .go{margin-top:auto;margin-bottom:8px;height:26px;border-radius:7px;background:var(--ink);color:#fff;font:600 10px/26px var(--body)}
+/* Mobile-First-Karte mit dem Kölner-Zoo-Funnel: Bild, Frage, Smiley-Bewertung */
+.zoo .mp{background:linear-gradient(90deg,#0d5b43 40%,var(--line2) 40%)}
+.zoo .ban{width:100%;aspect-ratio:7/3;object-fit:cover;border-radius:10px;margin-bottom:12px}
+.zoo .lap .ban{max-width:380px;margin-left:auto;margin-right:auto}
+.zoo .smr{display:flex;justify-content:center;gap:8px}
+.zoo .smr span{width:40px;height:40px;border-radius:12px;background:#fff;box-shadow:var(--sh-1);display:grid;place-items:center}
+.zoo .smr span.on{box-shadow:0 0 0 2px #0d5b43}
+.zoo .smr svg{width:24px;height:24px}
+.zoo .phn .ban{border-radius:8px;margin-bottom:10px}
+.zoo .phn .smr{gap:4px}
+.zoo .phn .smr span{width:22px;height:22px;border-radius:7px}
+.zoo .phn .smr svg{width:15px;height:15px}
+.zoo .phn .go{background:#0d5b43}
+@media (max-width:560px){.zoo .smr span{width:30px;height:30px;border-radius:9px}.zoo .smr svg{width:19px;height:19px}.zoo .smr{gap:5px}.zoo .phn .smr span{width:17px;height:17px;border-radius:5px}.zoo .phn .smr svg{width:12px;height:12px}.zoo .phn .smr{gap:3px}}
 /* Datenschutz */
 .ccm{margin-top:30px;background:var(--soft);border-radius:20px;padding:16px 18px}
 .ccm .ch{display:flex;justify-content:space-between;align-items:center;font:600 14px/1.2 var(--body);margin-bottom:6px}
@@ -998,15 +1012,19 @@ footer{padding:56px 0 8px;overflow:hidden}
         <span class="kick">Mobile First</span>
         <h3 class="h3">Fürs Handy gemacht. Schön auf jedem Gerät.</h3>
         <p class="wt">Die meisten deiner Kunden kommen übers Smartphone. Darum ist jeder Funnel zuerst für den Daumen gebaut – und sieht auf Tablet und Desktop genauso gut aus.</p>
-        <div class="devs" aria-hidden="true">
+        <div class="devs zoo" aria-hidden="true">
           <div class="lap"><div class="bar"><i></i><i></i><i></i><span></span></div>
-            <div class="sc mini"><span class="mp"></span><div class="mq">Welche Form gefällt dir am besten?</div>
-              <div class="tl"><span class="on"><img src="../assets/gehlen/form-eckig.jpg" alt="" loading="lazy">Eckig</span><span><img src="../assets/gehlen/form-rund.jpg" alt="" loading="lazy">Rund</span><span><img src="../assets/gehlen/form-oval.jpg" alt="" loading="lazy">Oval</span><span><img src="../assets/gehlen/form-organisch.jpg" alt="" loading="lazy">Baumkante</span></div>
+            <div class="sc mini"><span class="mp"></span>
+              <img class="ban" src="../assets/koelner-zoo/tiere.jpg" alt="" loading="lazy">
+              <div class="mq">Wie hat dir dein Besuch im Kölner Zoo gefallen?</div>
+              <div class="smr"><span><svg viewBox="0 0 24 24" fill="none" stroke="#ef7d8d" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16.5c2-1.8 5-1.8 7 0M9 10h.01M15 10h.01"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#f3a56a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16c2-1.4 5-1.4 7 0M9 10h.01M15 10h.01"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#e7b93c" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 15.5h6M9 10h.01M15 10h.01"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#7cc36a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14c2 2 5 2 7 0M9 10h.01M15 10h.01"/></svg></span><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="#34c58a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 13c2.2 3.6 6.8 3.6 9 0ZM9 9.5h.01M15 9.5h.01"/></svg></span></div>
             </div>
             <div class="base"></div>
           </div>
-          <div class="phn"><div class="sc mini"><span class="mp"></span><div class="mq">Welche Form gefällt dir?</div>
-            <div class="tl"><span class="on"><img src="../assets/gehlen/form-eckig.jpg" alt="" loading="lazy">Eckig</span><span><img src="../assets/gehlen/form-rund.jpg" alt="" loading="lazy">Rund</span><span><img src="../assets/gehlen/form-oval.jpg" alt="" loading="lazy">Oval</span><span><img src="../assets/gehlen/form-organisch.jpg" alt="" loading="lazy">Natur</span></div>
+          <div class="phn"><div class="sc mini"><span class="mp"></span>
+            <img class="ban" src="../assets/koelner-zoo/tiere.jpg" alt="" loading="lazy">
+            <div class="mq">Wie hat dir dein Besuch gefallen?</div>
+            <div class="smr"><span><svg viewBox="0 0 24 24" fill="none" stroke="#ef7d8d" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16.5c2-1.8 5-1.8 7 0M9 10h.01M15 10h.01"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#f3a56a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16c2-1.4 5-1.4 7 0M9 10h.01M15 10h.01"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#e7b93c" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 15.5h6M9 10h.01M15 10h.01"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#7cc36a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14c2 2 5 2 7 0M9 10h.01M15 10h.01"/></svg></span><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="#34c58a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 13c2.2 3.6 6.8 3.6 9 0ZM9 9.5h.01M15 9.5h.01"/></svg></span></div>
             <div class="go">Weiter</div>
           </div></div>
         </div>
@@ -1426,8 +1444,8 @@ footer{padding:56px 0 8px;overflow:hidden}
   /* die anderen beiden erst laden, wenn sie in Sichtweite kommen */
   var lazy = new IntersectionObserver(function(entries){
     entries.forEach(function(e){ if(!e.isIntersecting) return; lazy.unobserve(e.target);
-      if(e.target.id === 'host2') mount('gehlen-feedback', 'host2', false);
-      if(e.target.id === 'host3') mount('demo', 'host3', false); });
+      if(e.target.id === 'host2') mount('koelner-zoo', 'host2', false);
+      if(e.target.id === 'host3') mount('schwimmbad', 'host3', false); });
   }, {rootMargin:'400px 0px'});
   lazy.observe(document.getElementById('host2')); lazy.observe(document.getElementById('host3'));
 
