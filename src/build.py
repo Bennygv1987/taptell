@@ -117,3 +117,22 @@ print('built', (d/'funnel-studio.html').stat().st_size//1024, 'KB')
 (d.parent/'embed.js').write_text('/* TapTell Embed – automatisch erzeugt aus src/embed.runtime.js, src/player.js, src/player.css */\n'
   + 'window.__TT_PLAYER_CSS=' + _json.dumps(r('player.css').replace('url(/assets/fonts/', 'url(https://taptell.de/assets/fonts/')) + ';\n'
   + r('player.js') + '\n' + r('embed.runtime.js'))
+
+# ---- Startseite Variante B (Headline links, Grafik rechts) aus Variante A erzeugen ----
+# landing/index.html bleibt die einzige Quelle; Variante B bekommt nur anderes Hero-Layout (src/landing-b.css).
+# Welche Variante unter taptell.de/ läuft, stellt der Admin im Dashboard ein (api/home.js).
+_la = (d.parent/'landing'/'index.html').read_text()
+_lb = _la
+for _a, _b in (
+    ('<!-- FIKTIV: Kundenbilder', '<div class="hcopy">\n    <!-- FIKTIV: Kundenbilder'),
+    ('      <a class="btn line" href="#funktionen">So funktioniert\u2019s</a>\n    </div>\n', '      <a class="btn line" href="#funktionen">So funktioniert\u2019s</a>\n    </div>\n    </div>\n'),
+    ('<h1 class="h1 hi" style="--d:80ms">Instant Data. Made Simple.</h1>', '<h1 class="h1 hi" style="--d:80ms">Instant Data.<br><span class="grad-t">Made Simple.</span></h1>'),
+):
+    assert _lb.count(_a) == 1, 'Startseite B: Stelle nicht gefunden: ' + _a[:50]
+    _lb = _lb.replace(_a, _b)
+_i = _lb.index('</style>')
+_lb = _lb[:_i] + '\n' + (d/'landing-b.css').read_text() + _lb[_i:]
+_lb = _lb.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="canonical" href="https://taptell.de/">', 1)
+_lb = _lb.replace('<html lang="de">', '<!-- automatisch erzeugt aus landing/index.html + src/landing-b.css (python3 src/build.py) – nicht von Hand bearbeiten -->\n<html lang="de">', 1)
+(d.parent/'landing'/'index-b.html').write_text(_lb)
+print('landing/index-b.html erzeugt')

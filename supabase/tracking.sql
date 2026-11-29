@@ -48,7 +48,9 @@ select jsonb_build_object(
   'clicks', coalesce((select jsonb_agg(jsonb_build_object('page', page_id, 'meta', meta, 'n', n) order by n desc) from (select page_id, meta, count(*) n from ev where type = 'click' group by page_id, meta order by count(*) desc limit 50) x), '[]'::jsonb),
   'devices', coalesce((select jsonb_object_agg(d, c) from (select split_part(meta, '|', 1) d, count(*) c from ev where type = 'view' and meta like '%|%' group by 1) x), '{}'::jsonb),
   'sources', coalesce((select jsonb_object_agg(s, c) from (select coalesce(nullif(split_part(meta, '|', 2), ''), 'direkt') s, count(*) c from ev where type = 'view' and meta like '%|%' group by 1 order by count(*) desc limit 12) x), '{}'::jsonb),
-  'hours',  coalesce((select jsonb_object_agg(h, c) from (select extract(hour from created_at at time zone 'Europe/Berlin')::int h, count(*) c from ev where type = 'view' group by 1) x), '{}'::jsonb)
+  'hours',  coalesce((select jsonb_object_agg(h, c) from (select extract(hour from created_at at time zone 'Europe/Berlin')::int h, count(*) c from ev where type = 'view' group by 1) x), '{}'::jsonb),
+  -- Aufrufe pro Code (Tisch, Filiale …): dritter Teil von meta = ?ref= aus der Funnel-Adresse
+  'codes',  coalesce((select jsonb_object_agg(r, c) from (select split_part(meta, '|', 3) r, count(*) c from ev where type = 'view' and split_part(meta, '|', 3) <> '' group by 1 order by count(*) desc limit 300) x), '{}'::jsonb)
 );
 $$;
 revoke all on function public.funnel_insights(text, int) from public;

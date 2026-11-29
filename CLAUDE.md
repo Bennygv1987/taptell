@@ -6,6 +6,7 @@ TapTell ist ein SaaS für mobile Funnels (Konfiguratoren, Feedback, Leads) für 
 
 - Quellcode liegt in `src/` (`app.js`, `app.css`, `player.js`, `player.css`, `templates.js`).
 - `app.html` (Dashboard fürs Hosting), `index.html` (lokale Kopie, gitignored), `f.html` und `api/_f-template.js` werden **erzeugt**: nach jeder Änderung in `src/` `python3 src/build.py` ausführen.
+- Startseite taptell.de: Quelle ist nur `landing/index.html`. `landing/index-b.html` (Headline links, Grafik rechts) wird vom Build aus A plus `src/landing-b.css` erzeugt – nicht von Hand bearbeiten. Welche Variante live ist, wählt der Admin im Dashboard (Einstellungen → Startseite); ausgeliefert über `api/home.js`.
 - Funnel-Adressen (`/name`, `/f/name`) laufen über die Vercel Edge Function `api/f.js`: Sie liefert den Funnel samt Daten in einer CDN-gecachten Antwort und löst eingebettete Bilder als eigene Dateien heraus. `f.html` ist nur noch der Ersatzweg.
 - Ladezeit-Regeln für jeden Funnel: Bilder im Player nur über `FP.ioImg` / `FP.io` ausgeben (Vercel-Bild-CDN), Bildern und Logos festen Platz geben (kein Layout-Sprung), keine blockierenden Fremd-Skripte oder -Schriften in `f.html`; Inter kommt aus `assets/fonts/`.
 - Schriften nie direkt von Google laden: Google-Schriften laufen über den Proxy `api/gf.js` (`/gf/css2?…`), im Code immer über `FP.fontLink` / `FP.gf`. Nur auf localhost geht es direkt zu Google.

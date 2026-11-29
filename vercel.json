@@ -8,7 +8,7 @@
   ],
   "rewrites": [
     { "source": "/i/:slug/:file", "destination": "/api/f?s=:slug&img=:file" },
-    { "source": "/", "has": [{ "type": "host", "value": "taptell.de" }], "destination": "/landing/index.html" },
+    { "source": "/", "has": [{ "type": "host", "value": "taptell.de" }], "destination": "/api/home" },
     { "source": "/", "has": [{ "type": "host", "value": "app.taptell.de" }], "destination": "/app.html" },
     { "source": "/", "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }], "destination": "/app.html" },
     { "source": "/", "destination": "/api/f" },

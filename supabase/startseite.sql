@@ -1,0 +1,11 @@
+-- TapTell – Startseiten-Variante öffentlich lesbar machen
+-- Der Admin wählt im Dashboard (Einstellungen → Startseite taptell.de) Variante A oder B.
+-- Gespeichert wird in app_settings.data->landing; app_settings selbst bleibt nur für angemeldete Nutzer lesbar.
+-- Diese Funktion gibt nach außen ausschließlich die Startseiten-Variante heraus (für api/home.js).
+create or replace function public.site_settings()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('landing', case when data->>'landing' = 'b' then 'b' else 'a' end)
+  from app_settings where id = 1;
+$$;
+revoke all on function public.site_settings() from public;
+grant execute on function public.site_settings() to anon, authenticated;

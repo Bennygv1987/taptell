@@ -1154,7 +1154,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .kpi .spark{display:block;width:100%;height:28px;margin-top:10px;color:var(--acc)}
 .kpi .kbar{height:6px;border-radius:var(--r-pill);background:var(--hover);margin-top:21px;overflow:hidden}.kpi .kbar i{display:block;height:100%;border-radius:inherit;background:var(--ok)}
 .kpi .d b{color:var(--okT);font-weight:600;background:var(--okS);padding:1px 6px;border-radius:var(--r-pill);margin-right:2px}
-.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .seg{display:inline-flex;background:var(--hover);border-radius:var(--r-md);padding:3px;gap:2px}
 .seg button{border:0;background:none;height:28px;padding:0 12px;border-radius:var(--r-sm);font-weight:500;font-size:var(--fs-13);color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
 .seg button:active{transform:scale(.97)}
@@ -2157,6 +2157,26 @@ button.media-thumb{cursor:pointer}button.media-thumb:active{transform:scale(.97)
 .shareqr .sqt b{display:block;font-size:var(--fs-14);font-weight:600}
 .shareqr .sqt span{display:block;color:var(--mut);font-size:var(--fs-13);margin:2px 0 10px}
 
+/* ===== Mehrere Codes pro Funnel ===== */
+.cdta{height:auto;padding:8px 10px;line-height:1.5;resize:vertical}
+.cdh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.cdh b{display:block;font-size:var(--fs-14);font-weight:600}
+.cdh span:not(.sp){display:block;font-size:var(--fs-12);color:var(--mut)}
+.cdh .sp,.cdf .sp{flex:1}
+.cdl{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto;overscroll-behavior:contain;margin-top:4px;padding:2px}
+.cdr{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 6px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card)}
+.cdq{width:48px;height:48px;flex:none;padding:3px;border-radius:var(--r-sm);background:#fff;box-shadow:0 0 0 1px var(--line)}
+.cdq canvas,.cdq img{width:100%!important;height:100%!important;display:block}
+.cdm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.cdm .inp{height:30px;font-weight:550}
+.cdu{font:var(--fs-11)/1.3 var(--mono);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:2px}
+.cda{display:flex;gap:2px;flex:none}
+.cdf{display:flex;align-items:center;gap:8px;margin-top:10px}
+.cdf.end{justify-content:flex-end}
+.orig{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:var(--r-pill);background:var(--hover);color:var(--ink2);font-size:var(--fs-12);font-weight:550;white-space:nowrap}
+.orig svg{color:var(--mut)}
+@media (max-width:640px){.cdu{display:none}.cdr{gap:8px}}
+
 /* ===== Animation einfügen (Fenster am Textfeld) ===== */
 .flbtns{display:flex;gap:4px}
 .aipop{position:fixed;z-index:200;width:252px;padding:12px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh2);animation:aiPopIn var(--dur-pop) var(--ease-out)}
@@ -2181,6 +2201,7 @@ table.t.ex td:nth-child(4){min-width:160px}
 .xq{display:inline-block;vertical-align:middle;width:calc(100% - 52px);height:8px;border-radius:var(--r-pill);background:var(--n100);overflow:hidden}
 .xq i{display:block;height:100%;border-radius:inherit;background:var(--bad);opacity:.75}
 .xqv{display:inline-block;width:44px;text-align:right;font-weight:600}
+.xq.n i{background:var(--acc);opacity:1}
 .xtag{display:inline-flex;margin-left:6px;padding:1px 7px;border-radius:var(--r-pill);background:var(--badS);color:var(--badT);font-size:var(--fs-11);font-weight:600}
 .insg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:10px;align-items:center;font-size:var(--fs-13);margin-bottom:9px}
@@ -5337,7 +5358,7 @@ var IP = {
   layers:'<path d="M12 2l10 5-10 5L2 7z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>',
   sparkles:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
-  zap:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 01-2 2H4a2 2 0 01-2-2v-6z"/>',
+  zap:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', qr:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>', print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>', inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 01-2 2H4a2 2 0 01-2-2v-6z"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>', ext:'<path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>',
   refresh:'<path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/>', funnel:'<path d="M3 4h18l-7 9v6l-4 2v-8z"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', percent:'<path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
@@ -5407,7 +5428,7 @@ function seed(){
 }
 
 /* ---------- app state ---------- */
-var S = {view:'funnels', fid:null, pi:0, sel:null, rtab:'page', ltab:'elements', device:'mobile', filter:'all', q:'', cf:{funnel:'all', status:'all', q:''}, csel:{}, afid:null, tcat:'Alle', hist:[], fut:[], lastSnap:0, libq:''};
+var S = {view:'funnels', fid:null, pi:0, sel:null, rtab:'page', ltab:'elements', device:'mobile', filter:'all', q:'', cf:{funnel:'all', status:'all', q:'', code:'all'}, csel:{}, afid:null, tcat:'Alle', hist:[], fut:[], lastSnap:0, libq:''};
 function F(){ return db.funnels.filter(function(f){ return f.id === S.fid; })[0]; }
 function getF(id){ return db.funnels.filter(function(f){ return f.id === id; })[0]; }
 function curPage(){ var f = F(); return f && f.pages[S.pi]; }
@@ -5419,7 +5440,7 @@ function findBlock(f, id){ var r = null; f.pages.forEach(function(p, pi){ p.bloc
 var HAS_PUB = !REMOTE_CFG(), HAS_VT = false, OPENED = {}, VSNAP = {}, VSAVED = {}; /* im Demo-Modus immer; mit Supabase erst nach versionen.sql */
 function REMOTE_CFG(){ var c = window.FS_CONFIG || {}; return !!(c.supabaseUrl && c.supabaseAnonKey); }
 function fState(f){ return {name:f.name, theme:clone(f.theme), settings:clone(f.settings), pages:clone(f.pages)}; }
-function fSig(x){ return JSON.stringify([x.theme, x.settings, x.pages]); }
+function fSig(x){ var st = x.settings || {}; if(st.codes){ st = Object.assign({}, st); delete st.codes; } return JSON.stringify([x.theme, st, x.pages]); }
 function pubDirty(f){ if(!f || f.status !== 'live' || !f.published) return false; if(f._dirty == null) f._dirty = fSig(f.published) !== fSig(f); return f._dirty; }
 function addVersion(f, kind, label){
   f.versions = f.versions || [];
@@ -5939,11 +5960,12 @@ function duplicateFunnel(f){
 /* ---------- views: contacts ---------- */
 function filteredLeads(){
   var q = S.cf.q.toLowerCase();
-  return scopedLeads().filter(function(l){ return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (!q || [l.name,l.email,l.phone,l.funnelName].join(' ').toLowerCase().indexOf(q) >= 0); });
+  var code = S.cf.code || 'all';
+  return scopedLeads().filter(function(l){ return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l)].join(' ').toLowerCase().indexOf(q) >= 0); });
 }
 function viewContacts(){
   var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length;
-  var VL = scopedLeads();
+  var VL = scopedLeads(), showOrigin = VL.some(function(l){ return leadRef(l); });
   var counts = {}; STATUSES.forEach(function(s){ counts[s[0]] = VL.filter(function(l){ return l.status === s[0]; }).length; });
   var won = VL.filter(function(l){ return l.status === 'gewonnen'; }).reduce(function(a,l){ return a + (l.total||0); }, 0);
   var pipe = VL.filter(function(l){ return l.status !== 'verloren' && l.status !== 'gewonnen'; }).reduce(function(a,l){ return a + (l.total||0); }, 0);
@@ -5951,16 +5973,17 @@ function viewContacts(){
   h += '<div class="kpis">'+kpi('Neue Leads', counts.neu, 'noch nicht bearbeitet', 'inbox')+kpi('In Bearbeitung', counts.kontaktiert + counts.angebot, 'kontaktiert oder Angebot', 'users')+kpi('Pipeline-Wert', FP.money(pipe), 'offene Anfragen', 'euro')+kpi('Gewonnen', FP.money(won), counts.gewonnen + ' Aufträge', 'target')+'</div>';
   h += '<div class="toolbar"><div class="seg"><button class="'+(S.cf.status==='all'?'on':'')+'" data-a="cstat" data-v="all">Alle <span style="color:var(--mut)">'+VL.length+'</span></button>'+STATUSES.map(function(s){ return '<button class="'+(S.cf.status===s[0]?'on':'')+'" data-a="cstat" data-v="'+s[0]+'">'+s[1]+' <span style="color:var(--mut)">'+counts[s[0]]+'</span></button>'; }).join('')+'</div><div style="flex:1"></div>'
     + '<select class="inp" style="width:200px;height:36px" id="cfun"><option value="all">Alle Funnels</option>'+scopedFunnels().map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
+    + originSelect()
     + '<label class="search" style="min-width:220px">'+I('search')+'<input id="cq" placeholder="Name, E-Mail, Telefon …" value="'+esc(S.cf.q)+'"></label></div>';
   if(nSel) h += '<div class="callout" style="align-items:center;margin-bottom:12px"><b>'+nSel+' ausgewählt</b><span style="flex:1"></span>Status setzen: '+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join(' ')+''+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
   h += '<div class="card" style="overflow:auto">';
   if(!ls.length) h += '<div class="emptyp" style="padding:60px"><div class="ic">'+I('inbox',20)+'</div>Noch keine Kontakte'+(db.leads.length?' für diesen Filter':'')+'.<br><span style="font-size:var(--fs-12)">Teste einen Funnel in der Vorschau – die Einträge landen hier.</span></div>';
   else {
-    h += '<table class="t"><thead><tr><th style="width:36px"><input type="checkbox" class="cbx" data-a="callsel"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th><th>Telefon</th><th>Funnel</th><th>Wert</th><th>Status</th><th>Eingang</th></tr></thead><tbody>';
+    h += '<table class="t"><thead><tr><th style="width:36px"><input type="checkbox" class="cbx" data-a="callsel"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th><th>Telefon</th><th>Funnel</th>'+(showOrigin?'<th>Herkunft</th>':'')+'<th>Wert</th><th>Status</th><th>Eingang</th></tr></thead><tbody>';
     ls.forEach(function(l){
       h += '<tr data-a="lead" data-id="'+l.id+'"><td data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'"'+(S.csel[l.id]?' checked':'')+'></td>'
         + '<td><div class="who">'+avatar(l.name||l.email)+'<div><div class="nm">'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+'</div><div class="sub">'+esc(l.email||'–')+'</div></div></div></td>'
-        + '<td>'+esc(l.phone||'–')+'</td><td><span class="sub" style="color:var(--ink2)">'+esc(l.funnelName)+'</span></td><td style="font-weight:600">'+(l.total?FP.money(l.total):'–')+'</td>'
+        + '<td>'+esc(l.phone||'–')+'</td><td><span class="sub" style="color:var(--ink2)">'+esc(l.funnelName)+'</span></td>'+(showOrigin?'<td>'+(leadRef(l)?'<span class="orig">'+I('qr',12)+esc(leadOrigin(l))+'</span>':'<span class="sub">–</span>')+'</td>':'')+'<td style="font-weight:600">'+(l.total?FP.money(l.total):'–')+'</td>'
         + '<td data-stop><select class="stsel s-'+l.status+'" data-a="lstat" data-id="'+l.id+'">'+STATUSES.map(function(s){ return '<option value="'+s[0]+'"'+(l.status===s[0]?' selected':'')+'>'+s[1]+'</option>'; }).join('')+'</select></td>'
         + '<td class="sub">'+fmtRel(l.createdAt)+'</td></tr>';
     });
@@ -5975,7 +5998,7 @@ function openLead(id){
   var d = document.createElement('div'); d.className = 'drw';
   var rows = (l.fields||[]).map(function(x){ return '<div>'+esc(x.label)+'</div><div>'+(x.type==='signature' && x.image ? '<img src="'+x.image+'" alt="Unterschrift">' : esc(x.value) + (x.image && x.type==='upload' ? '<br><img src="'+x.image+'" alt="" style="margin-top:6px">' : ''))+'</div>'; }).join('');
   var items = (l.items||[]).map(function(it){ return '<div>'+esc(it.label)+(it.detail?'<br><span style="font-size:var(--fs-12)">'+esc(it.detail)+'</span>':'')+'</div><div style="text-align:right;font-weight:550">'+FP.money(it.amount)+'</div>'; }).join('');
-  d.innerHTML = '<div class="dh">'+avatar(l.name||l.email)+'<div style="flex:1;min-width:0"><div style="font-weight:650;font-size:var(--fs-16)">'+esc(l.name||'Unbekannt')+'</div><div style="color:var(--mut);font-size:var(--fs-13)">'+esc(l.funnelName)+' · '+fmtDT(l.createdAt)+'</div></div><button class="btn ghost sm ic" data-x>'+I('x')+'</button></div>'
+  d.innerHTML = '<div class="dh">'+avatar(l.name||l.email)+'<div style="flex:1;min-width:0"><div style="font-weight:650;font-size:var(--fs-16)">'+esc(l.name||'Unbekannt')+'</div><div style="color:var(--mut);font-size:var(--fs-13)">'+esc(l.funnelName)+' · '+fmtDT(l.createdAt)+(leadRef(l)?' · <span class="orig">'+I('qr',12)+esc(leadOrigin(l))+'</span>':'')+'</div></div><button class="btn ghost sm ic" data-x>'+I('x')+'</button></div>'
     + '<div class="db"><div class="row2" style="margin-bottom:6px"><div class="fld"><label>Status</label><select class="inp" id="dst">'+STATUSES.map(function(s){ return '<option value="'+s[0]+'"'+(l.status===s[0]?' selected':'')+'>'+s[1]+'</option>'; }).join('')+'</select></div><div class="fld"><label>Wert</label><div class="inp" style="display:flex;align-items:center;font-weight:650">'+(l.total?FP.money(l.total):'–')+'</div></div></div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap">'+(l.email?'<a class="btn sm" href="mailto:'+esc(l.email)+'">'+I('mail',14)+esc(l.email)+'</a>':'')+(l.phone?'<a class="btn sm" href="tel:'+esc(l.phone.replace(/\s/g,''))+'">'+I('tel',14)+esc(l.phone)+'</a>':'')+'</div>'
     + '<div class="dsec">Antworten</div>'+(rows?'<div class="kv">'+rows+'</div>':'<p style="color:var(--mut)">Keine Antworten gespeichert.</p>')
@@ -5995,8 +6018,8 @@ function leadsCsv(){
   var ls = filteredLeads(), keys = [];
   ls.forEach(function(l){ (l.fields||[]).forEach(function(f){ if(f.type !== 'signature' && keys.indexOf(f.label) < 0) keys.push(f.label); }); });
   var q = function(v){ v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
-  var head = ['Eingang','Funnel','Status','Name','E-Mail','Telefon','Wert'].concat(keys);
-  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, l.status, l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; })).map(q).join(';'); });
+  var head = ['Eingang','Funnel','Herkunft','Status','Name','E-Mail','Telefon','Wert'].concat(keys);
+  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), l.status, l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; })).map(q).join(';'); });
   return [head.map(q).join(';')].concat(rows).join('\n');
 }
 
@@ -6054,6 +6077,7 @@ function viewAnalytics(){
   else f.pages.forEach(function(p, ix){ var c = st.pages[p.id] || 0, pc = first ? Math.round(c/first*100) : 0; h += '<div class="br"><span class="lb">'+(ix+1)+'. '+esc(p.name)+'</span><div class="tr"><i style="width:'+pc+'%"></i>'+(pc>12?'<span>'+pc+' %</span>':'')+'</div><span class="vv"><b>'+fmtNum(c)+'</b></span></div>'; });
   h += '</div></div></div>';
   h += insightsHtml(f);
+  h += originHtml(f, ls);
   // answer distribution
   var chs = FP.allBlocks(f).filter(function(b){ return b.type === 'choice'; });
   if(chs.length){
@@ -6088,7 +6112,7 @@ function insightsOf(f){
     vis.forEach(function(p, i){ var nx = vis[i + 1]; exits[p.id] = Math.max(0, reach[p.id] - (nx ? reach[nx.id] : (st.completes || 0))); });
   }
   var clicks = real ? (real.clicks || []) : Object.keys(st.clicks || {}).map(function(k){ var ix = k.indexOf('\u0001'); return {page:k.slice(0, ix), meta:k.slice(ix + 1), n:st.clicks[k]}; }).sort(function(a, b){ return b.n - a.n; });
-  return {real:!!real, sessions:real ? real.sessions : 0, pages:vis, reach:reach, exits:exits, secs:(real && real.secs) || {}, clicks:clicks, devices:(real && real.devices) || {}, sources:(real && real.sources) || {}, hours:(real && real.hours) || {}};
+  return {real:!!real, sessions:real ? real.sessions : 0, pages:vis, reach:reach, exits:exits, secs:(real && real.secs) || {}, clicks:clicks, devices:(real && real.devices) || {}, sources:(real && real.sources) || {}, hours:(real && real.hours) || {}, codes:(real && real.codes) || null};
 }
 function fmtSecs(s){ s = Math.round(+s || 0); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; }
 function insightsHtml(f){
@@ -6124,6 +6148,15 @@ function insightsHtml(f){
 }
 
 /* ---------- views: settings ---------- */
+/* Startseite taptell.de: Variante A (zentriert) oder B (Headline links, Grafik rechts).
+   Gespeichert in app_settings.landing; die Edge-Funktion api/home.js liefert unter taptell.de/ die gewählte Variante aus. */
+function landingCard(){
+  var cur = db.landing === 'b' ? 'b' : 'a', base = (CONFIG && CONFIG.publicUrl) || 'https://taptell.de';
+  var opt = function(k, t, d, file){ return '<button class="mode'+(cur===k?' on':'')+'" data-a="landing" data-v="'+k+'" aria-pressed="'+(cur===k)+'"><b>'+t+(cur===k?' · aktiv':'')+'</b><span>'+d+'</span></button>'; };
+  return '<div class="card"><div class="ch">'+I('globe')+'<h3>Startseite taptell.de</h3></div><div class="cb"><p class="hint" style="margin:0 0 12px">Welche Variante Besucher unter taptell.de sehen. Die Umstellung ist nach spätestens einer Minute live.</p>'
+    + '<div class="modes" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+opt('a','Variante A','Headline zentriert, Funnel-Handy darunter.')+opt('b','Variante B','Headline links, Funnel-Handy mit Karten rechts.')+'</div>'
+    + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sm" href="'+esc(base.replace(/\/$/, ''))+'/landing/index.html" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau A</a><a class="btn sm" href="'+esc(base.replace(/\/$/, ''))+'/landing/index-b.html" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau B</a></div></div></div>';
+}
 function viewSettings(){
   var b = db.brand;
   var h = '<div class="page" style="max-width:980px"><div class="ph"><div><h1>Einstellungen</h1><p>Brand-Kit, Integrationen und Datenverwaltung.</p></div></div><div class="setgrid">';
@@ -6137,6 +6170,7 @@ function viewSettings(){
     + '<div class="fld"><label>Standard-Webhook für neue Funnels</label><input class="inp" data-def="webhook" value="'+esc(db.defaults.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"></div>'
     + '<p class="hint" style="margin-top:-6px">Jeder exportierte Funnel sendet Leads als JSON per POST an diese URL – z. B. an Make, Zapier, n8n oder eine Supabase Edge Function.</p>'
     + '<div class="callout" style="margin-top:14px">'+I('info')+'<div>Leads aus dem Live-Funnel kommen über den Webhook in dein System. In diesem Dashboard landen Leads aus der Vorschau sowie importierte Daten.</div></div></div></div>';
+  if(isAdmin()) h += landingCard();
   h += '<div class="card"><div class="ch">'+I('images')+'<h3>Mediathek</h3></div><div class="cb"><button class="btn" data-a="manageMedia">Bilder verwalten</button></div></div>';
   h += listsCard();
   h += '<div class="card"><div class="ch">'+I('file')+'<h3>Daten exportieren</h3></div><div class="cb"><p class="hint" style="margin:0 0 12px">Komplettes Backup (Funnels, Kontakte, Brand-Kit) als JSON.</p><button class="btn" data-a="exportAll">'+I('copy')+'Backup kopieren</button></div></div>';
@@ -7780,8 +7814,9 @@ function funnelChecks(f){
   out.push(c ? (f.shared ? {lvl:'ok', t:'Für '+c.name+' freigeschaltet'} : {lvl:'info', t:c.name+' sieht den Funnel noch nicht', d:'Schalte ihn unter Funnel → Kunde & Freigabe frei, wenn der Kunde ihn sehen soll.', tab:'set'}) : {lvl:'info', t:'Keinem Kunden zugeordnet', d:'Interner Funnel.', tab:'set'});
   return out;
 }
-function publishModal(f){
-  var adv = REMOTE ? 'qr' : 'html', open = false, share = 'link', em = {mode:'inline', width:'', offset:'', label:'Jetzt starten'};
+function publishModal(f, opts0){
+  var adv = REMOTE ? 'qr' : 'html', open = false, share = opts0 && opts0.share || 'link', em = {mode:'inline', width:'', offset:'', label:'Jetzt starten'};
+  var ck = {kind:'tisch', label:'Tisch', n:20, start:1, names:''};
   /* Einbetten-Code: Container + Skript – der Funnel erscheint direkt im Seiteninhalt (Shadow DOM, kein iFrame) */
   var embedCode = function(){
     var at = em.mode === 'popup' ? ' data-mode="popup" data-label="'+esc(em.label||'Jetzt starten')+'"' : em.mode === 'iframe' ? ' data-mode="iframe"' : '';
@@ -7790,12 +7825,14 @@ function publishModal(f){
     return '<div data-taptell="'+(f.slug||slug(f.name))+'"'+at+'></div>\n<script src="'+linkBase()+'/embed.js" async><\/script>';
   };
   var shareBody = function(){
-    var tabs = '<div class="seg sharetabs">'+[['link','TapTell-Link','link'],['domain','Kundendomain','globe'],['embed','Auf Website einbinden','code']].map(function(x){ return '<button class="'+(share===x[0]?'on':'')+'" data-share="'+x[0]+'">'+I(x[2],13)+x[1]+'</button>'; }).join('')+'</div>';
+    var tabs = '<div class="seg sharetabs">'+[['link','TapTell-Link','link'],['codes','Mehrere Codes','qr'],['domain','Kundendomain','globe'],['embed','Auf Website einbinden','code']].map(function(x){ return '<button class="'+(share===x[0]?'on':'')+'" data-share="'+x[0]+'">'+I(x[2],13)+x[1]+'</button>'; }).join('')+'</div>';
     var url = publicUrl(f), t = '';
     if(share === 'link'){
       t = '<div class="share"><div class="slugf ro"><span>'+esc(url)+'</span></div><button class="btn sm" data-copyurl>'+I('copy',13)+'Kopieren</button>'+(REMOTE?'<a class="btn sm" href="'+esc(url)+'" target="_blank" rel="noopener">'+I('ext',13)+'Öffnen</a>':'')+'</div>'
         + '<p class="hint">Kurzer Link für WhatsApp, E-Mail, Social Ads und QR-Codes. Die Adresse änderst du unter <b>Funnel → Link-Adresse</b>.'+(REMOTE?'':' Im Demo-Modus ist der Link noch nicht erreichbar.')+'</p>'
         + '<div class="shareqr"><div id="qrlink" class="qrbox sm" aria-label="QR-Code zum Funnel"></div><div class="sqt"><b>QR-Code zum Funnel</b><span>Für Flyer, Aufsteller, Rechnungen oder Visitenkarten. Führt direkt auf den Link oben.</span><div id="qrlinkdl"></div></div></div>';
+    } else if(share === 'codes'){
+      t = codesBody(f, ck);
     } else if(share === 'domain'){
       t = '<div class="optcards"><div class="optc"><b>'+I('globe',14)+'Eigene Subdomain</b><span>z. B. <code>konfigurator.kunde.de</code> – der Funnel läuft unter der Adresse des Kunden, inklusive SSL. Der Kunde setzt einmal einen DNS-Eintrag (CNAME).</span><button class="btn sm" data-share-domain>'+I('settings',13)+'Domain verbinden</button></div>'
         + '<div class="optc"><b>'+I('link',14)+'Pfad auf der Kunden-Website</b><span>z. B. <code>kunde.de/konfigurator</code> – dafür den Funnel auf dieser Seite <b>einbinden</b> oder die Seite auf den TapTell-Link weiterleiten.</span><button class="btn sm" data-share="embed">'+I('code',13)+'Einbinden</button></div></div>';
@@ -7838,18 +7875,33 @@ function publishModal(f){
   };
   var m = modal({title:'Veröffentlichen', sub:'„'+f.name+'“ prüfen, live schalten und teilen.', size:'mid', body:'<div id="pubb">'+body()+'</div>', foot:'<button class="btn" data-close>Fertig</button>',
     onOpen:function(el, close){
-      var linkQR = function(){ if(share === 'link') drawQR(publicUrl(f), '#qrlink', '#qrlinkdl', 132); };
+      var linkQR = function(){ if(share === 'link') drawQR(publicUrl(f), '#qrlink', '#qrlinkdl', 132); if(share === 'codes') drawCodeQRs(el, f); };
+      var reshare = function(focusId){ el.querySelector('#sharewrap').innerHTML = shareBody(); linkQR(); if(focusId){ var fi = el.querySelector('[data-cname="'+focusId+'"]'); if(fi){ fi.focus(); fi.select(); } } };
       var rerender = function(){ el.querySelector('#pubb').innerHTML = body(); linkQR(); if(open && adv === 'qr') drawQR(el.querySelector('#qrurl') && el.querySelector('#qrurl').value); };
       linkQR();
       el.addEventListener('toggle', function(e){ if(e.target.classList && e.target.classList.contains('advx')){ open = e.target.open; if(open && adv === 'qr') drawQR(el.querySelector('#qrurl').value); } }, true);
-      el.addEventListener('input', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-em'); if(k){ em[k] = e.target.value; var c = el.querySelector('#embcode'); if(c) c.value = embedCode(); } });
+      el.addEventListener('input', function(e){
+        var k = e.target.getAttribute && e.target.getAttribute('data-em'); if(k){ em[k] = e.target.value; var c = el.querySelector('#embcode'); if(c) c.value = embedCode(); }
+        var cv = e.target.getAttribute && e.target.getAttribute('data-ck'); if(cv){ ck[cv] = e.target.value; var mb = el.querySelector('[data-cmake]'); if(mb) mb.innerHTML = I('plus',14) + esc(codesMakeLabel(ck)); return; }
+        var cn = e.target.getAttribute && e.target.getAttribute('data-cname'); if(cn){ var it = codesOf(f).filter(function(x){ return x.id === cn; })[0]; if(it){ it.name = e.target.value; codesSave(f); } return; }
+        if(e.target.hasAttribute && e.target.hasAttribute('data-chead')){ f.settings.codes.headline = e.target.value; codesSave(f); }
+      });
       el.addEventListener('click', function(e){
         var pt = e.target.closest('[data-pt]'); if(pt){ adv = pt.getAttribute('data-pt'); el.querySelector('#advb').innerHTML = advBody(); if(adv === 'qr') drawQR(el.querySelector('#qrurl').value); return; }
         var ps = e.target.closest('[data-ps]'); if(ps){ var pv = ps.getAttribute('data-ps'), was = f.status; if(pv === 'draft'){ f.status = 'draft'; save(true); toast('Funnel ist offline (Entwurf)'); } else { publishNow(f); toast(was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); } pubUi(); rerender(); return; }
         if(e.target.closest('[data-pvers]')){ close(); versionsModal(f); return; }
         var g = e.target.closest('[data-goto]'); if(g){ close(); if(S.view === 'editor' && S.fid === f.id){ selectPage(+g.getAttribute('data-goto')); } else { go('editor', f.id); S.pi = +g.getAttribute('data-goto'); renderEditor(); } return; }
         var gt = e.target.closest('[data-gotab]'); if(gt){ close(); if(!(S.view === 'editor' && S.fid === f.id)) go('editor', f.id); S.rtab = 'set'; renderRight(); return; }
-        var sh = e.target.closest('[data-share]'); if(sh){ share = sh.getAttribute('data-share'); el.querySelector('#sharewrap').innerHTML = shareBody(); linkQR(); return; }
+        var sh = e.target.closest('[data-share]'); if(sh){ share = sh.getAttribute('data-share'); reshare(); return; }
+        var ckd = e.target.closest('[data-ckind]'); if(ckd){ ck.kind = ckd.getAttribute('data-ckind'); reshare(); return; }
+        if(e.target.closest('[data-cmake]')){ var made = makeCodes(ck, []); if(!made.length){ toast(ck.kind === 'tisch' ? 'Gib eine Anzahl zwischen 1 und 200 an' : 'Trag mindestens einen Namen ein'); return; } f.settings.codes = {kind:ck.kind, label:ck.label, headline:f.name, items:made}; codesSave(f); reshare(); toast(made.length + ' Codes angelegt'); return; }
+        if(e.target.closest('[data-cadd]')){ var cs = f.settings.codes, add = makeCodes(cs.kind === 'tisch' ? {kind:'tisch', label:cs.label || 'Tisch', n:1, start:codesNextNo(f)} : {kind:cs.kind, names:'Code ' + (cs.items.length + 1)}, cs.items); cs.items = cs.items.concat(add); codesSave(f); reshare(add[0] && add[0].id); return; }
+        var cdel = e.target.closest('[data-cdel]'); if(cdel){ var did = cdel.getAttribute('data-cdel'); f.settings.codes.items = codesOf(f).filter(function(x){ return x.id !== did; }); if(!f.settings.codes.items.length) delete f.settings.codes; codesSave(f); reshare(); toast('Code entfernt. Gedruckte Exemplare führen weiter zum Funnel.'); return; }
+        if(e.target.closest('[data-creset]')){ confirmBox('Alle Codes entfernen?', 'Die Liste wird gelöscht. Bereits gedruckte Codes führen weiter zum Funnel, Anfragen zeigen dann nur noch die Kurzform als Herkunft.', 'Alle entfernen', function(){ delete f.settings.codes; codesSave(f); reshare(); }, true); return; }
+        var ccp = e.target.closest('[data-ccopy]'); if(ccp){ var ci = codesOf(f).filter(function(x){ return x.id === ccp.getAttribute('data-ccopy'); })[0]; if(ci) copyText(codeUrl(f, ci), 'Link für „' + ci.name + '“ kopiert'); return; }
+        if(e.target.closest('[data-callcopy]')){ copyText(codesOf(f).map(function(x){ return x.name + '\t' + codeUrl(f, x); }).join('\n'), codesOf(f).length + ' Links kopiert – Name und Link je Zeile'); return; }
+        var cpn = e.target.closest('[data-cpng]'); if(cpn){ codePng(f, cpn.getAttribute('data-cpng')); return; }
+        if(e.target.closest('[data-cprint]')){ printCodes(f); return; }
         var emb = e.target.closest('[data-emode]'); if(emb){ em.mode = emb.getAttribute('data-emode'); el.querySelector('#sharewrap').innerHTML = shareBody(); return; }
         if(e.target.closest('[data-embcopy]')){ copyText(embedCode(), 'Einbinde-Code kopiert'); return; }
         if(e.target.closest('[data-share-domain]')){ close(); autoModal(f, 'domain'); return; }
@@ -7872,6 +7924,113 @@ function drawQR(url, boxSel, dlSel, size){
     var inFrame = false; try{ inFrame = window.self !== window.top; }catch(e){ inFrame = true; }
     setTimeout(function(){ var c = box.querySelector('canvas'); if(!c) return; dl.innerHTML = inFrame ? '<p class="hint">Rechtsklick auf den Code → „Bild speichern unter …“</p>' : '<a class="btn sm" download="qr-'+esc(slug(String(url).split('/').pop() || 'funnel'))+'.png" href="'+c.toDataURL('image/png')+'">'+I('down',13)+'Als PNG speichern</a>'; }, 60);
   }, function(){ box.innerHTML = '<span>QR-Bibliothek konnte nicht geladen werden</span>'; });
+}
+/* ================= MEHRERE CODES PRO FUNNEL (Tische, Filialen, eigene Namen) =================
+   Ein Funnel, viele QR-Codes/Links: Jeder Code hängt ?ref=<kurzform> an die Funnel-Adresse.
+   Der Funnel speichert ref ohnehin mit jeder Anfrage (f.runtime.js → lead.utm). Die Kurzform bleibt
+   beim Umbenennen gleich – gedruckte Codes funktionieren also weiter. */
+function codesOf(f){ return (f && f.settings && f.settings.codes && f.settings.codes.items) || []; }
+function codeUrl(f, c){ var u = publicUrl(f); return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'ref=' + encodeURIComponent(c.ref); }
+function leadRef(l){ return (l && l.utm && typeof l.utm.ref === 'string') ? l.utm.ref : ''; }
+function refName(f, ref){ if(!ref) return ''; var c = codesOf(f).filter(function(x){ return x.ref === ref; })[0]; return c ? c.name : ref; }
+function leadOrigin(l){ var r = leadRef(l); return r ? refName(getF(l.funnelId), r) : ''; }
+function codesSave(f){ f.updatedAt = Date.now(); save(); }
+function codesNextNo(f){ var mx = 0; codesOf(f).forEach(function(c){ var m = String(c.name).match(/(\d+)\s*$/); if(m) mx = Math.max(mx, +m[1]); }); return mx + 1; }
+function makeCodes(o, existing){
+  var used = {}; (existing || []).forEach(function(c){ used[c.ref] = 1; });
+  var uniq = function(base){ base = (base || 'code').slice(0, 40); var r = base, n = 2; while(used[r]) r = base + '-' + n++; used[r] = 1; return r; };
+  var out = [];
+  if(o.kind === 'tisch'){
+    var n = Math.floor(+o.n), st = Math.floor(+o.start), lb = String(o.label || 'Tisch').trim() || 'Tisch';
+    if(!(st >= 0)) st = 1;
+    if(!(n >= 1 && n <= 200)) return [];
+    for(var i = 0; i < n; i++) out.push({id:uid(), name:lb + ' ' + (st + i), ref:uniq(slug(lb) + '-' + (st + i))});
+  } else {
+    String(o.names || '').split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 200).forEach(function(nm){ out.push({id:uid(), name:nm, ref:uniq(slug(nm))}); });
+  }
+  return out;
+}
+function codesMakeLabel(ck){
+  if(ck.kind === 'tisch'){ var n = Math.floor(+ck.n); return (n >= 1 && n <= 200 ? n : '…') + ' Codes anlegen'; }
+  var k = String(ck.names || '').split(/\n+/).filter(function(x){ return x.trim(); }).length;
+  return (k ? k + ' ' : '') + 'Codes anlegen';
+}
+function codesBody(f, ck){
+  var items = codesOf(f), cs = f.settings.codes;
+  if(!items.length){
+    var kinds = [['tisch','Nummeriert','Tisch 1 bis 20, Zimmer, Kasse – ideal für Aufsteller.'],['filiale','Filialen & Standorte','Ein Code pro Standort: Köln, Bonn, Düsseldorf …'],['eigen','Eigene Namen','Frei benannt: Flyer, Messe, Schaufenster, Rechnung.']];
+    var h = '<p class="hint" style="margin:0 0 12px">Ein Funnel, viele Codes. Jede Anfrage zeigt im Dashboard, über welchen Code sie kam – ohne den Funnel zu kopieren.</p>'
+      + '<div class="modes">' + kinds.map(function(x){ return '<button class="mode'+(ck.kind===x[0]?' on':'')+'" data-ckind="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'; }).join('') + '</div>';
+    if(ck.kind === 'tisch') h += '<div class="row3" style="margin-top:12px"><div class="fld"><label>Bezeichnung</label><input class="inp" data-ck="label" value="'+esc(ck.label)+'" placeholder="Tisch"></div><div class="fld"><label>Anzahl</label><input class="inp" type="number" min="1" max="200" inputmode="numeric" data-ck="n" value="'+esc(ck.n)+'"></div><div class="fld"><label>Beginnt bei</label><input class="inp" type="number" min="0" inputmode="numeric" data-ck="start" value="'+esc(ck.start)+'"></div></div>';
+    else h += '<div class="fld" style="margin-top:12px"><label>'+(ck.kind === 'filiale' ? 'Filialen' : 'Codes')+' – ein Name pro Zeile</label><textarea class="inp cdta" data-ck="names" rows="5" placeholder="'+(ck.kind === 'filiale' ? 'Köln Innenstadt&#10;Bonn&#10;Düsseldorf' : 'Flyer Herbst&#10;Messe Stand 12&#10;Schaufenster')+'">'+esc(ck.names)+'</textarea></div>';
+    return h + '<div class="cdf end"><button class="btn pri" data-cmake>'+I('plus',14)+esc(codesMakeLabel(ck))+'</button></div>';
+  }
+  var kindName = {tisch:'Nummeriert', filiale:'Filialen & Standorte', eigen:'Eigene Namen'}[cs.kind] || 'Codes';
+  return '<div class="cdh"><div><b>'+items.length+' Codes</b><span>'+esc(kindName)+'</span></div><span class="sp"></span>'
+    + '<button class="btn sm" data-callcopy>'+I('copy',13)+'Alle Links kopieren</button><button class="btn sm pri" data-cprint>'+I('print',13)+'Alle drucken</button></div>'
+    + '<div class="fld"><label>Überschrift auf dem Druckbogen</label><input class="inp" data-chead value="'+esc(cs.headline == null ? f.name : cs.headline)+'" placeholder="z. B. Wie war’s heute?"></div>'
+    + '<div class="cdl">' + items.map(function(c){
+        var u = codeUrl(f, c);
+        return '<div class="cdr"><div class="cdq" data-cqr="'+esc(c.id)+'" aria-hidden="true"></div><div class="cdm"><input class="inp" data-cname="'+esc(c.id)+'" value="'+esc(c.name)+'" aria-label="Name des Codes"><span class="cdu" title="'+esc(u)+'">'+esc(u.replace(/^https?:\/\//, ''))+'</span></div>'
+          + '<div class="cda"><button class="btn ghost sm ic" data-ccopy="'+esc(c.id)+'" title="Link kopieren" aria-label="Link kopieren">'+I('copy',14)+'</button><button class="btn ghost sm ic" data-cpng="'+esc(c.id)+'" title="QR-Code als PNG" aria-label="QR-Code als PNG speichern">'+I('down',14)+'</button><button class="btn ghost sm ic" data-cdel="'+esc(c.id)+'" title="Entfernen" aria-label="Code entfernen">'+I('trash',14)+'</button></div></div>';
+      }).join('') + '</div>'
+    + '<div class="cdf"><button class="btn sm" data-cadd>'+I('plus',13)+(cs.kind === 'tisch' ? esc(cs.label || 'Tisch') + ' ' + codesNextNo(f) + ' hinzufügen' : 'Code hinzufügen')+'</button><span class="sp"></span><button class="btn ghost sm" data-creset>Alle entfernen</button></div>'
+    + '<p class="hint">Namen kannst du jederzeit ändern – gedruckte Codes bleiben gültig.'+(REMOTE ? '' : ' Im Demo-Modus sind die Links noch nicht erreichbar.')+'</p>';
+}
+/* QR-Code in ein Element zeichnen (gleiche Bibliothek wie drawQR) */
+function qrInto(box, url, px){
+  if(!qrLoading) qrLoading = loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
+  return qrLoading.then(function(){ box.innerHTML = ''; new window.QRCode(box, {text:url, width:px, height:px, colorDark:'#1c2e3d', colorLight:'#ffffff', correctLevel:window.QRCode.CorrectLevel.M}); return box.querySelector('canvas'); });
+}
+function drawCodeQRs(root, f){ codesOf(f).forEach(function(c){ var b = root.querySelector('[data-cqr="'+c.id+'"]'); if(b) qrInto(b, codeUrl(f, c), 112); }); }
+function codeCanvas(f, c, px){ return qrInto(document.createElement('div'), codeUrl(f, c), px || 1024); }
+function codePng(f, id){
+  var c = codesOf(f).filter(function(x){ return x.id === id; })[0]; if(!c) return;
+  codeCanvas(f, c, 1024).then(function(cv){ if(!cv) return; var a = document.createElement('a'); a.download = 'qr-' + slug(f.name) + '-' + c.ref + '.png'; a.href = cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }, function(){ toast('QR-Bibliothek konnte nicht geladen werden'); });
+}
+/* Druckbogen: vier Karten im A6-Format pro A4-Seite, mit Schnittkante – im Druckdialog „Als PDF sichern“ */
+function printCodes(f){
+  var items = codesOf(f), cs = f.settings.codes || {}, head = (cs.headline == null ? f.name : cs.headline) || '';
+  var w = window.open('', '_blank'); if(!w){ toast('Bitte Pop-ups für TapTell erlauben, um den Druckbogen zu öffnen'); return; }
+  w.document.write('<!doctype html><title>QR-Codes</title><p style="font:14px system-ui;padding:24px">Druckbogen wird erstellt …</p>');
+  Promise.all(items.map(function(c){ return codeCanvas(f, c, 800).then(function(cv){ return cv ? cv.toDataURL('image/png') : ''; }); })).then(function(imgs){
+    var cards = items.map(function(c, i){ return '<div class="card"><h1>'+esc(head)+'</h1><img src="'+imgs[i]+'" alt=""><p class="cta">Code scannen – dauert keine Minute</p><p class="nm">'+esc(c.name)+'</p></div>'; }).join('');
+    var css = '@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;color:#0c0c14;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+      + '.sheet{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:148.5mm;width:210mm}'
+      + '.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5mm;padding:10mm;text-align:center;outline:.2mm dashed #d4d4d8;outline-offset:-.1mm;break-inside:avoid}'
+      + '.card h1{margin:0;font-size:7mm;line-height:1.15;font-weight:650;letter-spacing:-.02em;max-width:80mm}'
+      + '.card img{width:62mm;height:62mm;image-rendering:pixelated}'
+      + '.cta{margin:0;font-size:3.6mm;color:#52525b}.nm{margin:0;font-size:4.2mm;font-weight:600;padding:1.5mm 4mm;border-radius:99px;background:#f4f4f5}'
+      + '@media screen{body{background:#e4e4e7;padding:24px}.sheet{margin:0 auto;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.15)}.bar{position:sticky;top:0;display:flex;gap:12px;align-items:center;justify-content:center;margin:-24px -24px 24px;padding:12px;background:#fff;box-shadow:0 1px 0 #e4e4e7;font-size:14px}.bar button{font:600 14px system-ui;height:36px;padding:0 16px;border-radius:8px;border:0;background:#0c0c14;color:#fff;cursor:pointer}.bar button:active{transform:scale(.97)}}'
+      + '@media print{.bar{display:none}}';
+    w.document.open();
+    w.document.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>QR-Codes – '+esc(f.name)+'</title><style>'+css+'</style></head><body><div class="bar">'+items.length+' Codes · 4 pro Seite (A6) · an den gestrichelten Linien schneiden<button onclick="print()">Drucken oder als PDF sichern</button></div><div class="sheet">'+cards+'</div></body></html>');
+    w.document.close();
+  }, function(){ w.close(); toast('QR-Bibliothek konnte nicht geladen werden'); });
+}
+/* Kontakte: Filter nach Herkunft */
+function originSelect(){
+  var ls = scopedLeads().filter(function(l){ return S.cf.funnel === 'all' || l.funnelId === S.cf.funnel; }), seen = {}, opts = [];
+  if(S.cf.funnel !== 'all') codesOf(getF(S.cf.funnel)).forEach(function(c){ if(!seen[c.ref]){ seen[c.ref] = 1; opts.push([c.ref, c.name]); } });
+  ls.forEach(function(l){ var r = leadRef(l); if(r && !seen[r]){ seen[r] = 1; opts.push([r, leadOrigin(l)]); } });
+  if(!opts.length) return '';
+  return '<select class="inp" style="width:180px;height:36px" id="ccode" aria-label="Herkunft"><option value="all">Alle Herkünfte</option>'+opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(S.cf.code===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>';
+}
+/* Analytics: Anfragen (und Aufrufe, wenn gemessen) pro Code */
+function originHtml(f, ls){
+  var codes = codesOf(f), counts = {}, last = {}, sum = {};
+  ls.forEach(function(l){ var r = leadRef(l); if(!r) return; counts[r] = (counts[r] || 0) + 1; sum[r] = (sum[r] || 0) + (l.total || 0); if(!last[r] || l.createdAt > last[r]) last[r] = l.createdAt; });
+  var refs = codes.map(function(c){ return c.ref; }); Object.keys(counts).forEach(function(r){ if(refs.indexOf(r) < 0) refs.push(r); });
+  if(!refs.length) return '';
+  var scans = insightsOf(f).codes, tot = ls.filter(function(l){ return leadRef(l); }).length, mx = 0;
+  refs.forEach(function(r){ mx = Math.max(mx, counts[r] || 0); });
+  refs.sort(function(a, b){ return (counts[b] || 0) - (counts[a] || 0); });
+  return '<div class="card ins"><div class="ch"><h3>Nach Herkunft</h3><p>'+tot+' von '+ls.length+' Anfragen über Codes</p><span style="flex:1"></span>'+(isAdmin()?'<button class="btn sm" data-a="pubcodes" data-id="'+f.id+'">'+I('qr',13)+'Codes verwalten</button>':'')+'</div><div class="cb" style="padding:0">'
+    + '<table class="t ex"><thead><tr><th>Code</th>'+(scans?'<th class="r">Aufrufe</th>':'')+'<th>Anfragen</th>'+(scans?'<th class="r">Quote</th>':'')+'<th class="r">Ø Wert</th><th class="r">Zuletzt</th></tr></thead><tbody>'
+    + refs.map(function(r){ var n = counts[r] || 0, sc = scans ? (+scans[r] || 0) : 0, pc = mx ? Math.round(n / mx * 100) : 0;
+        return '<tr data-a="origin" data-id="'+f.id+'" data-ref="'+esc(r)+'"><td><span class="nm">'+esc(refName(f, r))+'</span>'+(codes.some(function(c){ return c.ref === r; }) ? '' : ' <span class="tag">nicht in der Liste</span>')+'</td>'+(scans?'<td class="r">'+fmtNum(sc)+'</td>':'')+'<td><div class="xq n"><i style="width:'+pc+'%"></i></div><span class="xqv">'+n+'</span></td>'+(scans?'<td class="r">'+(sc ? Math.round(n / sc * 100) + ' %' : '–')+'</td>':'')+'<td class="r">'+(n && sum[r] ? FP.money(sum[r] / n) : '–')+'</td><td class="r sub">'+(last[r] ? fmtRel(last[r]) : '–')+'</td></tr>';
+      }).join('')
+    + '</tbody></table></div></div>';
 }
 function slug(s){ return String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
 
@@ -8426,7 +8585,7 @@ function removeUser(id, cb){
   if(!REMOTE) return done();
   sb.functions.invoke('invite-user', {body:{action:'delete', user_id:id}}).then(function(r){ var err = r.error || (r.data && r.data.error); if(err) return toast('Löschen fehlgeschlagen: ' + (err.message || err)); done(); toast('Login gelöscht'); });
 }
-function viewAs(cid){ S.as = cid; S.view = 'funnels'; S.cf = {funnel:'all', status:'all', q:''}; S.afid = null; render(); }
+function viewAs(cid){ S.as = cid; S.view = 'funnels'; S.cf = {funnel:'all', status:'all', q:'', code:'all'}; S.afid = null; render(); }
 
 /* ---------- remote (Supabase) ---------- */
 function emptyDb(){ return {version:2, funnels:[], leads:[], clients:[], users:[], lists:[], brand:T.theme('clean'), defaults:{webhook:''}, fonts:{google:[], uploaded:[]}}; }
@@ -8441,7 +8600,7 @@ function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEA
 function rowToLead(r){ return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at)}); }
 function clientToRow(c){ return {id:c.id, name:c.name, logo:c.logo || null, contact:c.contact || null, data:c.data || {}, created_at:new Date(c.createdAt||Date.now()).toISOString()}; }
 function rowToClient(r){ return {id:r.id, name:r.name, logo:r.logo || '', contact:r.contact || '', data:r.data || {}, createdAt:Date.parse(r.created_at)}; }
-function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
+function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.landing) o.landing = db.landing; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
 
 async function afterLogin(u){
   clearTimeout(timeoutRetry); timeoutRetry = null; lastSaveError = ''; setSaved(true);
@@ -8474,7 +8633,7 @@ async function loadRemote(){
   db.leads = (q[2].data || []).map(rowToLead);
   db.lists = (q[6].data || []).map(rowToList);
   db.users = (q[5].data || []).map(function(p){ return {id:p.id, email:p.email, name:p.name, role:p.role, clientId:p.client_id}; });
-  if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts;
+  if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = set.landing === 'b' ? 'b' : 'a';
   /* Eigene Reihenfolge aus der Übersicht; neue Funnels (noch nicht einsortiert) stehen vorne */
   if(Array.isArray(set.funnelOrder)){ db.funnelOrder = set.funnelOrder; var fo = {}; set.funnelOrder.forEach(function(id, i){ fo[id] = i + 1; }); db.funnels = db.funnels.map(function(f, i){ return [f, fo[f.id] || 0, i]; }).sort(function(a, b){ return a[1] - b[1] || a[2] - b[2]; }).map(function(x){ return x[0]; }); }
   SNAP = {funnels:{}, leads:{}, clients:{}, recipient_lists:{}, settings:JSON.stringify(settingsPayload())};
@@ -8653,6 +8812,8 @@ var ACT = {
     toast(done ? (done > 1 ? done+' Bilder' : '1 Bild')+' verkleinert: '+fmtSize(before)+' → '+fmtSize(funnelBytes(f))+'. Mit „Veröffentlichen“ geht es live.' : 'Die Bilder sind schon so klein wie möglich.');
   },
   afid:function(el){ S.afid = el.getAttribute('data-id'); render(); },
+  pubcodes:function(el){ var f = getF(el.getAttribute('data-id')); if(f) publishModal(f, {share:'codes'}); },
+  origin:function(el){ S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:el.getAttribute('data-ref')}; S.csel = {}; go('contacts'); },
   theme:function(){ var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); try{ localStorage.setItem('tt-theme', t); }catch(e){} render(); },
   demoLogin:function(el){ var u = (db.users||[]).filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; if(u) loginLocal(u); },
   forgot:function(){ promptBox('Passwort zurücksetzen','Deine E-Mail-Adresse', ($('#lmail')||{}).value || '', function(v){ sb.auth.resetPasswordForEmail(v, {redirectTo:location.origin + location.pathname}).then(function(r){ toast(r.error ? r.error.message : 'Falls ein Zugang existiert, ist der Link unterwegs.'); }); }); },
@@ -8661,7 +8822,7 @@ var ACT = {
   newClient:function(){ newClient(); },
   openClient:function(el){ clientModal(el.getAttribute('data-id')); },
   portalPreview:function(el, e){ if(e.target.closest('[data-a]') !== el) return; openPreview(getF(el.getAttribute('data-id'))); },
-  portalLeads:function(el){ S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:''}; go('contacts'); },
+  portalLeads:function(el){ S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:'all'}; go('contacts'); },
   portalStats:function(el){ S.afid = el.getAttribute('data-id'); go('analytics'); },
   portalQR:function(el){ var f = getF(el.getAttribute('data-id')); modal({title:'QR-Code', sub:f.name, body:'<div class="qrwrap"><div id="qrbox" class="qrbox"></div><div style="flex:1"><p class="hint" style="margin-top:0">Scannen öffnet den Funnel direkt. Für Flyer, Rechnungen oder Aufsteller.</p><div id="qrdl"></div></div></div>', onOpen:function(){ drawQR(publicUrl(f)); }}); },
   portalLink:function(el){ copyText(publicUrl(getF(el.getAttribute('data-id'))), 'Link kopiert'); },
@@ -8672,6 +8833,7 @@ var ACT = {
   useTpl:function(el){ createFromTpl(el.getAttribute('data-id')); },
   tcat:function(el){ S.tcat = el.getAttribute('data-v'); render(); },
   manageMedia:function(){ mediaModal(); },
+  landing:function(el){ var v = el.getAttribute('data-v') === 'b' ? 'b' : 'a'; if(db.landing === v) return; db.landing = v; save(true); render(); toast('Startseite: Variante ' + v.toUpperCase() + ' ist aktiv'); },
   fmenu:function(el){ funnelMenu(el, el.getAttribute('data-id')); },
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
   cstat:function(el){ S.cf.status = el.getAttribute('data-v'); S.csel = {}; render(); },
@@ -8860,7 +9022,8 @@ document.addEventListener('change', function(e){
   var el = e.target;
   /* gewählte Farbe in die Schnellfarben übernehmen (Farbwähler geschlossen oder Hex-Wert bestätigt) */
   if(S.view === 'editor' && el.closest && el.closest('.colr') && (el.type === 'color' || el.type === 'text')) swAdd(el.value);
-  if(el.id === 'cfun'){ S.cf.funnel = el.value; S.csel = {}; render(); return; }
+  if(el.id === 'cfun'){ S.cf.funnel = el.value; S.cf.code = 'all'; S.csel = {}; render(); return; }
+  if(el.id === 'ccode'){ S.cf.code = el.value; S.csel = {}; render(); return; }
   if(el.id === 'afun'){ S.afid = el.value; render(); return; }
   if(el.id === 'fcl'){ S.fclient = el.value; render(); return; }
   if(el.hasAttribute && el.hasAttribute('data-fclient')){ var f0 = F(); snap(true); f0.clientId = el.value || null; if(!f0.clientId) f0.shared = false; touch(); renderRight(); toast(f0.clientId ? 'Kunde zugeordnet' : 'Zuordnung entfernt'); return; }
