@@ -15,10 +15,11 @@
     { "source": "/app", "destination": "/app.html" },
     { "source": "/gf/s/:path*", "destination": "/api/gf?p=s/:path*" },
     { "source": "/gf/:api(css2|css)", "destination": "/api/gf?api=:api" },
+    { "source": "/case-studies", "destination": "/landing/cases.html" },
     { "source": "/impressum", "destination": "/landing/impressum.html" },
     { "source": "/datenschutz", "destination": "/landing/datenschutz.html" },
     { "source": "/f/:slug", "destination": "/api/f?slug=:slug" },
-    { "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public)$)[a-z0-9][a-z0-9-]*)", "destination": "/api/f?slug=:slug" }
+    { "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public)$)[a-z0-9][a-z0-9-]*)", "destination": "/api/f?slug=:slug" }
   ],
   "images": {
     "sizes": [128, 256, 384, 640, 828, 1080, 1200, 1920],
