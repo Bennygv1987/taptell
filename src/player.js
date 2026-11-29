@@ -237,12 +237,17 @@ FP.FONT_ALIAS = {'Proxima Nova':'proxima-nova'};
 FP.fontWeightOf = function(n){ n = String(n).toLowerCase().replace(/[-_]+/g, ' '); return /thin|hairline/.test(n) ? 100 : /(extra|ultra) ?light/.test(n) ? 200 : /light/.test(n) ? 300 : /medium/.test(n) ? 500 : /(semi|demi) ?bold/.test(n) ? 600 : /(extra|ultra) ?bold/.test(n) ? 800 : /black|heavy/.test(n) ? 900 : /bold/.test(n) ? 700 : 400; };
 FP.fontFaceCss = function(list){
   list = list || [];
-  return list.filter(function(x){ return x.css; }).map(function(x){ return '@import url("' + String(x.css).replace(/"/g, '') + '");'; })
+  return list.filter(function(x){ return x.css; }).map(function(x){ return '@import url("' + FP.gf(x.css).replace(/"/g, '') + '");'; })
     .concat(list.filter(function(x){ return !x.css && x.data; }).map(function(x){ return "@font-face{font-family:'" + String(x.name).replace(/'/g, '') + "';src:url(" + x.data + ");font-weight:" + (+x.weight || 400) + ";font-style:" + (x.style === 'italic' ? 'italic' : 'normal') + ";font-display:swap}"; })).join('\n');
 };
 /* Schriften, die TapTell selbst ausliefert (@font-face in player.css, mit maßgleicher Ersatzschrift) */
 FP.SELF_FONTS = {'Inter':'Inter Fallback'};
-FP.fontLink = function(f){ if(!f || FP.SYSTEM_FONTS[f] || FP.FONT_ALIAS[f] || FP.SELF_FONTS[f]) return ''; var m = FP.FONT_META[f]; return 'https://fonts.googleapis.com/css2?family=' + f.replace(/ /g,'+') + (m && m[1] ? ':wght@' + m[1] : '') + '&display=swap'; };
+/* Google-Schriften laufen über den eigenen Schrift-Proxy (api/gf.js unter /gf): keine Besucher-IP an Google,
+   keine Verbindung zu fremden Servern. Nur lokal ohne Vercel direkt von Google. Embed und Export setzen die volle Adresse. */
+FP.GF = 'https://fonts.googleapis.com';
+FP.FONT_BASE = (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) ? FP.GF : '/gf';
+FP.gf = function(u){ u = String(u || ''); return FP.FONT_BASE !== FP.GF && u.indexOf(FP.GF + '/') === 0 ? FP.FONT_BASE + u.slice(FP.GF.length) : u; };
+FP.fontLink = function(f){ if(!f || FP.SYSTEM_FONTS[f] || FP.FONT_ALIAS[f] || FP.SELF_FONTS[f]) return ''; var m = FP.FONT_META[f]; return FP.gf(FP.GF + '/css2?family=' + f.replace(/ /g,'+') + (m && m[1] ? ':wght@' + m[1] : '') + '&display=swap'); };
 FP.fontsUrl = function(list){ return FP.fontLink((list||[]).filter(Boolean)[0]); };
 FP.fontStack = function(f){ return FP.SYSTEM_FONTS[f] || ("'"+f+"'"+(FP.FONT_ALIAS[f] ? ",'"+FP.FONT_ALIAS[f]+"'" : '')+(FP.SELF_FONTS[f] ? ",'"+FP.SELF_FONTS[f]+"'" : '')+",system-ui,sans-serif"); };
 FP.usedFonts = function(f){ var t = f.theme || {}, out = [t.font, t.headingFont]; FP.allBlocks(f).forEach(function(b){ if(b.props && b.props.ff) out.push(b.props.ff); if(b.type === 'arrow' && b.props && b.props.hand !== false && b.props.textSide !== 'none') out.push('Caveat'); }); return out.filter(function(x, i, a){ return x && a.indexOf(x) === i; }); };

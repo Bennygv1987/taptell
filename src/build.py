@@ -65,8 +65,6 @@ f_tpl = f"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>Funnel</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="{_cu}" crossorigin>
 <!--TT_HEAD-->
 <style>
@@ -96,7 +94,13 @@ html,body{{margin:0;min-height:100%}}html{{-webkit-text-size-adjust:100%;overscr
 # app.html = Dashboard für das Hosting. index.html = dasselbe nur für die lokale Entwicklung
 # (gitignored und in .vercelignore): Auf Vercel hat eine vorhandene index.html Vorrang vor den Rewrites,
 # dann könnte taptell.de unter / nie die Landingpage zeigen.
-shutil.copyfile(dep/'index.html', d.parent/'app.html')
+# Gehostetes Dashboard: Schrift über den eigenen Proxy (api/gf.js), keine Verbindung zu Google.
+# Die lokale index.html lädt weiter direkt von Google (lokal gibt es keine Edge-Funktion).
+_app = (dep/'index.html').read_text()
+for _a, _b in (('<link rel="preconnect" href="https://fonts.googleapis.com">\n', ''), ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n', ''), ('href="https://fonts.googleapis.com/css2?', 'href="/gf/css2?')):
+    assert _a in _app, _a
+    _app = _app.replace(_a, _b)
+(d.parent/'app.html').write_text(_app)
 for n in ('index.html', 'f.html'): shutil.copyfile(dep/n, d.parent/n)
 
 # ---- vercel.json: reservierte Adressen aus app.js (RESERVED_SLUGS) in den Kurzlink-Rewrite übernehmen ----

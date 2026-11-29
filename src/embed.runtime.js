@@ -16,6 +16,8 @@
   var me = document.currentScript || [].slice.call(document.scripts).filter(function(s){ return /\/embed\.js(\?|$)/.test(s.src); })[0];
   var BASE = me ? new URL('.', me.src).href : location.origin + '/';
   var CSS = window.__TT_PLAYER_CSS || '';
+  /* Google-Schriften über den Schrift-Proxy der Embed-Adresse (taptell.de/gf), nicht direkt bei Google */
+  if(!/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(BASE)) FP.FONT_BASE = BASE + 'gf';
   var Q = {}; try{ new URLSearchParams(location.search).forEach(function(v, k){ if(/^(utm_|gclid|fbclid|ref)/.test(k)) Q[k] = v; }); }catch(e){}
 
   /* Konfiguration (Supabase-URL und öffentlicher Schlüssel) von TapTell laden */

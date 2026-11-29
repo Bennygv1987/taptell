@@ -8,15 +8,13 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="../src/logo-t.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-var.woff2" crossorigin>
 <link rel="stylesheet" href="../src/player.css">
 <script>document.documentElement.classList.add('js');</script>
 <style>
 /* =========================================================
    TapTell Landingpage
-   Schrift: Inter Tight (Überschriften) + Inter (Text).
+   Schrift: Inter, selbst ausgeliefert aus assets/fonts (keine Verbindung zu Google).
    Bewegung nach den Emil-Kowalski-Skills: kräftige Ease-out-Kurven,
    Druck-Feedback auf allem Klickbaren, Hover nur mit Maus,
    bei „Bewegung reduzieren“ sanfte Einblendung statt Bewegung.
@@ -31,7 +29,7 @@
   --grad:linear-gradient(95deg,var(--v1) 0%,var(--v2) 34%,var(--v3) 70%,var(--v4) 100%);
   /* Diagramm-Farben aus den Vorlagen */
   --c-cyan:#86e3f5;--c-coral:#f7a6a2;--c-sun:#ffd23f;--c-green:#34c58a;
-  --head:'Inter Tight','Inter',system-ui,-apple-system,sans-serif;
+  --head:'Inter',system-ui,-apple-system,sans-serif;
   --body:'Inter',system-ui,-apple-system,sans-serif;
   --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
   --dur-fast:150ms;--dur:220ms;
@@ -105,16 +103,16 @@ p{text-wrap:pretty}
   background:radial-gradient(40% 32% at 50% 72%,rgba(162,75,242,.16),transparent 70%),radial-gradient(30% 26% at 36% 82%,rgba(255,179,94,.16),transparent 70%),radial-gradient(30% 26% at 66% 80%,rgba(91,61,245,.12),transparent 70%)}
 .proof{display:inline-flex;align-items:center;gap:14px;padding:7px 18px 7px 7px;border-radius:999px;background:var(--card);box-shadow:var(--sh-2)}
 .proof .av{display:flex}
-.proof .av img,.proof .av span{width:34px;height:34px;border-radius:50%;border:2px solid #fff;margin-left:-10px;flex:none}
-.proof .av img{object-fit:cover;background:var(--soft)}
-.proof .av img:first-child{margin-left:0}
+.proof .av i,.proof .av span{width:34px;height:34px;border-radius:50%;border:2px solid #fff;margin-left:-10px;flex:none}
+.proof .av i{background:var(--a);color:var(--t);font:600 11px/30px var(--body);font-style:normal;text-align:center;letter-spacing:-.01em}
+.proof .av i:first-child{margin-left:0}
 .proof .av span{background:linear-gradient(135deg,#ffb35e,#ff6f8e);color:#fff;font:600 11px/30px var(--body);text-align:center;letter-spacing:-.02em}
 .proof .rate{text-align:left;line-height:1.2}
 .proof .stars{display:flex;align-items:center;gap:1px}
 .proof .stars svg{width:14px;height:14px;fill:#ff9f43}
 .proof .stars b{font:600 13px/1 var(--body);color:var(--ink);margin-left:6px}
 .proof small{display:block;font-size:12.5px;color:var(--mut);margin-top:3px}
-@media (max-width:420px){.proof{gap:10px;padding-right:14px}.proof .av img:nth-child(4){display:none}.proof small{font-size:12px}}
+@media (max-width:420px){.proof{gap:10px;padding-right:14px}.proof .av i:nth-child(4){display:none}.proof small{font-size:12px}}
 .hero .h1{margin:26px auto 0;font-size:clamp(40px,6vw,78px);letter-spacing:-.045em}
 @media (min-width:760px){.hero .h1{white-space:nowrap}}
 .hero .lead{margin:20px auto 0;max-width:40em;font-size:clamp(14.5px,1.1vw,16px);line-height:1.6}
@@ -614,6 +612,7 @@ p{text-wrap:pretty}
 @media (hover:hover) and (pointer:fine){.dm-ch button:not([aria-pressed="true"]):hover{background:#f0f0f4}}
 .dm-ok{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--mut);margin:16px 0 20px;cursor:pointer}
 .dm-ok input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--v1);flex:none}
+.dm-ok a{color:var(--ink2);text-underline-offset:2px}
 .dm-ok.bad{color:#c4313a}
 .dm-send{width:100%}
 .dm-send[disabled]{opacity:.7;pointer-events:none}
@@ -732,7 +731,7 @@ footer{padding:56px 0 8px;overflow:hidden}
   <div class="wrap">
     <!-- FIKTIV: Kundenbilder, Anzahl und Bewertung vor dem Go-Live durch echte Werte ersetzen -->
     <div class="proof hi" style="--d:0ms">
-      <div class="av" aria-hidden="true"><img src="https://randomuser.me/api/portraits/men/32.jpg" alt=""><img src="https://randomuser.me/api/portraits/women/44.jpg" alt=""><img src="https://randomuser.me/api/portraits/men/75.jpg" alt=""><img src="https://randomuser.me/api/portraits/women/68.jpg" alt=""><span>120+</span></div>
+      <div class="av" aria-hidden="true"><i style="--a:#e9e4ff;--t:#4b33d6">MK</i><i style="--a:#ffe6ef;--t:#c23a66">SL</i><i style="--a:#e3f6ee;--t:#1f7a55">TB</i><i style="--a:#fff1e2;--t:#b5621a">JR</i><span>120+</span></div>
       <div class="rate"><div class="stars" aria-label="4,9 von 5 Sternen"><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><b>4,9</b></div><small>über 120 Betriebe nutzen TapTell</small></div>
     </div>
     <h1 class="h1 hi" style="--d:80ms">Instant Data. Made Simple.</h1>
@@ -1182,7 +1181,7 @@ footer{padding:56px 0 8px;overflow:hidden}
       </div>
       <div class="fcols">
         <nav aria-label="Produkt"><b>Produkt</b><a href="#vorteile">Vorteile</a><a href="#funktionen">Funktionen</a><a href="#dashboard">Dashboard</a><a href="#faq">Fragen</a></nav>
-        <nav aria-label="Rechtliches"><b>Rechtliches</b><a href="#">Impressum</a><a href="#">Datenschutz</a><a href="#">AGB</a></nav>
+        <nav aria-label="Rechtliches"><b>Rechtliches</b><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav>
       </div>
     </div>
     <div class="fbot"><span>© <span id="year">2026</span> TapTell</span><span>Instant Data. Made Simple.</span></div>
@@ -1223,7 +1222,7 @@ footer{padding:56px 0 8px;overflow:hidden}
           </div>
         </div>
         <input class="dm-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <label class="dm-ok" id="dmOkL"><input type="checkbox" name="ok" id="dmOk"><span>Ich bin einverstanden, dass TapTell meine Angaben speichert, um mich wegen der Demo zu kontaktieren. Widerruf jederzeit per E-Mail.</span></label>
+        <label class="dm-ok" id="dmOkL"><input type="checkbox" name="ok" id="dmOk"><span>Ich bin einverstanden, dass TapTell meine Angaben speichert, um mich wegen der Demo zu kontaktieren. Widerruf jederzeit per E-Mail. Mehr in der <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>.</span></label>
         <button type="submit" class="btn grad dm-send" id="dmSend">Demo anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
         <p class="dm-err" id="dmErr" role="alert"></p>
       </form>
@@ -1406,6 +1405,8 @@ footer{padding:56px 0 8px;overflow:hidden}
 
   /* ----- Echte TapTell-Funnels in den Handys (Demo: es wird nichts gesendet) ----- */
   var fontsLoaded = {};
+  /* Auf der Startseite keine Schriften von Google laden (Datenschutz): fremde Schriften durch Inter ersetzen */
+  function selfFonts(o){ if(Array.isArray(o)) return o.map(selfFonts); if(o && typeof o === 'object'){ for(var k in o){ if((k === 'font' || k === 'headingFont' || k === 'ff') && typeof o[k] === 'string' && o[k] && !FP.SYSTEM_FONTS[o[k]] && !FP.SELF_FONTS[o[k]]) o[k] = 'Inter'; else selfFonts(o[k]); } } return o; }
   function loadFonts(f){ FP.usedFonts(f).forEach(function(n){ if(fontsLoaded[n]) return; fontsLoaded[n] = 1; var u = FP.fontLink(n); if(!u) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); }); }
   var note = document.getElementById('note1'), noteT;
   function notify(title, sub){
@@ -1432,7 +1433,7 @@ footer{padding:56px 0 8px;overflow:hidden}
   }
   function mount(tpl, hostId, interactive){
     if(!window.FP || !window.FS_T) return;
-    var f = getFunnel(tpl); if(!f) return; loadFonts(f);
+    var f = getFunnel(tpl); if(!f) return; selfFonts(f); loadFonts(f);
     var host = document.getElementById(hostId), scr = host.parentNode;
     scr.style.background = (f.theme && f.theme.bg) || '#fff';
     scr.querySelector('.sbar').style.color = (f.theme && f.theme.text) || '#111';
