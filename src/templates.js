@@ -44,6 +44,8 @@ var DEF = {
   loader:      function(){ return {anim:'search', duration:3, size:120, texts:['Wir prüfen deine Angaben …','Wir vergleichen die Preise …','Gleich geschafft …'], showBar:true, align:'center'}; },
   faq:         function(){ return {items:[{q:'Ist das Angebot kostenlos?', a:'Ja, die Anfrage ist komplett kostenlos und unverbindlich.'},{q:'Wie schnell meldet ihr euch?', a:'In der Regel innerhalb von 24 Stunden an Werktagen.'}]}; },
   countdown:   function(){ return {minutes:15, label:'Dein Angebot ist reserviert für', align:'center'}; },
+  lottery:     function(){ return {count:3, winRate:25, winPage:'', losePage:'', winText:'Gewinn!', loseText:'Niete', prefix:'GLUECK', codeKey:'gutscheincode', key:'gewinnspiel', label:'Gewinnspiel', once:true, hint:'Ein Los pro Person und Tag. Teilnahme kostenlos.'}; },
+  coupon:      function(){ return {label:'Gutschein-Code', title:'Gutschein', value:'15 %', text:'auf deinen nächsten Einkauf', validDays:30, key:'gutscheincode', hint:'Zeig den Code einfach an der Kasse.'}; },
   choice:      function(){ return {question:'Deine Frage?', desc:'', key:'', layout:'list', multi:false, autoNext:true, required:true, showPrices:false, options:[O('Option A','👍'),O('Option B','✌️'),O('Option C','🙌')]}; },
   input:       function(){ return {label:'Dein Name', placeholder:'Max Mustermann', inputType:'text', key:'name', required:true}; },
   slider:      function(){ return {label:'Wie viel?', min:0, max:100, step:1, def:50, unit:'', key:'', isQuantity:false, align:'left'}; },
@@ -103,6 +105,8 @@ var LIB = [
   {id:'faces', type:'rating', n:'Smileys flach', ic:'star', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'faces', max:5, key:'zufriedenheit', autoNext:true, align:'center'}},
   {id:'faq', type:'faq', n:'FAQ', ic:'help', g:'Vertrauen'},
   {id:'countdown', type:'countdown', n:'Countdown', ic:'clock', g:'Vertrauen'},
+  {id:'lottery', type:'lottery', n:'Glückslos', ic:'gift', g:'Vertrauen'},
+  {id:'coupon', type:'coupon', n:'Gutschein', ic:'receipt', g:'Vertrauen'},
   {id:'box', type:'box', n:'Box', ic:'boxi', g:'Layout'},
   {id:'social', type:'social', n:'Social Media', ic:'share2', g:'Inhalt'},
   {id:'spacer', type:'spacer', n:'Abstand', ic:'space', g:'Layout'},
@@ -1145,10 +1149,38 @@ function tTapTellSales(){
     ]};
 }
 
+/* Glückslos-Gewinnspiel (z. B. per NFC-Chip oder QR-Code am Tresen): ein Funnel, Zufall entscheidet.
+   Gewinn-Seite mit eigenem Gutschein-Code und Konfetti, Nieten-Seite mit Einladung für morgen.
+   Jede Ziehung landet als Eintrag im Dashboard (Gewinn/Niete + Code). */
+function tGlueckslos(){
+  var win = P('Gewinn',[
+    B('badge',{text:'Glückwunsch', align:'center'}),
+    B('heading',{text:'Du hast ==gewonnen!==', align:'center', mb:8}),
+    B('text',{text:'Dein Gutschein ist ab sofort gültig. Zeig den Code einfach bei deinem nächsten Besuch.', align:'center', mb:18}),
+    B('coupon',{label:'Gutschein-Code', title:'Gutschein', value:'15 %', text:'auf deinen nächsten Einkauf', validDays:30, key:'gutscheincode', hint:'Tipp: Mach einen Screenshot.'}),
+    B('text',{text:'Einmal einlösbar, nicht mit anderen Aktionen kombinierbar, keine Barauszahlung.', align:'center', size:12, mb:0})
+  ], {hideProgress:true, allowBack:false, confetti:true, submitOnEnter:true, autoButton:false});
+  var lose = P('Niete',[
+    B('image',{src:'/assets/common/niete.svg', alt:'', height:120, fit:'contain', radius:0, mb:10}),
+    B('heading',{text:'Leider eine ==Niete==', align:'center', mb:8}),
+    B('text',{text:'Heute hat das Glück jemand anderen gefunden. Morgen kannst du es wieder versuchen – vielleicht ist dann dein Gutschein dabei.', align:'center', mb:18}),
+    B('text',{text:'**Danke fürs Mitmachen!** Schau morgen einfach wieder vorbei und scanne den Chip erneut.', align:'center'})
+  ], {hideProgress:true, allowBack:false, submitOnEnter:true});
+  var start = P('Los',[
+    B('badge',{text:'Gewinnspiel', align:'center'}),
+    B('heading',{text:'Zieh dein ==Glückslos==', align:'center', mb:8}),
+    B('text',{text:'Ein Tipp genügt – mit etwas Glück gehört ein **15 % Gutschein** dir.', align:'center', mb:6}),
+    B('lottery',{count:3, winRate:25, winPage:win.id, losePage:lose.id, prefix:'GLUECK', codeKey:'gutscheincode', key:'gewinnspiel', label:'Gewinnspiel', once:true, hint:'Ein Los pro Person und Tag. Teilnahme kostenlos.'})
+  ], {hideProgress:true});
+  return {name:'Glückslos-Gewinnspiel', desc:'Los ziehen per NFC oder QR: Zufall entscheidet über Gutschein oder Niete.', cats:['Leads','Verkauf'],
+    theme:modern({primary:'#7c3aed', logoText:'Dein Logo', backButton:false}), settings:{currency:'EUR'},
+    pages:[start, win, lose]};
+}
+
 var TEMPLATES = [
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
-  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'blank', make:tBlank}
+  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank}
 ];
 /* Branchen-Vorlagen vor „Leerer Funnel“ einreihen */
 Array.prototype.splice.apply(TEMPLATES, [TEMPLATES.length - 1, 0].concat(TEMPLATES_EXTRA));

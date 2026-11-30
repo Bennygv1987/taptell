@@ -952,6 +952,22 @@ FP.renderBlock = function(b, ctx){
     case 'upload':
       h = label(p.label) + '<label class="fp-up">' + (v && v.data ? '<img src="'+v.data+'" alt="">' : IC.up) + '<b>'+esc(v ? v.name : (p.cta||'Datei auswählen'))+'</b><span>'+esc(v ? 'Tippen zum Ersetzen' : (p.hint||'JPG, PNG oder PDF'))+'</span><input type="file" data-up="'+b.id+'" accept="'+esc(p.accept||'image/*,.pdf')+'"></label>';
       break;
+    case 'lottery':
+      /* Glückslos: Lose fächern sich auf, Antippen zieht eines – Zufall entscheidet über Gewinn oder Niete */
+      var lc = Math.max(2, Math.min(4, +p.count || 3)), lq = '<svg class="tq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 9a3 3 0 1 1 4.3 2.7c-.9.5-1.5 1.2-1.5 2.3M12 17.5h.01"/></svg>';
+      var lw = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1Zm0 0c2-4 6-4 6-1s-6 1-6 1Z"/></svg>';
+      var ll = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 15.5c2-1.6 5-1.6 7 0M9 9.5h.01M15 9.5h.01"/></svg>';
+      h = '<div class="fp-los" style="--n:'+lc+'" role="group" aria-label="Glückslose">';
+      for(var li = 0; li < lc; li++) h += '<button type="button" class="fp-tk" data-act="los" data-bid="'+b.id+'" data-i="'+li+'" style="--i:'+li+';--o:'+(li - (lc - 1) / 2)+'" aria-label="Los '+(li + 1)+' ziehen"><span class="in"><span class="bk"><i class="dots"></i>'+lq+'<b>Los</b></span><span class="fr w">'+lw+'<b>'+esc(p.winText || 'Gewinn!')+'</b></span><span class="fr l">'+ll+'<b>'+esc(p.loseText || 'Niete')+'</b></span></span></button>';
+      h += '</div>' + (p.hint ? '<p class="fp-los-h">'+T(p.hint)+'</p>' : '');
+      break;
+    case 'coupon':
+      /* Gutschein: Code aus dem Glückslos (oder Vorschau-Code), Gültigkeit ab heute */
+      var cc = v || (ctx.edit || !ctx.live ? (p.prefix || 'CODE') + '-7K3F' : ''), cd = new Date(); cd.setDate(cd.getDate() + (+p.validDays || 30));
+      h = '<div class="fp-cp"><div class="cp-top"><span class="cp-t">'+T(p.title || 'Gutschein')+'</span><b class="cp-v">'+esc(p.value || '15 %')+'</b><span class="cp-x">'+T(p.text || '')+'</span></div>'
+        + '<div class="cp-cut" aria-hidden="true"></div><div class="cp-bot">'+(cc ? '<span class="cp-lb">Dein Code</span><button type="button" class="cp-code" data-act="copycode" data-code="'+esc(cc)+'" aria-label="Code '+esc(cc)+' kopieren"><span>'+esc(cc)+'</span><small data-cpok>Kopieren</small></button>' : '')
+        + '<span class="cp-valid">Gültig bis '+fmtDate(cd.toISOString().slice(0, 10))+'</span>'+(p.hint ? '<span class="cp-h">'+T(p.hint)+'</span>' : '')+'</div></div>';
+      break;
     case 'countdown':
       var end = ctx.startedAt ? ctx.startedAt + (+p.minutes||15)*60000 : Date.now() + (+p.minutes||15)*60000;
       var left = Math.max(0, end - Date.now()), mm = Math.floor(left/60000), ss = Math.floor(left%60000/1000);
@@ -1123,7 +1139,8 @@ FP.renderPage = function(f, idx, ctx){
   var chatIn = chat && nBot > 0 && !ctx.edit && !ctx.noAnim;
   if(chat && !ctx.edit && (ctx.chatHist||[]).length) inner = '<div class="fp-chist">' + ctx.chatHist.map(function(x){ return (x.q ? '<div class="q">'+esc(x.q)+'</div>' : '') + '<div class="a">'+esc(x.a)+'</div>'; }).join('') + '</div>' + (chatIn ? '<div class="fp-typing" aria-hidden="true"><i></i><i></i><i></i></div>' : '') + inner;
   else if(chatIn) inner = '<div class="fp-typing" aria-hidden="true"><i></i><i></i><i></i></div>' + inner;
-  if(!FP.hasButton(page) && idx < f.pages.length - 1 && page.autoButton !== false){
+  /* Glückslos ersetzt den Weiter-Button: Antippen eines Loses führt weiter */
+  if(!FP.hasButton(page) && idx < f.pages.length - 1 && page.autoButton !== false && !(page.blocks || []).some(function(b){ return b.type === 'lottery'; })){
     var av = t.btnVariant && t.btnVariant !== 'filled' ? t.btnVariant : '';
     var ab = '<div class="fp-b fp-auto" style="margin-top:6px"><button class="fp-btn shadow hic '+av+'" data-act="next"><span>'+esc(page.buttonLabel||t.nextLabel||'Weiter')+'</span>'+FP.BTN_ICONS.arrow+'</button></div>';
     inner += t.stickyCta ? '<div class="fp-sticky">'+ab+'</div>' : ab;
@@ -1497,6 +1514,26 @@ FP.mount = function(root, f, opts){
       }
     }
     else if(act === 'rate'){ setAns(b, +el.getAttribute('data-v')); markSelection(b); if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, 300);} }
+    else if(act === 'los'){
+      if(st.losBusy) return; var lp = b.props, lres = null, lkey = 'tt-los:' + (f.id || f.slug || 'f') + ':' + b.id, now = Date.now();
+      /* ein Los pro Gerät und Tag (nur im Live-Funnel; in Vorschau und Editor beliebig oft) */
+      if(opts.live && lp.once !== false){ try{ var lo = JSON.parse(localStorage.getItem(lkey) || 'null'); if(lo && now - lo.at < 864e5) lres = lo; }catch(x){} }
+      if(!lres){
+        var win = Math.random() * 100 < Math.max(0, Math.min(100, lp.winRate == null ? 25 : +lp.winRate)), al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '';
+        for(var ci = 0; ci < 4; ci++) code += al[Math.floor(Math.random() * al.length)];
+        lres = {r:win ? 'w' : 'l', code:win ? String(lp.prefix || 'GLUECK').toUpperCase() + '-' + code : '', at:now};
+        if(opts.live && lp.once !== false){ try{ localStorage.setItem(lkey, JSON.stringify(lres)); }catch(x){} }
+      }
+      st.losBusy = true;
+      st.answers[keyOf(b)] = lres.r === 'w' ? (lp.winText || 'Gewinn!').replace(/!$/, '') : (lp.loseText || 'Niete');
+      if(lres.code) st.answers[lp.codeKey || 'gutscheincode'] = lres.code;
+      var box = el.closest('.fp-los'), rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      box.classList.add('picked', lres.r === 'w' ? 'won' : 'lost'); el.classList.add('chosen');
+      el.style.setProperty('--dx', ((box.getBoundingClientRect().left + box.offsetWidth / 2) - (el.getBoundingClientRect().left + el.offsetWidth / 2)) + 'px');
+      if(navigator.vibrate && !rm) try{ navigator.vibrate(lres.r === 'w' ? [20, 60, 30] : 12); }catch(x){}
+      setTimeout(function(){ st.losBusy = false; go((lres.r === 'w' ? lp.winPage : lp.losePage) || null, true); }, rm ? 1300 : 2300);
+    }
+    else if(act === 'copycode'){ var ctext = el.getAttribute('data-code'), cok = el.querySelector('[data-cpok]'); try{ navigator.clipboard.writeText(ctext); }catch(x){} if(cok){ cok.textContent = 'Kopiert'; el.classList.add('ok'); setTimeout(function(){ cok.textContent = 'Kopieren'; el.classList.remove('ok'); }, 1600); } }
     else if(act === 'cb'){ setAns(b, !st.answers[keyOf(b)]); markSelection(b); var cbe = root.querySelector('.fp-cb[data-bid="'+b.id+'"]'); if(cbe) cbe.setAttribute('aria-checked', !!st.answers[keyOf(b)]); }
     else if(act === 'zoom'){ e.stopPropagation(); lightbox(b, el.getAttribute('data-oid')); }
     else if(act === 'day'){ var cv = st.answers[keyOf(b)] || {}, nd = el.getAttribute('data-v'); if(cv.date !== nd) FP.calAnim[b.id] = 'd'; FP.calView[b.id] = nd.slice(0, 7); setAns(b, b.props.calStyle === 'strip' ? {date:nd, time:cv.time} : {date:nd}); render(true); }
