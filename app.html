@@ -5013,10 +5013,72 @@ function aiFallback(prompt, o){
 }
 Object.keys(SPECS).forEach(function(k){ var sp = SPECS[k]; TEMPLATES_EXTRA.push({id:k, make:function(){ return fromSpec(sp); }}); });
 
+/* TapTell Strategiegespräch – eigener Vertriebs-Funnel (Button „Sales kontaktieren“ auf taptell.de).
+   Aufbau wie ein Qualifizierungs-Funnel: Startseite mit Nutzen und Story, sechs Fragen mit Punkten,
+   danach Weiche: passende Betriebe → Strategiegespräch, alle anderen → Live-Demo. */
+function tTapTellSales(){
+  var gp = P('Strategiegespräch',[
+    B('badge',{text:'Du passt perfekt zu TapTell', align:'center'}),
+    B('heading',{text:'Wähle deinen Termin für das ==Strategiegespräch==', level:2, align:'center', mb:8}),
+    B('text',{text:'30 Minuten mit unserem Funnel-Experten – kostenlos und unverbindlich. Wir bereiten uns mit deinen Antworten vor.', align:'center', mb:18}),
+    B('calendar',{label:'Wunschtermin', key:'termin'})
+  ].concat(contact('Wie erreichen wir dich?', '', 'Termin anfragen')));
+  var dp = P('Demo',[
+    B('badge',{text:'Live-Demo · 20 Minuten', align:'center'}),
+    B('heading',{text:'Lass uns mit einer ==Live-Demo== starten', level:2, align:'center', mb:8}),
+    B('text',{text:'Für ein Strategiegespräch ist es noch etwas früh. In der Demo zeigen wir dir TapTell und bauen gemeinsam deinen ersten Funnel – danach kannst du direkt loslegen.', align:'center', mb:18}),
+    B('calendar',{label:'Wunschtermin', key:'termin', duration:20})
+  ].concat(contact('Wie erreichen wir dich?', '', 'Demo anfragen')));
+  var thanks = P('Danke', done('Danke, {{vorname|wir freuen uns}}!', 'Wir bestätigen dir den Termin per E-Mail und melden uns vorher kurz bei dir. Bis bald!'), {hideProgress:true, allowBack:false});
+  gp.next = thanks.id; dp.next = thanks.id;
+  var last = P('Umsetzung',[B('choice',{question:'Wie möchtest du starten?', key:'umsetzung', options:[
+    O('Ihr baut alles für uns','',{sub:'Wir haben keine Zeit dafür und wollen ein fertiges Ergebnis.', score:3}),
+    O('Gemeinsam mit euch','',{sub:'Ihr baut den ersten Funnel, danach machen wir selbst weiter.', score:2}),
+    O('Selbst mit TapTell','',{sub:'Wir möchten die Funnels selbst bauen und pflegen.', score:1}),
+    O('Erst mal schauen','',{sub:'Wir wollen TapTell zuerst kennenlernen.', score:0})]})]);
+  last.scoreRoutes = [{min:7, max:99, goto:gp.id}, {min:0, max:6, goto:dp.id}];
+  return {name:'TapTell Strategiegespräch', desc:'Vertriebs-Funnel mit Qualifizierung: Strategiegespräch oder Live-Demo.', cats:['Leads','Verkauf'],
+    theme:modern({primary:'#5b3df5', logoImg:'/assets/brand/taptell-logo.png', logoText:'TapTell', logoH:30}), settings:{currency:'EUR'},
+    pages:[
+      P('Start',[
+        B('badge',{text:'Kostenloses Strategiegespräch', align:'center'}),
+        B('heading',{text:'Lass uns deinen ==perfekten Funnel== planen.', align:'center', mb:10}),
+        B('text',{text:'Beantworte **6 kurze Fragen** – so holen wir das Maximum aus 30 Minuten mit unserem Funnel-Experten heraus.', align:'center', mb:20}),
+        B('button',{label:'Strategiegespräch vereinbaren'}),
+        B('spacer',{height:20}),
+        B('heading',{text:'Was du im Gespräch bekommst', level:3, align:'center', mb:12}),
+        B('steps',{title:'', items:['Analyse | Wie kommen Anfragen, Feedback oder Bewerbungen heute bei dir an – und wo gehen sie verloren?','Ideen aus deiner Branche | Funnels, die bei Betrieben wie deinem funktionieren – mit echten Beispielen.','Dein Fahrplan | Welcher Funnel zuerst live geht und was er bringen soll.']}),
+        B('spacer',{height:12}),
+        B('testimonial',{quote:'„Heute weiß ich vor dem ersten Gespräch Maße, Budget und Wunschtermin. Wir planen statt hinterherzutelefonieren.“', name:'Lena Albrecht', role:'Küchenwerk Albrecht', stars:5}),
+        B('spacer',{height:12}),
+        B('heading',{text:'Wir bauen Funnels, die konvertieren.', level:3, align:'left', mb:8}),
+        B('text',{text:'Wir sind Spezialisten für mobile Funnels, die gut aussehen und verkaufen. Doch unser Weg begann anders: Als Online-Marketing-Agentur **Localimpact** haben wir Websites, Kampagnen und Anzeigen für unsere Kunden umgesetzt – und immer häufiger Funnels gebaut, weil sie schlicht die besten Ergebnisse brachten.', align:'left', mb:10}),
+        B('text',{text:'Irgendwann war klar: Darauf spezialisieren wir uns. Aus Anfrage-Funnels wurden Lösungen für Feedback, Bewerbungen und das Handwerk – und daraus **TapTell**.', align:'left', mb:6}),
+        B('text',{text:'**Benjamin Nützel** · Gründer', align:'left', mb:18}),
+        B('button',{label:'Jetzt Termin sichern'})
+      ], {hideProgress:true}),
+      P('Ziel',[B('choice',{question:'Was möchtest du mit TapTell erreichen?', key:'ziel', layout:'grid', options:[
+        O('Mehr Anfragen & Kunden','',{sub:'Konfiguratoren, Lead-Funnels', score:1}),
+        O('Feedback & Bewertungen','',{sub:'QR-Codes, Google-Bewertungen', score:1}),
+        O('Mitarbeiter gewinnen','',{sub:'Bewerbungen ohne Lebenslauf', score:1}),
+        O('Abläufe digitalisieren','',{sub:'Montageberichte, Checklisten', score:1}),
+        O('Mehrere Ziele','',{sub:'Ich will alles an einem Ort', score:2})]})]),
+      P('Branche',[B('choice',{question:'In welcher Branche bist du unterwegs?', key:'branche', layout:'grid', options:[
+        O('Handwerk & Bau'),O('Gastronomie & Hotellerie'),O('Handel & Filialen'),O('Dienstleistung & Beratung'),O('Gesundheit & Beauty'),O('Agentur'),O('Sonstige')]})]),
+      P('Größe',[B('choice',{question:'Wie viele Mitarbeiter hat dein Betrieb?', key:'mitarbeiter', layout:'grid', options:[
+        O('Nur ich','',{score:0}),O('2–5','',{score:1}),O('6–20','',{score:2}),O('21–50','',{score:3}),O('51–200','',{score:3}),O('Mehr als 200','',{score:3})]})]),
+      P('Erfahrung',[B('choice',{question:'Hast du schon mit Funnels gearbeitet?', key:'erfahrung', options:[
+        O('Was ist ein Funnel?','',{score:0}),O('Noch nie selbst gebaut','',{score:0}),O('Ja, mit einem anderen Tool','',{score:1}),O('Ja, regelmäßig','',{score:1})]})]),
+      P('Menge',[B('choice',{question:'Wie viele Anfragen, Feedbacks oder Bewerbungen möchtest du im Monat einsammeln?', key:'menge', layout:'grid', options:[
+        O('Bis 50','',{score:0}),O('50–200','',{score:1}),O('200–1.000','',{score:2}),O('Mehr als 1.000','',{score:3})]})]),
+      last, gp, dp, thanks
+    ]};
+}
+
 var TEMPLATES = [
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
-  {id:'freebie', make:tFreebie}, {id:'blank', make:tBlank}
+  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'blank', make:tBlank}
 ];
 /* Branchen-Vorlagen vor „Leerer Funnel“ einreihen */
 Array.prototype.splice.apply(TEMPLATES, [TEMPLATES.length - 1, 0].concat(TEMPLATES_EXTRA));
@@ -7454,7 +7516,7 @@ function exportHtml(f){
 /* ---- Funnel anlegen: Assistent (Vorlage → Details) ---- */
 function uniqueName(n){ var names = db.funnels.map(function(f){ return f.name; }); if(names.indexOf(n) < 0) return n; for(var i = 2; ; i++){ var c = n + ' (' + i + ')'; if(names.indexOf(c) < 0) return c; } }
 /* Reservierte Adressen: kollidieren mit Seiten von TapTell selbst. Dieselbe Liste landet per build.py in vercel.json. */
-var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','datenschutz','agb','kontakt','preise','hilfe','support','status','static','public'];
+var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','hilfe','support','status','static','public'];
 function slugReserved(s){ return RESERVED_SLUGS.indexOf(s) >= 0; }
 function slugTaken(s, exceptId){ return slugReserved(s) || db.funnels.some(function(f){ return f.slug === s && f.id !== exceptId; }); }
 function slugError(s, exceptId){ return !s ? 'Bitte gib eine Adresse ein.' : slugReserved(s) ? 'Diese Adresse ist für TapTell reserviert.' : slugTaken(s, exceptId) ? 'Diese Adresse ist schon vergeben.' : ''; }

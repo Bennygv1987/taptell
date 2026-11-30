@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Use Cases – TapTell</title>
+<meta name="description" content="Feedback, Anfragen, Berichte, Bewerbungen, Termine und Gewinnspiele: Was TapTell für deinen Betrieb tut – und warum es sich lohnt.">
+<link rel="canonical" href="https://taptell.de/use-cases">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/src/logo-t.png">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-var.woff2" crossorigin>
+<link rel="stylesheet" href="/src/player.css">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+
+/* =========================================================
+   TapTell – Case Studies
+   Gleiche Tokens wie die Startseite. Bewegung nach den Emil-Kowalski-Skills:
+   kräftige Ease-out-Kurven, Druck-Feedback, Hover nur mit Maus,
+   bei „Bewegung reduzieren“ sanfte Einblendung statt Bewegung.
+   ========================================================= */
+@font-face{font-family:'Inter';src:url(/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+:root{
+  --bg:#fff;--soft:#f7f7f9;--card:#fff;
+  --ink:#0c0c14;--ink2:#3b3b47;--mut:#6c6c78;--faint:#a3a3ad;--line:#ececf1;--line2:#e2e2e9;
+  --lav:#f5f2ff;--pink:#fdf2f8;--peach:#fff5ee;--mint:#eefaf5;--sky:#eef6ff;
+  --v1:#5b3df5;--v2:#a24bf2;--v3:#ff6f8e;--v4:#ffb35e;
+  --grad:linear-gradient(95deg,var(--v1) 0%,var(--v2) 34%,var(--v3) 70%,var(--v4) 100%);
+  --c-green:#34c58a;--mint2:#e3f6ec;
+  --head:'Inter',system-ui,-apple-system,sans-serif;
+  --body:'Inter',system-ui,-apple-system,sans-serif;
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);
+  --dur-fast:150ms;--dur:220ms;
+  --r-sm:12px;--r:20px;--r-lg:28px;--r-xl:36px;
+  --sh-1:0 0 0 1px rgba(12,12,20,.05),0 1px 2px rgba(12,12,20,.04);
+  --sh-2:0 0 0 1px rgba(12,12,20,.05),0 2px 4px rgba(12,12,20,.03),0 18px 40px -18px rgba(12,12,20,.18);
+  --sh-3:0 0 0 1px rgba(12,12,20,.04),0 4px 8px rgba(12,12,20,.03),0 30px 60px -22px rgba(30,20,80,.28);
+  --max:1180px;--gut:clamp(16px,4vw,32px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+::selection{background:#e6defe}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gut)}
+h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
+p{text-wrap:pretty;margin:0}
+.h1{font-size:clamp(42px,6.4vw,76px);line-height:1;letter-spacing:-.045em;font-weight:600}
+.h2{font-size:clamp(28px,3.4vw,40px);line-height:1.08;letter-spacing:-.035em;font-weight:600}
+.lead{font-size:clamp(15.5px,1.25vw,17px);line-height:1.6;color:var(--mut);max-width:36em}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:var(--card);box-shadow:var(--sh-1);font:500 13px/1 var(--body);color:var(--ink2)}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--grad)}
+.grad-t{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---- Buttons ---- */
+.btn{appearance:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:10px;font:600 15px/1 var(--body);letter-spacing:-.01em;cursor:pointer;text-decoration:none;white-space:nowrap;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  transition:transform 160ms var(--ease-out),box-shadow var(--dur-fast) ease,background-color var(--dur-fast) ease,background-position 400ms var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn svg{width:17px;height:17px;flex:none;transition:transform 200ms var(--ease-out)}
+.btn.grad{color:#fff;background:linear-gradient(95deg,var(--v1),var(--v2) 30%,var(--v3) 65%,var(--v4) 100%);background-size:160% 100%;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 10px 26px -10px rgba(120,50,220,.7)}
+.btn.dark{background:var(--ink);color:#fff;height:40px;padding:0 16px;font-size:14.5px;box-shadow:0 8px 20px -10px rgba(12,12,20,.6)}
+.btn.light{background:#fff;color:var(--ink)}
+@media (hover:hover) and (pointer:fine){
+  .btn.grad:hover{background-position:100% 0}
+  .btn:hover svg.mv{transform:translate(2px,-2px)}
+  .btn.dark:hover{background:#26263a}
+}
+:focus-visible{outline:2px solid var(--v1);outline-offset:3px;border-radius:10px}
+
+/* ---- Navigation ---- */
+.nav{position:fixed;inset:0 0 auto;z-index:60;padding-top:env(safe-area-inset-top);transition:background-color var(--dur) ease,box-shadow var(--dur) ease}
+.nav.scrolled{background:rgba(255,255,255,.78);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 1px 0 rgba(12,12,20,.06)}
+.nav .wrap{display:flex;align-items:center;height:72px;gap:24px}
+.logo{display:inline-flex;align-items:baseline;font:500 21px/1 var(--head);letter-spacing:.01em;color:#1c2e3d;text-decoration:none}
+.logo b{font-weight:800}
+.nav .links{display:flex;gap:4px;margin:0 auto}
+.nav .links a{font-size:14.5px;color:var(--ink2);text-decoration:none;padding:8px 14px;border-radius:999px;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease}
+.nav .links a[aria-current]{color:var(--ink);background:rgba(12,12,20,.05)}
+@media (hover:hover) and (pointer:fine){.nav .links a:hover{color:var(--ink);background:rgba(12,12,20,.04)}}
+@media (max-width:860px){.nav .links{display:none}.nav .btn.dark{margin-left:auto}}
+
+/* ---- Hero ---- */
+.hero{padding:calc(132px + env(safe-area-inset-top)) 0 32px;text-align:center;position:relative;overflow:clip}
+.hero::before{content:"";position:absolute;inset:0 0 auto;height:760px;pointer-events:none;z-index:-1;
+  background:radial-gradient(38% 34% at 50% 64%,rgba(162,75,242,.14),transparent 70%),radial-gradient(28% 26% at 32% 74%,rgba(255,179,94,.14),transparent 70%),radial-gradient(28% 26% at 70% 72%,rgba(91,61,245,.11),transparent 70%)}
+.hero .pill{margin-bottom:22px}
+.hero .lead{margin:20px auto 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:56px auto 0;max-width:980px}
+.stat{background:var(--card);border-radius:var(--r);padding:22px 20px;box-shadow:var(--sh-2);text-align:left}
+.stat b{display:block;font:600 clamp(28px,3vw,36px)/1 var(--head);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:8px;font-size:13.5px;line-height:1.4;color:var(--mut)}
+.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:28px 0 0;padding:0;list-style:none}
+.jump a{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 5px;border-radius:999px;background:var(--card);box-shadow:var(--sh-1);text-decoration:none;font:500 14px/1 var(--body);color:var(--ink2);transition:transform 160ms var(--ease-out),box-shadow var(--dur-fast) ease}
+.jump a:active{transform:scale(.97)}
+.jump img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 30%}
+@media (hover:hover) and (pointer:fine){.jump a:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(12,12,20,.1),0 6px 16px -8px rgba(12,12,20,.2)}}
+@media (max-width:820px){.stats{grid-template-columns:1fr 1fr}}
+
+
+/* ---- Sprungleiste ---- */
+.jump a i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--uc)}
+.jump a i svg{width:16px;height:16px}
+/* ---- Gemeinsamer Nutzen ---- */
+.value{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:980px;margin:56px auto 0;text-align:left}
+.value div{background:var(--card);border-radius:var(--r);padding:22px;box-shadow:var(--sh-2)}
+.value i{width:38px;height:38px;border-radius:11px;background:var(--ink);color:#fff;display:grid;place-items:center;margin-bottom:16px}
+.value i svg{width:19px;height:19px}
+.value b{display:block;font:600 16px/1.3 var(--head);letter-spacing:-.015em}
+.value p{margin-top:6px;font-size:14px;line-height:1.55;color:var(--mut)}
+@media (max-width:820px){.value{grid-template-columns:1fr}}
+/* ---- Use Case ---- */
+.ucs{padding:48px 0 32px}
+.uc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,6vw,88px);align-items:center;padding:clamp(56px,8vw,104px) 0}
+.uc + .uc{border-top:1px solid var(--line)}
+.uc.flip{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
+.uc.flip .media{order:2}
+.media{position:relative}
+.panel{position:relative;aspect-ratio:5/6;border-radius:var(--r-xl);background:var(--tint);overflow:hidden;box-shadow:var(--sh-2)}
+.panel::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 70% 85%,rgba(255,255,255,.7),transparent 70%);z-index:0}
+.scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.scene + .devw{filter:drop-shadow(0 30px 40px rgba(12,12,20,.25))}
+.panel .devw{--s:.6;position:absolute;right:9%;bottom:-6%;z-index:1}
+.uc.flip .panel .devw{right:auto;left:9%}
+.uchip{position:absolute;z-index:2;display:flex;gap:10px;align-items:center;max-width:250px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);box-shadow:var(--sh-3);font-size:12.5px;line-height:1.35;color:var(--ink2)}
+.uchip b{display:block;color:var(--ink);font-weight:600;font-size:13px}
+.uchip small{display:block;font-size:12.5px;color:var(--ink2)}
+.uchip .dot{width:22px;height:22px;border-radius:7px;background:var(--grad);flex:none}
+.uchip.c1{top:9%;left:6%}
+.uchip.c2{bottom:10%;left:6%;flex-direction:column;align-items:flex-start;gap:2px}
+.uchip.c2 b{color:var(--ink);font:600 15px/1.2 var(--head)}
+.uc.flip .uchip.c1,.uc.flip .uchip.c2{left:auto;right:6%}
+.uc[style*="--uc:#c23a66"] .uchip.c2 b{color:#f5b400;letter-spacing:1px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 4px;border-radius:999px;background:var(--tint);color:var(--uc);font:600 13px/1 var(--body);margin-bottom:18px}
+.eyebrow i{width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.eyebrow svg{width:14px;height:14px}
+.body .h2{margin-bottom:14px}
+.body .lead{margin-bottom:26px}
+.sub{font:600 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0 0 12px}
+.why{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:14px}
+.why li{display:flex;gap:14px;align-items:flex-start}
+.why .wi{width:36px;height:36px;border-radius:11px;background:var(--tint);display:grid;place-items:center;flex:none}
+.why .wi svg{width:18px;height:18px}
+.why b{display:block;font:600 16px/1.3 var(--head);letter-spacing:-.015em;color:var(--ink)}
+.why p{margin-top:3px;font-size:14.5px;line-height:1.55;color:var(--ink2)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px}
+.facts div{background:var(--soft);border-radius:16px;padding:14px 16px}
+.facts b{display:block;font:600 22px/1 var(--head);letter-spacing:-.03em;color:var(--uc)}
+.facts span{display:block;margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--mut)}
+.where{display:flex;flex-wrap:wrap;gap:6px}
+.where span{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:var(--card);box-shadow:var(--sh-1);font-size:13px;color:var(--ink2)}
+@media (max-width:900px){
+  .uc,.uc.flip{grid-template-columns:1fr;gap:36px}
+  .uc.flip .media{order:0}
+  .media{max-width:520px;width:100%;margin:0 auto}
+  .panel .devw,.uc.flip .panel .devw{left:50%;right:auto;margin-left:calc(-414px * var(--s) / 2)}
+  .uchip.c1,.uc.flip .uchip.c1{left:4%;right:auto;top:5%}
+  .uchip.c2,.uc.flip .uchip.c2{left:auto;right:4%;bottom:8%}
+}
+@media (max-width:560px){
+  .panel .devw{--s:.52}
+  .uchip{max-width:200px;padding:10px 12px}
+  .facts{gap:8px}.facts div{padding:12px}.facts b{font-size:19px}
+}
+/* ---- Handy (wie auf der Startseite) ---- */
+.devw{--s:.6;position:relative;width:calc(414px * var(--s));height:calc(868px * var(--s));flex:none}
+.dev{position:absolute;left:0;top:0;width:414px;height:868px;transform:scale(var(--s));transform-origin:0 0;border-radius:70px;padding:3px;background:linear-gradient(150deg,#eceef2 0%,#a6a8ae 18%,#f2f3f5 40%,#8f9198 62%,#d9dbdf 82%,#9a9ca2 100%);box-shadow:0 0 0 1px rgba(0,0,0,.08),0 40px 80px -30px rgba(40,24,110,.4)}
+.dev .bz{height:100%;border-radius:67px;background:#09090b;padding:10px}
+.dev .scr{position:relative;height:100%;border-radius:57px;overflow:auto;background:#fff;scrollbar-width:none;overscroll-behavior:contain;isolation:isolate}
+.dev .scr::-webkit-scrollbar{display:none}
+.dev .island{position:absolute;top:21px;left:50%;width:122px;height:36px;margin-left:-61px;border-radius:20px;background:#000;z-index:7}
+.dev .sbar{position:sticky;top:0;z-index:6;height:56px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 46px;font:600 16px/1 var(--body);pointer-events:none;color:#111}
+.dev .sbar svg{height:13px;width:auto}
+.dev .host{min-height:calc(100% - 56px);display:flex;flex-direction:column}
+.dev .host>.fp{flex:1}
+.dev .home{position:absolute;bottom:9px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:rgba(0,0,0,.85);z-index:7;pointer-events:none}
+/* ---- Für alle gleich ---- */
+.common{padding:24px 0 40px}
+.common .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:28px}
+.common .grid div{background:var(--soft);border-radius:var(--r);padding:20px}
+.common .grid i{color:var(--v1);display:block;margin-bottom:12px}
+.common .grid i svg{width:22px;height:22px}
+.common .grid b{display:block;font:600 15px/1.3 var(--head)}
+.common .grid p{margin-top:5px;font-size:13.5px;line-height:1.5;color:var(--mut)}
+.center{text-align:center}.center .lead{margin:16px auto 0}
+@media (max-width:900px){.common .grid{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.common .grid{grid-template-columns:1fr}}
+/* ---- Abschluss ---- */
+.cta{padding:40px 0 112px}
+.cta .box{position:relative;overflow:hidden;border-radius:var(--r-xl);background:#0e0c1d;color:#fff;padding:clamp(40px,7vw,80px) clamp(24px,6vw,72px);text-align:center}
+.cta .box::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;background:radial-gradient(40% 50% at 30% 40%,rgba(162,75,242,.45),transparent 70%),radial-gradient(36% 46% at 72% 50%,rgba(255,111,142,.32),transparent 70%),radial-gradient(30% 40% at 50% 80%,rgba(255,179,94,.22),transparent 70%);pointer-events:none}
+.cta .box > *{position:relative}
+.cta p{color:rgba(255,255,255,.72);margin:16px auto 28px;max-width:32em}
+.cta .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn.glass{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+@media (hover:hover) and (pointer:fine){.btn.glass:hover{background:rgba(255,255,255,.14)}}
+/* ---- „Sales kontaktieren“: weißer Button, Verlaufsrand kreist langsam ---- */
+@property --ga{syntax:'<angle>';initial-value:0deg;inherits:false}
+.btn.ring{position:relative;isolation:isolate;background:#fff;color:var(--ink);height:40px;padding:0 16px;font-size:14.5px;margin-right:-12px;box-shadow:0 6px 18px -10px rgba(120,50,220,.55)}
+.btn.ring::before{content:"";position:absolute;inset:-2px;border-radius:12px;padding:2px;background:conic-gradient(from var(--ga),#5b3df5,#a24bf2,#ff6f8e,#ffb35e,#5b3df5);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ttRing 3.2s linear infinite;z-index:-1}
+@keyframes ttRing{to{--ga:360deg}}
+@media (hover:hover) and (pointer:fine){.btn.ring:hover{box-shadow:0 8px 22px -8px rgba(120,50,220,.6)}.btn.ring:hover::before{animation-duration:1.6s}}
+@media (prefers-reduced-motion:reduce){.btn.ring::before{animation:none}}
+@media (max-width:860px){.btn.ring{margin-left:auto;margin-right:0}.nav .btn.ring + .btn.dark{margin-left:0}}
+@media (max-width:520px){.btn.ring{display:none}.nav .btn.dark{margin-left:auto!important}}
+/* ---- Fuß ---- */
+footer{border-top:1px solid var(--line);padding:24px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;font-size:14px;color:var(--mut)}
+footer nav{display:flex;gap:20px}
+footer a{color:var(--mut);text-decoration:none}
+@media (hover:hover) and (pointer:fine){footer a:hover{color:var(--ink)}}
+/* ---- Einblenden ---- */
+.js [data-r]{opacity:0;transform:translateY(20px);filter:blur(6px)}
+.js [data-r].in{opacity:1;transform:none;filter:none;transition:opacity 800ms var(--ease-out) var(--d,0ms),transform 800ms var(--ease-out) var(--d,0ms),filter 800ms var(--ease-out) var(--d,0ms)}
+.js .uchip{opacity:0;transform:translateY(10px) scale(.96)}
+.js .in .uchip{opacity:1;transform:none;transition:opacity 500ms var(--ease-out) 450ms,transform 600ms var(--ease-out) 450ms}
+.js .in .uchip.c2{transition-delay:650ms}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .js [data-r],.js .uchip{transform:none;filter:none}
+  .js [data-r].in,.js .in .uchip{transition:opacity 400ms ease}
+}
+</style>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="TapTell Startseite"><b>TAP</b>TELL</a>
+    <nav class="links" aria-label="Hauptnavigation">
+      <a href="/#vorteile">Vorteile</a><a href="/use-cases" aria-current="page">Use Cases</a><a href="/case-studies">Case Studies</a><a href="/#faq">Fragen</a>
+    </nav>
+    <a class="btn ring" href="/sales">Sales kontaktieren</a>
+    <a class="btn dark" href="/#demo-anfragen">Demo anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <span class="pill" data-r><i></i>Use Cases</span>
+    <h1 class="h1" data-r style="--d:80ms">Was TapTell für<br><span class="grad-t">deinen Betrieb tut.</span></h1>
+    <p class="lead" data-r style="--d:160ms">Überall, wo dein Betrieb etwas einsammelt – Feedback, Anfragen, Berichte oder Bewerbungen –, ersetzt TapTell Zettel, Rückrufe und starre Formulare. Deine Kunden und dein Team tippen ein paar Mal aufs Handy, du bekommst vollständige Daten.</p>
+    <ul class="jump" data-r style="--d:240ms" aria-label="Zu den Use Cases"><li><a href="#feedback" style="--uc:#c23a66;--tint:var(--pink)"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></i>Feedback</a></li><li><a href="#anfragen" style="--uc:#5b3df5;--tint:var(--lav)"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg></i>Anfragen</a></li><li><a href="#berichte" style="--uc:#1f8a5b;--tint:var(--mint)"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12l2 2 4-4"/></svg></i>Berichte</a></li><li><a href="#bewerbungen" style="--uc:#c4602a;--tint:var(--peach)"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></i>Bewerbungen</a></li><li><a href="#termine" style="--uc:#2f6fd0;--tint:var(--sky)"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/></svg></i>Termine</a></li><li><a href="#aktionen" style="--uc:#a87800;--tint:#fff6d6"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1Zm0 0c2-4 6-4 6-1s-6 1-6 1Z"/></svg></i>Gewinnspiele &amp; Quiz</a></li></ul>
+    <div class="value" data-r style="--d:320ms">
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></i><b>Vollständig statt halb</b><p>Pflichtangaben, Bilder und Auswahl statt Freitext. Was ankommt, ist sofort brauchbar.</p></div>
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></i><b>Fühlt sich an wie eine App</b><p>Eine Frage pro Schritt, große Tasten, keine Anmeldung. Darum füllen es so viele bis zum Ende aus.</p></div>
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i><b>Alles an einem Ort</b><p>Jeder Eingang landet sortiert im Dashboard – mit Herkunft, Status und Benachrichtigung.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="ucs">
+  <div class="wrap">
+  <!-- ================= 1: Feedback ================= -->
+  <article class="uc" id="feedback" style="--tint:var(--pink);--uc:#c23a66">
+    <div class="media" data-r>
+      <div class="panel">
+        <img class="scene" src="/assets/usecases/feedback.jpg" alt="" width="1000" height="1200" loading="lazy" decoding="async" onerror="this.remove()">
+        <div class="devw"><div class="dev"><div class="bz"><div class="scr"><div class="island"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span class="ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg></span></div><div class="host" id="h0"></div></div></div><span class="home" aria-hidden="true"></span></div></div>
+        <div class="uchip c1"><span class="dot"></span><div><b>Neues Feedback · Tisch 12</b><small>„Die Musik war leider sehr laut.“</small></div></div>
+        <div class="uchip c2"><b>★★★★★</b><small>an Google weitergeleitet</small></div>
+      </div>
+    </div>
+    <div class="body" data-r style="--d:120ms">
+      <span class="eyebrow"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></i>Feedback</span>
+      <h2 class="h2">Feedback, das sonst niemand laut ausspricht.</h2>
+      <p class="lead">Ein QR-Code am Tisch, an der Kasse oder auf dem Zimmer – drei Tipps, fertig. Du erfährst, was Gäste wirklich denken, solange du noch etwas ändern kannst.</p>
+      <h3 class="sub">Warum sich das lohnt</h3>
+      <ul class="why"><li><span class="wi" style="color:#c23a66"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.6 7 9 4-1.4 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><div><b>Kritik bei dir statt bei Google</b><p>Unzufriedene Gäste landen bei dir und nicht in einer öffentlichen Bewertung. Du reagierst, bevor es jemand liest.</p></div></li><li><span class="wi" style="color:#c23a66"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span><div><b>Mehr gute Bewertungen</b><p>Zufriedene Gäste schickt TapTell mit einem Tipp zu deinem Google-Profil – genau dann, wenn die Freude am größten ist.</p></div></li><li><span class="wi" style="color:#c23a66"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div><b>Wissen, wo es hakt</b><p>Jeder Code steht für einen Tisch, ein Zimmer oder eine Filiale. Im Dashboard siehst du, wo es hakt und was besser wird.</p></div></li></ul>
+      <div class="facts"><div><b>3</b><span>Tipps bis zum Ziel</span></div><div><b>0</b><span>Apps oder Logins</span></div><div><b>1</b><span>Code pro Tisch oder Filiale</span></div></div>
+      <h3 class="sub">Wo es funktioniert</h3>
+      <div class="where"><span>Restaurant-Tisch</span><span>Hotelzimmer</span><span>Kasse &amp; Theke</span><span>Kassenbon &amp; Rechnung</span><span>Praxis &amp; Kanzlei</span><span>Fitnessstudio</span></div>
+    </div>
+  </article>
+  <!-- ================= 2: Anfragen ================= -->
+  <article class="uc flip" id="anfragen" style="--tint:var(--lav);--uc:#5b3df5">
+    <div class="media" data-r>
+      <div class="panel">
+        <img class="scene" src="/assets/usecases/anfragen.jpg" alt="" width="1000" height="1200" loading="lazy" decoding="async" onerror="this.remove()">
+        <div class="devw"><div class="dev"><div class="bz"><div class="scr"><div class="island"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span class="ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg></span></div><div class="host" id="h1"></div></div></div><span class="home" aria-hidden="true"></span></div></div>
+        <div class="uchip c1"><span class="dot"></span><div><b>Neue Anfrage</b><small>L-Küche, Eiche hell · 14.800–18.000 €</small></div></div>
+        <div class="uchip c2"><b>Heiß</b><small>Rückruf heute fällig</small></div>
+      </div>
+    </div>
+    <div class="body" data-r style="--d:120ms">
+      <span class="eyebrow"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg></i>Anfragen</span>
+      <h2 class="h2">Anfragen, mit denen du sofort arbeiten kannst.</h2>
+      <p class="lead">Statt „Bitte um Rückruf“ bekommst du Maße, Wünsche, Budget und Wunschtermin. Deine Kunden tippen sich durch Bildkacheln – so leicht wie beim Online-Shopping.</p>
+      <h3 class="sub">Warum sich das lohnt</h3>
+      <ul class="why"><li><span class="wi" style="color:#5b3df5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span><div><b>Mehr Anfragen aus Anzeigen</b><p>Kein langes Formular, das auf dem Handy abschreckt. Eine Frage pro Schritt – so kommen deutlich mehr Besucher bis zum Ende.</p></div></li><li><span class="wi" style="color:#5b3df5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Keine Rückfragen mehr</b><p>Alle Eckdaten sind schon da. Du bereitest das Angebot vor, bevor du zum Hörer greifst.</p></div></li><li><span class="wi" style="color:#5b3df5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/></svg></span><div><b>Preisrahmen live</b><p>Konfiguratoren zeigen schon während der Auswahl, womit der Kunde rechnen kann. Unpassende Anfragen sortieren sich von selbst aus.</p></div></li></ul>
+      <div class="facts"><div><b>1</b><span>Frage pro Schritt</span></div><div><b>100 %</b><span>vollständige Anfragen</span></div><div><b>live</b><span>Preisrahmen im Funnel</span></div></div>
+      <h3 class="sub">Wo es funktioniert</h3>
+      <div class="where"><span>Website</span><span>Meta- &amp; Google-Anzeigen</span><span>Instagram-Bio</span><span>WhatsApp-Status</span><span>Flyer &amp; Messe</span><span>Fahrzeugbeschriftung</span></div>
+    </div>
+  </article>
+  <!-- ================= 3: Berichte ================= -->
+  <article class="uc" id="berichte" style="--tint:var(--mint);--uc:#1f8a5b">
+    <div class="media" data-r>
+      <div class="panel">
+        <img class="scene" src="/assets/usecases/berichte.jpg" alt="" width="1000" height="1200" loading="lazy" decoding="async" onerror="this.remove()">
+        <div class="devw"><div class="dev"><div class="bz"><div class="scr"><div class="island"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span class="ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg></span></div><div class="host" id="h2"></div></div></div><span class="home" aria-hidden="true"></span></div></div>
+        <div class="uchip c1"><span class="dot"></span><div><b>Bericht #2481</b><small>Unterschrieben · PDF ans Büro gesendet</small></div></div>
+        <div class="uchip c2"><b>4 Fotos</b><small>2:10 h · 7 Positionen</small></div>
+      </div>
+    </div>
+    <div class="body" data-r style="--d:120ms">
+      <span class="eyebrow"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12l2 2 4-4"/></svg></i>Berichte</span>
+      <h2 class="h2">Montageberichte ohne Zettelwirtschaft.</h2>
+      <p class="lead">Fotos, Material, Arbeitszeit und Unterschrift des Kunden – direkt auf dem Handy, noch auf der Baustelle. Das PDF ist im Büro, bevor der Transporter vom Hof rollt.</p>
+      <h3 class="sub">Warum sich das lohnt</h3>
+      <ul class="why"><li><span class="wi" style="color:#1f8a5b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><b>Rechnung am selben Tag</b><p>Kein Abtippen, kein Suchen nach Zetteln. Das Büro hat alles, sobald dein Team fertig ist.</p></div></li><li><span class="wi" style="color:#1f8a5b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><div><b>Beweise statt Diskussionen</b><p>Vorher-nachher-Fotos und die Unterschrift des Kunden halten fest, was gemacht wurde – schwarz auf weiß.</p></div></li><li><span class="wi" style="color:#1f8a5b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Jeder Bericht vollständig</b><p>Pflichtfelder und Checklisten sorgen dafür, dass nichts vergessen wird, egal wer draußen ist.</p></div></li></ul>
+      <div class="facts"><div><b>Fotos</b><span>und Unterschrift</span></div><div><b>PDF</b><span>sofort im Büro</span></div><div><b>alle</b><span>Monteure, ein System</span></div></div>
+      <h3 class="sub">Wo es funktioniert</h3>
+      <div class="where"><span>Montage &amp; Einbau</span><span>Wartung &amp; Service</span><span>Abnahme &amp; Übergabe</span><span>Schadensaufnahme</span><span>Kontrollgänge</span><span>Übergabeprotokolle</span></div>
+    </div>
+  </article>
+  <!-- ================= 4: Bewerbungen ================= -->
+  <article class="uc flip" id="bewerbungen" style="--tint:var(--peach);--uc:#c4602a">
+    <div class="media" data-r>
+      <div class="panel">
+        <img class="scene" src="/assets/usecases/bewerbungen.jpg" alt="" width="1000" height="1200" loading="lazy" decoding="async" onerror="this.remove()">
+        <div class="devw"><div class="dev"><div class="bz"><div class="scr"><div class="island"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span class="ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg></span></div><div class="host" id="h3"></div></div></div><span class="home" aria-hidden="true"></span></div></div>
+        <div class="uchip c1"><span class="dot"></span><div><b>Neue Bewerbung</b><small>Anlagenmechaniker · Start sofort</small></div></div>
+        <div class="uchip c2"><b>Passt</b><small>4 von 4 Kriterien erfüllt</small></div>
+      </div>
+    </div>
+    <div class="body" data-r style="--d:120ms">
+      <span class="eyebrow"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></i>Bewerbungen</span>
+      <h2 class="h2">Bewerbungen in 60 Sekunden. Ohne Lebenslauf.</h2>
+      <p class="lead">Gute Leute haben keine Lust auf Anschreiben und starre Formulare. Mit TapTell bewerben sie sich in der Mittagspause – vom Handy, in ein paar Tipps.</p>
+      <h3 class="sub">Warum sich das lohnt</h3>
+      <ul class="why"><li><span class="wi" style="color:#c4602a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></span><div><b>Mehr Bewerbungen</b><p>Jede Hürde kostet Bewerber. Ohne Anschreiben und Upload-Zwang melden sich auch die, die sonst nie geschrieben hätten.</p></div></li><li><span class="wi" style="color:#c4602a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></span><div><b>Vorqualifiziert</b><p>Führerschein, Erfahrung, Arbeitszeit, Starttermin: Du siehst auf einen Blick, wer passt, und rufst die Richtigen zuerst an.</p></div></li><li><span class="wi" style="color:#c4602a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><b>Schneller als die Konkurrenz</b><p>Bewerbungen kommen sortiert und mit Telefonnummer an. Wer zuerst anruft, bekommt die guten Leute.</p></div></li></ul>
+      <div class="facts"><div><b>60 s</b><span>bis zur Bewerbung</span></div><div><b>0</b><span>Anschreiben nötig</span></div><div><b>4/4</b><span>Kriterien auf einen Blick</span></div></div>
+      <h3 class="sub">Wo es funktioniert</h3>
+      <div class="where"><span>Stellenanzeigen</span><span>Social Media</span><span>Aushang &amp; Schaufenster</span><span>Fahrzeuge &amp; Bauschilder</span><span>Karriereseite</span><span>Jobmessen</span></div>
+    </div>
+  </article>
+  <!-- ================= 5: Termine ================= -->
+  <article class="uc" id="termine" style="--tint:var(--sky);--uc:#2f6fd0">
+    <div class="media" data-r>
+      <div class="panel">
+        <img class="scene" src="/assets/usecases/termine.jpg" alt="" width="1000" height="1200" loading="lazy" decoding="async" onerror="this.remove()">
+        <div class="devw"><div class="dev"><div class="bz"><div class="scr"><div class="island"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span class="ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg></span></div><div class="host" id="h4"></div></div></div><span class="home" aria-hidden="true"></span></div></div>
+        <div class="uchip c1"><span class="dot"></span><div><b>Neuer Termin</b><small>Gesichtsbehandlung · Do, 17:30</small></div></div>
+        <div class="uchip c2"><b>Gebucht um</b><small>22:14 Uhr</small></div>
+      </div>
+    </div>
+    <div class="body" data-r style="--d:120ms">
+      <span class="eyebrow"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/></svg></i>Termine</span>
+      <h2 class="h2">Termine, die nicht im Telefon untergehen.</h2>
+      <p class="lead">Probetraining, Beratung, Behandlung: Kunden wählen Leistung und Wunschzeit selbst – auch abends um zehn, wenn bei dir längst niemand mehr ans Telefon geht.</p>
+      <h3 class="sub">Warum sich das lohnt</h3>
+      <ul class="why"><li><span class="wi" style="color:#2f6fd0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></span><div><b>Buchungen rund um die Uhr</b><p>Die meisten stöbern abends auf dem Sofa. Mit TapTell wird aus dem Stöbern direkt ein Termin.</p></div></li><li><span class="wi" style="color:#2f6fd0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span><div><b>Weniger Telefon, mehr Arbeit</b><p>Keine Rückruf-Schleifen und kein Hin und Her. Dein Team kümmert sich um die Kunden im Laden.</p></div></li><li><span class="wi" style="color:#2f6fd0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Gut vorbereitet</b><p>Du weißt vorher, worum es geht – Leistung, Wünsche, Vorerfahrung. Das erste Gespräch sitzt.</p></div></li></ul>
+      <div class="facts"><div><b>24/7</b><span>buchbar</span></div><div><b>0</b><span>Rückruf-Schleifen</span></div><div><b>alle</b><span>Infos vor dem Termin</span></div></div>
+      <h3 class="sub">Wo es funktioniert</h3>
+      <div class="where"><span>Kosmetik &amp; Friseur</span><span>Fitness &amp; Probetraining</span><span>Beratung &amp; Kanzlei</span><span>Kfz-Werkstatt</span><span>Praxis &amp; Therapie</span></div>
+    </div>
+  </article>
+  <!-- ================= 6: Gewinnspiele &amp; Quiz ================= -->
+  <article class="uc flip" id="aktionen" style="--tint:#fff6d6;--uc:#a87800">
+    <div class="media" data-r>
+      <div class="panel">
+        <img class="scene" src="/assets/usecases/aktionen.jpg" alt="" width="1000" height="1200" loading="lazy" decoding="async" onerror="this.remove()">
+        <div class="devw"><div class="dev"><div class="bz"><div class="scr"><div class="island"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span class="ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg></span></div><div class="host" id="h5"></div></div></div><span class="home" aria-hidden="true"></span></div></div>
+        <div class="uchip c1"><span class="dot"></span><div><b>Neue Teilnahme</b><small>Ergebnis: „Die Kompakte“</small></div></div>
+        <div class="uchip c2"><b>Newsletter</b><small>Einwilligung erteilt</small></div>
+      </div>
+    </div>
+    <div class="body" data-r style="--d:120ms">
+      <span class="eyebrow"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1Zm0 0c2-4 6-4 6-1s-6 1-6 1Z"/></svg></i>Gewinnspiele &amp; Quiz</span>
+      <h2 class="h2">Kontakte sammeln, die gerne mitmachen.</h2>
+      <p class="lead">Gewinnspiel auf der Messe, Produktfinder im Schaufenster, Ratgeber gegen E-Mail: Menschen machen mit, weil es Spaß macht – und du bekommst Kontakte mit Einwilligung.</p>
+      <h3 class="sub">Warum sich das lohnt</h3>
+      <ul class="why"><li><span class="wi" style="color:#a87800"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span><div><b>Spielerisch statt aufdringlich</b><p>Ein Quiz oder Gewinnspiel fühlt sich an wie Unterhaltung, nicht wie ein Formular. Entsprechend viele machen mit.</p></div></li><li><span class="wi" style="color:#a87800"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg></span><div><b>Die passende Empfehlung</b><p>Am Ende steht ein Ergebnis, das zum Kunden passt – das richtige Produkt, das richtige Paket.</p></div></li><li><span class="wi" style="color:#a87800"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.6 7 9 4-1.4 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><div><b>Einwilligung inklusive</b><p>Datenschutz-Hinweis und Einwilligung sind eingebaut. Du sammelst Kontakte, die du auch anschreiben darfst.</p></div></li></ul>
+      <div class="facts"><div><b>Spaß</b><span>statt Formular</span></div><div><b>1</b><span>Empfehlung pro Kunde</span></div><div><b>DSGVO</b><span>Einwilligung eingebaut</span></div></div>
+      <h3 class="sub">Wo es funktioniert</h3>
+      <div class="where"><span>Messe &amp; Event</span><span>Schaufenster</span><span>Newsletter</span><span>Social Media</span><span>Verpackung</span><span>Kassenbon</span></div>
+    </div>
+  </article>
+  </div>
+</section>
+
+<section class="common">
+  <div class="wrap center">
+    <span class="pill" data-r><i></i>In jedem Use Case</span>
+    <h2 class="h2" data-r style="--d:80ms">Ein System. Für alles, was reinkommt.</h2>
+    <div class="grid" data-r style="--d:160ms">
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/></svg></i><b>Codes für jeden Ort</b><p>Ein Funnel, viele QR-Codes: pro Tisch, Filiale, Fahrzeug oder Messe – mit Herkunft im Dashboard.</p></div>
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></i><b>Sofort Bescheid wissen</b><p>E-Mail an die richtige Person, Weiterleitung ans CRM oder per Webhook in deine Tools.</p></div>
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v5H4zM16 6.5h3V12h-8v3"/><rect x="9" y="15" width="4" height="6" rx="1"/></svg></i><b>Dein Design</b><p>Logo, Farben und Schrift deines Betriebs – kein Baukasten-Look, keine fremde Werbung.</p></div>
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.6 7 9 4-1.4 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></i><b>Server in der EU</b><p>Einwilligung, Datenschutz-Hinweis und AV-Vertrag sind von Anfang an mitgedacht.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <div class="box" data-r>
+      <h2 class="h2">Welcher Use Case passt zu dir?</h2>
+      <p>In einer kurzen Demo zeigen wir dir, wie ein Funnel für deinen Betrieb aussieht – mit deinem Logo und deinen Fragen.</p>
+      <div class="row"><a class="btn grad" href="/#demo-anfragen">Demo anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="btn glass" href="/case-studies">Case Studies ansehen</a></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> TapTell</span>
+    <nav aria-label="Rechtliches"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav>
+  </div>
+</footer>
+
+<script src="/src/player.js"></script>
+<script src="/src/templates.js"></script>
+<script>
+(function(){
+  document.getElementById('year').textContent = new Date().getFullYear();
+  var nav = document.getElementById('nav');
+  var onNav = function(){ nav.classList.toggle('scrolled', window.scrollY > 8); };
+  onNav(); window.addEventListener('scroll', onNav, {passive:true});
+
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(!e.isIntersecting) return; io.unobserve(e.target); e.target.classList.add('in'); });
+  }, {threshold:.15, rootMargin:'0px 0px -6% 0px'});
+  document.querySelectorAll('[data-r]').forEach(function(el){ io.observe(el); });
+
+  /* Echte TapTell-Vorlagen in den Handys (nichts wird gesendet).
+     Datenschutz: keine Google-Schriften (fremde Schriften werden Inter), Beispielbilder von Unsplash
+     laufen über das Vercel-Bild-CDN unter taptell.de – nur lokal direkt. */
+  var TPL = ['restaurant','kueche','abnahme','recruiting','beauty','quiz'];
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  function fix(o){
+    if(typeof o === 'string'){
+      if(o.indexOf('/assets/') === 0) return o;
+      var m = o.match(/^https:\/\/images\.unsplash\.com\/(photo-[A-Za-z0-9-]+)/);
+      if(m) return LOCAL ? o : '/_vercel/image?url=' + encodeURIComponent('https://images.unsplash.com/' + m[1]) + '&w=640&q=70';
+      return o;
+    }
+    if(Array.isArray(o)) return o.map(fix);
+    if(o && typeof o === 'object'){ var r = {}; for(var k in o){ if((k === 'font' || k === 'headingFont' || k === 'ff') && typeof o[k] === 'string' && o[k] && !FP.SYSTEM_FONTS[o[k]] && !FP.SELF_FONTS[o[k]]) r[k] = 'Inter'; else r[k] = fix(o[k]); } return r; }
+    return o;
+  }
+  function mount(i){
+    if(!window.FP || !window.FS_T) return;
+    var f = FS_T.newFunnel(TPL[i]); if(!f) return; f = fix(f);
+    var host = document.getElementById('h' + i), scr = host.parentNode;
+    scr.style.background = (f.theme && f.theme.bg) || '#fff';
+    scr.querySelector('.sbar').style.color = (f.theme && f.theme.text) || '#111';
+    FP.mount(host, f, {live:false, scrollEl:scr, onSubmit:function(){}, onUrl:function(){}});
+  }
+  var lazy = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(!e.isIntersecting) return; lazy.unobserve(e.target); mount(+e.target.id.slice(1)); });
+  }, {rootMargin:'500px 0px'});
+  TPL.forEach(function(_, i){ lazy.observe(document.getElementById('h' + i)); });
+})();
+</script>
+</body>
+</html>

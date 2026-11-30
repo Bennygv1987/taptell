@@ -303,6 +303,16 @@ footer a{color:var(--mut);text-decoration:none}
   .js .line .ln,.js .sig path{stroke-dashoffset:0}
   .js .line .ar,.js .line .end,.js .line .lab{opacity:1}
 }
+
+/* ---- „Sales kontaktieren“: weißer Button, Verlaufsrand kreist langsam ---- */
+@property --ga{syntax:'<angle>';initial-value:0deg;inherits:false}
+.btn.ring{position:relative;isolation:isolate;background:#fff;color:var(--ink);height:40px;padding:0 16px;font-size:14.5px;margin-right:-12px;box-shadow:0 6px 18px -10px rgba(120,50,220,.55)}
+.btn.ring::before{content:"";position:absolute;inset:-2px;border-radius:12px;padding:2px;background:conic-gradient(from var(--ga),#5b3df5,#a24bf2,#ff6f8e,#ffb35e,#5b3df5);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ttRing 3.2s linear infinite;z-index:-1}
+@keyframes ttRing{to{--ga:360deg}}
+@media (hover:hover) and (pointer:fine){.btn.ring:hover{box-shadow:0 8px 22px -8px rgba(120,50,220,.6)}.btn.ring:hover::before{animation-duration:1.6s}}
+@media (prefers-reduced-motion:reduce){.btn.ring::before{animation:none}}
+@media (max-width:860px){.btn.ring{margin-left:auto;margin-right:0}.nav .btn.ring + .btn.dark{margin-left:0}}
+@media (max-width:520px){.btn.ring{display:none}.nav .btn.dark{margin-left:auto!important}}
 </style>
 </head>
 <body>
@@ -310,8 +320,9 @@ footer a{color:var(--mut);text-decoration:none}
   <div class="wrap">
     <a class="logo" href="/" aria-label="TapTell Startseite"><b>TAP</b>TELL</a>
     <nav class="links" aria-label="Hauptnavigation">
-      <a href="/#vorteile">Vorteile</a><a href="/#funktionen">Funktionen</a><a href="/case-studies" aria-current="page">Case Studies</a><a href="/#faq">Fragen</a>
+      <a href="/#vorteile">Vorteile</a><a href="/use-cases">Use Cases</a><a href="/case-studies" aria-current="page">Case Studies</a><a href="/#faq">Fragen</a>
     </nav>
+    <a class="btn ring" href="/sales">Sales kontaktieren</a>
     <a class="btn dark" href="/#demo-anfragen">Demo anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
   </div>
 </header>
