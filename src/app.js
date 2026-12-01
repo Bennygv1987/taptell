@@ -465,19 +465,24 @@ function render(){
    Erster Blick nach dem Login: was seit dem letzten Besuch reingekommen ist und was wartet.
    Kennzahlen, Eingänge, „Braucht dich“, Verlauf, Herkunft, Top-Funnels und gebuchte Termine – alles aus echten Daten. */
 
-/* Avatare nach dem Verfahren von Boring Avatars (Variante „Marble“, boringavatars.com, MIT-Lizenz) –
-   lokal erzeugt, kein Aufruf eines fremden Servers; gleicher Name ergibt immer denselben Avatar. */
-/* Pastell-Palette aus dem TapTell-Verlauf (Flat Design) */
-var BA_COLORS = ['#c9bfff', '#e7c6ff', '#ffc2d3', '#ffd8ad', '#bde9d8', '#c3dcff'], baN = 0;
-function baNum(s){ var n = 0; for(var i = 0; i < s.length; i++) n += s.charCodeAt(i); return n; }
+/* Avatare nach dem Verfahren von Boring Avatars (Variante „Beam“ mit Gesicht, boringavatars.com, MIT-Lizenz) –
+   lokal erzeugt, kein Aufruf eines fremden Servers; gleicher Name ergibt immer dasselbe Gesicht. Viele Pastelltöne. */
+var BA_COLORS = ['#ffc4b8', '#ffd6b0', '#f6e3c6', '#fdeea0', '#e6f5a6', '#c8efb4', '#b3ecd0', '#aeeee6', '#b4e2f7', '#bdd3ff', '#c8c6ff', '#d9c2ff', '#ecc0f7', '#fcc0e6', '#ffc0d2', '#ffcac4'], baN = 0;
+function baNum(s){ var n = 2166136261; for(var i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0; return n % 1000003; }
 function baDigit(n, p){ return Math.floor((n / Math.pow(10, p)) % 10); }
 function baUnit(n, range, idx){ var v = n % range; return idx && baDigit(n, idx) % 2 === 0 ? -v : v; }
+function baBool(n, p){ return !(baDigit(n, p) % 2); }
 function boringAvatar(name){
-  var n = baNum(String(name || '?')), P = [0, 1, 2].map(function(i){ return {c:BA_COLORS[(n + i) % BA_COLORS.length], x:baUnit(n * (i + 1), 8, 1), y:baUnit(n * (i + 1), 8, 2), s:1.2 + baUnit(n * (i + 1), 4) / 10, r:baUnit(n * (i + 1), 360, 1)}; }), id = 'ba' + (++baN);
-  return '<svg viewBox="0 0 80 80" aria-hidden="true"><mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="80"><rect width="80" height="80" rx="160" fill="#fff"/></mask><g mask="url(#'+id+'m)"><rect width="80" height="80" fill="'+P[0].c+'"/>'
-    + '<path filter="url(#'+id+'f)" d="M32.414 59.35L50.376 70.5H72.5v-71H33.728L26.5 13.381l19.057 27.08L32.414 59.35z" fill="'+P[1].c+'" transform="translate('+P[1].x+' '+P[1].y+') rotate('+P[1].r+' 40 40) scale('+P[2].s+')"/>'
-    + '<path filter="url(#'+id+'f)" style="mix-blend-mode:overlay" d="M22.216 24L0 46.75l14.108 38.129L78 86l-3.081-59.276-22.378 4.005 12.972 20.186-23.35 27.395L22.215 24z" fill="'+P[2].c+'" transform="translate('+P[2].x+' '+P[2].y+') rotate('+P[2].r+' 40 40) scale('+P[2].s+')"/></g>'
-    + '<defs><filter id="'+id+'f" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="b"/><feBlend in="SourceGraphic" in2="b" result="s"/><feGaussianBlur stdDeviation="7"/></filter></defs></svg>';
+  var n = baNum(String(name || '?')), L = BA_COLORS.length, S0 = 36, id = 'ba' + (++baN);
+  var wi = n % L, wc = BA_COLORS[wi], bg = BA_COLORS[(wi + 4 + baDigit(n, 3) % 9) % L];
+  var ptx = baUnit(n, 10, 1), wtx = ptx < 5 ? ptx + S0 / 9 : ptx, pty = baUnit(n, 10, 2), wty = pty < 5 ? pty + S0 / 9 : pty;
+  var rot = baUnit(n, 360), sc = 1 + baUnit(n, S0 / 12) / 10, open = baBool(n, 2), circle = baBool(n, 1), eye = baUnit(n, 5), mouth = baUnit(n, 3), frot = baUnit(n, 10, 3);
+  var ftx = wtx > S0 / 6 ? wtx / 2 : baUnit(n, 8, 1), fty = wty > S0 / 6 ? wty / 2 : baUnit(n, 7, 2), face = '#2b2540';
+  return '<svg viewBox="0 0 36 36" aria-hidden="true"><mask id="'+id+'" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="36"><rect width="36" height="36" rx="72" fill="#fff"/></mask><g mask="url(#'+id+')">'
+    + '<rect width="36" height="36" fill="'+bg+'"/><rect x="0" y="0" width="36" height="36" transform="translate('+wtx+' '+wty+') rotate('+rot+' 18 18) scale('+sc+')" fill="'+wc+'" rx="'+(circle ? 36 : 6)+'"/>'
+    + '<g transform="translate('+ftx+' '+fty+') rotate('+frot+' 18 18)">'
+    + (open ? '<path d="M15 '+(19 + mouth)+'c2 1 4 1 6 0" stroke="'+face+'" fill="none" stroke-linecap="round"/>' : '<path d="M13,'+(19 + mouth)+' a1,0.75 0 0,0 10,0" fill="'+face+'"/>')
+    + '<rect x="'+(14 - eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/><rect x="'+(20 + eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/></g></g></svg>';
 }
 
 /* Art des Eingangs aus dem Funnel ableiten (bis es einen festen Funnel-Typ gibt) */
@@ -701,6 +706,20 @@ function templateGallery(){
     + shown.map(function(x){ var f = {pages:x.d.pages, theme:x.d.theme, settings:x.d.settings||{}}; TPLPREV[x.id] = f; return '<div class="tcard" role="button" tabindex="0" data-a="useTpl" data-id="'+x.id+'"><div class="thumb">'+mini(f)+'</div><div class="tm"><b>'+esc(x.d.name)+'</b><span>'+esc(x.d.desc)+'</span><div class="tags">'+x.d.cats.map(function(c){ return '<span class="tag'+(c==='Konfigurator'?' a':'')+'">'+c+'</span>'; }).join('')+'<span class="tag">'+x.d.pages.length+' Seiten</span></div></div></div>'; }).join('')
     + '</div>';
 }
+/* Testdaten zurücksetzen: Einträge (Anfragen, Feedback, Berichte, Bewerbungen) und Aufrufe/Statistik löschen.
+   Funnels selbst, Design, Codes, Automationen und Einstellungen bleiben unverändert. */
+function resetData(fids, label){
+  var ls = db.leads.filter(function(l){ return fids.indexOf(l.funnelId) >= 0; }), views = 0;
+  db.funnels.forEach(function(f){ if(fids.indexOf(f.id) >= 0) views += (f.stats && f.stats.views) || 0; });
+  if(!fids.length){ toast('Keine Funnels zum Zurücksetzen'); return; }
+  confirmBox('Daten zurücksetzen?', 'Für ' + label + ' werden ' + ls.length + (ls.length === 1 ? ' Eintrag' : ' Einträge') + ' und ' + fmtNum(views) + ' Aufrufe samt Statistik dauerhaft gelöscht. Funnels, Design, Codes und Einstellungen bleiben erhalten.', 'Zurücksetzen', function(){
+    db.leads = db.leads.filter(function(l){ return fids.indexOf(l.funnelId) < 0; });
+    db.funnels.forEach(function(f){ if(fids.indexOf(f.id) < 0) return; f.stats = {views:0, starts:0, completes:0, pages:{}, daily:{}, clicks:{}}; delete f._ins; });
+    save(true);
+    if(REMOTE && sb) sb.from('events').delete().in('funnel_id', fids).then(function(r){ if(r.error) toast('Aufrufe konnten nicht gelöscht werden: ' + r.error.message); });
+    render(); toast(label.charAt(0).toUpperCase() + label.slice(1) + ' zurückgesetzt: ' + ls.length + (ls.length === 1 ? ' Eintrag' : ' Einträge') + ' und alle Aufrufe gelöscht');
+  }, true);
+}
 function funnelMenu(btn, id){
   var f = getF(id);
   dropdown(btn, [
@@ -714,6 +733,7 @@ function funnelMenu(btn, id){
     {k:'s', l:f.status==='live'?'Offline nehmen':'Live schalten', ic:'rocket', fn:function(){ f.status = f.status==='live'?'draft':'live'; save(); render(); toast(f.status==='live'?'Funnel ist live':'Funnel ist jetzt Entwurf'); }},
     {k:'x', l:'Exportieren / Einbetten', ic:'code', fn:function(){ publishModal(f); }},
     {k:'a', l:'Analytics', ic:'chart', fn:function(){ S.afid = id; go('analytics'); }},
+    {k:'reset', l:'Daten zurücksetzen', ic:'refresh', fn:function(){ resetData([id], '„' + f.name + '“'); }},
     '-',
     {k:'del', l:'Löschen', ic:'trash', danger:true, fn:function(){ confirmBox('Funnel löschen?','„'+f.name+'“ wird dauerhaft gelöscht. Bestehende Kontakte bleiben erhalten.','Löschen',function(){ db.funnels = db.funnels.filter(function(x){ return x.id !== id; }); save(); render(); toast('Funnel gelöscht'); }, true); }}
   ]);
@@ -3394,7 +3414,7 @@ function viewCustomers(){
     h += '<tr data-a="openClient" data-id="'+c.id+'"><td><div class="who">'+(c.logo?'<span class="avc" style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;);box-shadow:0 0 0 1px var(--line)"></span>':avatar(c.name))+'<div><div class="nm">'+esc(c.name)+'</div><div class="sub">'+esc([cd.industry, cd.city].filter(Boolean).join(' · ') || c.contact || '–')+'</div></div></div></td>'
       + '<td>'+(cd.plan || +cd.price ? '<div class="nm" style="font-weight:500">'+esc(cd.plan||'Individuell')+'</div><div class="sub">'+(+cd.price ? fmtNum(+cd.price)+' € / Monat' : '–')+'</div>' : '<span class="sub">–</span>')+'</td>'
       + '<td>'+(fs.length ? '<span class="pill live nos">'+live+' live</span> <span class="sub">von '+fs.length+'</span>' : '<span class="sub">–</span>')+'</td><td>'+us.length+'</td><td>'+l30+'</td><td class="sub">'+new Date(cd.since || c.createdAt || Date.now()).toLocaleDateString('de-DE')+'</td>'
-      + '<td style="text-align:right;white-space:nowrap"><button class="btn sm" data-a="viewAs" data-id="'+c.id+'">'+I('eye',13)+'Portal ansehen</button></td></tr>';
+      + '<td style="text-align:right;white-space:nowrap"><button class="btn sm" data-a="resetClient" data-id="'+c.id+'" title="Einträge und Aufrufe aller Funnels dieses Kunden löschen">'+I('refresh',13)+'Zurücksetzen</button> <button class="btn sm" data-a="viewAs" data-id="'+c.id+'">'+I('eye',13)+'Portal ansehen</button></td></tr>';
   });
   return h + '</tbody></table></div><p class="hint" style="margin-top:12px">„Portal ansehen“ zeigt dir exakt, was der Kunde nach dem Login sieht.</p></div>';
 }
@@ -3728,6 +3748,7 @@ var ACT = {
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
   cstat:function(el){ S.cf.status = el.getAttribute('data-v'); S.csel = {}; render(); },
   lead:function(el){ openLead(el.getAttribute('data-id')); },
+  resetClient:function(el){ var c = clientById(el.getAttribute('data-id')); if(!c) return; resetData(db.funnels.filter(function(f){ return f.clientId === c.id; }).map(function(f){ return f.id; }), 'alle Funnels von „' + c.name + '“'); },
   homeP:function(el){ S.hp = el.getAttribute('data-v'); render(); },
   homeT:function(el){ S.htab = el.getAttribute('data-v'); render(); },
   homeCal:function(el){ var b = S.hcal ? new Date(S.hcal) : new Date(); b.setDate(1); b.setMonth(b.getMonth() + (+el.getAttribute('data-v'))); S.hcal = b.getTime(); render(); },
