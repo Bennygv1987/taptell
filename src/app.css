@@ -1425,3 +1425,39 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
 .shell .hrs i{background:var(--brandP)}
 .shell .search,.shell .inp{box-shadow:none}
 .shell .callout{box-shadow:none}
+
+/* ================= Dashboard-Farbe (Admin wählt, gilt für alle Logins) =================
+   Ohne data-accent bleiben die Lila-Tokens oben unverändert. Mit data-accent leiten sich alle
+   --brand-Stufen per color-mix aus einer einzigen Grundfarbe --bc ab, hell und dunkel getrennt. */
+:root[data-accent]{
+  --brand:var(--bc);--brandH:color-mix(in oklab,var(--bc) 86%,black);
+  --brandS:color-mix(in srgb,var(--bc) 9%,white);--brandL:color-mix(in srgb,var(--bc) 28%,white);
+  --brandT:color-mix(in oklab,var(--bc) 90%,black);--brandP:color-mix(in srgb,var(--bc) 34%,white)
+}
+:root[data-theme="dark"][data-accent]{
+  --brand:color-mix(in oklab,var(--bc) 74%,white);--brandH:color-mix(in oklab,var(--bc) 60%,white);
+  --brandS:color-mix(in srgb,var(--bc) 15%,transparent);--brandL:color-mix(in srgb,var(--bc) 42%,transparent);
+  --brandT:color-mix(in oklab,var(--bc) 55%,white);--brandP:color-mix(in oklab,var(--bc) 62%,var(--card))
+}
+.accents{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:10px}
+.acc-sw{all:unset;box-sizing:border-box;cursor:pointer;aspect-ratio:1;border-radius:50%;background:var(--c);display:grid;place-items:center;color:white;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,black 10%,transparent);transition:transform var(--dur-press) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)}
+.acc-sw svg{opacity:0;transform:scale(.6);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-pop) var(--ease-out)}
+.acc-sw.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.acc-sw.on svg{opacity:1;transform:none}
+.acc-sw:focus-visible{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.acc-sw:active{transform:scale(.94)}
+@media (hover:hover) and (pointer:fine){.acc-sw:not(.on):hover{transform:scale(1.08)}}
+.acc-cur{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:var(--fs-13);color:var(--ink2)}
+.acc-cur i{width:10px;height:10px;border-radius:50%;background:var(--brand)}
+
+/* ================= Profilbild & Meine Daten ================= */
+.avc.pic,.side .av.pic{background:var(--n100) center/cover no-repeat;color:transparent}
+.side .fwho{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:4px;margin:-4px;border-radius:var(--r-md);transition:background-color var(--dur-fast) var(--ease-out),transform var(--dur-press) var(--ease-out)}
+.side .fwho:active{transform:scale(.97)}
+.side .fwho:focus-visible{box-shadow:var(--ring)}
+@media (hover:hover) and (pointer:fine){.side .fwho:hover{background:var(--hover)}}
+.prof-pic{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.prof-pic .big{width:72px;height:72px;border-radius:50%;flex:none;overflow:hidden;background:var(--n100) center/cover no-repeat;display:grid;place-items:center}
+.prof-pic .big .avc{width:100%;height:100%}
+.prof-pic .acts{display:flex;gap:8px;flex-wrap:wrap}

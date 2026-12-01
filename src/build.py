@@ -20,7 +20,7 @@ def page(config_tag):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TapTell – Mobile Funnels</title>
-<script>try{{var t=localStorage.getItem('tt-theme');document.documentElement.setAttribute('data-theme',t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}}catch(e){{}}</script>
+<script>try{{var t=localStorage.getItem('tt-theme'),d=document.documentElement,a=localStorage.getItem('tt-accent');d.setAttribute('data-theme',t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));if(/^#[0-9a-f]{{6}}$/i.test(a||'')){{d.setAttribute('data-accent','');d.style.setProperty('--bc',a)}}}}catch(e){{}}</script>
 <link rel="icon" href="{mark}">
 <link rel="apple-touch-icon" href="{touch}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
