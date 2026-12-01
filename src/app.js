@@ -66,6 +66,7 @@ var IP = {
   pen:'<path d="M3 21c3-1 5-3 6-6"/><path d="M15 4l5 5-9.5 9.5-5 1 1-5z"/><path d="M14 20h7"/>',
   checkbox:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>',
   pointer:'<path d="M5 3l14 8-6 2-2 6z"/>', send:'<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+  trendUp:'<path d="M7 17 17 7M8 7h9v9"/>', trendDown:'<path d="M7 7l10 10M17 8v9H8"/>', msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>', clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 13l2 2 4-4"/>', userPlus:'<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
   gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1Zm0 0c2-4 6-4 6-1s-6 1-6 1Z"/>',
   receipt:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   tag:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -231,7 +232,7 @@ function updUndo(){ var u = $('[data-a="undo"]'), r = $('[data-a="redo"]'); if(u
 function fixSel(){ var f = F(); if(S.pi >= f.pages.length) S.pi = f.pages.length - 1; if(S.sel && !selBlock()) S.sel = null; }
 
 /* ---------- ui helpers ---------- */
-function toast(msg){ var w = $('.toasts'); if(!w){ w = document.createElement('div'); w.className = 'toasts'; document.body.appendChild(w); } var t = document.createElement('div'); t.className = 'toast'; t.innerHTML = I('check',15) + esc(msg); w.appendChild(t); setTimeout(function(){ t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(function(){ t.remove(); }, 300); }, Math.min(9000, Math.max(2600, String(msg).length * 55))); } /* lange Hinweise bleiben länger stehen */
+function toast(msg, label, fn){ var w = $('.toasts'); if(!w){ w = document.createElement('div'); w.className = 'toasts'; document.body.appendChild(w); } var t = document.createElement('div'); t.className = 'toast'; t.innerHTML = I('check',15) + esc(msg) + (label ? '<button type="button" class="tact">'+esc(label)+'</button>' : ''); if(label) t.querySelector('.tact').onclick = function(){ if(fn) fn(); t.remove(); }; w.appendChild(t); setTimeout(function(){ t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(function(){ t.remove(); }, 300); }, Math.min(9000, Math.max(2600, String(msg).length * 55))); } /* lange Hinweise bleiben länger stehen */
 function closeDD(){ $$('.dd').forEach(function(d){ d.remove(); }); }
 function dropdown(anchor, items){
   closeDD();
@@ -273,7 +274,7 @@ function fmtMoney(n){ return FP.money(Math.round(n||0), 'EUR'); }
 function fmtRel(ts){ var d = (Date.now()-ts)/1000; if(d < 60) return 'gerade eben'; if(d < 3600) return 'vor '+Math.floor(d/60)+' Min.'; if(d < 86400) return 'vor '+Math.floor(d/3600)+' Std.'; if(d < 86400*7) return 'vor '+Math.floor(d/86400)+' Tag'+(d>=172800?'en':''); return new Date(ts).toLocaleDateString('de-DE'); }
 function fmtDT(ts){ return new Date(ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
 var AVC = [['#e3e9ef','#1c2e3d'],['#e2eef6','#1f5c86'],['#e4f1ec','#2a6b52'],['#f4ede2','#7a5424'],['#f3e6e6','#8a3a3a'],['#ebe8f3','#4f437f'],['#f1e7ee','#7d3d66'],['#e3eff0','#2c6467']];
-function avatar(name){ var n = name || '?', h = 0; for(var i=0;i<n.length;i++) h = (h*31 + n.charCodeAt(i))>>>0; return '<span class="avc" style="--h:'+AVC[h%AVC.length][1]+'">'+esc(n.split(' ').map(function(s){return s[0]||'';}).join('').slice(0,2).toUpperCase())+'</span>'; }
+function avatar(name){ return '<span class="avc ba" title="'+esc(name || '')+'">'+boringAvatar(name || '?')+'</span>'; }
 function conv(f){ var v = f.stats.views || 0; return v ? (f.stats.completes / v * 100) : 0; }
 function leadsOf(fid){ return db.leads.filter(function(l){ return l.funnelId === fid; }); }
 function readImage(file, maxW, cb){
@@ -420,8 +421,8 @@ function go(view, fid){
 function fromHash(){
   var h = location.hash.slice(1);
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
-  else if(['funnels','contacts','analytics','templates','settings','customers'].indexOf(h) >= 0) S.view = h;
-  else S.view = 'funnels';
+  else if(['home','funnels','contacts','analytics','templates','settings','customers'].indexOf(h) >= 0) S.view = h;
+  else S.view = 'home';
 }
 
 function render(){
@@ -436,8 +437,8 @@ function render(){
   var nLeadsNew = vl.filter(function(l){ return l.status === 'neu'; }).length;
   var cl = !isAdmin() ? clientById(myClientId()) : null;
   var nav = isAdmin()
-    ? [['§','Arbeitsbereich'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['analytics','Analytics','chart'],['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['templates','Vorlagen','layout'],['settings','Einstellungen','settings']]
-    : [['funnels','Übersicht','grid',vf.length],['contacts','Kontakte','users',nLeadsNew],['analytics','Analytics','chart']];
+    ? [['§','Arbeitsbereich'],['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['analytics','Analytics','chart'],['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['templates','Vorlagen','layout'],['settings','Einstellungen','settings']]
+    : [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['analytics','Analytics','chart']];
   var brand = cl ? '<div class="brand">'+(cl.logo?'<div class="lg" style="background:#fff center/contain no-repeat url(&quot;'+esc(cl.logo)+'&quot;);box-shadow:0 0 0 1px var(--line)"></div>':'<img class="lg lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">')+'<div>'+esc(cl.name)+'<small>Kundenportal · TapTell</small></div></div>'
     : '<div class="brand tt"><div class="ttrow">'+'<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<span class="ttwm"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true"><small>'+(REMOTE?'Admin':'Admin · Demo-Modus')+'</small></span></div></div>';
   var html = '<div class="shell"><aside class="side">' + brand
@@ -451,12 +452,178 @@ function render(){
   $('#app').innerHTML = html;
   var m = $('#main');
   var banner = S.as ? '<div class="asbar">'+I('eye',15)+'<span>Du siehst das Portal so, wie <b>'+esc((clientById(S.as)||{}).name||'der Kunde')+'</b> es sieht.</span><span style="flex:1"></span><button class="btn sm" data-a="endAs">Zurück zur Admin-Ansicht</button></div>' : '';
-  if(S.view === 'funnels') m.innerHTML = banner + (isAdmin() ? viewFunnels() : viewPortal());
+  if(S.view === 'home'){ m.innerHTML = banner + viewHome(); homeMount(m.querySelector('.home')); }
+  else if(S.view === 'funnels') m.innerHTML = banner + (isAdmin() ? viewFunnels() : viewPortal());
   else if(S.view === 'customers') m.innerHTML = viewCustomers();
   else if(S.view === 'contacts') m.innerHTML = banner + viewContacts();
   else if(S.view === 'analytics') m.innerHTML = banner + viewAnalytics();
   else if(S.view === 'templates') m.innerHTML = '<div class="page"><div class="ph"><div><h1>Vorlagen</h1><p>Starte mit einer bewährten Struktur und passe alles individuell an.</p></div></div>'+templateGallery()+'</div>';
   else if(S.view === 'settings') m.innerHTML = viewSettings();
+}
+
+/* ================= ÜBERSICHT (Startseite) =================
+   Erster Blick nach dem Login: was seit dem letzten Besuch reingekommen ist und was wartet.
+   Kennzahlen, Eingänge, „Braucht dich“, Verlauf, Herkunft, Top-Funnels und gebuchte Termine – alles aus echten Daten. */
+
+/* Avatare nach dem Verfahren von Boring Avatars (Variante „Marble“, boringavatars.com, MIT-Lizenz) –
+   lokal erzeugt, kein Aufruf eines fremden Servers; gleicher Name ergibt immer denselben Avatar. */
+/* Pastell-Palette aus dem TapTell-Verlauf (Flat Design) */
+var BA_COLORS = ['#c9bfff', '#e7c6ff', '#ffc2d3', '#ffd8ad', '#bde9d8', '#c3dcff'], baN = 0;
+function baNum(s){ var n = 0; for(var i = 0; i < s.length; i++) n += s.charCodeAt(i); return n; }
+function baDigit(n, p){ return Math.floor((n / Math.pow(10, p)) % 10); }
+function baUnit(n, range, idx){ var v = n % range; return idx && baDigit(n, idx) % 2 === 0 ? -v : v; }
+function boringAvatar(name){
+  var n = baNum(String(name || '?')), P = [0, 1, 2].map(function(i){ return {c:BA_COLORS[(n + i) % BA_COLORS.length], x:baUnit(n * (i + 1), 8, 1), y:baUnit(n * (i + 1), 8, 2), s:1.2 + baUnit(n * (i + 1), 4) / 10, r:baUnit(n * (i + 1), 360, 1)}; }), id = 'ba' + (++baN);
+  return '<svg viewBox="0 0 80 80" aria-hidden="true"><mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="80"><rect width="80" height="80" rx="160" fill="#fff"/></mask><g mask="url(#'+id+'m)"><rect width="80" height="80" fill="'+P[0].c+'"/>'
+    + '<path filter="url(#'+id+'f)" d="M32.414 59.35L50.376 70.5H72.5v-71H33.728L26.5 13.381l19.057 27.08L32.414 59.35z" fill="'+P[1].c+'" transform="translate('+P[1].x+' '+P[1].y+') rotate('+P[1].r+' 40 40) scale('+P[2].s+')"/>'
+    + '<path filter="url(#'+id+'f)" style="mix-blend-mode:overlay" d="M22.216 24L0 46.75l14.108 38.129L78 86l-3.081-59.276-22.378 4.005 12.972 20.186-23.35 27.395L22.215 24z" fill="'+P[2].c+'" transform="translate('+P[2].x+' '+P[2].y+') rotate('+P[2].r+' 40 40) scale('+P[2].s+')"/></g>'
+    + '<defs><filter id="'+id+'f" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="b"/><feBlend in="SourceGraphic" in2="b" result="s"/><feGaussianBlur stdDeviation="7"/></filter></defs></svg>';
+}
+
+/* Art des Eingangs aus dem Funnel ableiten (bis es einen festen Funnel-Typ gibt) */
+function fKind(f){ var s = ((f && f.template) || '') + ' ' + ((f && f.name) || '').toLowerCase();
+  if(/feedback|restaurant|bewertung|zufrieden|wie war/.test(s)) return 'feedback';
+  if(/recruit|azubi|pflege|bewerb|job|karriere/.test(s)) return 'bewerbung';
+  if(/montage|abnahme|bericht|protokoll/.test(s)) return 'bericht';
+  return 'anfrage'; }
+var HK = {anfrage:'Anfragen', feedback:'Feedback', bericht:'Berichte', bewerbung:'Bewerbungen'};
+function leadSrc(l){ var u = l.utm || {}, s = String(u.utm_source || '').toLowerCase();
+  if(u.ref) return 'QR-Codes & NFC';
+  if(u.fbclid || /insta|facebook|meta|fb/.test(s)) return 'Social Media';
+  if(u.gclid || /google/.test(s)) return 'Google';
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Direkt & Website'; }
+function leadOrg(l){ return leadOrigin(l) || ((l.utm || {}).utm_source ? leadSrc(l) : 'Direkt'); }
+function homeSince(){
+  if(S.lastSeen == null){ var k = 'tt.seen.' + ((S.user && S.user.id) || 'x'), prev = 0; try{ prev = +localStorage.getItem(k) || 0; localStorage.setItem(k, Date.now()); }catch(e){}
+    S.lastSeen = prev && Date.now() - prev < 30 * 864e5 ? prev : Date.now() - 864e5; }
+  return S.lastSeen; }
+function homePeriod(){ return {heute:1, w:7, m:30}[S.hp || 'heute']; }
+function sumDaily(fs, key, from, to){ var t = 0; for(var ts = from; ts <= to; ts += 864e5){ var k = dayKey(ts); fs.forEach(function(f){ t += ((f.stats.daily || {})[k] || {})[key] || 0; }); } return t; }
+function trendTxt(cur, prev, unit){ if(!prev && !cur) return ''; if(!prev) return '<b>'+I('trendUp',13)+'neu</b>'; var d = (cur - prev) / prev * 100, up = d >= 0; if(Math.abs(d) < .05) return '<span class="x">unverändert '+unit+'</span>';
+  return '<b class="'+(up?'':'dn')+'">'+I(up?'trendUp':'trendDown',13)+(Math.abs(d) >= 10 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1).replace('.', ','))+' %</b><span class="x">'+unit+'</span>'; }
+function sparkPath(arr){ var mx = Math.max.apply(null, arr.concat([1])), mn = Math.min.apply(null, arr), w = 70, h = 22, pts = arr.map(function(v, i){ return [i * w / (arr.length - 1), h - 2 - (h - 4) * (v - mn) / ((mx - mn) || 1)]; });
+  var d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1); for(var i = 1; i < pts.length; i++){ var a = pts[i - 1], b = pts[i], cx = (a[0] + b[0]) / 2; d += ' C' + cx.toFixed(1) + ' ' + a[1].toFixed(1) + ' ' + cx.toFixed(1) + ' ' + b[1].toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); } return d; }
+
+function viewHome(){
+  var VF = scopedFunnels(), VL = scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; }), since = homeSince(), now = Date.now();
+  var days = homePeriod(), from = S.hp && S.hp !== 'heute' ? now - (days - 1) * 864e5 : new Date().setHours(0, 0, 0, 0), pfrom = from - days * 864e5;
+  var inP = function(l, a, b){ return l.createdAt >= a && l.createdAt < b; };
+  var nNew = VL.filter(function(l){ return l.createdAt > since; }).length;
+  var today = !S.hp || S.hp === 'heute', leadsP = VL.filter(function(l){ return inP(l, from, now + 1); }).length;
+  /* „Heute“ fair vergleichen: gleicher Zeitraum gestern (00:00 bis jetzt minus 24 Std.) */
+  var leadsPP = today ? VL.filter(function(l){ return inP(l, from - 864e5, now - 864e5); }).length : VL.filter(function(l){ return inP(l, pfrom, from); }).length;
+  var vP = sumDaily(VF, 'v', from, now), vPP = sumDaily(VF, 'v', pfrom, from - 1), cP = sumDaily(VF, 'l', from, now), cPP = sumDaily(VF, 'l', pfrom, from - 1);
+  var conv = vP ? cP / vP * 100 : 0, convP = vPP ? cPP / vPP * 100 : 0;
+  var open = VL.filter(function(l){ return l.status !== 'gewonnen' && l.status !== 'verloren'; }), pipe = open.reduce(function(a, l){ return a + (l.total || 0); }, 0);
+  var wait = VL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; });
+  var name = ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0], hr = new Date().getHours();
+  var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
+  var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage'}, unit = S.hp === 'm' ? 'zum Vormonat' : S.hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
+  var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
+  var h = '<div class="page home">';
+  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? ' – '+wait.length+' davon warten länger als einen Tag.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
+    + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m'].map(function(k){ return '<button role="tab" class="'+((S.hp||'heute')===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
+  /* Kennzahlen */
+  var sv = series14(VF, 'v'), sl = series14(VF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
+  var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
+  h += '<section class="hks">'
+    + card('hi', 'brand', 'inbox', 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trendTxt(leadsP, leadsPP, unit), sl)
+    + card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : trendTxt(vP, vPP, unit), sv)
+    + card('', 'mint', 'percent', 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : trendTxt(conv, convP, unit), sc)
+    + card('', 'apri', 'euro', 'Pipeline-Wert', '0', 'data-to="'+Math.round(pipe)+'" data-suf=" €"', '<span class="x">'+open.length+' offene Anfragen</span>', null)
+    + '</section>';
+  /* Neue Eingänge + Braucht dich */
+  var cnt = {all:0, anfrage:0, feedback:0, bericht:0, bewerbung:0}, rows = VL.slice(0, 40);
+  rows.forEach(function(l){ var k = fKind(getF(l.funnelId)); cnt.all++; cnt[k]++; });
+  var tab = S.htab || 'all';
+  var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var s = STATUSES.filter(function(x){ return x[0] === l.status; })[0]; return '<span class="hst s-'+esc(l.status)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
+  var sub = function(l){ var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ return x.value; }).join(' · '); return f || l.email || l.phone || ''; };
+  h += '<section class="hrow"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="contacts">Alle Kontakte</button></div>'
+    + '<div class="htabs" role="tablist"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || cnt[t[0]]; }).map(function(t){ return '<button role="tab" class="'+(tab===t[0]?'on':'')+'" data-a="homeT" data-v="'+t[0]+'">'+t[1]+'<span>'+cnt[t[0]]+'</span></button>'; }).join('')+'</div>';
+  var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
+  if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
+  else h += '<div class="hscroll"><table class="htable"><thead><tr><th>Kontakt</th><th class="hm">Funnel · Herkunft</th><th>Status</th><th class="hm r">Wert</th></tr></thead><tbody>'
+    + shown.map(function(l){ return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since ? ' class="nw"' : '')+'><td><div class="hwho">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || 'Unbekannt')+'</b><small>'+esc(sub(l))+'</small></div></div></td><td class="hm"><span class="hfn">'+esc(l.funnelName || '')+'</span><span class="horg">'+I(leadRef(l) ? 'qr' : 'link', 12)+esc(leadOrg(l))+'</span></td><td>'+stt(l)+'<small class="hwhen">'+fmtRel(l.createdAt)+'</small></td><td class="hm r hval">'+(l.total ? fmtMoney(l.total) : '–')+'</td></tr>'; }).join('')
+    + '</tbody></table></div>';
+  h += '</div>';
+  h += '<div class="card hneed hrv"><div class="hch"><h2>Braucht dich</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Warten länger als 24 Stunden</p><ul class="htodo">'
+    + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || 'Unbekannt')+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
+    + '</ul><div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+I('check', 22)+'</span><b>Alles erledigt</b><span>Nichts wartet länger als einen Tag.</span></div></div></section>';
+  /* Verlauf + Herkunft */
+  var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = leadSrc(l); src[s] = (src[s] || 0) + 1; });
+  var sk = Object.keys(src).sort(function(a, b){ return src[b] - src[a]; }), tot = sk.reduce(function(a, k){ return a + src[k]; }, 0);
+  if(sk.length > 4){ var rest = sk.slice(3).reduce(function(a, k){ return a + src[k]; }, 0); sk = sk.slice(0, 3); src['Sonstige'] = rest; sk.push('Sonstige'); }
+  S.homeSrc = sk.map(function(k, i){ return [k, src[k], ['brand','sky','rose','apri'][i]]; });
+  h += '<section class="hrow"><div class="card hrv"><div class="hch"><h2>Aufrufe und Eingänge</h2><span class="sp"></span><div class="hleg"><span><i class="t-brand"></i>Aufrufe</span><span><i class="t-rose"></i>Eingänge</span></div></div><div class="hchart" id="hchart"><svg id="hcv" viewBox="0 0 760 240" preserveAspectRatio="none" role="img" aria-label="Aufrufe und Eingänge der letzten 14 Tage"></svg><div class="htip" id="htip"></div></div></div>'
+    + '<div class="card hrv"><div class="hch"><h2>Herkunft</h2><span class="sp"></span><p class="hsub0">30 Tage</p></div>'
+    + (tot ? '<div class="hdonut"><svg viewBox="0 0 200 200" id="hdv"></svg><div class="mid"><b>'+fmtNum(tot)+'</b><small>Eingänge</small></div></div><ul class="hleg2" id="hleg2">'+S.homeSrc.map(function(s, i){ return '<li data-i="'+i+'"><i class="t-'+s[2]+'"></i>'+esc(s[0])+'<span>'+Math.round(s[1] / tot * 100)+' %</span></li>'; }).join('')+'</ul>' : '<div class="hempty sm">'+I('chart', 20)+'<span>Noch keine Eingänge in den letzten 30 Tagen.</span></div>')
+    + '</div></section>';
+  /* Top-Funnels + Termine */
+  var top = VF.map(function(f){ var v = f.stats.views || 0; return {f:f, c:v ? f.stats.completes / v * 100 : 0, n:leadsOf(f.id).length}; }).filter(function(x){ return x.f.status === 'live' || x.n; }).sort(function(a, b){ return b.n - a.n || b.c - a.c; }).slice(0, 4), mxc = Math.max.apply(null, top.map(function(x){ return x.c; }).concat([1]));
+  var tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'}, kic = {anfrage:'inbox', feedback:'msg', bericht:'clip', bewerbung:'userPlus'};
+  h += '<section class="hrow"><div class="card hrv"><div class="hch"><h2>Top-Funnels</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="funnels">Alle Funnels</button></div>'
+    + (top.length ? '<ul class="hfl">'+top.map(function(x){ var k = fKind(x.f), cl = x.f.clientId && clientById(x.f.clientId); return '<li data-a="edit" data-id="'+x.f.id+'"><span class="hth t-'+tone[k]+'">'+I(kic[k], 18)+'</span><div><b>'+esc(x.f.name)+'</b><small>'+(cl ? esc(cl.name) + ' · ' : '')+HK[k]+'</small></div><div class="hpr"><s><i style="--w:'+(x.c / mxc).toFixed(3)+'"></i></s><span>'+x.c.toFixed(1).replace('.', ',')+' %</span></div><div class="hld">'+fmtNum(x.n)+'<small>Eingänge</small></div></li>'; }).join('')+'</ul>' : '<div class="hempty sm">'+I('funnel', 20)+'<span>Noch keine Funnels live.</span></div>')
+    + '</div>' + homeCal(VL) + '</section>';
+  /* Wochenvergleich */
+  var w1 = VL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, w0 = VL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
+  if(w1 > w0 && w0){ var bestF = top[0] && top[0].f; h += '<div class="card hcheer hrv"><span class="hic t-brand">'+I('star', 20)+'</span><div><b>Stark – '+Math.round((w1 - w0) / w0 * 100)+' % mehr Eingänge als letzte Woche.</b><p>'+(bestF ? '„'+esc(bestF.name)+'“ bringt die meisten. ' : '')+'Weiter so.</p></div><span class="sp"></span><button class="btn sm" data-a="nav" data-v="analytics">Analytics öffnen</button></div>'; }
+  return h + '</div>';
+}
+
+/* Termine aus Kalender-Antworten der Funnels */
+function homeEvents(VL){ var ev = {}; VL.forEach(function(l){ Object.keys(l.answers || {}).forEach(function(k){ var v = l.answers[k]; if(v && typeof v === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) (ev[v.date] = ev[v.date] || []).push({t:v.time || '', n:l.name || l.email || 'Termin', f:l.funnelName || '', k:fKind(getF(l.funnelId)), id:l.id}); }); });
+  Object.keys(ev).forEach(function(d){ ev[d].sort(function(a, b){ return a.t < b.t ? -1 : 1; }); }); return ev; }
+function homeCal(VL){
+  var ev = homeEvents(VL), base = S.hcal ? new Date(S.hcal) : new Date(); base.setDate(1);
+  var y = base.getFullYear(), m = base.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate(), today = dayKey(Date.now());
+  var sel = S.hsel || today, tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'};
+  var c = '<div class="card hcal hrv"><div class="hch"><h2>Gebuchte Termine</h2></div><div class="hmh"><button class="ic btn ghost sm" data-a="homeCal" data-v="-1" aria-label="Voriger Monat">'+I('left', 15)+'</button><b>'+base.toLocaleString('de-DE', {month:'long', year:'numeric'})+'</b><button class="ic btn ghost sm" data-a="homeCal" data-v="1" aria-label="Nächster Monat">'+I('right', 15)+'</button></div><div class="h7">'
+    + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(function(d){ return '<span class="wd">'+d+'</span>'; }).join('');
+  for(var i = 0; i < first; i++) c += '<span></span>';
+  for(var d = 1; d <= nd; d++){ var k = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), e = ev[k] || [];
+    c += '<button class="hd'+(k === today ? ' tdy' : '')+(k === sel ? ' sel' : '')+'" data-a="homeDay" data-v="'+k+'">'+d+(e.length ? '<span class="dt">'+e.slice(0, 3).map(function(x){ return '<i class="t-'+tone[x.k]+'"></i>'; }).join('')+'</span>' : '')+'</button>'; }
+  var list = ev[sel] || [];
+  c += '</div><div class="hev">'+(list.length ? list.map(function(x){ return '<button data-a="lead" data-id="'+x.id+'"><time>'+esc(x.t || '–')+'</time><i class="t-'+tone[x.k]+'"></i><span>'+esc(x.n)+'</span><small>'+esc(x.f)+'</small></button>'; }).join('') : '<p>Keine Termine an diesem Tag.</p>')+'</div></div>';
+  return c;
+}
+
+/* Nach dem Zeichnen: Markierungen, Zahlen, Diagramm, Ring – mit kurzer, einmaliger Bewegung */
+function homeMount(root){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var slide = function(box, on, vertical){ var i = box && box.querySelector(':scope > i, :scope > .ul'); if(!i || !on) return; if(vertical) i.style.transform = 'translateY(' + on.offsetTop + 'px)'; else { i.style.width = on.offsetWidth + 'px'; i.style.transform = 'translateX(' + on.offsetLeft + 'px)'; } };
+  slide(root.querySelector('.hseg'), root.querySelector('.hseg .on')); slide(root.querySelector('.htabs'), root.querySelector('.htabs .on'));
+  var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + (el.getAttribute('data-suf') || ''); };
+  var first = !S.homeSeen; S.homeSeen = true;
+  root.querySelectorAll('.hk .v[data-to]').forEach(function(el){ var to = +el.getAttribute('data-to'); if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
+  if(first && !reduce){ root.classList.add('hanim'); root.querySelectorAll('.hrv').forEach(function(el, i){ el.style.setProperty('--d', Math.min(i, 8) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); }
+  /* Verlauf der letzten 14 Tage */
+  var cv = root.querySelector('#hcv'); if(cv){
+    var VF = scopedFunnels(), views = series14(VF, 'v'), leads = series14(VF, 'l'), lab = []; for(var i = 13; i >= 0; i--){ var dt = new Date(Date.now() - i * 864e5); lab.push(dt.getDate() + '.' + (dt.getMonth() + 1) + '.'); }
+    var W = 760, H = 240, pl = 36, pb = 22, pt = 10, mx = Math.max.apply(null, views.concat([10])) * 1.15, ml = Math.max.apply(null, leads.concat([4])) * 2.4;
+    var X = function(i){ return pl + i * (W - pl - 8) / 13; }, Y = function(v){ return pt + (H - pt - pb) * (1 - v / mx); }, YL = function(v){ return pt + (H - pt - pb) * (1 - v / ml); };
+    var pts = views.map(function(v, i){ return [X(i), Y(v)]; }), d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for(var j = 1; j < pts.length; j++){ var a = pts[j - 1], b = pts[j], cx = (a[0] + b[0]) / 2; d += ' C' + cx + ' ' + a[1] + ' ' + cx + ' ' + b[1] + ' ' + b[0] + ' ' + b[1]; }
+    var g = '<defs><linearGradient id="hga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".2"/><stop offset="1" stop-color="var(--brand)" stop-opacity="0"/></linearGradient></defs><g class="gr">', step = Math.max(1, Math.ceil(mx / 4 / 10) * 10);
+    for(var gv = 0; gv <= mx; gv += step) g += '<line x1="'+pl+'" x2="'+(W - 4)+'" y1="'+Y(gv)+'" y2="'+Y(gv)+'"/><text x="0" y="'+(Y(gv) + 4)+'">'+gv+'</text>';
+    g += '</g><g class="ax">'; lab.forEach(function(t, i){ if(i % 2 === 1 || i === 13) g += '<text x="'+X(i)+'" y="'+(H - 4)+'" text-anchor="middle">'+t+'</text>'; }); g += '</g>';
+    leads.forEach(function(v, i){ g += '<rect class="bar" style="--i:'+i+'" x="'+(X(i) - 5)+'" y="'+YL(v)+'" width="10" height="'+Math.max(0, H - pb - YL(v))+'" rx="3"/>'; });
+    g += '<path class="area" d="'+d+' L'+X(13)+' '+(H - pb)+' L'+X(0)+' '+(H - pb)+' Z"/><path class="ln" d="'+d+'"/><line class="cross" y1="'+pt+'" y2="'+(H - pb)+'"/><circle class="hp" r="5"/>';
+    cv.innerHTML = g; var ln = cv.querySelector('.ln'); ln.style.setProperty('--len', Math.ceil(ln.getTotalLength()));
+    var box = root.querySelector('#hchart'), tip = root.querySelector('#htip'), cr = cv.querySelector('.cross'), hp = cv.querySelector('.hp');
+    if(first && !reduce) box.classList.add('anim'); requestAnimationFrame(function(){ box.classList.add('drawn'); });
+    cv.addEventListener('pointermove', function(e){ var r = cv.getBoundingClientRect(), k = Math.max(0, Math.min(13, Math.round(((e.clientX - r.left) / r.width * W - pl) / ((W - pl - 8) / 13)))), br = box.getBoundingClientRect();
+      cr.setAttribute('x1', X(k)); cr.setAttribute('x2', X(k)); cr.style.opacity = 1; hp.setAttribute('cx', X(k)); hp.setAttribute('cy', Y(views[k])); hp.style.opacity = 1;
+      tip.innerHTML = '<b>'+lab[k]+(k === 13 ? ' · heute' : '')+'</b><div><i class="t-brand"></i>Aufrufe<span>'+fmtNum(views[k])+'</span></div><div><i class="t-rose"></i>Eingänge<span>'+fmtNum(leads[k])+'</span></div>';
+      tip.style.left = (r.left - br.left + X(k) / W * r.width) + 'px'; tip.style.top = (r.top - br.top + Y(views[k]) / H * r.height) + 'px'; tip.classList.add('on'); });
+    cv.addEventListener('pointerleave', function(){ tip.classList.remove('on'); cr.style.opacity = 0; hp.style.opacity = 0; });
+  }
+  /* Herkunfts-Ring */
+  var dv = root.querySelector('#hdv'); if(dv && S.homeSrc){ var R = 80, C = 2 * Math.PI * R, tot = S.homeSrc.reduce(function(a, s){ return a + s[1]; }, 0), acc = 0, gap = S.homeSrc.length > 1 ? 6 : 0, dh = '<circle class="bg" cx="100" cy="100" r="'+R+'"/>';
+    S.homeSrc.forEach(function(s, i){ var len = Math.max(1, C * s[1] / tot - gap); dh += '<circle class="sg t-'+s[2]+'" data-i="'+i+'" cx="100" cy="100" r="'+R+'" style="stroke-dasharray:'+len+' '+C+';--c:'+len+';--d:'+(150 + i * 110)+'ms;transform:rotate('+(acc / tot * 360)+'deg)"/>'; acc += s[1]; });
+    dv.innerHTML = dh; var dn = dv.parentNode; if(first && !reduce) dn.classList.add('anim'); requestAnimationFrame(function(){ dn.classList.add('drawn'); });
+    var lg = root.querySelector('#hleg2'); lg.addEventListener('pointerover', function(e){ var li = e.target.closest('li'); dv.querySelectorAll('.sg').forEach(function(c){ var on = li && c.getAttribute('data-i') === li.getAttribute('data-i'); c.classList.toggle('on', !!on); c.classList.toggle('off', !!li && !on); }); });
+    lg.addEventListener('pointerleave', function(){ dv.querySelectorAll('.sg').forEach(function(c){ c.classList.remove('on', 'off'); }); }); }
+  root.querySelectorAll('.hpr i').forEach(function(i){ requestAnimationFrame(function(){ i.classList.add('go'); }); });
 }
 
 /* ---------- views: funnels ---------- */
@@ -3172,7 +3339,7 @@ function renderLogin(){
 function loginLocal(u){
   S.user = {id:u.id, email:u.email, name:u.name, role:u.role, clientId:u.clientId || null}; S.as = null;
   try{ sessionStorage.setItem('fs.session', u.id); }catch(e){}
-  S.view = 'funnels'; render();
+  S.view = 'home'; render();
 }
 function renderSetPassword(){
   $('#app').innerHTML = '<div class="login"><div class="lcard"><div class="lbrand"><img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true"><span>Zugang einrichten</span></div><h2>Passwort festlegen</h2><p class="lsub">Lege ein Passwort für <b>'+esc(S.user.email)+'</b> fest.</p><form id="pform"><div class="fld"><label>Neues Passwort</label><input class="inp" id="pw1" type="password" minlength="8" autocomplete="new-password" required></div><div class="fld"><label>Wiederholen</label><input class="inp" id="pw2" type="password" minlength="8" autocomplete="new-password" required></div><div id="lerr" class="lerr"></div><button class="btn pri" style="width:100%;justify-content:center;height:40px" type="submit">Speichern & weiter</button></form></div></div>';
@@ -3184,7 +3351,7 @@ function renderSetPassword(){
   };
 }
 function logout(){
-  S.user = null; S.as = null; S.view = 'funnels';
+  S.user = null; S.as = null; S.view = 'home'; S.lastSeen = null; S.homeSeen = false;
   try{ sessionStorage.removeItem('fs.session'); }catch(e){}
   if(REMOTE && sb){ sb.auth.signOut().then(function(){ db = emptyDb(); render(); }); } else render();
 }
@@ -3308,7 +3475,7 @@ function removeUser(id, cb){
   if(!REMOTE) return done();
   sb.functions.invoke('invite-user', {body:{action:'delete', user_id:id}}).then(function(r){ var err = r.error || (r.data && r.data.error); if(err) return toast('Löschen fehlgeschlagen: ' + (err.message || err)); done(); toast('Login gelöscht'); });
 }
-function viewAs(cid){ S.as = cid; S.view = 'funnels'; S.cf = {funnel:'all', status:'all', q:'', code:'all'}; S.afid = null; render(); }
+function viewAs(cid){ S.as = cid; S.view = 'home'; S.cf = {funnel:'all', status:'all', q:'', code:'all'}; S.afid = null; render(); }
 
 /* ---------- remote (Supabase) ---------- */
 function emptyDb(){ return {version:2, funnels:[], leads:[], clients:[], users:[], lists:[], brand:T.theme('clean'), defaults:{webhook:''}, fonts:{google:[], uploaded:[]}}; }
@@ -3561,6 +3728,14 @@ var ACT = {
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
   cstat:function(el){ S.cf.status = el.getAttribute('data-v'); S.csel = {}; render(); },
   lead:function(el){ openLead(el.getAttribute('data-id')); },
+  homeP:function(el){ S.hp = el.getAttribute('data-v'); render(); },
+  homeT:function(el){ S.htab = el.getAttribute('data-v'); render(); },
+  homeCal:function(el){ var b = S.hcal ? new Date(S.hcal) : new Date(); b.setDate(1); b.setMonth(b.getMonth() + (+el.getAttribute('data-v'))); S.hcal = b.getTime(); render(); },
+  homeDay:function(el){ S.hsel = el.getAttribute('data-v'); var box = el.closest('.hcal'); if(!box) return render(); var tmp = document.createElement('div'); tmp.innerHTML = homeCal(scopedLeads()); var nb = tmp.firstElementChild; nb.classList.add('hrv'); box.replaceWith(nb); nb.style.opacity = 1; },
+  homeDone:function(el){ var id = el.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return; var prev = l.status, li = el.closest('li'), box = el.closest('.hneed');
+    l.status = 'kontaktiert'; save(); if(li) li.classList.add('out');
+    var upd = function(){ var n = box ? box.querySelectorAll('.htodo li:not(.out)').length : 0; var c = box && box.querySelector('[data-hcnt]'); if(c) c.textContent = n ? n + ' offen' : 'erledigt'; var dn = box && box.querySelector('.hdone'); if(dn) dn.hidden = !!n; };
+    upd(); toast('„'+(l.name || 'Eingang')+'“ als kontaktiert markiert', 'Rückgängig', function(){ l.status = prev; save(); if(li) li.classList.remove('out'); upd(); }); },
   csv:function(){ copyText(leadsCsv(), 'CSV kopiert – in Excel/Numbers einfügen'); },
   bulk:function(el){ var v = el.getAttribute('data-v'); db.leads.forEach(function(l){ if(S.csel[l.id]) l.status = v; }); S.csel = {}; save(); render(); toast('Status aktualisiert'); },
   bulkdel:function(){ var n = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length; confirmBox(n+' Kontakte löschen?','Die ausgewählten Kontakte werden dauerhaft entfernt.','Löschen',function(){ db.leads = db.leads.filter(function(l){ return !S.csel[l.id]; }); S.csel = {}; save(); render(); }, true); },
