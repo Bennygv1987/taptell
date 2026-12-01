@@ -2528,6 +2528,36 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
 .home .hic,.home .hth{background:color-mix(in srgb,var(--tp) 45%,var(--card));color:var(--tt)}
 .home a.btn{text-decoration:none}
 
+/* ===================== Dashboard im Flat-Pastell-Stil (alle Seiten außer Editor) =====================
+   Gleiche Sprache wie die Übersicht: keine Schatten, feine Linien, Pastellflächen, Markenviolett als Akzent. */
+.shell{--acc:var(--brand);--accS:var(--brandS);--accL:var(--brandL);--aS:var(--brandS);--aL:var(--brandL);--ring:0 0 0 3px var(--brandS)}
+.shell .main{background:var(--hbg)}
+.shell .side{background:var(--card);border-right-color:var(--hline)}
+.shell .nav.on{background:var(--brandS);color:var(--brandT);box-shadow:none}
+.shell .nav.on svg.i{color:var(--brandT)}
+.shell .nav.on .ct{color:var(--brandT);font-weight:600}
+.shell .card,.shell .kpis,.shell .fcard,.shell .lcard{box-shadow:none;border-color:var(--hline)}
+.shell .card,.shell .kpis{border-radius:var(--r-xl)}
+.shell .btn{box-shadow:none}
+.shell .btn.pri{background:var(--brandS);border-color:transparent;color:var(--brandT);box-shadow:none}
+@media (hover:hover) and (pointer:fine){.shell .btn.pri:hover{background:var(--brandP);color:var(--brandT)}}
+:root[data-theme="dark"] .shell .btn.pri{color:#fff}
+.shell .seg{background:var(--card);box-shadow:0 0 0 1px var(--hline)}
+.shell .seg button.on{background:var(--brandS);color:var(--brandT);box-shadow:none}
+.shell .seg button.on span{color:var(--brandT)!important}
+.shell .t th{background:var(--hbg)}
+:root[data-theme="dark"] .shell .t th{background:var(--n100)}
+@media (hover:hover) and (pointer:fine){.shell .fcard:hover{box-shadow:none;border-color:var(--brandL)}}
+.shell .fcard .thumb{background:linear-gradient(160deg,color-mix(in srgb,var(--brandP) 18%,var(--card)),color-mix(in srgb,var(--skyP) 22%,var(--card)))}
+.shell .chart .cv{fill:color-mix(in srgb,var(--brandP) 55%,var(--card))}
+.shell .chart .cl{fill:color-mix(in srgb,var(--brand) 70%,var(--brandP))}
+.shell .legend .lv{background:color-mix(in srgb,var(--brandP) 55%,var(--card))!important}.shell .legend .ll{background:color-mix(in srgb,var(--brand) 70%,var(--brandP))!important}
+.shell .kbar i{background:var(--brandP)}
+.shell .dist .dr .tr i,.shell .xq.n i,.shell .mbar i,.shell .bars .tr i{background:var(--brandP);opacity:1}
+.shell .hrs i{background:var(--brandP)}
+.shell .search,.shell .inp{box-shadow:none}
+.shell .callout{box-shadow:none}
+
 </style>
 <script src="config.js"></script>
 </head>
