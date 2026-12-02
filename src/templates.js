@@ -415,9 +415,9 @@ function tGehlen(){
     '.fp-in::-webkit-outer-spin-button,.fp-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
     '.fp-in:focus{box-shadow:0 0 0 3px rgba(170,197,32,.25)}',
     '.fp-iw .ii svg{display:none}',
-    '.fp-iw:not(:has(input[type=tel])) .ii{display:none}',
-    '.fp-iw:not(:has(input[type=tel])) .ii+.fp-in{padding-left:12px}',
-    '.fp-iw:has(input[type=tel]) .ii::before{content:"🇩🇪";font-size:20px}',
+    '.fp-iw:not(:has(input[type=tel])) .ii:not(:has(.ie)){display:none}', /* Standard-Icons aus, eigenes Emoji bleibt */
+    '.fp-iw:not(:has(input[type=tel])) .ii:not(:has(.ie))+.fp-in{padding-left:12px}',
+    '.fp-iw:has(input[type=tel]) .ii:not(:has(.ie))::before{content:"🇩🇪";font-size:20px}',
     '.fp-cb{font-size:15px;color:var(--tx);align-items:center}',
     '.fp-cb .box{width:22px;height:22px;border-radius:4px;border:1.5px solid rgba(43,42,43,.25)}',
     '.fp-btn{font-size:15px;min-height:56px;padding:7px 28px}',
@@ -553,7 +553,7 @@ function tFeedbackOp(c){
     '.fp-opts.image{gap:13px}.fp-opts.image .fp-opt{border:1px solid rgba(43,42,43,.08);font-size:13px;font-weight:400}.fp-opts.image .fp-opt .chk{display:none}.fp-opts.image .fp-opt .lbl{padding:8px 12px 9px}',
     '.fp-in{padding:10px 12px;font-size:14px;border:1px solid rgba(43,42,43,.15)}',
     'textarea.fp-in{min-height:100px}',
-    '.fp-iw .ii{display:none}.fp-iw .ii+.fp-in{padding-left:12px}',
+    '.fp-iw .ii:not(:has(.ie)){display:none}.fp-iw .ii:not(:has(.ie))+.fp-in{padding-left:12px}', /* eigenes Emoji bleibt sichtbar */
     '.fp-cb{font-size:14px;color:var(--tx)}',
     '.fp-btn{font-size:15px;min-height:56px;padding:7px 28px}',
     '.fp-btn.auto{width:auto}',
@@ -743,7 +743,7 @@ function tGehlenFeedback(){
     '.fp-opts.image{gap:13px}.fp-opts.image .fp-opt{border:1px solid rgba(43,42,43,.08);font-size:13px;font-weight:400}.fp-opts.image .fp-opt .chk{display:none}.fp-opts.image .fp-opt .lbl{padding:8px 10px 9px}',
     '.fp-in{padding:10px 12px;font-size:13px;border:1px solid rgba(43,42,43,.15)}',
     'textarea.fp-in{min-height:0;resize:none}',
-    '.fp-iw .ii{display:none}.fp-iw .ii+.fp-in{padding-left:12px}',
+    '.fp-iw .ii:not(:has(.ie)){display:none}.fp-iw .ii:not(:has(.ie))+.fp-in{padding-left:12px}', /* eigenes Emoji bleibt sichtbar */
     '.fp-cb{font-size:14px;color:var(--tx);align-items:center}.fp-cb .box{border-radius:50%}',
     '.fp-btn{font-size:calc(15px*var(--sc,1));min-height:calc(56px*var(--sc,1));padding:7px 28px}',
     '.fp-btn.auto{width:auto}',
