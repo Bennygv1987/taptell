@@ -691,6 +691,40 @@ a.fp-tt:active{transform:scale(.97)}
 .fp-b.bleed :is(.fp-img,.fp-cmp,.fp-vid){border-radius:0 !important}
 .fp-b.bleed.half{margin:0 !important}
 /* ---- Smileys: ohne Text / ohne Hintergrund ---- */
+/* Smiley-Pille: farbiger Knopf auf einer Spur aus zarten Smileys, wird gezogen */
+.fp-pill{--th:calc(52px*var(--sc,1));position:relative;margin:calc(16px*var(--sc,1)) 0 calc(16px*var(--sc,1));touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:grab;outline:none;border-radius:999px}
+.fp-pill:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 35%,transparent)}
+.fp-pill.drag{cursor:grabbing}
+.fp-pill .pt{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));height:var(--th);border-radius:999px;background:var(--tile,var(--sf));box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 20px -10px rgba(0,0,0,.22)}
+.fp:not(.opt-shadow):not(.opt-glass):not(.opt-soft) .fp-pill .pt{background:var(--bg);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tx) 9%,transparent),0 8px 20px -12px rgba(0,0,0,.2)}
+.fp-pill .pc{position:relative;display:grid;place-items:center;color:color-mix(in srgb,var(--tx) 24%,transparent)}
+.fp-pill .pc+.pc::before{content:'';position:absolute;left:-.75px;top:30%;bottom:30%;width:1.5px;border-radius:2px;background:color-mix(in srgb,var(--tx) 9%,transparent)}
+.fp-pill .pc i{display:block;width:calc(26px*var(--sc,1));aspect-ratio:1}
+.fp-pill .pc svg{display:block;width:100%;height:100%}
+.fp-pill .pc svg g{stroke-width:3}
+.fp-pill .pkw{position:absolute;left:0;top:0;bottom:0;width:calc(100% / var(--n,5));pointer-events:none;transform:translateX(calc(var(--i,2) * 100%));transition:transform 280ms cubic-bezier(.3,1.3,.5,1)}
+.fp-pill.drag .pkw{transition:none}
+.fp-pill.drag.jump .pkw{transition:transform 150ms var(--ease-out)}
+.fp-pill .pk{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(126%,calc(74px*var(--sc,1)));aspect-ratio:1;border-radius:50%;transition:transform 200ms var(--ease-out),filter 200ms ease;filter:drop-shadow(0 6px 10px rgba(0,0,0,.16)) drop-shadow(0 2px 3px rgba(0,0,0,.08))}
+.fp-pill.drag .pk{transform:scale(1.08) rotate(var(--tilt,0deg));filter:drop-shadow(0 12px 16px rgba(0,0,0,.2)) drop-shadow(0 3px 4px rgba(0,0,0,.08))}
+.fp-pill .pkb{position:absolute;inset:0}
+.fp-pill .pf{position:absolute;inset:0;opacity:0;transform:scale(.82) rotate(-10deg);transition:opacity 160ms ease,transform 240ms var(--ease-out)}
+.fp-pill .pf.on{opacity:1;transform:none}
+.fp-pill .pf svg{display:block;width:100%;height:100%;overflow:visible}
+.fp-pill .pf svg g{transform:translateX(var(--look,0px));transition:transform 200ms var(--ease-out)}
+.fp-pill .pkb.pop{animation:fpPillPop 280ms var(--ease-out)}
+@keyframes fpPillPop{0%{transform:scale(1)}35%{transform:scale(1.1,.92)}100%{transform:scale(1)}}
+.fp-pill .pk.ring::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--p);animation:fpPillRing 520ms var(--ease-out) forwards;pointer-events:none}
+@keyframes fpPillRing{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(1.45)}}
+.fp-pill.idle:not(.drag) .pk{filter:grayscale(.5) drop-shadow(0 6px 10px rgba(0,0,0,.14))}
+.fp-pill.idle:not(.drag) .pkb{animation:fpPillNudge 1.5s var(--ease-in-out) .7s 2}
+@keyframes fpPillNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-9%) rotate(-6deg)}60%{transform:translateX(9%) rotate(6deg)}}
+.fp-pw{text-align:center;font:600 calc(14px*var(--sc,1))/1.3 var(--ff);color:var(--tx);min-height:1.3em;margin-top:calc(4px*var(--sc,1))}
+.fp-pw .pwh{font-weight:500;color:var(--mt)}
+.fp-pw.pop{animation:fpPillWord 220ms var(--ease-out)}
+@keyframes fpPillWord{from{opacity:0;transform:translateY(4px);filter:blur(2px)}}
+.fp-pill+.fp-pw+.fp-rlab,.fp-pill+.fp-rlab{margin-top:6px}
+@media (prefers-reduced-motion:reduce){.fp-pill .pkw{transition:transform 200ms ease}.fp-pill .pf{transform:none}.fp-pill.drag .pk{transform:none}.fp-pill .pkb.pop,.fp-pill.idle:not(.drag) .pkb,.fp-pill .pk.ring::after{animation:none}.fp-pw.pop{animation:fpFadeOnly 200ms ease}}
 .fp-faces.notext .fp-fc{gap:0;padding-top:12px;padding-bottom:12px}
 .fp-faces.bare .fp-fc,.fp:is(.opt-shadow,.opt-glass,.opt-soft,.opt-outline) .fp-faces.bare .fp-fc{background:none !important;box-shadow:none !important;border-color:transparent !important;padding:6px 0 4px;-webkit-backdrop-filter:none;backdrop-filter:none}
 .fp-faces.bare .fc{width:clamp(38px,12.5cqw,60px)}

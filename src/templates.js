@@ -86,6 +86,7 @@ var LIB = [
   {id:'rating', type:'rating', n:'Sterne', ic:'star', g:'Fragen'},
   {id:'smiley', type:'rating', n:'Smiley-Skala', ic:'star', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'emoji', max:5, key:'zufriedenheit', autoNext:true, align:'center', minLabel:'nicht so gut', maxLabel:'mega zufrieden'}},
   {id:'smslider', type:'rating', n:'Smiley-Slider', ic:'sliders', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'slider', max:10, key:'zufriedenheit', align:'center', minLabel:'gar nicht', maxLabel:'total'}},
+  {id:'smpill', type:'rating', n:'Smiley-Pille', ic:'sliders', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'pill', max:5, key:'zufriedenheit', align:'center'}},
   {id:'nps', type:'rating', n:'NPS-Skala', ic:'gauge', g:'Fragen', over:{label:'Wie wahrscheinlich empfiehlst du uns weiter?', style:'nps', key:'nps', align:'left'}},
   {id:'calendar', type:'calendar', n:'Terminwahl', ic:'calendar', g:'Fragen'},
   {id:'upload', type:'upload', n:'Datei-Upload', ic:'upload', g:'Fragen'},

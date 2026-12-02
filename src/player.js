@@ -133,6 +133,8 @@ FP.FACES = [
   FC('#8ED1AC','<path d="M17.5 13.6l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#3a9a6e" stroke="none"/><path d="M30.5 13.6l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#3a9a6e" stroke="none"/><path d="M14.5 27h19c0 6-4.3 9.5-9.5 9.5S14.5 33 14.5 27z" fill="#2b211e" stroke="none"/>')
 ];
 FP.FACE_LABELS = ['Sehr schlecht','Schlecht','Okay','Gut','Super'];
+/* Dieselben Smileys als zarte Linien – Spur der Smiley-Pille */
+FP.faceGhost = function(i){ return FP.FACES[i].replace('viewBox="0 0 48 48"', 'viewBox="10 10 28 28"').replace(/<circle cx="24" cy="24" r="22" fill="[^"]+"\/>/, '').replace(/#2b211e|#3a9a6e/g, 'currentColor'); };
 FP.faceIdx = function(n, i){ return n > 1 ? Math.round(i * 4 / (n - 1)) : 4; };
 
 /* WhatsApp-Logo (gefüllt) und Link-Helfer: Nummer in internationales Format, erste Nachricht vorbefüllt */
@@ -437,7 +439,7 @@ FP.readable = function(f, answers){
     var label = p.question || p.label || (b.type === 'input' && p.placeholder ? String(p.placeholder).replace(/\s*\(optional\)\s*$/i,'') : '') || pg.name || k, val = v, extra = null;
     if(b.type === 'choice') val = [].concat(v).map(function(id){ var o=(p.options||[]).filter(function(o){return o.id===id;})[0]; return o?o.label:''; }).filter(Boolean).join(', ');
     else if(b.type === 'slider') val = v + (p.unit ? ' ' + p.unit : '');
-    else if(b.type === 'rating') val = p.style === 'faces' ? v + ' / ' + FP.rateMax(p) + ' (' + ((p.faceLabels||[])[v-1] || FP.FACE_LABELS[FP.faceIdx(FP.rateMax(p), v-1)]) + ')' : p.style === 'nps' ? v + ' / 10' : p.style === 'emoji' || p.style === 'slider' ? v + ' / ' + FP.rateMax(p) + ' ' + FP.faceFor(p, +v) : v + ' / ' + (p.max||5) + ' ★';
+    else if(b.type === 'rating') val = p.style === 'faces' || p.style === 'pill' ? v + ' / ' + FP.rateMax(p) + ' (' + ((p.faceLabels||[])[v-1] || FP.FACE_LABELS[FP.faceIdx(FP.rateMax(p), v-1)]) + ')' : p.style === 'nps' ? v + ' / 10' : p.style === 'emoji' || p.style === 'slider' ? v + ' / ' + FP.rateMax(p) + ' ' + FP.faceFor(p, +v) : v + ' / ' + (p.max||5) + ' ★';
     else if(b.type === 'calendar') val = fmtDate(v.date) + (v.time ? ' · ' + v.time + ' Uhr' : '');
     else if(b.type === 'checkbox'){ label = 'Einwilligung'; val = v ? 'Ja' : 'Nein'; }
     else if(b.type === 'signature'){ val = 'Unterschrieben'; extra = v; }
@@ -893,6 +895,14 @@ FP.renderBlock = function(b, ctx){
         h += '</div>';
         /* Ohne Text unter den Smileys: optional nur links und rechts beschriften */
         if(p.faceNoText && p.faceEnds) h += '<div class="fp-rlab"><span>'+esc(p.minLabel || fl[0] || FP.FACE_LABELS[0])+'</span><span>'+esc(p.maxLabel || fl[fn-1] || FP.FACE_LABELS[4])+'</span></div>';
+      } else if(p.style === 'pill'){
+        /* Smiley-Pille: ein farbiger Smiley-Knopf, den man über die Skala zieht */
+        var pn = Math.max(2, Math.min(7, +p.max || 5)), pl = (p.faceLabels || []).filter(function(x){ return String(x).trim(); }), pix = v != null ? Math.max(0, Math.min(pn - 1, v - 1)) : Math.floor((pn - 1) / 2), pcl = '', pfs = '', ptx = function(i){ return pl[i] != null ? pl[i] : FP.FACE_LABELS[FP.faceIdx(pn, i)]; };
+        for(var pj = 0; pj < pn; pj++){ var pfx = FP.faceIdx(pn, pj); pcl += '<span class="pc"><i>'+FP.faceGhost(pfx)+'</i></span>'; pfs += '<span class="pf'+(pj === pix ? ' on' : '')+'">'+FP.FACES[pfx]+'</span>'; }
+        h = label(p.label) + '<div class="fp-pill'+(v == null ? ' idle' : '')+'" data-pill="'+b.id+'" data-n="'+pn+'" data-i="'+pix+'" data-tx="'+esc(JSON.stringify(Array.apply(null, Array(pn)).map(function(_, i){ return ptx(i); })))+'" style="--n:'+pn+';--i:'+pix+'" role="slider" tabindex="0" aria-label="'+esc(p.label ? String(p.label).replace(/<[^>]*>/g, '') : 'Bewertung')+'" aria-valuemin="1" aria-valuemax="'+pn+'" aria-valuenow="'+(pix + 1)+'" aria-valuetext="'+esc(ptx(pix))+'">'
+          + '<div class="pt">'+pcl+'</div><div class="pkw"><div class="pk"><div class="pkb">'+pfs+'</div></div></div></div>'
+          + (p.faceNoText ? '' : '<div class="fp-pw" data-pw="'+b.id+'">'+(v == null && !ctx.edit ? '<span class="pwh">Zieh den Smiley</span>' : esc(ptx(pix)))+'</div>')
+          + (p.minLabel || p.maxLabel ? '<div class="fp-rlab"><span>'+esc(p.minLabel)+'</span><span>'+esc(p.maxLabel)+'</span></div>' : '');
       } else if(p.style === 'slider'){
         var smx = FP.rateMax(p), sv2 = v != null ? +v : Math.round((1 + smx) / 2), pc2 = smx > 1 ? (sv2 - 1) / (smx - 1) * 100 : 0;
         h = label(p.label) + '<div class="fp-face'+(v==null?' idle':'')+'" data-face="'+b.id+'">'+esc(FP.faceFor(p, sv2))+'</div>'
@@ -1341,7 +1351,7 @@ FP.mount = function(root, f, opts){
     var sc = stay ? scroller() : null, top = sc ? sc.scrollTop : 0;
     root.innerHTML = FP.renderPage(f, st.i, {noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:st.answers, errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, noPageAnim:firstPaint, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
     if(sc) sc.scrollTop = top;
-    initSignatures(); initCountdown();
+    initSignatures(); initCountdown(); initPills();
     /* Fortschritt läuft weich vom alten zum neuen Stand */
     var fxPrev = st.lastPct, pi = root.querySelector('.fp-prog i');
     if(pi){ var to = +pi.getAttribute('data-pct'); if(st.lastPct != null && st.lastPct !== to && !opts.still && !stay){ pi.style.transition = 'none'; pi.style.width = st.lastPct + '%'; void pi.offsetWidth; pi.style.transition = ''; requestAnimationFrame(function(){ pi.style.width = to + '%'; }); } st.lastPct = to; }
@@ -1830,6 +1840,83 @@ FP.mount = function(root, f, opts){
     if(nv == null) return; e.preventDefault(); cmpSet(c, nv, true);
   });
 
+  /* Smiley-Pille: Knopf folgt dem Finger 1:1, wechselt beim Überfahren den Smiley, rastet beim Loslassen ein */
+  function initPills(){
+    root.querySelectorAll('[data-pill]').forEach(function(el){
+      var b = blockById(el.getAttribute('data-pill')); if(!b) return;
+      var n = +el.getAttribute('data-n') || 5, cur = +el.getAttribute('data-i') || 0, tx = [];
+      try{ tx = JSON.parse(el.getAttribute('data-tx') || '[]'); }catch(x){}
+      var kw = el.querySelector('.pkw'), pk = el.querySelector('.pk'), pkb = el.querySelector('.pkb'), faces = el.querySelectorAll('.pf'), pw = root.querySelector('[data-pw="'+b.id+'"]');
+      var restart = function(node, cls){ if(!node) return; node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); };
+      var show = function(i){
+        if(i === cur) return;
+        faces.forEach(function(f, j){ f.classList.toggle('on', j === i); });
+        restart(pkb, 'pop');
+        if(pw){ pw.textContent = tx[i] || ''; restart(pw, 'pop'); }
+        el.setAttribute('aria-valuenow', i + 1); el.setAttribute('aria-valuetext', tx[i] || String(i + 1));
+        if(drag && navigator.vibrate) try{ navigator.vibrate(6); }catch(x){}
+        cur = i;
+      };
+      var commit = function(i){
+        var was = el.classList.contains('idle');
+        el.classList.remove('idle'); el.style.setProperty('--i', i); el.setAttribute('data-i', i);
+        if(was && pw){ pw.textContent = tx[i] || ''; restart(pw, 'pop'); }
+        show(i); setAns(b, i + 1); markSelection(b);
+        if(FX.fxMicro) restart(pk, 'ring');
+        if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, 450); }
+      };
+      var clamp = function(i){ return Math.max(0, Math.min(n - 1, i)); };
+      var drag = null;
+      var place = function(x){
+        /* x = Mitte des Knopfs in px; über den Rand hinaus mit Gummiband-Widerstand */
+        var lo = drag.cw / 2, hi = drag.w - drag.cw / 2, d = drag.cw;
+        if(x < lo) x = lo - (lo - x) * d * .55 / (d + .55 * (lo - x));
+        else if(x > hi) x = hi + (x - hi) * d * .55 / (d + .55 * (x - hi));
+        kw.style.transform = 'translateX('+(x - drag.cw / 2)+'px)';
+        show(clamp(Math.round((x - drag.cw / 2) / drag.cw)));
+        return x;
+      };
+      el.addEventListener('pointerdown', function(ev){
+        if(ev.button > 0 || drag) return;
+        var r = el.getBoundingClientRect(), cw = r.width / n, px = ev.clientX - r.left, kc = (cur + .5) * cw, onKnob = Math.abs(px - kc) < cw * .62;
+        drag = {id:ev.pointerId, w:r.width, cw:cw, left:r.left, x0:ev.clientX, grab:onKnob ? px - kc : 0, onKnob:onKnob, moved:false, i0:cur, hist:[{x:ev.clientX, t:ev.timeStamp}], x:kc};
+        try{ el.setPointerCapture(ev.pointerId); }catch(x){}
+        el.classList.add('drag');
+        if(onKnob) drag.x = place(kc);
+      });
+      el.addEventListener('pointermove', function(ev){
+        if(!drag || ev.pointerId !== drag.id) return;
+        if(!drag.moved && Math.abs(ev.clientX - drag.x0) < 4) return;
+        if(!drag.moved){ drag.moved = true; if(!drag.onKnob){ el.classList.add('jump'); setTimeout(function(){ el.classList.remove('jump'); }, 160); } }
+        drag.hist.push({x:ev.clientX, t:ev.timeStamp}); if(drag.hist.length > 5) drag.hist.shift();
+        var h0 = drag.hist[0], dt = Math.max(1, ev.timeStamp - h0.t), vx = (ev.clientX - h0.x) / dt * 1000;
+        pk.style.setProperty('--tilt', Math.max(-12, Math.min(12, vx * .012)) + 'deg');
+        pk.style.setProperty('--look', Math.max(-2.5, Math.min(2.5, vx * .004)) + 'px');
+        drag.x = place(ev.clientX - drag.left - drag.grab);
+      });
+      var end = function(ev){
+        if(!drag || ev.pointerId !== drag.id) return;
+        var d = drag, i;
+        if(!d.moved){ i = clamp(Math.floor((d.x0 - d.left) / d.cw)); }
+        else {
+          /* Schwung mitnehmen: Endpunkt aus der Geschwindigkeit hochrechnen (wie beim Scrollen) */
+          var h0 = d.hist[0], last = d.hist[d.hist.length - 1], dt = Math.max(1, last.t - h0.t), vx = ev.type === 'pointercancel' || ev.timeStamp - last.t > 80 ? 0 : (last.x - h0.x) / dt * 1000;
+          i = clamp(Math.round((d.x + vx / 1000 * .99 / .01 * .5 - d.cw / 2) / d.cw));
+        }
+        drag = null; el.classList.remove('drag', 'jump');
+        pk.style.removeProperty('--tilt'); pk.style.removeProperty('--look');
+        kw.style.transform = '';
+        /* Abgebrochen (z. B. weil die Seite gescrollt wird): zurück auf den alten Stand, nichts speichern */
+        if(ev.type === 'pointercancel'){ show(d.i0); el.style.setProperty('--i', d.i0); return; }
+        commit(i);
+      };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      el.addEventListener('keydown', function(ev){
+        var k = ev.key, i = k === 'ArrowLeft' || k === 'ArrowDown' ? cur - 1 : k === 'ArrowRight' || k === 'ArrowUp' ? cur + 1 : k === 'Home' ? 0 : k === 'End' ? n - 1 : null;
+        if(i == null) return; ev.preventDefault(); commit(clamp(i));
+      });
+    });
+  }
   function initSignatures(){
     root.querySelectorAll('.fp-sig canvas').forEach(function(cv){
       var b = blockById(cv.getAttribute('data-bid')), k = keyOf(b), wrap = cv.parentNode;
