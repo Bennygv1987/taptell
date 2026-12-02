@@ -388,8 +388,9 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .fp.is-edit .fp-b:hover{outline-color:rgba(37,99,235,.45)}
 .fp.is-edit .fp-b.sel{outline:2px solid var(--info)}
 .fp.is-edit .fp-b.dragging{opacity:.35}
-.fp.is-edit .fp-auto{opacity:.55;cursor:default}
-.fp.is-edit .fp-auto:after{content:"Automatischer Weiter-Button";position:absolute;top:-9px;right:6px;font:600 9.5px var(--ui);background:#fff;color:var(--n500);padding:1px 6px;border-radius:var(--r-xs);border:1px solid var(--line);opacity:0;transition:opacity .15s}
+.fp.is-edit .fp-auto{opacity:.55;cursor:pointer;position:relative;transition:opacity var(--dur-fast) ease}
+@media (hover:hover) and (pointer:fine){.fp.is-edit .fp-auto:hover{opacity:.85}}
+.fp.is-edit .fp-auto:after{content:"Klicken zum Gestalten";position:absolute;top:-9px;right:6px;font:600 9.5px var(--ui);background:#fff;color:var(--n500);padding:1px 6px;border-radius:var(--r-xs);border:1px solid var(--line);opacity:0;transition:opacity .15s}
 .fp.is-edit .fp-auto:hover:after{opacity:1}
 .fp-empty-drop{border:2px dashed rgba(37,99,235,.35);border-radius:var(--r-lg);padding:46px 20px;text-align:center;color:var(--info);font:500 var(--fs-14) var(--ui);background:rgba(37,99,235,.04);margin-bottom:16px}
 .dropline{position:absolute;left:14px;right:14px;height:3px;background:var(--info);border-radius:var(--r-xs);z-index:30;pointer-events:none;box-shadow:0 0 0 3px rgba(37,99,235,.18)}

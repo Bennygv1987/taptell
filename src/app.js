@@ -1847,7 +1847,7 @@ function panelPage(){
     + '<label class="tgl"><span>Konfetti nach erfolgreicher Anfrage</span><input type="checkbox" data-pp="confetti" data-bool'+(pg.confetti?' checked':'')+'><span class="sw"></span></label>'+(pg.confetti?'<div class="hint" style="margin:-6px 0 12px">Fällt von oben, wenn diese Seite nach dem Absenden erscheint – z. B. auf der Danke-Seite.</div>':'')
     + '<label class="tgl"><span>Lead beim Öffnen speichern</span><input type="checkbox" data-pp="submitOnEnter" data-bool'+(pg.submitOnEnter?' checked':'')+'><span class="sw"></span></label>'
     + '<label class="tgl"><span>Zurück-Button erlauben</span><input type="checkbox" data-pp="allowBack" data-bool data-inv'+(pg.allowBack===false?'':' checked')+'><span class="sw"></span></label>'
-    + (FP.hasButton(pg) || S.pi === f.pages.length-1 ? '' : '<label class="tgl"><span>Automatischer Weiter-Button</span><input type="checkbox" data-pp="autoButton" data-bool data-inv data-rp'+(pg.autoButton===false?'':' checked')+'><span class="sw"></span></label>' + (pg.autoButton===false?'':'<div class="fld"><label>Button-Text</label><input class="inp" data-pp="buttonLabel" value="'+esc(pg.buttonLabel||'')+'" placeholder="'+esc(f.theme.nextLabel||'Weiter')+'"></div>'))
+    + (FP.hasButton(pg) || S.pi === f.pages.length-1 ? '' : '<label class="tgl"><span>Automatischer Weiter-Button</span><input type="checkbox" data-pp="autoButton" data-bool data-inv data-rp'+(pg.autoButton===false?'':' checked')+'><span class="sw"></span></label>' + (pg.autoButton===false?'':'<div class="fld"><label>Button-Text</label><input class="inp" data-pp="buttonLabel" value="'+esc(pg.buttonLabel||'')+'" placeholder="'+esc(f.theme.nextLabel||'Weiter')+'"></div>'+'<button type="button" class="btn sm" data-a="autoBtn" style="margin-top:-2px">'+I('pointer',13)+'Als normalen Button gestalten</button><p class="hint">Danach stellst du Stil, Icon, Größe und Text ein wie bei jedem Button, z. B. „Nur Text“.</p>'))
     + '</div>';
   var lgN = (pg.logic||[]).filter(function(r){ return r.goto; }).length;
   h += '<div class="psec"><h5>'+I('branch',13)+'Weiterleitung</h5><button class="btn sm" data-a="flow" style="width:100%;justify-content:center;margin-bottom:10px">'+I('branch',13)+(lgN ? 'Logik bearbeiten ('+lgN+(lgN===1?' Regel':' Regeln')+')' : 'Logik-Builder öffnen')+'</button><div class="fld"><label>Nach dieser Seite</label><select class="inp" data-pp="next">'+pageOptions(pg.next,'Nächste Seite (Standard)')+'</select><div class="hint">Regeln aus dem Logik-Builder und Antwort-Verzweigungen haben Vorrang.</div></div>'
@@ -2185,6 +2185,16 @@ function delPage(i){
     S.pi = Math.max(0, Math.min(i, f.pages.length-1)); S.sel = null; touch(); renderLeft(); renderCanvas(); renderRight();
   }, true);
 }
+/* Automatischer Weiter-Button → echter Button-Baustein am Seitenende: dann gelten alle Button-Einstellungen (Stil, Icon, Größe …) */
+function autoToButton(){
+  var f = F(), pg = curPage(); if(!pg || FP.hasButton(pg) || S.pi >= f.pages.length - 1) return;
+  snap(true);
+  var b = T.B('button', {label: pg.buttonLabel || (f.theme || {}).nextLabel || 'Weiter'});
+  delete pg.buttonLabel; delete pg.autoButton;
+  pg.blocks.push(b); S.sel = b.id; S.rtab = 'el'; S.etab = 'd';
+  touch(); renderLeft(); renderCanvas(true); renderRight();
+  toast('Der Weiter-Button ist jetzt ein normaler Button. Stil, Icon und Größe stellst du rechts ein.');
+}
 function selectPage(i){ if(i === S.pi) return; S.pi = i; S.sel = null; if(S.rtab === 'el') S.rtab = 'page'; renderLeft(); renderCanvas(); renderRight(); }
 /* Hinweis-Pfeil im Vorschaubild mit der Maus ziehen */
 document.addEventListener('pointerdown', function(e){
@@ -2386,6 +2396,7 @@ function inlState(){
   [['bold','strong,b'],['italic','em,i'],['underline','u'],['hl','.fp-ul'],['accent','.fp-hl'],['mark','mark']].forEach(function(x){ var b2 = bar.querySelector('[data-inl="'+x[0]+'"]'); if(b2) b2.classList.toggle('on', !!(node && inl.el.contains(node) && node.closest(x[1]))); });
   var al = inl.b.props.align || 'left'; bar.querySelectorAll('[data-inl="align"]').forEach(function(b2){ b2.classList.toggle('on', b2.getAttribute('data-v') === al); });
 }
+document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('#scr .fp-auto'); if(!a) return; e.preventDefault(); e.stopPropagation(); autoToButton(); }, true);
 document.addEventListener('selectionchange', function(){ if(inl){ inlState(); inlPlace(); } });
 window.addEventListener('resize', function(){ if(inl) inlPlace(); });
 /* Doppelklick startet die Bearbeitung, ein zweiter Klick auf ein markiertes Element ebenso; Klick daneben beendet sie */
@@ -4023,6 +4034,7 @@ var ACT = {
   optIc:function(el){ var b = selBlock(), o = b && b.props.options[+el.getAttribute('data-i')], v = el.getAttribute('data-v'); if(!o) return; snap(true); if(v) o.ic = v; else delete o.ic; touch(); renderCanvas(true); renderRight(); },
   spReset:function(){ var t = F().theme; snap(true); SP_KEYS.forEach(function(k){ delete t[k]; }); touch(); renderCanvas(true); renderRight(); },
   etab:function(el){ S.etab = el.getAttribute('data-v'); renderRight(); },
+  autoBtn:function(){ autoToButton(); },
   accT:function(el){ var sec = el.closest('.acc'), id = el.getAttribute('data-id'), on = !sec.classList.contains('open'); sec.classList.toggle('open', on); el.setAttribute('aria-expanded', on); ACC[id] = on; try{ localStorage.setItem('tt-acc', JSON.stringify(ACC)); }catch(e){} },
   clearProp:function(el){ snap(true); setScoped(el.getAttribute('data-scope'), el.getAttribute('data-k'), ''); renderCanvas(true); renderRight(); },
   preset:function(el){ var f = F(), th = T.THEMES[el.getAttribute('data-v')]; snap(true); Object.keys(th).forEach(function(k){ if(k !== 'name') f.theme[k] = th[k]; }); if(!th.primaryText) f.theme.primaryText = '#ffffff'; f.theme.progress = th.progress || 'bar'; touch(); renderCanvas(true); renderRight(); },
