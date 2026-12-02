@@ -60,6 +60,7 @@ var DEF = {
   box:         function(){ return {count:0, bxStyle:'sand', align:'center'}; },
   social:      function(){ return {instagram:'', facebook:'', whatsapp:'', size:40, align:'center'}; },
   divider:     function(){ return {mt:4, mb:20}; },
+  cover:       function(){ return {src:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1600&q=80', move:'in', fx:'grad', tone:'#14110d', strength:82, fxH:70, topIcon:'spark', quote:true, title:'Heute ist ein guter Tag\nfür etwas Neues', cvFf:'Fraunces', tSize:30, place:'bottom', align:'center', textAnim:'slide', b1:'Los geht\u2019s', b1Act:'next', b2:'', btnStyle:'glass', btnLay:'row', alt:''}; },
   aicon:       function(){ return {icon:'rocket', anim:'draw', loop:true, look:'soft', size:72, align:'center'}; },
   html:        function(){ return {code:'<div style="padding:16px;border-radius:12px;background:#f4f5f8;text-align:center">Eigener HTML-Code</div>'}; }
 };
@@ -114,6 +115,7 @@ var LIB = [
   {id:'spacer', type:'spacer', n:'Abstand', ic:'space', g:'Layout'},
   {id:'divider', type:'divider', n:'Trennlinie', ic:'minus', g:'Layout'},
   {id:'html', type:'html', n:'HTML / Code', ic:'code', g:'Layout'},
+  {id:'cover', type:'cover', n:'Titelbild', ic:'image', g:'Beta'},
   {id:'aicon', type:'aicon', n:'Animiertes Icon', ic:'sparkles', g:'Beta'}
 ];
 

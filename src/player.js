@@ -133,6 +133,9 @@ FP.FACES = [
   FC('#8ED1AC','<path d="M17.5 13.6l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#3a9a6e" stroke="none"/><path d="M30.5 13.6l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#3a9a6e" stroke="none"/><path d="M14.5 27h19c0 6-4.3 9.5-9.5 9.5S14.5 33 14.5 27z" fill="#2b211e" stroke="none"/>')
 ];
 FP.FACE_LABELS = ['Sehr schlecht','Schlecht','Okay','Gut','Super'];
+/* Titelbild: weiches Funkeln oben und Anführungszeichen */
+FP.CV_SPARK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2c1.3 11.2 5.2 18.4 22 22-16.8 3.6-20.7 10.8-22 22-1.3-11.2-5.2-18.4-22-22 16.8-3.6 20.7-10.8 22-22z" fill="currentColor"/><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".7"><path d="M24 0v48M0 24h48M7 7l34 34M41 7L7 41"/></g></svg>';
+FP.CV_QUOTE = '<svg viewBox="0 0 32 24" aria-hidden="true"><path fill="currentColor" d="M0 24V14C0 6.4 3.6 1.7 10.4 0l1.5 3c-3.6 1.3-5.5 3.9-5.7 7.6H12V24H0zm19.6 0V14C19.6 6.4 23.2 1.7 30 0l1.5 3c-3.6 1.3-5.5 3.9-5.7 7.6h5.8V24H19.6z"/></svg>';
 /* Dieselben Smileys als zarte Linien – Spur der Smiley-Pille */
 FP.faceGhost = function(i){ return FP.FACES[i].replace('viewBox="0 0 48 48"', 'viewBox="10 10 28 28"').replace(/<circle cx="24" cy="24" r="22" fill="[^"]+"\/>/, '').replace(/#2b211e|#3a9a6e/g, 'currentColor'); };
 FP.faceIdx = function(n, i){ return n > 1 ? Math.round(i * 4 / (n - 1)) : 4; };
@@ -252,7 +255,7 @@ FP.gf = function(u){ u = String(u || ''); return FP.FONT_BASE !== FP.GF && u.ind
 FP.fontLink = function(f){ if(!f || FP.SYSTEM_FONTS[f] || FP.FONT_ALIAS[f] || FP.SELF_FONTS[f]) return ''; var m = FP.FONT_META[f]; return FP.gf(FP.GF + '/css2?family=' + f.replace(/ /g,'+') + (m && m[1] ? ':wght@' + m[1] : '') + '&display=swap'); };
 FP.fontsUrl = function(list){ return FP.fontLink((list||[]).filter(Boolean)[0]); };
 FP.fontStack = function(f){ return FP.SYSTEM_FONTS[f] || ("'"+f+"'"+(FP.FONT_ALIAS[f] ? ",'"+FP.FONT_ALIAS[f]+"'" : '')+(FP.SELF_FONTS[f] ? ",'"+FP.SELF_FONTS[f]+"'" : '')+",system-ui,sans-serif"); };
-FP.usedFonts = function(f){ var t = f.theme || {}, out = [t.font, t.headingFont]; FP.allBlocks(f).forEach(function(b){ if(b.props && b.props.ff) out.push(b.props.ff); if(b.type === 'arrow' && b.props && b.props.hand !== false && b.props.textSide !== 'none') out.push('Caveat'); }); return out.filter(function(x, i, a){ return x && a.indexOf(x) === i; }); };
+FP.usedFonts = function(f){ var t = f.theme || {}, out = [t.font, t.headingFont]; FP.allBlocks(f).forEach(function(b){ if(b.props && b.props.ff) out.push(b.props.ff); if(b.type === 'cover' && b.props && b.props.cvFf) out.push(b.props.cvFf); if(b.type === 'arrow' && b.props && b.props.hand !== false && b.props.textSide !== 'none') out.push('Caveat'); }); return out.filter(function(x, i, a){ return x && a.indexOf(x) === i; }); };
 
 FP.themeVars = function(t){
   t = t || {};
@@ -757,6 +760,37 @@ FP.renderBlock = function(b, ctx){
       h = p.json || lsrc ? '<div class="fp-lot" data-lot="'+b.id+'"'+(p.json ? ' data-json="'+esc(p.json)+'"' : ' data-src="'+esc(lsrc)+'"')+' data-loop="'+(p.loop === false ? 0 : 1)+'" data-speed="'+(+p.speed || 1)+'"'+(p.alt ? ' role="img" aria-label="'+esc(p.alt)+'"' : ' aria-hidden="true"')+' style="width:'+lsz2+'px;aspect-ratio:1"></div>'
         : (ctx.edit ? '<div class="fp-lot empty" style="width:'+lsz2+'px;height:'+lsz2+'px"><span>Lottie-Datei hochladen<br>oder Link einfügen</span></div>' : '');
       break;
+    case 'cover':
+      /* Beta: Titelbild über die ganze Seite. Bild mit sanftem Zoom, darüber Verlauf, Weichzeichner-Verlauf oder Glas,
+         Text und Buttons gleiten nacheinander herein (wie der Startbildschirm einer App). */
+      var cvOk = function(x){ return x != null && x !== ''; };
+      var cvFx = ['grad','blur','glass','none'].indexOf(p.fx) >= 0 ? p.fx : 'grad', cvMv = ['in','out','drift','none'].indexOf(p.move) >= 0 ? p.move : 'in';
+      var cvTa = ['slide','words','fade','none'].indexOf(p.textAnim) >= 0 ? p.textAnim : 'slide', cvPl = ['bottom','center','top'].indexOf(p.place) >= 0 ? p.place : 'bottom';
+      var cvTone = cvOk(p.tone) ? String(p.tone) : '#0b0b0f', cvStr = cvOk(p.strength) ? Math.max(0, Math.min(100, +p.strength)) : 80;
+      var cvMix = function(a){ return 'color-mix(in srgb,'+cvTone+' '+Math.round(cvStr * a)+'%,transparent)'; };
+      var cvSt = '--cvink:'+(cvOk(p.ink) ? p.ink : '#fff')+';--cvts:'+Math.max(20, Math.min(56, +p.tSize || 30))+'px;--cvgh:'+Math.max(30, Math.min(100, +p.fxH || 62))+'%;--cvb:'+Math.max(4, Math.min(40, cvOk(p.blur) ? +p.blur : 18))+'px;--cvdim:'+(Math.max(0, Math.min(70, +p.dim || 0)) / 100)+';'
+        + '--cvg:linear-gradient(to top,'+[cvMix(1)+' 0%',cvMix(.94)+' 22%',cvMix(.74)+' 42%',cvMix(.44)+' 62%',cvMix(.16)+' 82%','transparent 100%'].join(',')+');--cvgl:'+cvMix(.42)+';'
+        + (p.cvFf || p.ff ? '--cvff:'+FP.fontStack(p.cvFf || p.ff)+';' : '') + (p.pos ? '--cvpos:'+esc(p.pos)+';' : '');
+      var cvImg = p.src ? '<img class="cv-img" '+FP.ioImg(p.src, '100vw', 1920)+' alt="'+esc(p.alt || '')+'" decoding="async" fetchpriority="high" draggable="false"'+FP.lqStyle(p.src)+'>' : '<span class="cv-img cv-ph">'+(ctx.edit ? '<span class="cv-phl">'+IC.img+'Bild hochladen</span>' : '')+'</span>';
+      var cvFxH = cvFx === 'grad' ? '<div class="cv-grad"></div>' : cvFx === 'blur' ? '<div class="cv-blur" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="cv-grad soft"></div>' : cvFx === 'glass' ? '<div class="cv-grad soft"></div>' : '';
+      var cvTi = String(p.title == null ? '' : p.title), cvN = 0, cvD = function(){ return ' style="--cvi:'+(cvN++)+'"'; };
+      var cvTitle = cvTi.trim() ? (cvTa === 'words' ? (function(){ var wn = 0; return cvTi.split('\n').map(function(line){ return line.split(/\s+/).filter(Boolean).map(function(w){ return '<span class="cv-w" style="--cvw:'+(wn++)+'">'+esc(w)+'</span>'; }).join(' '); }).join('<br>'); })() : esc(cvTi).replace(/\n/g, '<br>')) : '';
+      var cvBtn = function(k, main){
+        var l = p[k]; if(l == null) l = main ? 'Los geht’s' : ''; if(!String(l).trim()) return '';
+        return '<button type="button" class="cv-btn '+(main ? 'b1' : 'b2')+'" data-act="cvb" data-bid="'+b.id+'" data-k="'+k+'">'+(!main && p.b2Icon && FP.BTN_ICONS[p.b2Icon] ? FP.BTN_ICONS[p.b2Icon] : '')+'<span>'+esc(l)+'</span>'+(main && p.b1Arrow ? FP.BTN_ICONS.arrow : '')+'</button>';
+      };
+      var cvB1 = cvBtn('b1', true), cvB2 = cvBtn('b2', false);
+      var cvTop = p.topIcon === 'none' || p.topIcon === false ? '' : '<div class="cv-top'+(p.topIcon === 'icon' && FP.ICONS[p.icon] ? ' ic' : '')+'" aria-hidden="true">'+(p.topIcon === 'icon' && FP.ICONS[p.icon] ? FP.ICONS[p.icon] : FP.CV_SPARK)+'</div>';
+      h = '<div class="fp-tcv fx-'+cvFx+' mv-'+cvMv+' ta-'+cvTa+' pl-'+cvPl+' bs-'+esc(p.btnStyle || 'glass')+(p.align === 'left' ? ' al-left' : '')+(ctx.edit || ctx.noAnim ? ' still' : '')+'" style="'+cvSt+'" data-cv="'+b.id+'">'
+        + '<div class="cv-media">'+cvImg+'</div><div class="cv-dim"></div>'+cvFxH+cvTop
+        + '<div class="cv-in"><div class="cv-txt'+(cvFx === 'glass' ? ' cv-glass' : '')+'">'
+        + (p.quote ? '<span class="cv-q cv-a"'+cvD()+' aria-hidden="true">'+FP.CV_QUOTE+'</span>' : '')
+        + (cvOk(p.kicker) ? '<p class="cv-k cv-a"'+cvD()+'>'+esc(p.kicker)+'</p>' : '')
+        + (cvTitle ? '<h1 class="cv-t'+(cvTa === 'words' ? '' : ' cv-a')+'"'+cvD()+'>'+cvTitle+'</h1>' : '')
+        + (cvOk(p.text) ? '<p class="cv-s cv-a"'+cvD()+'>'+T(p.text)+'</p>' : '')
+        + (cvB1 || cvB2 ? '<div class="cv-btns cv-a lay-'+(p.btnLay === 'stack' ? 'stack' : 'row')+(cvB1 && cvB2 ? ' two' : '')+'"'+cvD()+'>'+(p.btnLay === 'stack' ? cvB1 + cvB2 : cvB2 + cvB1)+'</div>' : '')
+        + '</div></div></div>';
+      break;
     case 'aicon':
       /* Beta: Linien-Icon in der Hauptfarbe, zeichnet sich, ploppt, schwebt oder wackelt */
       var aisv = (FP.ICONS[p.icon] || FP.ICONS.sparkle).replace(/<(path|circle|rect|line|polyline|polygon|ellipse)\b/g, '<$1 pathLength="1"');
@@ -1050,7 +1084,7 @@ FP.renderBlock = function(b, ctx){
   if(+p.bwid && !nobox) st += 'border:'+p.bwid+'px solid '+(p.bc||'color-mix(in srgb,var(--tx) 14%,transparent)')+';';
   if(p.shd && !nobox) st += 'box-shadow:'+({sm:'0 1px 3px rgba(0,0,0,.08)',md:'0 8px 24px -8px rgba(0,0,0,.18)',lg:'0 20px 50px -14px rgba(0,0,0,.3)'}[p.shd]||'none')+';';
   if(ctx.chat){ if(FP.CHAT_BOT[b.type]){ cl0 += ' bot'; st += '--d:'+(ctx.chat.i++)+';'; } else cl0 += ' ans'; }
-  var cl = 'fp-b'+cl0+(p.bleed && (b.type==='image'||b.type==='compare'||b.type==='video') ? ' bleed' : '')+(err?' fp-err':'')+(b.type==='summary'&&p.sticky&&!ctx.edit?' fp-stk':'')+(p.half?' half':'')+(p.vis&&p.vis!=='all'?' fp-vis-'+p.vis:'');
+  var cl = 'fp-b'+cl0+(p.bleed && (b.type==='image'||b.type==='compare'||b.type==='video') ? ' bleed' : '')+(b.type==='cover' ? ' fp-cvw' : '')+(err?' fp-err':'')+(b.type==='summary'&&p.sticky&&!ctx.edit?' fp-stk':'')+(p.half?' half':'')+(p.vis&&p.vis!=='all'?' fp-vis-'+p.vis:'');
   if(p.anim && p.anim !== 'none' && !ctx.edit && !ctx.noAnim){ cl += ' fp-ea-'+p.anim; if(+p.delay) st += 'animation-delay:'+p.delay+'ms;'; }
   return '<div class="'+cl+'" data-bid="'+b.id+'" data-type="'+b.type+'" style="'+st+'"'+(ctx.edit && b.type !== 'arrow' ?' draggable="true"':'')+'>'+h+(err?'<div class="fp-errmsg">'+esc(err)+'</div>':'')+'</div>';
 };
@@ -1062,7 +1096,7 @@ FP.padSides = function(p, keys){ var out = '', side = ['top','right','bottom','l
 FP.CHAT_BOT = {heading:1, text:1, badge:1, image:1, video:1, list:1};
 FP.chatIni = function(n){ return String(n || 'Team').trim().split(/\s+/).map(function(w){ return w[0]; }).join('').slice(0, 2).toUpperCase(); };
 
-FP.hasButton = function(page){ return (page.blocks||[]).some(function(b){ return b.type==='button' || b.type==='loader' || (b.type==='choice' && b.props.autoNext && !b.props.multi) || (b.type==='rating' && b.props.autoNext); }); };
+FP.hasButton = function(page){ return (page.blocks||[]).some(function(b){ return b.type==='button' || b.type==='loader' || (b.type==='choice' && b.props.autoNext && !b.props.multi) || (b.type==='rating' && b.props.autoNext) || (b.type==='cover' && (b.props.b1 == null || String(b.props.b1).trim() || String(b.props.b2 || '').trim())); }); };
 
 FP.renderShell = function(f, idx, inner, opts){
   opts = opts || {};
@@ -1092,11 +1126,18 @@ FP.renderShell = function(f, idx, inner, opts){
     style += t.chatAvatar ? '--cav:url(&quot;'+esc(t.chatAvatar)+'&quot;);--cini:&quot;&quot;;' : '--cini:&quot;'+esc(FP.chatIni(t.chatName))+'&quot;;';
   }
   if(page.hideLogo && !t.chat) logo = ''; /* Logo nur auf dieser Seite ausblenden */
-  var head = (logo || opts.back) ? '<div class="fp-head'+(t.chat?' left':'')+(t.logoAlign==='left'?' left':'')+(opts.back?' hb':'')+'">'+(opts.back?'<button class="fp-back" data-act="back" aria-label="Zurück">'+IC.back+'</button>':'')+logo+'</div>' : '';
+  /* Zurück als dezenter Text-Link unter dem Fortschrittsbalken (statt Pfeil neben dem Logo); im Editor als Vorschau ab Seite 2 */
+  var bkLink = t.backStyle === 'link' && !t.chat && (opts.back || (opts.edit && idx > 0 && page.allowBack !== false && t.backButton !== false));
+  var bkl = bkLink ? '<div class="fp-bkl"><button type="button" class="fp-bk"'+(opts.edit ? ' tabindex="-1"' : ' data-act="back"')+'>'+IC.back+'<span>'+esc(t.backLabel || 'Zurück')+'</span></button></div>' : '';
+  var ob = opts.back && !bkLink;
+  var head = (logo || ob) ? '<div class="fp-head'+(t.chat?' left':'')+(t.logoAlign==='left'?' left':'')+(ob?' hb':'')+'">'+(ob?'<button class="fp-back" data-act="back" aria-label="Zurück">'+IC.back+'</button>':'')+logo+'</div>' : '';
   var ov = bgImg ? '<div class="fp-ov" style="background:'+(t.overlay||'rgba(0,0,0,.35)')+'"></div>' : '';
-  var top = (head || prog) ? '<div class="fp-top">'+(t.progressTop?prog+head:head+prog)+'</div>' : '<div style="height:var(--tpt,10px)"></div>';
+  var top = (head || prog || bkl) ? '<div class="fp-top">'+(t.progressTop?prog+head:head+prog)+bkl+'</div>' : '<div style="height:var(--tpt,10px)"></div>';
   var foot = FP.footer(f, opts.edit);
-  var cls = 'fp'+(opts.edit?' is-edit':'')+(page.wide?' wide':'')+(t.inputStyle&&t.inputStyle!=='outline'?' in-'+t.inputStyle:'')+(t.optStyle&&t.optStyle!=='filled'?' opt-'+t.optStyle:'')+(t.progressTop?' prog-top':'')+FP.fxCls(t);
+  /* Titelbild-Seite: Kopfzeile liegt über dem Bild; ist es das einzige Element, liegt auch die Fußzeile darüber */
+  var cvB = (page.blocks || [])[0] && page.blocks[0].type === 'cover' ? page.blocks[0] : null, cvSolo = cvB && page.blocks.length === 1;
+  if(cvSolo && foot){ var tf = f.theme || {}; style += '--cvfh:'+((tf.footBadge ? 46 : 0) + (FP.footLinks(f, opts.edit).length ? 26 : 0) + (tf.footer ? 34 : 0) + 14)+'px;'; }
+  var cls = 'fp'+(opts.edit?' is-edit':'')+(page.wide?' wide':'')+(cvB ? ' has-cv' : '')+(cvSolo ? ' cv-solo' : '')+(t.inputStyle&&t.inputStyle!=='outline'?' in-'+t.inputStyle:'')+(t.optStyle&&t.optStyle!=='filled'?' opt-'+t.optStyle:'')+(t.progressTop?' prog-top':'')+FP.fxCls(t);
   /* Eigenes CSS: im Live-Funnel global; in Vorschauen (mehrere Funnels auf einer Seite) auf diesen Funnel begrenzt */
   var fsid = opts.scope ? String(f.id || 'f').replace(/[^\w-]/g,'') : '';
   var raw = t.customCss ? String(t.customCss).replace(/<\/style/gi,'') : '';
@@ -1658,6 +1699,13 @@ FP.mount = function(root, f, opts){
     else if((act === 'resume' || act === 'fresh') && !el.__rsGo && rsOut(function(){ el.__rsGo = 1; el.click(); })){}
     else if(act === 'resume' && st.resume){ var rs = st.resume; st.resume = null; Object.assign(st.answers, rs.answers || {}); st.hist = (rs.hist || []).filter(function(x){ return pages[x]; }); st.i = rs.i; st.started = true; st.dir = 'fwd'; emit('page', {pageId:pages[st.i].id, index:st.i}); render(); }
     else if(act === 'fresh'){ st.resume = null; try{ localStorage.removeItem(resumeKey); }catch(x){} render(true); }
+    else if(act === 'cvb'){
+      /* Titelbild-Buttons: weiter, zu einer Seite oder Link */
+      var cp = b.props, ck = el.getAttribute('data-k') || 'b1', ca = cp[ck + 'Act'] || 'next';
+      if(ca === 'url' && cp[ck + 'Url']){ emit('click', {pageId:(pages[st.i] || {}).id, label:String(cp[ck] || '').slice(0, 80), url:String(cp[ck + 'Url']).slice(0, 300)}); if(opts.onUrl) opts.onUrl(cp[ck + 'Url']); else window.location.href = cp[ck + 'Url']; }
+      else if(ca === 'page' && cp[ck + 'Page']) go(cp[ck + 'Page']);
+      else go();
+    }
     else if(act === 'btn'){
       var p = b.props, a = p.action || 'next';
       if(a === 'url' || a === 'wa') emit('click', {pageId:(pages[st.i] || {}).id, label:FP.stripInk(p.label || '').replace(/\*\*|==|__/g, '').slice(0, 80), url:a === 'wa' ? 'WhatsApp' : String(p.url || '').slice(0, 300)});

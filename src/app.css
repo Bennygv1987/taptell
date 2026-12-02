@@ -369,6 +369,11 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .phone.desk{width:min(1280px,100%);height:min(800px,calc(100vh - 150px));border-radius:var(--r-lg);padding:0;background:#fff;box-shadow:var(--sh2),0 0 0 1px var(--line)}
 .phone.desk .scr{border-radius:var(--r-lg)}
 .phone.desk .notch,.phone.desk .sbar{display:none}
+/* Titelbild (Beta): Bild reicht im Editor-Handy bis unter die Statusleiste, wie in einer App */
+.phone .scr:has(.fp.has-cv) .sbar{position:absolute;left:0;right:0;background:transparent !important;color:white !important}
+.phone .scr:has(.fp.has-cv)>.fp-host{min-height:100%}
+.phone:not(.desk) .scr .fp.has-cv .fp-top{padding-top:calc(var(--tpt,16px) + var(--sbh,44px))}
+.phone:not(.desk) .scr .fp-tcv .cv-top{margin-top:var(--sbh,44px)}
 /* Kameraformen je Gerät */
 .phone.n-notch .notch{top:11px;width:150px;height:30px;border-radius:0 0 18px 18px}
 .phone.n-punch .notch{top:20px;width:12px;height:12px;border-radius:50%}
