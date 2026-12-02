@@ -91,13 +91,13 @@
 .fp-btn.ghost{background:transparent;color:var(--mt);font-weight:500;padding:10px}
 .fp-btn.auto{width:auto;padding-inline:calc(var(--bpx,22px) + 8px)}
 .fp-btn.shadow{box-shadow:0 10px 26px -10px color-mix(in srgb,var(--p) 75%,transparent)}
-/* Puls: eigener Ring, der die Rundung des Buttons übernimmt und dessen Schatten nicht ersetzt */
+/* Puls: weicher Schein ohne harte Kante (wirkt sonst wie ein Rahmen), übernimmt die Rundung und ersetzt den Button-Schatten nicht */
 .fp-btn.pulse{position:relative;--pls:12px;--plo:45%}
 .fp-btn.pulse.pl-soft{--pls:7px;--plo:30%}
 .fp-btn.pulse.pl-strong{--pls:20px;--plo:65%}
 .fp-btn.pulse::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:fpPulse 2.2s var(--ease-out) infinite}
-@keyframes fpPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--pc,var(--p)) var(--plo),transparent)}70%,100%{box-shadow:0 0 0 var(--pls) transparent}}
-@keyframes fpPulseR{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--pc,var(--p)) var(--plo),transparent)}50%{box-shadow:0 0 0 3px transparent}}
+@keyframes fpPulse{0%{box-shadow:0 0 6px 0 color-mix(in srgb,var(--pc,var(--p)) var(--plo),transparent)}70%,100%{box-shadow:0 0 calc(var(--pls)*1.6) var(--pls) transparent}}
+@keyframes fpPulseR{0%,100%{box-shadow:0 0 10px 0 transparent}50%{box-shadow:0 0 16px 2px color-mix(in srgb,var(--pc,var(--p)) var(--plo),transparent)}}
 .fp-sub{display:block;text-align:center;font-size:12.5px;color:var(--mt);margin-top:8px}
 .fp-q{font-family:var(--hf);font-weight:650;font-size:calc(17px*var(--sc,1));margin:0 0 4px;letter-spacing:-.01em}
 .fp-qd{font-size:14px;color:var(--mt);margin:0 0 12px}
