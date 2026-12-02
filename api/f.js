@@ -41,11 +41,18 @@ const cssColor = s => /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i.test
 /* Alle eingebetteten Bilder durch Adressen ersetzen; liefert JSON-Text und die Liste der ersetzten Bilder */
 async function externalize(json, origin, slug) {
   const found = json.match(DATA_IMG) || [], map = new Map();
-  for (const d of found) if (!map.has(d) && d.length > 2048) map.set(d, origin + '/i/' + slug + '/' + await hash(d) + '.' + extOf(d));
+  for (const d of found) if (!map.has(d) && d.length > 2048) map.set(d, origin + '/i/' + slug + '/' + await hash(d) + (isAnimWebp(d) ? '-a' : '') + '.' + extOf(d));
   let out = json;
   for (const [d, u] of map) out = out.split(d).join(u);
   return {json: out, map};
 }
+/* Animierte WebP bekommen „-a“ im Namen: so laufen sie am Bild-CDN vorbei (es würde sie zum Standbild machen).
+   GIF geht ohnehin nicht über das Bild-CDN. */
+const isAnimWebp = d => {
+  const m = /^data:image\/webp;base64,([A-Za-z0-9+/]{32})/.exec(d); if (!m) return false;
+  const b = atob(m[1]);
+  return b.slice(0, 4) === 'RIFF' && b.slice(8, 12) === 'WEBP' && b.slice(12, 16) === 'VP8X' && (b.charCodeAt(20) & 2) === 2;
+};
 const extOf = d => { const m = d.match(/^data:image\/([a-z+]+)/); const t = m ? m[1] : 'png'; return t === 'jpeg' ? 'jpg' : t === 'svg+xml' ? 'svg' : t; };
 
 /* Bilder der ersten Seite früh anfordern – mit denselben Adressen, die der Player erzeugt (FP.ioImg),
@@ -109,8 +116,8 @@ async function servePage(req, url) {
 }
 
 async function serveImage(url) {
-  const pm = url.pathname.match(/^\/i\/([a-z0-9-]+)\/([0-9a-f]{16})\.[a-z]+$/);
-  const slug = pm ? pm[1] : url.searchParams.get('s') || '', want = pm ? pm[2] : (url.searchParams.get('img') || '').split('.')[0];
+  const pm = url.pathname.match(/^\/i\/([a-z0-9-]+)\/([0-9a-f]{16})(?:-a)?\.[a-z]+$/);
+  const slug = pm ? pm[1] : url.searchParams.get('s') || '', want = pm ? pm[2] : (url.searchParams.get('img') || '').split(/[.-]/)[0];
   if (!SLUG.test(slug) || !/^[0-9a-f]{16}$/.test(want)) return new Response('Nicht gefunden', {status: 404});
   const F = await rpc('get_public_funnel', {p_slug: slug}, 5000);
   if (F) for (const d of JSON.stringify(F).match(DATA_IMG) || []) {

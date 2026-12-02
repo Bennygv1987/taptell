@@ -4,8 +4,12 @@ import assert from 'node:assert/strict';
 
 const png = 'data:image/png;base64,' + Buffer.alloc(6000, 7).toString('base64');
 const tiny = 'data:image/png;base64,' + Buffer.alloc(30, 1).toString('base64');
+/* animierte WebP: RIFF…WEBP, VP8X-Block mit gesetztem Animations-Bit */
+const webpHead = (anim) => { const b = Buffer.alloc(5000, 3); b.write('RIFF', 0); b.write('WEBP', 8); b.write('VP8X', 12); b[20] = anim ? 0x12 : 0x10; return b; };
+const animWebp = 'data:image/webp;base64,' + webpHead(true).toString('base64');
+const stillWebp = 'data:image/webp;base64,' + webpHead(false).toString('base64');
 const FUNNEL = {id: 'f1', name: 'Tisch <Konfigurator>', theme: {bg: '#fafafa', logoImg: png},
-  pages: [{id: 'p1', blocks: [{type: 'image', props: {src: png}}, {type: 'text', props: {text: '</script><b>x</b>', icon: tiny}}]}]};
+  pages: [{id: 'p1', blocks: [{type: 'image', props: {src: png}}, {type: 'text', props: {text: '</script><b>x</b>', icon: tiny}}, {type: 'image', props: {src: animWebp}}, {type: 'image', props: {src: stillWebp}}]}]};
 
 let calls = [], mode = 'ok';
 globalThis.fetch = async (u, o) => {
@@ -94,4 +98,19 @@ test('eigene Domain wird über den Hostnamen aufgelöst', async () => {
   const h = await (await get('https://konfigurator.kunde.de/api/f')).text();
   assert.equal(calls[0].u.split('/rpc/')[1], 'resolve_domain');
   assert.match(h, /window\.__TT_SLUG="kunde-funnel"/);
+});
+
+test('animierte WebP bekommt eigenen Namen, läuft am Bild-CDN vorbei und wird ausgeliefert', async () => {
+  mode = 'ok';
+  const h = await (await get('https://taptell.de/api/f?slug=tisch')).text();
+  const a = h.match(/https:\/\/taptell\.de\/i\/tisch\/[0-9a-f]{16}-a\.webp/);
+  assert.ok(a, 'animierte WebP mit -a im Namen');
+  assert.equal(h.match(/\/i\/tisch\/[0-9a-f]{16}\.webp/g).length >= 1, true, 'stehende WebP ohne -a');
+  assert.ok(!h.includes(encodeURIComponent(a[0])), 'animierte WebP nie über /_vercel/image');
+  for (const u of [a[0], a[0].replace('https://taptell.de/i/tisch/', 'https://taptell.de/api/f?s=tisch&img=')]) {
+    const r = await get(u);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'image/webp');
+    assert.equal(Buffer.from(await r.arrayBuffer()).length, 5000);
+  }
 });

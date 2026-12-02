@@ -46,3 +46,16 @@ test('Beide schrägen Marker und beide Pinsel lassen sich mit eigener Farbe rend
   assert.match(render('text', { text: '__Wort__' }), /hl-swoosh/);
   assert.doesNotMatch(render('text', { text: '__Wort__', hlColor: 'red;background:none' }), /--hl-ink:/);
 });
+
+test('Animierte WebP und GIF werden erkannt, stehende Bilder nicht', () => {
+  const webp = anim => { const b = Buffer.alloc(64, 0); b.write('RIFF', 0); b.write('WEBP', 8); b.write('VP8X', 12); b[20] = anim ? 2 : 0; return 'data:image/webp;base64,' + b.toString('base64'); };
+  const gif = loop => 'data:image/gif;base64,' + Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(40, 0), Buffer.from(loop ? '!\xff\x0bNETSCAPE2.0' : 'nothing', 'latin1'), Buffer.alloc(20, 0)]).toString('base64');
+  const ctx = vm.createContext({ window: {}, atob: s => Buffer.from(s, 'base64').toString('latin1') });
+  const P = vm.runInContext(readFileSync(new URL('../src/player.js', import.meta.url), 'utf8') + '\nwindow', ctx).FP;
+  assert.equal(P.animData(webp(true)), true);
+  assert.equal(P.animData(webp(false)), false);
+  assert.equal(P.animData(gif(true)), true);
+  assert.equal(P.animData(gif(false)), false);
+  assert.equal(P.animData('data:image/png;base64,iVBORw0KGgo='), false);
+  assert.equal(P.animData(''), false);
+});

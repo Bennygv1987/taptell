@@ -337,10 +337,16 @@ function profileModal(target, after){
 }
 function conv(f){ var v = f.stats.views || 0; return v ? (f.stats.completes / v * 100) : 0; }
 function leadsOf(fid){ return db.leads.filter(function(l){ return l.funnelId === fid; }); }
+/* Animierte WebP und GIF bleiben unverändert (Verkleinern über die Leinwand behielte nur das erste Bild) */
+var ANIM_MAX = 1.5 * 1024 * 1024;
 function readImage(file, maxW, cb){
   var rd = new FileReader();
   rd.onload = function(){
     if(/svg/.test(file.type)) return cb(rd.result);
+    if(FP.animData(rd.result)){
+      if(file.size > ANIM_MAX){ toast('Die Animation ist ' + (file.size / 1048576).toFixed(1).replace('.', ',') + ' MB groß. Exportier sie bitte unter 1,5 MB, z. B. kleiner oder kürzer.'); return; }
+      return cb(rd.result);
+    }
     var img = new Image(); img.onload = function(){ var c = document.createElement('canvas'), sc = Math.min(1, maxW/img.width); c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height); cb(encodeCanvas(c, !/jpe?g/i.test(file.type))); };
     img.onerror = function(){ toast('Dieses Bildformat konnte nicht geladen werden.'); };
     img.src = rd.result;
@@ -360,7 +366,7 @@ function heavyImages(f){
     if(!o || typeof o !== 'object') return;
     Object.keys(o).forEach(function(k){
       var v = o[k];
-      if(typeof v === 'string'){ if(v.length > HEAVY_IMG && /^data:image\/(png|jpe?g|webp|gif|bmp);base64,/i.test(v)) out.push({o:o, k:k, w:/\.options\./.test(path + '.') ? 900 : k === 'logoImg' ? 600 : 1400}); }
+      if(typeof v === 'string'){ if(v.length > HEAVY_IMG && /^data:image\/(png|jpe?g|webp|gif|bmp);base64,/i.test(v) && !FP.animData(v)) out.push({o:o, k:k, w:/\.options\./.test(path + '.') ? 900 : k === 'logoImg' ? 600 : 1400}); }
       else walk(v, path + '.' + k);
     });
   })({pages:f.pages, theme:f.theme}, '');
@@ -1264,6 +1270,7 @@ var FIELDS = {
     ['edgeTop','select','Oben',FP.EDGE_LIST],['edgeTopH','range','Höhe oben',[8,160,2,'px',40],function(p){ return !!p.edgeTop; }],['edgeTopFlip','toggle','Oben spiegeln',null,function(p){ return !!p.edgeTop && /slant|brush|torn|wave/.test(p.edgeTop); }],
     ['edgeBot','select','Unten',FP.EDGE_LIST],['edgeBotH','range','Höhe unten',[8,160,2,'px',40],function(p){ return !!p.edgeBot; }],['edgeBotFlip','toggle','Unten spiegeln',null,function(p){ return !!p.edgeBot && /slant|brush|torn|wave/.test(p.edgeBot); }],
     ['_eh','note','Am schönsten mit „Volle Breite ohne Seitenrand“ und Ecken auf 0. Der Hintergrund der Seite scheint durch.']],
+  aicon:[['icon','icpick','Icon'],['anim','seg','Bewegung',[['draw','Zeichnen'],['pop','Ploppen'],['float','Schweben'],['wiggle','Wackeln']]],['loop','toggle','Wiederholen','Zeichnen und Ploppen spielen alle paar Sekunden neu, dazu ein weicher Schein.'],['look','seg','Stil',[['soft','Weich'],['solid','Gefüllt'],['plain','Ohne Kreis']]],['size','range','Größe',[32,160,4,'px',72]],['color','color','Farbe (sonst Hauptfarbe)'],['alt','text','Beschreibung für Screenreader (optional)']],
   lottie:[['json','lottie','Lottie-Datei (.json)'],['src','text','Oder Link zur .json-Datei','z. B. von LottieFiles: bei der Animation „Lottie JSON“ wählen und den Link kopieren. .lottie-Dateien bitte als JSON herunterladen.',function(p){ return !p.json; }],['size','range','Größe',[24,640,4,'px',160]],['speed','range','Tempo',[0.25,3,0.25,'×',1]],['loop','toggle','Endlos wiederholen'],['alt','text','Beschreibung für Screenreader (optional)']],
   video:[['url','text','YouTube- oder Vimeo-Link','Wird im veröffentlichten Funnel eingebettet.'],['bleed','toggle','Volle Breite ohne Seitenrand'],['radius','range','Ecken',[0,40,1]]],
   list:[['items','strings','Punkte'],['icon','select','Symbol',[['check','Haken'],['number','Zahlen'],['star','Stern'],['heart','Herz'],['shield','Schild'],['bolt','Blitz'],['leaf','Blatt'],['clock','Uhr'],['euro','Euro'],['sparkle','Funkeln'],['thumb','Daumen']]]],
@@ -1346,8 +1353,8 @@ var STYLE_BOX = [['bgc','color','Hintergrund'],['pad','pad4','Innenabstand',{key
 var STYLE_FX = [['anim','select','Einblenden',[['none','Keine'],['fade','Einblenden'],['up','Von unten'],['left','Von rechts'],['zoom','Zoom']]],['delay','range','Verzögerung',[0,1500,50,'ms']],['vis','seg','Sichtbar auf',[['all','Allen'],['mobile','Mobil'],['desktop','Desktop']]]];
 /* Verlauf-Regler nur zeigen, wenn der Button (selbst oder übers Theme) als Verlauf gestaltet ist */
 function isGradBtn(p){ var th = (typeof F === 'function' && F() && F().theme) || {}; return (p.variant || th.btnVariant) === 'gradient'; }
-var BNAME = {lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl-Karte',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenstapel',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Badge',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Trust-Badges',faq:'FAQ',countdown:'Countdown',lottery:'Glückslos',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
-var BICON = {lottie:'sparkles',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
+var BNAME = {aicon:'Animiertes Icon',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl-Karte',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenstapel',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Badge',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Trust-Badges',faq:'FAQ',countdown:'Countdown',lottery:'Glückslos',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
+var BICON = {aicon:'sparkles',lottie:'sparkles',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
 
 /* Vorschau-Geräte: echte Bildschirmbreiten in CSS-Pixeln, damit die Vorschau dem Handy entspricht */
 var DEVICES = [
@@ -1479,11 +1486,12 @@ function renderRight(){
   var rp = $('#rp'); if(!rp) return;
   var b = selBlock();
   if(S.rtab === 'el' && !b) S.rtab = 'page';
-  var tabs = [['el','Element','pointer'],['page','Seite','file'],['design','Design','palette'],['set','Funnel','settings']];
+  var tabs = [['el','Element','pointer'],['page','Seite','file'],['design','Design','palette'],['set','Funnel','settings'],['beta','Beta','sparkles']];
   var h = '<div class="ptabs">' + tabs.map(function(t){ return '<button class="'+(S.rtab===t[0]?'on':'')+'" data-a="rtab" data-v="'+t[0]+'"'+(t[0]==='el'&&!b?' style="opacity:.45"':'')+'>'+t[1]+'</button>'; }).join('') + '</div><div class="pscroll" id="rps">';
   if(S.rtab === 'el') h += panelElement(b);
   else if(S.rtab === 'page') h += panelPage();
   else if(S.rtab === 'design') h += panelDesign();
+  else if(S.rtab === 'beta') h += panelBeta();
   else h += panelSettings();
   var sc = $('#rps'), st = sc ? sc.scrollTop : 0;
   rp.innerHTML = h + '</div>';
@@ -1498,7 +1506,7 @@ var PANEL_GROUPS = {
   design:[['Grundlagen', ['Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
   set:[['Funnel', ['Allgemein', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
 };
-var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1}, set:{'Allgemein':1, 'Ladezeit':1}};
+var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
 function enhancePanel(rp, tab){
   if(tab === 'el') return;
   var body = rp.querySelector('#rps') || rp, secs = [].slice.call(body.querySelectorAll('.psec')).filter(function(x){ return x.querySelector(':scope > h5'); });
@@ -1709,6 +1717,7 @@ function field(spec, p, scope){
     case 'font': return w(fontSelect(scope, k, v || '', true));
     case 'select': return w('<select class="inp" '+a+' data-rp>'+extra.map(function(o){ return '<option value="'+o[0]+'"'+(String(v)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>');
     case 'seg': return w('<div class="segf">'+extra.map(function(o){ return '<button data-a="seg" data-scope="'+scope+'" data-k="'+k+'" data-v="'+esc(o[0])+'" data-t="'+(typeof o[0])+'" class="'+(String(v==null?'':v)===String(o[0])?'on':'')+'">'+esc(o[1])+'</button>'; }).join('')+'</div>');
+    case 'icpick': return w('<div class="icgrid">'+Object.keys(FP.ICONS).map(function(nm){ return '<button class="icb'+(v===nm?' on':'')+'" data-a="seg" data-scope="'+scope+'" data-k="'+k+'" data-v="'+nm+'" data-t="string" title="'+nm+'" aria-label="'+nm+'">'+FP.ICONS[nm]+'</button>'; }).join('')+'</div>');
     case 'sec': return '<div class="flab fsec">'+esc(label)+'</div>';
     case 'color': return w('<div style="display:flex;gap:6px">'+colorField(scope, k, v||'')+(v?'<button class="ibtn" data-a="clearProp" data-scope="'+scope+'" data-k="'+k+'" title="Zurücksetzen">'+I('x')+'</button>':'')+'</div>');
     case 'toggle': var inv = spec[5] === true; return '<label class="tgl"><span>'+esc(label)+'</span><input type="checkbox" '+a+' data-bool data-rp'+(inv ? ' data-inv' : '')+((inv ? v !== false : v)?' checked':'')+'><span class="sw"></span></label>'+(hint?'<div style="margin:-6px 0 12px">'+hint+'</div>':'');
@@ -1900,6 +1909,23 @@ function hlPicker(v){
   return '<div class="fld"><label>Hervorhebung <span class="kbd-h">__Wort__</span></label><div class="hlstyles" role="radiogroup" aria-label="Stil der Hervorhebung">'
     + FP.HL_STYLES.map(function(o){ return '<button class="hlw'+(v===o[0]?' on':'')+'" role="radio" aria-checked="'+(v===o[0])+'" data-a="seg" data-scope="t" data-k="hlStyle" data-v="'+o[0]+'" data-t="string"><span class="hlp hl-'+o[0]+'">'+FP.md('__Wort__')+'</span><span class="hll">'+o[1]+'</span></button>'; }).join('')
     + '</div><div class="hint">Gilt für alle Überschriften und Texte. Pro Element unter „Stil der Hervorhebung“ änderbar.</div></div>';
+}
+/* ---- Beta: neue Effekte einzeln zum Ausprobieren, gelten nur für diesen Funnel.
+   Alle Werte liegen flach im Theme (fx…), damit sie später ohne Umbau in Design oder Funnel umziehen können. ---- */
+function panelBeta(){
+  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
+  var sec = function(title, inner){ return '<div class="psec"><h5>'+title+'</h5>'+inner+'</div>'; };
+  var tryb = function(v, label){ return '<button class="btn sm" data-a="fxTry" data-v="'+v+'">'+I('play',13)+label+'</button>'; };
+  return '<div class="callout beta-note">'+I('sparkles',15)+'<div><b>Beta-Funktionen</b><span>Neue Effekte zum Testen. Jeder lässt sich einzeln schalten und gilt nur für diesen Funnel. Live sind sie nach dem Veröffentlichen.'+(on ? ' Aktiv: '+on+'.' : '')+'</span></div></div>'
+    + sec('Absende-Moment', field(['fxSubmit','toggle','Einschalten','Button wird zum Kreis, lädt, zeichnet einen Haken. Dann füllt die Hauptfarbe kurz den Bildschirm, danach kommt die Danke-Seite.'], t, 't') + tryb('sent', 'Im Handy ansehen'))
+    + sec('Konfetti', field(['fxConf','select','Form',FP.CONF_STYLES], t, 't') + '<div class="hint" style="margin:-6px 0 12px">Gilt überall, wo Konfetti kommt (Seite → Konfetti nach erfolgreicher Anfrage).</div>'
+      + (t.fxConf === 'emoji' ? '<div class="fld"><label>Emojis</label><input class="inp" data-t="fxConfEmoji" value="'+esc(t.fxConfEmoji||'')+'" placeholder="Leer = Party-Mix"><div class="hint">Einfach hintereinander einfügen.</div></div>' : '')
+      + tryb('conf', 'Konfetti testen'))
+    + sec('Mikroanimationen', field(['fxMicro','toggle','Einschalten','Antwortkarten federn und zeigen eine Welle ab dem Fingerpunkt, die anderen treten zurück. Sterne ploppen nacheinander. Auf Android vibriert es leicht.'], t, 't'))
+    + sec('Eingabefelder', field(['fxInputs','toggle','Einschalten','Die Beschriftung steht im leeren Feld und gleitet beim Tippen nach oben. Gültige E-Mail und Telefonnummer bekommen einen Haken, bei Fehlern schüttelt das Feld kurz.'], t, 't'))
+    + sec('Fortschrittsbalken', field(['fxProg','toggle','Einschalten','Der Balken federt, eine Lichtkante läuft mit. Kurz vor dem Ende erscheint einmal „Fast geschafft“.'], t, 't'))
+    + sec('Weiter-Button', field(['fxNext','toggle','Einschalten','Sobald alle Pflichtangaben einer Seite stimmen, federt der Button einmal und leuchtet kurz auf.'], t, 't'))
+    + sec('Animiertes Icon', '<p class="hint" style="margin:0">Neues Element: links unter Elemente → Beta. Linien-Icon in deiner Hauptfarbe, das sich zeichnet, ploppt, schwebt oder wackelt.</p>');
 }
 function panelDesign(){
   var t = F().theme;
@@ -3896,6 +3922,15 @@ var ACT = {
   // editor
   ltab:function(el){ S.ltab = el.getAttribute('data-v'); renderLeft(); },
   rtab:function(el){ var v = el.getAttribute('data-v'); if(v === 'el' && !selBlock()) return; S.rtab = v; renderRight(); },
+  /* Beta-Effekte direkt im Handy ansehen, ohne Funnel durchzuklicken */
+  fxTry:function(el){
+    var scr = $('#scr'); if(!scr) return;
+    if(el.getAttribute('data-v') === 'conf'){ FP.confetti(scr, F(), {contained:true}); return; }
+    var fp = scr.querySelector('.fp'), cs = fp ? getComputedStyle(fp) : null, vars = cs ? ['--p','--pt','--ff'].map(function(k){ var x = cs.getPropertyValue(k).trim(); return x ? k + ':' + x + ';' : ''; }).join('') : '';
+    var bs = scr.querySelectorAll('.fp-btn'), btn = bs.length ? bs[bs.length - 1] : null;
+    if(btn && btn.offsetParent) btn.scrollIntoView({block:'nearest'});
+    FP.fxSent(btn && btn.offsetParent ? btn : null, scr, true, vars, function(){ renderCanvas(true); });
+  },
   device:function(el){ S.device = el.getAttribute('data-v'); renderEditor(); },
   devPick:function(el, e){ if(e) e.stopPropagation(); var cur = curDevice().k; dropdown(el, DEVICES.map(function(d){ return {k:d.k, l:d.n+' · '+d.w+' × '+d.h, ic:d.k === cur ? 'check' : 'mobile', fn:function(){ try{ localStorage.setItem('tt-phone', d.k); }catch(x){} renderEditor(); }}; })); },
   lpToggle:function(){ var off = !lpOff(); try{ localStorage.setItem('tt-lp', off ? '0' : '1'); }catch(x){} var ed = $('.ed'); if(ed) ed.classList.toggle('lp-off', off); var b = $('[data-a="lpToggle"]'); if(b) b.setAttribute('aria-pressed', !off); setTimeout(function(){ var el = S.sel && $('#scr .fp-b.sel'); if(el) placeTool(el); }, 280); },

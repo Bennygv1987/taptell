@@ -1133,3 +1133,118 @@ svg.dt .o{opacity:.35}
 @keyframes fpCpIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
 @keyframes fpCpShine{to{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.fp-cp{animation:fpTkFade 400ms ease both}.fp-cp .cp-top::after{display:none}}
+
+/* ===================== Beta-Effekte (Editor → Beta) =====================
+   Jeder Effekt hängt an einer Klasse auf .fp (fx-sub, fx-mic, fx-in, fx-prog, fx-next) bzw. am Block .fp-aic.
+   Bewegung über translate/scale/rotate, damit :active { transform: scale(.97) } weiter greift. */
+@keyframes fxDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fxPop{0%{scale:.96}45%{scale:1.025}100%{scale:1}}
+
+/* Absende-Moment: Button → Kreis → Laden → Haken, dann Fläche aus dem Button */
+.fp-btn.fx-morph{transition:clip-path 400ms var(--ease-in-out),transform 160ms var(--ease-out);animation:none}
+.fp-btn.fx-morph>*:not(.fx-ck){opacity:0;transition:opacity 120ms var(--ease-out)}
+.fp-btn.fx-morph::before{display:none}
+.fp-btn.fx-morph:not(.busy)::after{display:none}
+.fp-btn .fx-ck{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;display:block}
+.fp-btn .fx-ck svg{display:block;width:100%;height:100%}
+.fp-btn .fx-ck path{stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw 380ms var(--ease-out) 40ms forwards}
+.fp-btn.fx-done{animation:fxPop 360ms var(--ease-out)}
+.fx-sent{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:var(--p,#111);color:var(--pt,#fff);font-family:var(--ff,inherit);clip-path:circle(0 at var(--x,50%) var(--y,50%));pointer-events:none}
+.fx-sent.in{position:absolute;inset:auto 0 auto 0}
+.fx-sent.on{clip-path:circle(142% at var(--x,50%) var(--y,50%));transition:clip-path 600ms var(--ease-in-out)}
+.fx-sent.out{opacity:0;transition:opacity 400ms var(--ease-out)}
+.fxs-c{display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;translate:0 10px;transition:opacity 320ms var(--ease-out) 280ms,translate 320ms var(--ease-out) 280ms}
+.fx-sent.on .fxs-c{opacity:1;translate:0 0}
+.fxs-k{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--pt,#fff) 16%,transparent)}
+.fxs-k svg{width:44px;height:44px}
+.fxs-k path{stroke-dasharray:1;stroke-dashoffset:1}
+.fx-sent.on .fxs-k path{animation:fxDraw 420ms var(--ease-out) 460ms forwards}
+.fxs-c b{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.fx-sent.rm{clip-path:none;opacity:0;transition:opacity 260ms ease}
+.fx-sent.rm.on{opacity:1}.fx-sent.rm.out{opacity:0}
+.fx-sent.rm .fxs-c{translate:none;transition:opacity 200ms ease}
+.fx-sent.rm .fxs-k path{stroke-dashoffset:0;animation:none}
+
+/* Mikroanimationen: Welle ab dem Fingerpunkt, Federn, andere Karten treten zurück, Sterne nacheinander */
+.fx-mic .fp-opt,.fx-mic .fp-cv,.fx-mic .fp-chip,.fx-mic .fp-sopt,.fx-mic .fp-fc{position:relative;overflow:hidden;isolation:isolate}
+.fx-rip{position:absolute;z-index:-1;border-radius:50%;pointer-events:none;background:color-mix(in srgb,var(--p) 20%,transparent);translate:-50% -50%;scale:.12;animation:fxRip 600ms var(--ease-out) forwards}
+.fp-cv .fx-rip{z-index:1;background:rgba(255,255,255,.28)}
+@keyframes fxRip{to{scale:1;opacity:0}}
+.fx-mic .fx-pop{animation:fxPop 340ms var(--ease-out)}
+.fx-mic .fx-dim{opacity:.45;scale:.98;transition:opacity 220ms var(--ease-out),scale 220ms var(--ease-out)}
+.fx-mic .fp-star.fx-pop{animation:none}
+.fx-mic .fp-star.fx-pop svg{animation:fxStar 440ms var(--ease-out) var(--d,0ms) both}
+@keyframes fxStar{0%{scale:.6;rotate:-14deg}55%{scale:1.18;rotate:6deg}100%{scale:1;rotate:0deg}}
+.fx-mic .fp-cb .box.fx-pop{animation:fxPop 320ms var(--ease-out)}
+
+/* Eingabefelder: Beschriftung im Feld, gleitet nach oben; Haken bei gültiger Eingabe; Schütteln bei Fehler */
+.fx-in .fp-field{position:relative}
+.fp-field.fx-fl .fp-lbl{position:relative;z-index:2;pointer-events:none;transform-origin:0 0;transition:transform 220ms var(--ease-out),color 220ms var(--ease-out)}
+.fp-field.fx-fl:not(.has):not(:focus-within) .fp-lbl{transform:translate(var(--flx),var(--fly)) scale(var(--fls));color:var(--mt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc((100% - var(--flx) - 44px) / var(--fls))}
+.fp-field.fx-fl:not(.has):not(:focus-within) .fp-in::placeholder{color:transparent}
+.fp-field.fx-fl .fp-in::placeholder{transition:color 160ms var(--ease-out)}
+.fx-in .fp-iw .fx-v{position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--p);pointer-events:none;opacity:0;transition:opacity 160ms var(--ease-out)}
+.fx-in .fp-iw .fx-v path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 320ms var(--ease-out)}
+.fx-in .fp-iw.fx-ok .fx-v{opacity:1}
+.fx-in .fp-iw.fx-ok .fx-v path{stroke-dashoffset:0;transition-delay:60ms}
+.fx-in .fp-iw:has(.fx-v) .fp-in{padding-right:44px}
+.fx-in .fp-b.fx-shake{animation:fxShake 380ms var(--ease-out)}
+@keyframes fxShake{0%,100%{translate:0}18%{translate:-7px 0}36%{translate:6px 0}54%{translate:-4px 0}72%{translate:2px 0}}
+
+/* Fortschrittsbalken: federnd, mit Lichtkante, „Fast geschafft“ kurz vor dem Ende */
+.fx-prog .fp-prog i{transition:width 780ms linear(0,.25 9%,.68 21%,.97 33%,1.04 43%,1.035 52%,1.01 66%,1)}
+.fx-prog .fp-prog i::before{content:'';position:absolute;right:0;top:0;bottom:0;width:40px;max-width:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8));opacity:0;pointer-events:none}
+.fx-prog .fp-prog.fx-go i::before{animation:fxGlint 1000ms var(--ease-out)}
+@keyframes fxGlint{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.fx-almost{position:absolute;right:var(--pad,20px);top:100%;z-index:5;padding:6px 11px;border-radius:999px;background:var(--p);color:var(--pt);font:600 12px/1 var(--ff);box-shadow:0 6px 18px -6px color-mix(in srgb,var(--p) 60%,transparent);pointer-events:none;animation:fxChipIn 340ms var(--ease-out) both}
+.fx-almost.out{opacity:0;translate:0 -4px;transition:opacity 260ms var(--ease-out),translate 260ms var(--ease-out)}
+@keyframes fxChipIn{from{opacity:0;translate:0 -6px;scale:.96}}
+
+/* Weiter-Button: einmal Federn plus weicher Lichtschein, sobald alles ausgefüllt ist */
+.fx-next .fp-btn.fx-ready{animation:fxReady 440ms var(--ease-out),fxReadyG 1000ms var(--ease-out) 2}
+@keyframes fxReady{0%{scale:1}35%{scale:1.04}70%{scale:.99}100%{scale:1}}
+@keyframes fxReadyG{0%{outline:2px solid color-mix(in srgb,var(--pc,var(--p)) 50%,transparent);outline-offset:0}100%{outline:2px solid transparent;outline-offset:12px}}
+
+/* Animiertes Icon (Element) */
+.fp-aic{--aic:var(--p);position:relative;display:inline-grid;place-items:center;width:var(--aisz,72px);height:var(--aisz,72px);border-radius:50%;color:var(--aic);vertical-align:middle}
+.fp-aic.al-soft{background:color-mix(in srgb,var(--aic) 13%,transparent)}
+.fp-aic.al-solid{background:var(--aic);color:var(--pt)}
+.fp-aic svg{width:52%;height:52%;overflow:visible}
+.fp-aic.al-plain svg{width:100%;height:100%}
+.fp-aic.ak-draw svg *{stroke-dasharray:1;stroke-dashoffset:0}
+.fp-aic:not(.still){animation:fxAicIn 520ms var(--ease-out) both}
+@keyframes fxAicIn{from{opacity:0;scale:.85}}
+.fp-aic.ak-draw:not(.still) svg *{animation:fxDraw 1000ms var(--ease-out) both}
+.fp-aic.ak-draw.aic-lp:not(.still) svg *{animation:fxDraw 1000ms var(--ease-out) both,fxDrawL 4.6s var(--ease-in-out) 1.6s infinite}
+.fp-aic.ak-draw.aic-lp.still svg *{animation:fxDrawL 4.6s var(--ease-in-out) infinite}
+.fp-aic.ak-draw:not(.still) svg :nth-child(2){animation-delay:120ms,1.72s}
+.fp-aic.ak-draw:not(.still) svg :nth-child(3){animation-delay:240ms,1.84s}
+.fp-aic.ak-draw:not(.still) svg :nth-child(n+4){animation-delay:360ms,1.96s}
+@keyframes fxDrawL{0%,70%{stroke-dashoffset:0;opacity:1}78%{stroke-dashoffset:0;opacity:0}79%{stroke-dashoffset:1;opacity:1}100%{stroke-dashoffset:0}}
+.fp-aic.ak-pop:not(.still){animation:fxAicPop 640ms var(--ease-out) both}
+.fp-aic.ak-pop.aic-lp:not(.still){animation:fxAicPop 640ms var(--ease-out) both,fxAicBeat 3.6s var(--ease-out) 1.4s infinite}
+.fp-aic.ak-pop.aic-lp.still{animation:fxAicBeat 3.6s var(--ease-out) infinite}
+@keyframes fxAicPop{0%{scale:.5;opacity:0}55%{scale:1.1;opacity:1}75%{scale:.96}100%{scale:1}}
+@keyframes fxAicBeat{0%,24%,100%{scale:1}8%{scale:1.1}16%{scale:.97}}
+.fp-aic.ak-float{animation:fxAicIn 520ms var(--ease-out) both,fxAicFloat 3.2s var(--ease-in-out) infinite}
+.fp-aic.ak-float.still{animation:fxAicFloat 3.2s var(--ease-in-out) infinite}
+@keyframes fxAicFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}
+.fp-aic.ak-wiggle svg{animation:fxAicWig 3s var(--ease-in-out) 600ms infinite;transform-origin:50% 60%}
+@keyframes fxAicWig{0%,60%,100%{rotate:0deg}66%{rotate:-10deg}74%{rotate:8deg}82%{rotate:-5deg}90%{rotate:2deg}}
+.fp-aic.aic-lp:not(.al-plain)::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:fxAicGlow 3.2s var(--ease-in-out) infinite}
+@keyframes fxAicGlow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 calc(var(--aisz,72px)*.32) calc(var(--aisz,72px)*.04) color-mix(in srgb,var(--aic) 30%,transparent)}}
+
+@media (prefers-reduced-motion:reduce){
+  .fp-aic svg,.fp-aic svg *{animation:none!important}
+  .fp-aic,.fp-aic.aic-lp,.fp-aic.ak-float{animation:fpFade 300ms ease both}
+  .fp-aic.still{animation:none}
+  .fp-aic::after{animation:none}
+  .fx-rip{display:none}
+  .fx-mic .fx-pop,.fx-mic .fp-star.fx-pop svg,.fx-mic .fp-cb .box.fx-pop,.fp-btn.fx-done{animation:none}
+  .fx-mic .fx-dim{scale:none}
+  .fx-next .fp-btn.fx-ready{animation:fxReadyG 1000ms ease 1}
+  .fx-prog .fp-prog i{transition:width 240ms ease}
+  .fx-prog .fp-prog.fx-go i::before{animation:none}
+  .fx-almost{animation:fpFade 200ms ease both}
+  .fx-almost.out{translate:none}
+}

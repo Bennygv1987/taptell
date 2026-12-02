@@ -60,6 +60,7 @@ var DEF = {
   box:         function(){ return {count:0, bxStyle:'sand', align:'center'}; },
   social:      function(){ return {instagram:'', facebook:'', whatsapp:'', size:40, align:'center'}; },
   divider:     function(){ return {mt:4, mb:20}; },
+  aicon:       function(){ return {icon:'rocket', anim:'draw', loop:true, look:'soft', size:72, align:'center'}; },
   html:        function(){ return {code:'<div style="padding:16px;border-radius:12px;background:#f4f5f8;text-align:center">Eigener HTML-Code</div>'}; }
 };
 
@@ -111,7 +112,8 @@ var LIB = [
   {id:'social', type:'social', n:'Social Media', ic:'share2', g:'Inhalt'},
   {id:'spacer', type:'spacer', n:'Abstand', ic:'space', g:'Layout'},
   {id:'divider', type:'divider', n:'Trennlinie', ic:'minus', g:'Layout'},
-  {id:'html', type:'html', n:'HTML / Code', ic:'code', g:'Layout'}
+  {id:'html', type:'html', n:'HTML / Code', ic:'code', g:'Layout'},
+  {id:'aicon', type:'aicon', n:'Animiertes Icon', ic:'sparkles', g:'Beta'}
 ];
 
 var B = function(type, props){ return {id:uid(), type:type, props:Object.assign(DEF[type](), props||{})}; };
