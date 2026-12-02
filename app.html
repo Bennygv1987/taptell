@@ -2693,6 +2693,8 @@ button.hd.tdy .dt i{background:#fff}
 :root[data-theme="dark"] .shell .t th{background:var(--n100)}
 @media (hover:hover) and (pointer:fine){.shell .fcard:hover{box-shadow:none;border-color:var(--brandL)}}
 .shell .fcard .thumb{background:linear-gradient(160deg,color-mix(in srgb,var(--brandP) 18%,var(--card)),color-mix(in srgb,var(--skyP) 22%,var(--card)))}
+/* Übersichtsfarbe des Funnels hat Vorrang vor dem Standard-Verlauf */
+.shell .fcard .thumb[data-mark]{background:linear-gradient(160deg,color-mix(in srgb,var(--mark) 12%,var(--card)),color-mix(in srgb,var(--mark) 22%,var(--card)))}
 .shell .chart .cv{fill:color-mix(in srgb,var(--brandP) 55%,var(--card))}
 .shell .chart .cl{fill:color-mix(in srgb,var(--brand) 70%,var(--brandP))}
 .shell .legend .lv{background:color-mix(in srgb,var(--brandP) 55%,var(--card))!important}.shell .legend .ll{background:color-mix(in srgb,var(--brand) 70%,var(--brandP))!important}
