@@ -931,12 +931,14 @@ FP.renderBlock = function(b, ctx){
         if(p.faceNoText && p.faceEnds) h += '<div class="fp-rlab"><span>'+esc(p.minLabel || fl[0] || FP.FACE_LABELS[0])+'</span><span>'+esc(p.maxLabel || fl[fn-1] || FP.FACE_LABELS[4])+'</span></div>';
       } else if(p.style === 'pill'){
         /* Smiley-Pille: ein farbiger Smiley-Knopf, den man über die Skala zieht */
+        /* Text darunter: '' = wechselnder Text (+ Label links/rechts, falls gesetzt), 'ends' = nur links/rechts, 'none' = gar keiner */
+        var pmode = p.pillText || '';
         var pn = Math.max(2, Math.min(7, +p.max || 5)), pl = (p.faceLabels || []).filter(function(x){ return String(x).trim(); }), pix = v != null ? Math.max(0, Math.min(pn - 1, v - 1)) : Math.floor((pn - 1) / 2), pcl = '', pfs = '', ptx = function(i){ return pl[i] != null ? pl[i] : FP.FACE_LABELS[FP.faceIdx(pn, i)]; };
         for(var pj = 0; pj < pn; pj++){ var pfx = FP.faceIdx(pn, pj); pcl += '<span class="pc"><i>'+FP.faceGhost(pfx)+'</i></span>'; pfs += '<span class="pf'+(pj === pix ? ' on' : '')+'">'+FP.FACES[pfx]+'</span>'; }
         h = label(p.label) + '<div class="fp-pill'+(v == null ? ' idle' : '')+'" data-pill="'+b.id+'" data-n="'+pn+'" data-i="'+pix+'" data-tx="'+esc(JSON.stringify(Array.apply(null, Array(pn)).map(function(_, i){ return ptx(i); })))+'" style="--n:'+pn+';--i:'+pix+'" role="slider" tabindex="0" aria-label="'+esc(p.label ? String(p.label).replace(/<[^>]*>/g, '') : 'Bewertung')+'" aria-valuemin="1" aria-valuemax="'+pn+'" aria-valuenow="'+(pix + 1)+'" aria-valuetext="'+esc(ptx(pix))+'">'
           + '<div class="pt">'+pcl+'</div><div class="pkw"><div class="pk"><div class="pkb">'+pfs+'</div></div></div></div>'
-          + (p.faceNoText ? '' : '<div class="fp-pw" data-pw="'+b.id+'">'+(v == null && !ctx.edit ? '<span class="pwh">Zieh den Smiley</span>' : esc(ptx(pix)))+'</div>')
-          + (p.minLabel || p.maxLabel ? '<div class="fp-rlab"><span>'+esc(p.minLabel)+'</span><span>'+esc(p.maxLabel)+'</span></div>' : '');
+          + (pmode ? '' : '<div class="fp-pw" data-pw="'+b.id+'">'+(v == null && !ctx.edit ? '<span class="pwh">Zieh den Smiley</span>' : esc(ptx(pix)))+'</div>')
+          + (pmode !== 'none' && (p.minLabel || p.maxLabel) ? '<div class="fp-rlab"><span>'+esc(p.minLabel)+'</span><span>'+esc(p.maxLabel)+'</span></div>' : '');
       } else if(p.style === 'slider'){
         var smx = FP.rateMax(p), sv2 = v != null ? +v : Math.round((1 + smx) / 2), pc2 = smx > 1 ? (sv2 - 1) / (smx - 1) * 100 : 0;
         h = label(p.label) + '<div class="fp-face'+(v==null?' idle':'')+'" data-face="'+b.id+'">'+esc(FP.faceFor(p, sv2))+'</div>'
