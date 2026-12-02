@@ -819,8 +819,10 @@ FP.renderBlock = function(b, ctx){
     case 'image':
       var ih = p.ratio ? 'aspect-ratio:'+esc(String(p.ratio).replace(':','/'))+';height:auto;' : p.height ? 'height:'+p.height+'px;' : '';
       var ilq = p.fit === 'contain' ? '' : FP.lqSrc(p.src);
-      h = p.src ? '<img class="fp-img" '+FP.ioImg(p.src, '(max-width: 640px) 100vw, 640px', 1920)+' alt="'+esc(p.alt)+'" decoding="async" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+ih+(p.fit==='contain'?'object-fit:contain;':'')+(p.pos?'object-position:'+esc(p.pos)+';':'')+(ilq?'background-image:url(&quot;'+ilq+'&quot;);':'')+FP.edgeMask(p).replace(/"/g,'&quot;')+'">'
-        : '<div class="fp-ph" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;height:'+(p.height||180)+'px">'+IC.img+'Bild hochladen</div>';
+      /* Größe in % der Breite (nicht bei voller Breite); verkleinerte Bilder sitzen mittig, links oder rechts */
+      var iw = !p.bleed && p.imgW != null && +p.imgW > 0 && +p.imgW < 100 ? 'width:'+(+p.imgW)+'%;margin-left:'+(p.imgAl === 'left' ? '0' : 'auto')+';margin-right:'+(p.imgAl === 'right' ? '0' : 'auto')+';' : '';
+      h = p.src ? '<img class="fp-img" '+FP.ioImg(p.src, '(max-width: 640px) 100vw, 640px', 1920)+' alt="'+esc(p.alt)+'" decoding="async" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+iw+ih+(p.fit==='contain'?'object-fit:contain;':'')+(p.pos?'object-position:'+esc(p.pos)+';':'')+(ilq?'background-image:url(&quot;'+ilq+'&quot;);':'')+FP.edgeMask(p).replace(/"/g,'&quot;')+'">'
+        : '<div class="fp-ph" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+iw+'height:'+(p.height||180)+'px">'+IC.img+'Bild hochladen</div>';
       break;
     case 'video':
       var id = ytId(p.url), vid = vimeoId(p.url), src = id ? 'https://www.youtube-nocookie.com/embed/'+id+'?rel=0&modestbranding=1' : vid ? 'https://player.vimeo.com/video/'+vid : '';
