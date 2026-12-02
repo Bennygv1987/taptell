@@ -1448,7 +1448,10 @@ footer{padding:56px 0 8px;overflow:hidden}
     return o;
   }
   function getFunnel(tpl){
-    if(tpl === 'demo') return window.TT_DEMO ? fixPaths(JSON.parse(JSON.stringify(window.TT_DEMO))) : FS_T.newFunnel('gehlen-tisch');
+    /* Echte Kunden-Funnels, aktuell nur die Startseite (landing/demo-funnel.js) */
+    var D = window.TT_DEMOS || {};
+    if(D[tpl]) return fixPaths(JSON.parse(JSON.stringify(D[tpl])));
+    if(tpl === 'demo') return FS_T.newFunnel('gehlen-tisch');
     var f = FS_T.newFunnel(tpl); return f ? fixPaths(f) : null;
   }
   function mount(tpl, hostId, interactive){
@@ -1457,6 +1460,11 @@ footer{padding:56px 0 8px;overflow:hidden}
     var host = document.getElementById(hostId), scr = host.parentNode;
     scr.style.background = (f.theme && f.theme.bg) || '#fff';
     scr.querySelector('.sbar').style.color = (f.theme && f.theme.text) || '#111';
+    /* Nur die Startseite: Weiter-Klicks bleiben im Mockup und zeigen einen Hinweis statt einer leeren Danke-Seite */
+    if(f.pages.length === 1) host.addEventListener('click', function(e){
+      var a = e.target.closest && e.target.closest('[data-act="next"],[data-act="btn"],[data-act="cvb"],[data-act="submit"]'); if(!a) return;
+      e.preventDefault(); e.stopPropagation(); if(interactive) notify(f.name || 'Demo', 'Im echten Funnel geht es hier weiter');
+    }, true);
     FP.mount(host, f, {live:false, scrollEl:scr,
       onSubmit:function(){ if(interactive) notify('Neue Anfrage · ' + (f.name || 'Demo'), 'Demo – es wurde nichts gesendet'); },
       onUrl:function(){ if(interactive) notify('Weiter zum Link', 'Demo – Links öffnen sich hier nicht'); }});
