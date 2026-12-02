@@ -210,6 +210,7 @@ function pubUi(){
   var d = pubDirty(f), pill = $('.etop .pill'), btn = $('[data-a="publish"]');
   if(pill){ pill.className = 'pill '+(f.status === 'live' ? (d ? 'warn' : 'live') : 'draft'); pill.textContent = f.status === 'live' ? (d ? 'Live · Änderungen offen' : 'Live') : 'Entwurf'; pill.title = d ? 'Deine letzten Änderungen sind gespeichert, aber noch nicht online.' : ''; }
   if(btn) btn.classList.toggle('dirty', d);
+  var sp = $('.pubsplit'); if(sp) sp.classList.toggle('dirty', d);
 }
 
 function touch(){ var f = F(); if(f){ f.updatedAt = Date.now(); if(f.status === 'live') f._dirty = null; autoVersion(f); } save(); pubUi(); }
@@ -1408,7 +1409,7 @@ function renderEditor(){
     + '<div class="seg"><button class="'+(S.device==='mobile'?'on':'')+'" data-a="device" data-v="mobile" title="Mobil">'+I('mobile',15)+'</button><button class="'+(S.device==='desk'?'on':'')+'" data-a="device" data-v="desk" title="Desktop">'+I('monitor',15)+'</button></div>'
     + (S.device !== 'desk' ? '<button class="btn ghost sm devpick" data-a="devPick" title="Handy für die Vorschau wählen">'+esc(curDevice().n)+'<span class="dvw">'+curDevice().w+' px</span>'+I('chevDown',12)+'</button>' : '')
     + '<div class="vr"></div><button class="btn ghost sm ic" data-a="undo" title="Rückgängig (⌘Z)"'+(S.hist.length?'':' disabled')+'>'+I('undo')+'</button><button class="btn ghost sm ic" data-a="redo" title="Wiederholen (⌘⇧Z)"'+(S.fut.length?'':' disabled')+'>'+I('redo')+'</button><div class="vr"></div>'
-    + '<button class="btn sm" data-a="preview">'+I('play',14)+'Vorschau</button><button class="btn sm pri'+(pubDirty(f)?' dirty':'')+'" data-a="publish">'+I('rocket',14)+'Veröffentlichen</button></header>'
+    + '<button class="btn sm" data-a="preview">'+I('play',14)+'Vorschau</button><span class="pubsplit'+(pubDirty(f)?' dirty':'')+'"><button class="btn sm pri" data-a="publish">'+I('rocket',14)+'Veröffentlichen</button><button class="btn sm pri qpub" data-a="quickPublish" title="Sofort veröffentlichen, ohne Fenster" aria-label="Sofort veröffentlichen">'+I('zap',14)+I('check',14)+'</button></span></header>'
     + '<div class="ebody" style="'+paneStyle()+'"><aside class="lp" id="lp"></aside><section class="canvas" id="canvas"></section><aside class="rp" id="rp"></aside>'
     + '<div class="rsz l" data-rsz="l" role="separator" aria-orientation="vertical" aria-label="Linke Leiste breiter oder schmaler ziehen" title="Ziehen zum Anpassen · Doppelklick: Standard"></div>'
     + '<div class="rsz r" data-rsz="r" role="separator" aria-orientation="vertical" aria-label="Rechte Leiste breiter oder schmaler ziehen" title="Ziehen zum Anpassen · Doppelklick: Standard"></div></div></div>';
@@ -3937,6 +3938,16 @@ var ACT = {
   undo:undo, redo:redo,
   preview:function(){ openPreview(F(), S.pi); },
   publish:function(){ publishModal(F()); },
+  /* Schnell veröffentlichen: ein Klick, kein Fenster. Nur bei Fehlern (z. B. Sprungziel fehlt) öffnet sich die Prüfung. */
+  quickPublish:function(el){
+    var f = F(); if(!f || el.classList.contains('done')) return;
+    if(f.status === 'live' && !pubDirty(f)){ toast('Schon alles online'); return; }
+    if(funnelChecks(f).some(function(c){ return c.lvl === 'err'; })){ toast('Erst die markierten Probleme beheben'); publishModal(f); return; }
+    var was = f.status; publishNow(f); pubUi();
+    el.classList.add('done'); el.setAttribute('aria-label', 'Veröffentlicht');
+    setTimeout(function(){ if(el.isConnected){ el.classList.remove('done'); el.setAttribute('aria-label', 'Sofort veröffentlichen'); } }, 1600);
+    toast(was === 'live' ? 'Änderungen sind online' : 'Funnel ist live');
+  },
   versions:function(){ versionsModal(F()); },
   addLib:function(el){ addFromLibClick(el.getAttribute('data-lib')); },
   page:function(el, e){ if(e.target.closest('[data-a="pmenu"]')) return; selectPage(+el.getAttribute('data-i')); },

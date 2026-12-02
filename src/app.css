@@ -983,6 +983,19 @@ body.painting #scr .fp-b{cursor:copy}
 
 /* Entwurf / Live-Stand / Versionen */
 .pill.warn{background:var(--warnS);color:var(--warnT)}
+/* Veröffentlichen + Schnell-Veröffentlichen als ein geteilter Button */
+.pubsplit{position:relative;display:inline-flex}
+.pubsplit>.btn{border-radius:0}
+.pubsplit>.btn:first-child{border-radius:var(--r-md) 0 0 var(--r-md)}
+.pubsplit>.btn.qpub{border-radius:0 var(--r-md) var(--r-md) 0;padding:0 9px;position:relative;margin-left:1px}
+.pubsplit>.btn.qpub::before{content:'';position:absolute;left:-1px;top:7px;bottom:7px;width:1px;background:currentColor;opacity:.28}
+.qpub svg{transition:opacity var(--dur-fast) var(--ease-out),transform 200ms var(--ease-out)}
+.qpub svg:last-child{position:absolute;left:50%;top:50%;margin:-7px 0 0 -7px;opacity:0;transform:scale(.6)}
+.qpub.done svg:first-child{opacity:0;transform:scale(.6)}
+.qpub.done svg:last-child{opacity:1;transform:none}
+@media (hover:hover) and (pointer:fine){.qpub:hover svg:first-child{transform:rotate(-8deg) scale(1.08)}.qpub.done:hover svg:first-child{transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.qpub svg{transition:opacity var(--dur-fast) ease}.qpub svg:first-child,.qpub.done svg:first-child,.qpub svg:last-child{transform:none}}
+.pubsplit.dirty::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--card);pointer-events:none}
 .btn.pri.dirty{position:relative}
 .btn.pri.dirty::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--card)}
 .golive.dirty .dot{background:var(--warn);box-shadow:0 0 0 4px var(--warnS)}
