@@ -144,7 +144,7 @@
 .fp-opts.image.one{grid-template-columns:minmax(0,1fr)}
 .fp-opts.image.one .fp-opt .im{aspect-ratio:16/8}
 .fp-field{display:block}
-.fp-lbl{display:block;font-weight:600;font-size:calc(14px*var(--sc,1));margin:0 0 7px}
+.fp-lbl{display:block;font-family:var(--lff,inherit);font-weight:var(--lfw,600);font-size:calc(var(--lfs,14px)*var(--sc,1));color:var(--lc,inherit);text-transform:var(--ltt,none);letter-spacing:var(--lls,normal);margin:0 0 7px}
 .fp-lbl .rq{color:var(--p);margin-left:2px}
 .fp-in{width:100%;padding:15px 16px;border-radius:var(--r);border:1.5px solid color-mix(in srgb,var(--tx) 12%,transparent);background:var(--bg);font:calc(16px*var(--sc,1)) var(--ff);color:var(--tx);outline:none;transition:border-color .15s,box-shadow .15s}
 .fp-in::placeholder{color:color-mix(in srgb,var(--mt) 75%,transparent)}
