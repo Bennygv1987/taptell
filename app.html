@@ -2155,6 +2155,18 @@ body.painting #scr .fp-b{cursor:copy}
 .media-thumb{display:grid;width:100%;padding:0;overflow:hidden;text-align:start;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card)}
 button.media-thumb{cursor:pointer}button.media-thumb:active{transform:scale(.97)}
 .media-thumb img{width:100%;height:6rem;object-fit:contain;background:var(--n100)}
+/* Stockfotos (Pixabay) in der Mediathek */
+.media-tabs{margin-bottom:var(--r-md)}
+.stock-bar{display:flex;gap:var(--r-md);align-items:center;flex-wrap:wrap;margin-block:var(--r-md)}
+.stock-bar .search{flex:1;min-width:min(100%,14rem)}
+.stock-thumb img{object-fit:cover}
+.stock-thumb{position:relative;transition:opacity var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
+.stock-thumb.busy{opacity:.55;cursor:progress}
+.stock-thumb.busy::after{content:"Wird übernommen …";position:absolute;inset:0 0 auto;height:6rem;display:grid;place-items:center;font-size:var(--fs-12);font-weight:600;color:var(--ink)}
+.media-items>.hint{grid-column:1/-1;margin:0}
+@media (pointer:coarse){.stock-bar input{font-size:var(--fs-16)}} /* sonst zoomt iOS beim Tippen in die Seite */
+.stock-credit{margin:var(--r-md) 0 0;font-size:var(--fs-12);color:var(--mut)}
+.stock-credit a{color:inherit;text-decoration:underline}
 .media-thumb span{padding:var(--r-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12)}
 
 /* ===== Element-Panel: Reiter, Abschnitte, Theme-Hinweis ===== */
@@ -6162,9 +6174,16 @@ function libraryButton(){
 function mediaModal(select){
   if(!isAdmin()) return;
   var page = 0, rows = [], request = 0;
-  modal({title:'Mediathek', size:'mid', body:'<div class="media-tools"><label class="btn sm">'+I('upload',14)+'Bild hochladen<input type="file" accept="image/*" data-media-file></label></div><div class="media-items" aria-live="polite"></div><div class="media-nav"></div>',
+  var sq = '', sor = '', spage = 1, stotal = 0, shits = [], sseq = 0, stimer = null;
+  modal({title:'Mediathek', size:'mid', body:'<div class="seg media-tabs" role="tablist"><button type="button" role="tab" class="on" data-mtab="lib" aria-selected="true">'+I('images',13)+'Meine Bilder</button><button type="button" role="tab" data-mtab="stock" aria-selected="false">'+I('search',13)+'Stockfotos</button></div>'
+    + '<div data-mpane="lib"><div class="media-tools"><label class="btn sm">'+I('upload',14)+'Bild hochladen<input type="file" accept="image/*" data-media-file></label></div><div class="media-items" aria-live="polite"></div><div class="media-nav"></div></div>'
+    + '<div data-mpane="stock" hidden><form class="stock-bar" data-stock-form><label class="search">'+I('search')+'<input type="search" data-stock-q placeholder="Suchen, z. B. Holztisch, Terrasse, Team" enterkeyhint="search" autocomplete="off"></label>'
+    + '<div class="seg" role="group" aria-label="Format">'+[['','Alle'],['horizontal','Quer'],['vertical','Hoch']].map(function(o){ return '<button type="button" class="'+(o[0]===''?'on':'')+'" data-sor="'+o[0]+'">'+o[1]+'</button>'; }).join('')+'</div></form>'
+    + '<div class="media-items stock-items" aria-live="polite"><p class="hint">Such nach einem Motiv. Das gewählte Foto wird in deine Mediathek kopiert, der Funnel lädt nichts von fremden Servern.</p></div><div class="media-nav stock-nav"></div>'
+    + '<p class="stock-credit">Fotos von <a href="https://pixabay.com/de/" target="_blank" rel="noopener">Pixabay</a>, kostenlos nutzbar, auch kommerziell.</p></div>',
     onOpen:function(el, close){
       var grid = el.querySelector('.media-items'), nav = el.querySelector('.media-nav');
+      var sgrid = el.querySelector('.stock-items'), snav = el.querySelector('.stock-nav'), sinput = el.querySelector('[data-stock-q]');
       async function refresh(){
         var seq = ++request;
         grid.textContent = 'Bilder werden geladen …'; nav.innerHTML = '';
@@ -6181,6 +6200,47 @@ function mediaModal(select){
           nav.innerHTML = (page ? '<button type="button" class="btn sm" data-back>Zurück</button>' : '')+(loaded.length > rows.length ? '<button type="button" class="btn sm" data-next>Weitere Bilder</button>' : '');
         }catch(e){ if(seq === request){ grid.textContent = 'Mediathek konnte nicht geladen werden: '+e.message; } }
       }
+      function tab(k){
+        el.querySelectorAll('[data-mtab]').forEach(function(b){ var on = b.getAttribute('data-mtab') === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+        el.querySelectorAll('[data-mpane]').forEach(function(p){ p.hidden = p.getAttribute('data-mpane') !== k; });
+        if(k === 'stock') setTimeout(function(){ sinput.focus(); }, 30);
+      }
+      function stockTiles(){
+        sgrid.innerHTML = shits.map(function(h,i){
+          return '<div class="media-item"><button type="button" class="media-thumb stock-thumb" data-stock="'+i+'" title="'+(select ? 'Foto verwenden' : 'In die Mediathek übernehmen')+'"><img loading="lazy" src="'+esc(h.thumb)+'" alt="'+esc(h.tags)+'"><span>'+esc(h.user ? 'Foto: '+h.user : h.tags)+'</span></button></div>';
+        }).join('') || '<p class="hint">Keine Fotos zu „'+esc(sq)+'“ gefunden. Versuch einen allgemeineren Begriff.</p>';
+        snav.innerHTML = shits.length && shits.length < stotal ? '<button type="button" class="btn sm" data-smore>Weitere Fotos</button>' : '';
+      }
+      async function stockSearch(more){
+        if(!sq){ sseq++; shits = []; sgrid.innerHTML = '<p class="hint">Such nach einem Motiv, z. B. Holztisch, Terrasse oder Team.</p>'; snav.innerHTML = ''; return; }
+        var seq = ++sseq;
+        if(more) spage++; else { spage = 1; shits = []; sgrid.innerHTML = '<p class="hint">Fotos werden gesucht …</p>'; snav.innerHTML = ''; }
+        try{
+          var r = await fetch('/api/stock?q='+encodeURIComponent(sq)+'&page='+spage+(sor ? '&orientation='+sor : ''));
+          var d = await r.json().catch(function(){ return {error:'Stockfotos gehen nur auf taptell.de, nicht in der lokalen Vorschau.'}; });
+          if(seq !== sseq || !el.isConnected) return;
+          if(!r.ok || d.error) throw new Error(d.error || 'Suche fehlgeschlagen.');
+          stotal = d.total || 0; shits = shits.concat(d.hits || []); stockTiles();
+        }catch(e){ if(seq === sseq){ if(more) spage--; sgrid.innerHTML = '<p class="hint">'+esc(e.message)+'</p>'; snav.innerHTML = ''; } }
+      }
+      async function takeStock(btn){
+        var h = shits[+btn.getAttribute('data-stock')]; if(!h || btn.classList.contains('busy')) return;
+        btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true');
+        var done = function(){ btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); };
+        try{
+          var r = await fetch('/api/stock?dl='+h.id);
+          if(!r.ok){ var d = await r.json().catch(function(){ return {}; }); throw new Error(d.error || 'Foto konnte nicht geladen werden.'); }
+          var blob = await r.blob();
+          readImage(new File([blob], 'pixabay-'+h.id+'.jpg', {type: blob.type || 'image/jpeg'}), 1400, async function(src){
+            var name = 'Pixabay: '+((h.tags || '').split(',')[0].trim() || h.id);
+            try{ await TTMedia.storeImage(mediaServer(), name, src); }
+            catch(err){ toast('Foto verwendet. Speichern in der Mediathek fehlgeschlagen: '+err.message); }
+            done();
+            if(select){ close(); select(src); return; }
+            toast('Foto in deine Mediathek übernommen'); page = 0; tab('lib'); refresh();
+          });
+        }catch(e){ done(); toast(e.message); }
+      }
       el.addEventListener('change',function(e){
         if(!e.target.matches('[data-media-file]') || !e.target.files[0]) return;
         var file = e.target.files[0]; e.target.value = '';
@@ -6189,9 +6249,22 @@ function mediaModal(select){
           catch(err){ toast('Bild konnte nicht gespeichert werden: '+err.message); }
         });
       });
+      el.addEventListener('input',function(e){
+        if(!e.target.matches('[data-stock-q]')) return;
+        clearTimeout(stimer); var v = e.target.value.trim();
+        stimer = setTimeout(function(){ if(v === sq || (v && v.length < 2)) return; sq = v; stockSearch(); }, 450);
+      });
+      el.addEventListener('submit',function(e){
+        if(!e.target.matches('[data-stock-form]')) return;
+        e.preventDefault(); clearTimeout(stimer); sq = sinput.value.trim(); stockSearch();
+      });
       el.addEventListener('click',function(e){
         var b = e.target.closest('button');
         if(!b) return;
+        if(b.hasAttribute('data-mtab')){ tab(b.getAttribute('data-mtab')); return; }
+        if(b.hasAttribute('data-sor')){ sor = b.getAttribute('data-sor'); b.parentNode.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); }); stockSearch(); return; }
+        if(b.hasAttribute('data-smore')){ b.disabled = true; stockSearch(true); return; }
+        if(b.hasAttribute('data-stock')){ takeStock(b); return; }
         if(b.hasAttribute('data-back')){ page--; refresh(); }
         if(b.hasAttribute('data-next')){ page++; refresh(); }
         if(b.hasAttribute('data-use') && select){ var row=rows[+b.dataset.use]; close(); select(row.src); }

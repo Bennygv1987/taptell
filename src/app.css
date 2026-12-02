@@ -1006,6 +1006,18 @@ body.painting #scr .fp-b{cursor:copy}
 .media-thumb{display:grid;width:100%;padding:0;overflow:hidden;text-align:start;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card)}
 button.media-thumb{cursor:pointer}button.media-thumb:active{transform:scale(.97)}
 .media-thumb img{width:100%;height:6rem;object-fit:contain;background:var(--n100)}
+/* Stockfotos (Pixabay) in der Mediathek */
+.media-tabs{margin-bottom:var(--r-md)}
+.stock-bar{display:flex;gap:var(--r-md);align-items:center;flex-wrap:wrap;margin-block:var(--r-md)}
+.stock-bar .search{flex:1;min-width:min(100%,14rem)}
+.stock-thumb img{object-fit:cover}
+.stock-thumb{position:relative;transition:opacity var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
+.stock-thumb.busy{opacity:.55;cursor:progress}
+.stock-thumb.busy::after{content:"Wird übernommen …";position:absolute;inset:0 0 auto;height:6rem;display:grid;place-items:center;font-size:var(--fs-12);font-weight:600;color:var(--ink)}
+.media-items>.hint{grid-column:1/-1;margin:0}
+@media (pointer:coarse){.stock-bar input{font-size:var(--fs-16)}} /* sonst zoomt iOS beim Tippen in die Seite */
+.stock-credit{margin:var(--r-md) 0 0;font-size:var(--fs-12);color:var(--mut)}
+.stock-credit a{color:inherit;text-decoration:underline}
 .media-thumb span{padding:var(--r-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12)}
 
 /* ===== Element-Panel: Reiter, Abschnitte, Theme-Hinweis ===== */
