@@ -7799,6 +7799,7 @@ function renderLeft(){
       var es = EE[i], sub = !es.length ? '<span class="pe end">Ende</span>' : es.length === 1 && es[0].kind === 'next' && es[0].to === i+1 ? '' : es.map(function(e){ var t = f.pages[e.to]; return '<span class="pe '+e.kind+(t?'':' bad')+'" title="'+esc(e.label)+'">'+I('right',10)+(t?(e.to+1)+' '+esc(t.name):'fehlt')+'</span>'; }).join('');
       return '<div class="pitem t'+(i===S.pi?' on':'')+(RR[i]||p.hidden?'':' un')+(p.hidden?' hid':'')+'" draggable="true" data-pidx="'+i+'" data-a="page" data-i="'+i+'"><div class="pth">'+mini(f, i)+'</div><div class="pm"><div class="pt"><span class="n">'+(i+1)+'</span><span class="t">'+esc(p.name)+'</span><button class="ibtn peye'+(p.hidden?' off':'')+'" data-a="pHide" data-i="'+i+'" title="'+(p.hidden?'Seite einblenden':'Seite ausblenden')+'" aria-pressed="'+!!p.hidden+'">'+I(p.hidden?'eyeOff':'eye',14)+'</button><button class="ibtn" data-a="pmenu" data-i="'+i+'">'+I('more')+'</button></div><div class="ps">'+(p.hidden?'<span class="pe hid">ausgeblendet</span>':(RR[i]?'':'<span class="pe bad">nicht erreichbar</span>')+sub)+'</div><span class="c">'+p.blocks.length+' Elemente</span></div></div>'; }).join('') + '</div>'
       + '<button class="btn sm" style="width:100%;margin-top:10px;justify-content:center" data-a="addPage">'+I('plus',14)+'Seite hinzufügen</button>'
+      + (PCLIP && PCLIP.page ? '<button class="btn sm" style="width:100%;margin-top:6px;justify-content:center" data-a="ppaste" title="Wird hinter der aktuellen Seite eingefügt">'+I('paste',14)+'Kopierte Seite '+esc(pclipLabel())+' einfügen</button>' : '')
       + '<p class="hint" style="margin-top:14px">Seiten per Drag &amp; Drop sortieren. Elemente auf eine Seite ziehen, um sie dorthin zu verschieben.</p>';
   }
   lp.innerHTML = h + '</div>';
@@ -8213,7 +8214,7 @@ function panelPage(){
   h += '<div class="psec"><h5>Hintergrund</h5><div class="fld"><label>Hintergrundfarbe (nur diese Seite)</label><div style="display:flex;gap:6px">'+colorField('pp','bg',pg.bg||'')+(pg.bg?'<button class="ibtn" data-a="clearProp" data-scope="pp" data-k="bg">'+I('x')+'</button>':'')+'</div></div>'
     + field(['bgImage','image','Hintergrundbild (nur diese Seite)'], pg, 'pp') + '</div>';
   if(CLIP) h += '<div class="psec"><button class="btn sm" data-a="bpaste" style="width:100%;justify-content:center">'+I('paste',13)+esc(BNAME[CLIP.type]||'Element')+' hier einfügen</button></div>';
-  h += '<div class="psec" style="display:flex;gap:8px"><button class="btn sm" data-a="pdup" data-i="'+S.pi+'">'+I('dup',13)+'Duplizieren</button><button class="btn sm danger" data-a="pdel" data-i="'+S.pi+'"'+(f.pages.length<2?' disabled':'')+'>'+I('trash',13)+'Löschen</button></div>';
+  h += '<div class="psec" style="display:flex;gap:8px"><button class="btn sm" data-a="pdup" data-i="'+S.pi+'">'+I('dup',13)+'Duplizieren</button><button class="btn sm" data-a="pcopy" data-i="'+S.pi+'" title="Seite kopieren (⌘C, wenn nichts markiert ist)">'+I('copy',13)+'Kopieren</button><button class="btn sm danger" data-a="pdel" data-i="'+S.pi+'"'+(f.pages.length<2?' disabled':'')+'>'+I('trash',13)+'Löschen</button></div>' + (PCLIP && PCLIP.page ? '<div class="psec"><button class="btn sm" data-a="ppaste" style="width:100%;justify-content:center">'+I('paste',13)+'Kopierte Seite '+esc(pclipLabel())+' einfügen</button></div>' : '');
   return h;
 }
 var SP_KEYS = ['spTop','spHead','spContent','spBlock','spBottom'];  /* Seitenrand (pad) gehört zum Theme und bleibt beim Zurücksetzen */
@@ -8506,12 +8507,13 @@ var CLIP = null;
 try{ CLIP = JSON.parse(localStorage.getItem('tt-clip') || 'null'); }catch(x){}
 function copyBlock(){
   var b = selBlock(); if(!b) return;
-  CLIP = clone(b); try{ localStorage.setItem('tt-clip', JSON.stringify(CLIP)); }catch(x){}
+  CLIP = clone(b); try{ localStorage.setItem('tt-clip', JSON.stringify(CLIP)); }catch(x){} clipLast('block');
   toast((BNAME[b.type]||'Element')+' kopiert – auf einer anderen Seite mit ⌘V einfügen');
   var selEl = $('#scr .fp-b.sel'); if(selEl) placeTool(selEl);
   if(S.rtab === 'page') renderRight();
 }
 function pasteBlock(){
+  try{ CLIP = JSON.parse(localStorage.getItem('tt-clip') || 'null'); }catch(x){}
   if(!CLIP){ toast('Noch nichts kopiert. Element markieren und ⌘C drücken.'); return; }
   var c = clone(CLIP); c.id = uid(); if(c.props && c.props.options) c.props.options.forEach(function(o){ o.id = uid(); }); if(c.props && c.props.key) c.props.key = uniqueKey(c.props.key);
   var pg = curPage(), at = pg.blocks.length;
@@ -8520,6 +8522,49 @@ function pasteBlock(){
   insertBlocks([c], S.pi, at);
   toast((BNAME[c.type]||'Element')+' auf Seite '+(S.pi+1)+' eingefügt');
 }
+/* ---- Seiten kopieren: liegt im Browser-Speicher, darum auch in einem anderen Funnel oder einem zweiten Tab einfügbar ---- */
+var PCLIP = null;
+try{ PCLIP = JSON.parse(localStorage.getItem('tt-pclip') || 'null'); }catch(x){}
+function clipLast(v){ try{ if(v) localStorage.setItem('tt-clip-last', v); return localStorage.getItem('tt-clip-last') || ''; }catch(x){ return ''; } }
+function copyPage(i){
+  var f = F(), p = f.pages[i == null ? S.pi : i]; if(!p) return;
+  var pc = {page:clone(p), fid:f.id, fname:f.name || '', ts:Date.now()};
+  try{ localStorage.setItem('tt-pclip', JSON.stringify(pc)); }catch(x){ toast('Seite ist zu groß zum Kopieren (viele eingebettete Bilder).'); return; }
+  PCLIP = pc; clipLast('page');
+  toast('Seite „'+(p.name || 'Seite')+'“ kopiert. Im Ziel-Funnel mit ⌘V oder unter Seiten einfügen, auch in einem anderen Tab.');
+  renderLeft(); renderRight();
+}
+function pastePage(){
+  try{ PCLIP = JSON.parse(localStorage.getItem('tt-pclip') || 'null'); }catch(x){}
+  if(!PCLIP || !PCLIP.page){ toast('Noch keine Seite kopiert. Seite öffnen und unter „Seite“ auf Kopieren klicken.'); return; }
+  var f = F(), c = clone(PCLIP.page), same = PCLIP.fid === f.id;
+  var ids = {}; f.pages.forEach(function(p){ ids[p.id] = 1; });
+  var cut = 0, ok = function(id){ if(!id) return ''; if(same && ids[id]) return id; cut++; return ''; };
+  c.id = uid(); delete c.hidden;
+  if(f.pages.some(function(p){ return p.name === c.name; })) c.name += ' (Kopie)';
+  /* Sprünge zeigen auf Seiten des Quell-Funnels: in einem anderen Funnel gibt es die nicht, dann geht es einfach zur nächsten Seite */
+  if(c.next) c.next = ok(c.next);
+  (c.logic || []).forEach(function(r){ r.goto = ok(r.goto); });
+  (c.scoreRoutes || []).forEach(function(r){ r.goto = ok(r.goto); });
+  snap(true);
+  (c.blocks || []).forEach(function(b){
+    b.id = uid(); var pr = b.props || (b.props = {});
+    if(pr.options) pr.options.forEach(function(o){ o.id = uid(); if(o.goto) o.goto = ok(o.goto); });
+    if(pr.target) pr.target = ok(pr.target);
+    (pr.routes || []).forEach(function(r){ r.goto = ok(r.goto); });
+    if(pr.key) pr.key = uniqueKey(pr.key);
+  });
+  var at = S.pi + 1; f.pages.splice(at, 0, c); S.pi = at; S.sel = null; S.rtab = 'page';
+  touch(); renderLeft(); renderCanvas(); renderRight();
+  toast('Seite „'+c.name+'“ eingefügt'+(same ? '' : ' aus „'+(PCLIP.fname || 'anderem Funnel')+'“')+(cut ? '. '+cut+' Sprung'+(cut > 1 ? 'ziele' : 'ziel')+' gab es hier nicht, dort geht es jetzt zur nächsten Seite.' : '.'));
+}
+function pclipLabel(){ return PCLIP && PCLIP.page ? '„'+(PCLIP.page.name || 'Seite')+'“' : ''; }
+/* Zweiter Tab hat etwas kopiert: Einfügen-Knöpfe sofort aktualisieren */
+window.addEventListener('storage', function(e){
+  if(e.key !== 'tt-pclip' && e.key !== 'tt-clip') return;
+  try{ if(e.key === 'tt-pclip') PCLIP = JSON.parse(e.newValue || 'null'); else CLIP = JSON.parse(e.newValue || 'null'); }catch(x){}
+  if(S.view === 'editor' && F()){ renderLeft(); renderRight(); }
+});
 function delBlock(){
   var pg = curPage(), ix = pg.blocks.map(function(b){ return b.id; }).indexOf(S.sel); if(ix < 0) return;
   snap(true); var own1 = boxOf(pg, ix); if(own1) own1.b.props.count = Math.max(0, (+own1.b.props.count || 0) - 1); pg.blocks.splice(ix,1); S.sel = null; S.rtab = 'page'; touch(); renderLeft(); renderCanvas(true); renderRight();
@@ -9234,7 +9279,7 @@ function logicModal(focus){
 function flowModal(){ logicModal(); }
 function pageJump(anchor){
   var f = F();
-  dropdown(anchor, f.pages.map(function(p, i){ return {k:'p'+i, ic:i===S.pi?'check':'file', l:(i+1)+' · '+p.name, fn:function(){ selectPage(i); }}; }).concat(['-', {k:'add', ic:'plus', l:'Seite hinzufügen', fn:addPage}, {k:'flow', ic:'branch', l:'Logik öffnen', fn:flowModal}]));
+  dropdown(anchor, f.pages.map(function(p, i){ return {k:'p'+i, ic:i===S.pi?'check':'file', l:(i+1)+' · '+p.name, fn:function(){ selectPage(i); }}; }).concat(['-', {k:'add', ic:'plus', l:'Seite hinzufügen', fn:addPage}, {k:'pcopy', ic:'copy', l:'Diese Seite kopieren', fn:function(){ copyPage(S.pi); }}].concat(PCLIP && PCLIP.page ? [{k:'ppaste', ic:'paste', l:'Kopierte Seite '+pclipLabel()+' einfügen', fn:pastePage}] : []).concat([{k:'flow', ic:'branch', l:'Logik öffnen', fn:flowModal}])));
 }
 
 /* ---- Veröffentlichen: Checkliste → Live → Teilen ---- */
@@ -10372,7 +10417,7 @@ var ACT = {
   pjump:function(el){ pageJump(el); },
   pdup:function(el){ dupPage(+el.getAttribute('data-i')); },
   pdel:function(el){ delPage(+el.getAttribute('data-i')); },
-  bup:function(){ moveBlock(-1); }, bdown:function(){ moveBlock(1); }, bdup:dupBlock, bcopy:copyBlock, bpaste:pasteBlock, bdel:delBlock,
+  bup:function(){ moveBlock(-1); }, bdown:function(){ moveBlock(1); }, bdup:dupBlock, bcopy:copyBlock, bpaste:pasteBlock, pcopy:function(el){ copyPage(+el.getAttribute('data-i')); }, ppaste:pastePage, bdel:delBlock,
   seg:function(el){
     var scope = el.getAttribute('data-scope'), k = el.getAttribute('data-k'), v = el.getAttribute('data-v'); if(el.getAttribute('data-t') === 'number') v = +v;
     snap(true); setScoped(scope, k, v); renderCanvas(true); renderRight();
@@ -10546,7 +10591,9 @@ document.addEventListener('keydown', function(e){
   if(e.key === 'Escape' && S.paint){ e.preventDefault(); fmtStop(); toast('Format übertragen abgebrochen'); return; }
   if(mod && e.altKey && !typing && (e.code === 'KeyC' || e.code === 'KeyV')){ e.preventDefault(); if(e.code === 'KeyC') fmtCopy(false); else { var fb = selBlock(); if(fb) fmtApply(fb); else toast('Erst ein Element markieren'); } return; }
   var textSel = getSelection && String(getSelection()).length > 0;
-  if(mod && !e.shiftKey && e.key.toLowerCase() === 'v' && !typing){ e.preventDefault(); pasteBlock(); return; }
+  if(mod && !e.shiftKey && e.key.toLowerCase() === 'v' && !typing){ e.preventDefault(); if(clipLast() === 'page') pastePage(); else pasteBlock(); return; }
+  /* Nichts markiert: ⌘C kopiert die ganze Seite */
+  if(mod && !e.shiftKey && e.key.toLowerCase() === 'c' && !typing && !S.sel && !textSel && !inl){ e.preventDefault(); copyPage(S.pi); return; }
   /* Ohne markiertes Element: ←/→ oder A/D blättern durch die Seiten */
   if(!typing && !S.sel && !mod && !e.altKey && !inl && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'a' || e.key === 'd' || e.key === 'A' || e.key === 'D')){
     var dir = (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') ? 1 : -1, ni = S.pi + dir;
