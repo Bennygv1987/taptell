@@ -98,6 +98,21 @@
 .fp-btn.pulse::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:fpPulse 2.2s var(--ease-out) infinite}
 @keyframes fpPulse{0%{box-shadow:0 0 6px 0 color-mix(in srgb,var(--pc,var(--p)) var(--plo),transparent)}70%,100%{box-shadow:0 0 calc(var(--pls)*1.6) var(--pls) transparent}}
 @keyframes fpPulseR{0%,100%{box-shadow:0 0 10px 0 transparent}50%{box-shadow:0 0 16px 2px color-mix(in srgb,var(--pc,var(--p)) var(--plo),transparent)}}
+/* Hervorheben: weitere CTA-Effekte. Bewegung über translate/rotate/scale statt transform, damit das Druck-Feedback (:active) erhalten bleibt.
+   Jeder Effekt spielt kurz und ruht dann, damit der Button auffällt, ohne zu nerven. Stärke über --atk (Sanft/Mittel/Stark). */
+.fp-btn.pl-soft{--atk:.6}.fp-btn.pl-strong{--atk:1.5}
+.fp-btn.at-shine{position:relative;overflow:hidden;isolation:isolate}
+.fp-btn.at-shine::after{content:'';position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;background:linear-gradient(100deg,transparent 10%,color-mix(in srgb,var(--shc,#fff) calc(var(--sha,34%)*var(--atk,1)),transparent) 50%,transparent 90%);transform:translateX(-130%) skewX(-18deg);animation:fpShine 3.4s var(--ease-in-out) infinite}
+.fp-btn.outline.at-shine,.fp-btn.soft.at-shine,.fp-btn.ghost.at-shine{--shc:currentColor;--sha:14%} /* helle Buttons: Schimmer in Textfarbe, weiß wäre unsichtbar */
+@keyframes fpShine{0%{transform:translateX(-130%) skewX(-18deg)}38%,100%{transform:translateX(340%) skewX(-18deg)}}
+.fp-btn.at-bounce{animation:fpBounce 2.6s infinite}
+@keyframes fpBounce{0%{translate:0 0;animation-timing-function:var(--ease-out)}11%{translate:0 calc(-7px*var(--atk,1));animation-timing-function:cubic-bezier(.45,0,.55,1)}22%{translate:0 0;animation-timing-function:var(--ease-out)}30%{translate:0 calc(-3px*var(--atk,1));animation-timing-function:cubic-bezier(.45,0,.55,1)}38%,100%{translate:0 0}}
+.fp-btn.at-wiggle{animation:fpWiggle 3.2s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes fpWiggle{0%,26%,100%{rotate:0deg}4%{rotate:calc(-1.2deg*var(--atk,1))}9%{rotate:calc(1.2deg*var(--atk,1))}14%{rotate:calc(-.8deg*var(--atk,1))}19%{rotate:calc(.5deg*var(--atk,1))}23%{rotate:calc(-.2deg*var(--atk,1))}}
+.fp-btn.at-breathe{animation:fpBreathe 2.8s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes fpBreathe{0%,100%{scale:1}50%{scale:calc(1 + .03*var(--atk,1))}}
+.fp-btn.at-nudge svg,.fp-btn.at-nudge:not(:has(svg)){animation:fpNudge 2.4s var(--ease-out) infinite}
+@keyframes fpNudge{0%,38%,100%{translate:0 0}9%{translate:calc(5px*var(--atk,1)) 0}19%{translate:0 0}28%{translate:calc(2.5px*var(--atk,1)) 0}}
 .fp-sub{display:block;text-align:center;font-size:12.5px;color:var(--mt);margin-top:8px}
 .fp-q{font-family:var(--hf);font-weight:650;font-size:calc(17px*var(--sc,1));margin:0 0 4px;letter-spacing:-.01em}
 .fp-qd{font-size:14px;color:var(--mt);margin:0 0 12px}
@@ -396,6 +411,8 @@ a.fp-tt:active{transform:scale(.97)}
   .fp-opts>*{animation:none!important}
   .fp-opt:active,.fp-btn:active,.fp-emo button:active,.fp-star:active,.fp-sopt:active{transform:none}
   .fp-face.pop{animation:none}.fp-btn.pulse::before{animation:fpPulseR 2.2s ease infinite}
+  .fp-btn.attn,.fp-btn.attn svg{animation:none}.fp-btn.at-shine{overflow:visible}.fp-btn.at-shine::after{display:none} /* statt Bewegung: sanft auf- und abblendender Schein */
+  .fp-btn.attn{position:relative;--plo:40%}.fp-btn.attn::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:fpPulseR 2.2s ease infinite}
 }
 
 /* Ziffern/Buchstaben in Kreisen optisch exakt mittig (unabhängig von den Schrift-Metriken) */

@@ -422,7 +422,6 @@ function tGehlen(){
     '.fp-cb .box{width:22px;height:22px;border-radius:4px;border:1.5px solid rgba(43,42,43,.25)}',
     '.fp-btn{font-size:15px;min-height:56px;padding:7px 28px}',
     '.fp-btn.auto{width:auto}',
-    '.fp-btn.two:not(.gradient){box-shadow:0 0 0 3px rgba(170,197,32,.3)}',
     '.fp-btn.two:not(.gradient) .sb{font-size:12px}',
     '.fp-btn.gradient{font-size:18px;padding:12px 24px;justify-content:center;gap:28px;min-height:97px}',
     '.fp-btn.gradient .tx{align-items:flex-start;text-align:left}',
