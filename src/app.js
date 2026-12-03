@@ -1514,10 +1514,10 @@ function renderRight(){
    Häufiges oben und offen, Seltenes darunter und zu. Der Zustand bleibt pro Abschnitt gespeichert. */
 var PANEL_GROUPS = {
   page:[['', ['Seite', 'Weiterleitung', 'Hintergrund']]],
-  design:[['Grundlagen', ['Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
+  design:[['Grundlagen', ['Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten', 'Tipp-Effekte']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
   set:[['Funnel', ['Allgemein', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
 };
-var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Tipp-Effekt':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
+var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1, 'Tipp-Effekte':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
 function enhancePanel(rp, tab){
   if(tab === 'el') return;
   var body = rp.querySelector('#rps') || rp, secs = [].slice.call(body.querySelectorAll('.psec')).filter(function(x){ return x.querySelector(':scope > h5'); });
@@ -1767,10 +1767,34 @@ function optionsEditor(p){
    Mehr = Verhalten, Sichtbarkeit, Feld-Schlüssel. Leere Werte kommen aus dem Theme, geänderte zeigen einen Punkt mit Zurücksetzen. */
 /* Smiley-Pille: Text darunter ('' wechselnd, 'ends' nur links/rechts, 'none' keiner) */
 function pillMode(p){ return p.pillText || ''; }
+/* Tipp-Effekte: Funnel (Design) → Seite → Element */
+var TAP_T = {choice:1, rating:1, checkbox:1, button:1};
+var TAP_GRADS = [['#5b3df5','#ff6f8e','Violett – Pink'],['#ff6f8e','#ffb35e','Pink – Orange'],['#06b6d4','#6366f1','Türkis – Indigo'],['#10b981','#a3e635','Grün – Limette'],['#f59e0b','#ef4444','Gelb – Rot'],['#111827','#6b7280','Graphit']];
+function tapName(k){ var o = FP.TAP_STYLES.filter(function(x){ return x[0] === k; })[0]; return o ? o[1] : 'Aus'; }
+function tapOpts(inherit){ return (inherit ? [['','Wie im Funnel'],['none','Aus']] : [['','Aus']]).concat(FP.TAP_STYLES); }
+function tapHint(k, fallback){ return '<div class="hint" style="margin:-6px 0 12px">'+esc(FP.TAP_HINT[k] || fallback || '')+'</div>'; }
+function tapColors(o, scope, kC, k1, k2, inherit){
+  var c = o[kC] || '', prim = (F().theme || {}).primary || '#4b4bf0';
+  var h = field([kC,'seg','Farbe',(inherit ? [['','Wie im Funnel'],['main','Hauptfarbe']] : [['','Hauptfarbe']]).concat([['custom','Eigene'],['grad','Verlauf']])], o, scope);
+  if(c === 'custom') h += '<div class="fld"><label>Eigene Farbe</label>'+colorField(scope, k1, o[k1] || prim)+'</div>';
+  if(c === 'grad') h += '<div class="row2"><div class="fld"><label>Verlauf von</label>'+colorField(scope, k1, o[k1] || prim)+'</div><div class="fld"><label>Verlauf bis</label>'+colorField(scope, k2, o[k2] || '#ff6f8e')+'</div></div>'
+    + '<div class="tgrads" role="group" aria-label="Fertige Verläufe">'+TAP_GRADS.map(function(g){ var on = (o[k1] || '').toLowerCase() === g[0] && (o[k2] || '').toLowerCase() === g[1]; return '<button type="button" class="tgrad'+(on ? ' on' : '')+'" data-a="tapGrad" data-scope="'+scope+'" data-k1="'+k1+'" data-k2="'+k2+'" data-v="'+g[0]+','+g[1]+'" title="'+esc(g[2])+'" aria-label="'+esc(g[2])+'" style="background:linear-gradient(120deg,'+g[0]+','+g[1]+')"></button>'; }).join('')+'</div>';
+  return h;
+}
+function tapTry(v, label){ return '<button class="btn sm" data-a="fxTry" data-v="'+v+'">'+I('play',13)+label+'</button>'; }
+function tapBlockHtml(b){
+  var p = b.props, isBtn = b.type === 'button', inh = FP.TAP_STYLES.filter(function(x){ var c = FP.tapCfg(F().theme, curPage(), null, isBtn); return c && x[0] === c.k; })[0];
+  var h = field(['tapFx','select','Effekt beim Antippen',tapOpts(true)], p, 'p');
+  h += p.tapFx && p.tapFx !== 'none' ? tapHint(p.tapFx) : tapHint('', p.tapFx === 'none' ? 'Für dieses Element aus.' : 'Aus Seite oder Design: '+(inh ? inh[1] : 'Aus')+'.');
+  if(b.type === 'rating' && p.tapFx && !FP.TAP_RATE[p.tapFx] && p.tapFx !== 'none') h += '<div class="hint" style="margin:-6px 0 12px">Bei Bewertungen wirken nur Gummi, Funken, Sterne, Konfetti und Kippen.</div>';
+  if(p.tapFx && p.tapFx !== 'none') h += tapColors(p, 'p', 'tapC', 'tapC1', 'tapC2', true)
+    + '<div class="fmtbar">'+tapTry('el', 'Zeigen')+'<button class="btn sm" data-a="tapAll">'+I('copy',13)+'Für ganzen Funnel</button></div>';
+  return h;
+}
 var DESIGN_K = {};
 ('hl level size lh variant upper bleed ratio height radius fit edgeTop edgeTopH edgeTopFlip edgeBot edgeBotH edgeBotFlip icon iconLeft iconEdge btnBg btnColor btnBw btnBc bSize icColor full bpad shadow pulse pulseI gradA gradB gradAng radiusOn '
  + 'faceStyle faceNoText faceBare faceEnds cols colsD optAlign optFw optSubFw zoom coverFade coverAlign coverFadeS coverTx coverSize coverRad chipStyle chipArr chipIcon chipGrad chipRad chipSize '
- + 'calStyle calAcc calAccText calShape calDays calDayShadow calSelShadow slotStyle slotCols calCard calBg calText calRadius bxStyle chip labels gray speed acolor hand flip rotate textSide showBar showValue').split(' ').forEach(function(k){ DESIGN_K[k] = 1; });
+ + 'calStyle calAcc calAccText calShape calDays calDayShadow calSelShadow slotStyle slotCols calCard calBg calText calRadius bxStyle tapFx tapC tapC1 tapC2 chip labels gray speed acolor hand flip rotate textSide showBar showValue').split(' ').forEach(function(k){ DESIGN_K[k] = 1; });
 var DESIGN_T = {social:{size:1}, arrow:{size:1, style:1, anim:1}, loader:{size:1, anim:1}};
 var ACC = (function(){ try{ return JSON.parse(localStorage.getItem('tt-acc') || '{}'); }catch(e){ return {}; } })();
 function isDesignKey(k, type){ return !!(DESIGN_K[k] || (DESIGN_T[type] && DESIGN_T[type][k]) || STYLE_KEYS.indexOf(k) >= 0 || k === 'align' || k === 'half' || k === 'mt' || k === 'mb'); }
@@ -1817,6 +1841,7 @@ function panelElement(b){
     h += accSec('place', 'Anordnung & Abstände', F_(place), overrides(place, p), false);
     if(TEXTY[b.type]) h += accSec('typo', 'Schrift', F_(typo, dv), overrides(typo, p), false);
     if(INNER_T[b.type]) h += accSec('inner', b.type === 'choice' ? 'Antworten: Farben & Flächen' : 'Farben & Flächen', F_(inner), overrides(inner, p), false);
+    if(TAP_T[b.type]) h += accSec('tap', 'Tipp-Effekt', tapBlockHtml(b), overrides([['tapFx'],['tapC'],['tapC1'],['tapC2']], p), !!p.tapFx);
     if(b.type !== 'button' && b.type !== 'box') h += accSec('box', 'Hintergrund & Rahmen', F_(boxMain, dv) + '<div class="dimw'+(boxOn ? '' : ' dim')+'">'+F_(boxDep, dv)+(boxOn ? '' : '<div class="hint" style="margin:-4px 0 4px">Ecken und Innenabstand wirken, sobald Hintergrund, Rahmen oder Schatten gesetzt ist.</div>')+'</div>', overrides(STYLE_BOX, p), false);
     if(b.type === 'box') h += accSec('box', 'Hintergrund, Rahmen & Schatten', F_(STYLE_BOX, dv), overrides(STYLE_BOX, p), true);
     return h + '</div>';
@@ -1854,6 +1879,7 @@ function panelPage(){
   h += '<div class="psec"><h5>'+I('branch',13)+'Weiterleitung</h5><button class="btn sm" data-a="flow" style="width:100%;justify-content:center;margin-bottom:10px">'+I('branch',13)+(lgN ? 'Logik bearbeiten ('+lgN+(lgN===1?' Regel':' Regeln')+')' : 'Logik-Builder öffnen')+'</button><div class="fld"><label>Nach dieser Seite</label><select class="inp" data-pp="next">'+pageOptions(pg.next,'Nächste Seite (Standard)')+'</select><div class="hint">Regeln aus dem Logik-Builder und Antwort-Verzweigungen haben Vorrang.</div></div>'
     + '<div class="flab">Weiterleitung nach Punktzahl (Quiz)</div>' + (pg.scoreRoutes||[]).map(function(r, i){ return '<div class="strl" style="align-items:center"><input class="inp" type="number" style="width:58px" data-sr="'+i+'" data-sk="min" value="'+r.min+'" title="von"><span style="color:var(--mut)">–</span><input class="inp" type="number" style="width:58px" data-sr="'+i+'" data-sk="max" value="'+r.max+'" title="bis"><select class="inp" data-sr="'+i+'" data-sk="goto">'+pageOptions(r.goto,'Seite wählen')+'</select><button class="ibtn" data-a="srDel" data-i="'+i+'">'+I('x')+'</button></div>'; }).join('')
     + '<button class="btn sm" data-a="srAdd">'+I('plus',13)+'Regel hinzufügen</button><div class="hint">Summe der Punkte aller gewählten Antworten.</div></div>';
+  h += '<div class="psec"><h5>Tipp-Effekte</h5>' + field(['tapFx','select','Antworten auf dieser Seite',tapOpts(true)], pg, 'pp') + field(['btnFx','select','Buttons auf dieser Seite',tapOpts(true)], pg, 'pp') + '<div class="hint">„Wie im Funnel“ nimmt die Einstellung aus Design → Tipp-Effekte.</div></div>';
   h += '<div class="psec"><h5>Hintergrund</h5><div class="fld"><label>Hintergrundfarbe (nur diese Seite)</label><div style="display:flex;gap:6px">'+colorField('pp','bg',pg.bg||'')+(pg.bg?'<button class="ibtn" data-a="clearProp" data-scope="pp" data-k="bg">'+I('x')+'</button>':'')+'</div></div>'
     + field(['bgImage','image','Hintergrundbild (nur diese Seite)'], pg, 'pp') + '</div>';
   if(CLIP) h += '<div class="psec"><button class="btn sm" data-a="bpaste" style="width:100%;justify-content:center">'+I('paste',13)+esc(BNAME[CLIP.type]||'Element')+' hier einfügen</button></div>';
@@ -1926,7 +1952,7 @@ function hlPicker(v){
 /* ---- Beta: neue Effekte einzeln zum Ausprobieren, gelten nur für diesen Funnel.
    Alle Werte liegen flach im Theme (fx…), damit sie später ohne Umbau in Design oder Funnel umziehen können. ---- */
 function panelBeta(){
-  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext','fxTap'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
+  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
   var sec = function(title, inner){ return '<div class="psec"><h5>'+title+'</h5>'+inner+'</div>'; };
   var tryb = function(v, label){ return '<button class="btn sm" data-a="fxTry" data-v="'+v+'">'+I('play',13)+label+'</button>'; };
   return '<div class="callout beta-note">'+I('sparkles',15)+'<div><b>Beta-Funktionen</b><span>Neue Effekte zum Testen. Jeder lässt sich einzeln schalten und gilt nur für diesen Funnel. Live sind sie nach dem Veröffentlichen.'+(on ? ' Aktiv: '+on+'.' : '')+'</span></div></div>'
@@ -1935,7 +1961,6 @@ function panelBeta(){
       + (t.fxConf === 'emoji' ? '<div class="fld"><label>Emojis</label><input class="inp" data-t="fxConfEmoji" value="'+esc(t.fxConfEmoji||'')+'" placeholder="Leer = Party-Mix"><div class="hint">Einfach hintereinander einfügen.</div></div>' : '')
       + tryb('conf', 'Konfetti testen'))
     + sec('Mikroanimationen', field(['fxMicro','toggle','Einschalten','Antwortkarten federn und zeigen eine Welle ab dem Fingerpunkt, die anderen treten zurück. Sterne ploppen nacheinander. Auf Android vibriert es leicht.'], t, 't'))
-    + sec('Tipp-Effekt', field(['fxTap','select','Stil',FP.TAP_STYLES], t, 't') + '<div class="hint" style="margin:-6px 0 12px">'+({'':'Wähle einen Stil. Gilt für Antwortkarten, Chips, Bildkacheln und Häkchen.','jelly':'Die Antwort federt wie Gummi und der Haken zeichnet sich.','ring':'Eine Lichtkante läuft einmal um den Rahmen der gewählten Antwort.','spark':'Kleine Funken springen aus dem Haken, die Antwort federt kurz.','shine':'Ein Glanzstreifen zieht über die Antwort, ein Lichthof breitet sich aus.'})[t.fxTap||'']+'</div>' + (t.fxTap ? tryb('tap', 'An der ersten Antwort zeigen') : ''))
     + sec('Eingabefelder', field(['fxInputs','toggle','Einschalten','Die Beschriftung steht im leeren Feld und gleitet beim Tippen nach oben. Gültige E-Mail und Telefonnummer bekommen einen Haken, bei Fehlern schüttelt das Feld kurz.'], t, 't'))
     + sec('Fortschrittsbalken', field(['fxProg','toggle','Einschalten','Der Balken federt, eine Lichtkante läuft mit. Kurz vor dem Ende erscheint einmal „Fast geschafft“.'], t, 't'))
     + sec('Weiter-Button', field(['fxNext','toggle','Einschalten','Sobald alle Pflichtangaben einer Seite stimmen, federt der Button einmal und leuchtet kurz auf.'], t, 't'))
@@ -1965,6 +1990,11 @@ function panelDesign(){
     + seg('headingWeight','Stärke Überschriften',[[400,'400'],[500,'500'],[600,'600'],[700,'700'],[800,'800']])
     + '<div class="row2">' + rng('headingLs','Laufweite Überschr.',[-6,10,1,'',-2]) + rng('lineHeight','Zeilenhöhe Text',[1.2,2,0.05,'',1.55]) + '</div><div class="row2">' + rng('headingLh','Zeilenhöhe Überschr.',[0.9,1.8,0.05,'',1.15]) + '<span></span></div>'
     + tgl('headingUpper','Überschriften in Großbuchstaben') + hlPicker(t.hlStyle || 'swoosh') + '</div>';
+  h += '<div class="psec"><h5>Tipp-Effekte</h5>'
+    + field(['fxTap','select','Antworten, Chips & Häkchen',tapOpts(false)], t, 't') + (t.fxTap ? tapHint(t.fxTap) : '')
+    + field(['fxBtn','select','Buttons',tapOpts(false)], t, 't') + (t.fxBtn ? tapHint(t.fxBtn) : '')
+    + (t.fxTap || t.fxBtn ? tapColors(t, 't', 'fxTapC', 'fxTapC1', 'fxTapC2', false) + '<div class="fmtbar">'+(t.fxTap ? tapTry('tap', 'Antwort zeigen') : '')+(t.fxBtn ? tapTry('btn', 'Button zeigen') : '')+'</div>' : '')
+    + '<div class="hint">Gilt für den ganzen Funnel. Pro Seite änderst du es unter Seite, pro Element unter Element → Design.</div></div>';
   h += '<div class="psec"><h5>Buttons</h5>' + field(['btnVariant','select','Standard-Stil',[['filled','Gefüllt'],['gradient','Verlauf'],['soft','Soft'],['outline','Rahmen']]], t, 't')
     + (t.btnVariant === 'gradient' ? '<div class="row2"><div class="fld"><label>Verlauf von</label>'+colorField('t','btnG1',t.btnG1||'')+'</div><div class="fld"><label>Verlauf bis</label>'+colorField('t','btnG2',t.btnG2||'')+'</div></div>'+rng('btnGAng','Richtung',[0,360,5,'°',135])+'<div class="hint" style="margin:-4px 0 10px">Leer = Verlauf aus deiner Primärfarbe. Einzelne Buttons kannst du unter Element → Design anders einstellen.</div>' : '')
     + '<div class="row2">' + rng('btnPad','Innen oben/unten',[4,28,1,'px',16]) + rng('btnPadX','Innen links/rechts',[8,48,1,'px',22]) + '</div>'
@@ -4001,12 +4031,22 @@ var ACT = {
   /* Beta-Effekte direkt im Handy ansehen, ohne Funnel durchzuklicken */
   fxTry:function(el){
     var scr = $('#scr'); if(!scr) return;
-    if(el.getAttribute('data-v') === 'tap'){
-      var o = scr.querySelector('.fp-opt,.fp-chip,.fp-cv,.fp-cb'); if(!o){ toast('Auf dieser Seite gibt es keine Antwort zum Antippen'); return; }
+    var tv = el.getAttribute('data-v');
+    if(tv === 'tap' || tv === 'btn' || tv === 'el'){
+      var sb = tv === 'el' ? selBlock() : null, o;
+      if(sb) o = scr.querySelector('[data-act][data-bid="'+sb.id+'"]');
+      else if(tv === 'tap') o = scr.querySelector('.fp-opt,.fp-chip,.fp-cv,.fp-cb');
+      else { var bl = [].filter.call(scr.querySelectorAll('.fp-btn,.fp-auto'), function(x){ return x.offsetParent; }); o = bl[bl.length - 1]; }
+      if(!o){ toast(tv === 'btn' ? 'Auf dieser Seite gibt es keinen Button' : 'Auf dieser Seite gibt es keine Antwort zum Antippen'); return; }
+      var ob = (curPage().blocks || []).filter(function(x){ return x.id === o.getAttribute('data-bid'); })[0] || null, isB = o.classList.contains('fp-btn') || o.classList.contains('fp-auto');
+      var cfg = FP.tapCfg(F().theme, curPage(), ob, isB);
+      if(cfg && ob && ob.type === 'rating' && !FP.TAP_RATE[cfg.k]) cfg = null;
+      if(!cfg){ toast('Hier ist kein Tipp-Effekt aktiv'); return; }
       o.scrollIntoView({block:'nearest'});
-      var cb = o.classList.contains('fp-cb'), cls = cb ? 'on' : 'sel', had = o.classList.contains(cls);
-      o.classList.add(cls); FP.fxHit(o, F().theme.fxTap, null, cb ? o.querySelector('.box') : null);
-      if(!had) setTimeout(function(){ o.classList.remove(cls); }, 1100);
+      var cb = o.classList.contains('fp-cb'), cls = isB || o.classList.contains('fp-star') ? '' : cb ? 'on' : 'sel', had = cls && o.classList.contains(cls);
+      if(cls) o.classList.add(cls);
+      var r = o.getBoundingClientRect(); FP.fxHit(o, cfg, {clientX:r.left + r.width * .7, clientY:r.top + r.height * .4}, cb ? o.querySelector('.box') : null);
+      if(cls && !had) setTimeout(function(){ o.classList.remove(cls); }, 1100);
       return;
     }
     if(el.getAttribute('data-v') === 'conf'){ FP.confetti(scr, F(), {contained:true}); return; }
@@ -4014,6 +4054,14 @@ var ACT = {
     var bs = scr.querySelectorAll('.fp-btn'), btn = bs.length ? bs[bs.length - 1] : null;
     if(btn && btn.offsetParent) btn.scrollIntoView({block:'nearest'});
     FP.fxSent(btn && btn.offsetParent ? btn : null, scr, true, vars, function(){ renderCanvas(true); });
+  },
+  tapGrad:function(el){ var sc = el.getAttribute('data-scope'), g = el.getAttribute('data-v').split(','); snap(true); setScoped(sc, el.getAttribute('data-k1'), g[0]); setScoped(sc, el.getAttribute('data-k2'), g[1]); renderCanvas(true); renderRight(); },
+  tapAll:function(){
+    var b = selBlock(); if(!b || !b.props.tapFx) return; var f = F(), p = b.props, isBtn = b.type === 'button'; snap(true);
+    f.theme[isBtn ? 'fxBtn' : 'fxTap'] = p.tapFx === 'none' ? '' : p.tapFx;
+    if(p.tapC){ f.theme.fxTapC = p.tapC === 'main' ? '' : p.tapC; f.theme.fxTapC1 = p.tapC1 || ''; f.theme.fxTapC2 = p.tapC2 || ''; }
+    f.pages.forEach(function(pg){ delete pg[isBtn ? 'btnFx' : 'tapFx']; (pg.blocks || []).forEach(function(x){ if(x.props && (x.type === 'button') === isBtn) ['tapFx','tapC','tapC1','tapC2'].forEach(function(k){ delete x.props[k]; }); }); });
+    touch(); renderCanvas(true); renderRight(); toast((isBtn ? 'Alle Buttons' : 'Alle Antworten') + ' im Funnel nutzen jetzt „' + tapName(f.theme[isBtn ? 'fxBtn' : 'fxTap']) + '“');
   },
   device:function(el){ S.device = el.getAttribute('data-v'); renderEditor(); },
   devPick:function(el, e){ if(e) e.stopPropagation(); var cur = curDevice().k; dropdown(el, DEVICES.map(function(d){ return {k:d.k, l:d.n+' · '+d.w+' × '+d.h, ic:d.k === cur ? 'check' : 'mobile', fn:function(){ try{ localStorage.setItem('tt-phone', d.k); }catch(x){} renderEditor(); }}; })); },

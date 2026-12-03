@@ -1498,3 +1498,12 @@ button.hd.tdy .dt i{background:#fff}
 .beta-note>svg{flex:none;margin-top:2px}
 .beta-note b{display:block;color:var(--ink)}
 .beta-note span{color:var(--ink2)}
+
+/* Tipp-Effekte: fertige Verläufe als Muster */
+.tgrads{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.tgrad{width:28px;height:28px;border-radius:var(--r-pill);border:0;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);transition:transform var(--dur-press) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)}
+.tgrad:active{transform:scale(.97)}
+.tgrad.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.tgrad:focus-visible{outline:none;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--a)}
+@media (hover:hover) and (pointer:fine){.tgrad:hover{transform:translateY(-1px)}}
+@media (prefers-reduced-motion:reduce){.tgrad:hover{transform:none}}

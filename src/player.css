@@ -1217,31 +1217,49 @@ svg.dt .o{opacity:.35}
 @keyframes fxStar{0%{scale:.6;rotate:-14deg}55%{scale:1.18;rotate:6deg}100%{scale:1;rotate:0deg}}
 .fx-mic .fp-cb .box.fx-pop{animation:fxPop 320ms var(--ease-out)}
 
-/* Tipp-Effekt: Haken zeichnet sich, dazu Gummi, Rundlauf-Rahmen, Funken oder Glanz (FP.fxHit) */
-.fx-tap .fx-ck .chk svg path,.fx-tap .fx-ck .box svg path{stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw 300ms var(--ease-out) 50ms forwards}
-.fx-tap .fx-ck .chk,.fx-tap .fp-cb.fx-ck .box{animation:fxCk 360ms var(--ease-out)}
+/* Tipp-Effekte (FP.fxHit): Haken zeichnet sich, dazu einer von 9 Effekten. Farben über --fx1/--fx2 (Standard: Hauptfarbe) */
+.fx-ck .chk svg path,.fp-cb.fx-ck .box svg path{stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw 300ms var(--ease-out) 50ms forwards}
+.fx-ck .chk,.fp-cb.fx-ck .box{animation:fxCk 360ms var(--ease-out)}
 @keyframes fxCk{0%{scale:.7}55%{scale:1.15}100%{scale:1}}
-.fx-tap .fx-jel{animation:fxJel 440ms var(--ease-out)}
+.fx-jel.fx-jel.fx-jel{animation:fxJel 440ms var(--ease-out)}
 @keyframes fxJel{0%{scale:.95}30%{scale:1.04 .95}52%{scale:.98 1.03}74%{scale:1.01 .99}100%{scale:1}}
-.fx-tap .fp-cb .box.fx-jel{animation:fxJelS 420ms var(--ease-out)}
+.fp-cb .box.fx-jel.fx-jel{animation:fxJelS 420ms var(--ease-out)}
 @keyframes fxJelS{0%{scale:.8}35%{scale:1.22 .86}60%{scale:.92 1.1}100%{scale:1}}
-.fx-ring,.fx-shn,.fx-spk{position:absolute;z-index:5;pointer-events:none}
-.fx-ring{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--p) 55%,transparent));animation:fxRingOut 760ms linear forwards}
+.fx-tlt.fx-tlt.fx-tlt{animation:fxTilt 520ms var(--ease-out)}
+@keyframes fxTilt{0%{transform:perspective(520px) rotateX(var(--trx,0deg)) rotateY(var(--try,0deg)) scale(.97)}45%{transform:perspective(520px) rotateX(calc(var(--trx,0deg) * -.3)) rotateY(calc(var(--try,0deg) * -.3)) scale(1.01)}100%{transform:perspective(520px) rotateX(0deg) rotateY(0deg) scale(1)}}
+.fx-ring,.fx-shn,.fx-spk,.fx-pls,.fx-fil{position:absolute;z-index:5;pointer-events:none;--c1:var(--fx1,var(--p));--c2:var(--fx2,var(--c1))}
+.fx-ring{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c1) 55%,transparent));animation:fxRingOut 760ms linear forwards}
 .fx-ring i{position:absolute;inset:0;border-radius:inherit;padding:2.5px;overflow:hidden;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.fx-ring b{position:absolute;left:50%;top:50%;translate:-50% -50%;background:conic-gradient(transparent 0 52%,color-mix(in srgb,var(--p) 35%,transparent) 74%,var(--p) 92%,color-mix(in srgb,var(--p) 35%,#fff) 97%,transparent 100%);animation:fxSpin 560ms var(--ease-in-out) forwards}
+.fx-ring b{position:absolute;left:50%;top:50%;translate:-50% -50%;background:conic-gradient(transparent 0 40%,color-mix(in srgb,var(--c2) 45%,transparent) 62%,var(--c2) 78%,var(--c1) 92%,color-mix(in srgb,var(--c1) 35%,#fff) 97%,transparent 100%);animation:fxSpin 560ms var(--ease-in-out) forwards}
 @keyframes fxSpin{from{rotate:-90deg}to{rotate:270deg}}
 @keyframes fxRingOut{0%,74%{opacity:1}100%{opacity:0}}
 .fx-shn{overflow:hidden;animation:fxHalo 620ms var(--ease-out) forwards}
-.fx-shn i{position:absolute;top:-20%;bottom:-20%;left:0;width:45%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--p) 26%,rgba(255,255,255,.7)) 50%,transparent);translate:-110% 0;rotate:12deg;animation:fxShine 600ms var(--ease-in-out) forwards}
+.fx-shn i{position:absolute;top:-20%;bottom:-20%;left:0;width:45%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--c1) 26%,rgba(255,255,255,.7)) 45%,color-mix(in srgb,var(--c2) 26%,rgba(255,255,255,.7)) 55%,transparent);translate:-110% 0;rotate:12deg;animation:fxShine 600ms var(--ease-in-out) forwards}
 @keyframes fxShine{to{translate:260% 0}}
-@keyframes fxHalo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--p) 38%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+@keyframes fxHalo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c1) 38%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.fx-pls{border:2px solid var(--c1);opacity:.9;animation:fxPulse 620ms var(--ease-out) forwards}
+.fx-pls.b2{border-color:var(--c2)}
+@keyframes fxPulse{to{opacity:0;scale:var(--psx,1.06) var(--psy,1.3)}}
+.fx-fil{overflow:hidden}
+.fx-fil i{position:absolute;border-radius:50%;translate:-50% -50%;scale:.05;opacity:.42;background:linear-gradient(120deg,var(--c1),var(--c2));animation:fxFill 700ms var(--ease-out) forwards}
+@keyframes fxFill{60%{scale:1;opacity:.38}100%{scale:1;opacity:0}}
 .fx-spk{overflow:visible}
-.fx-spk i,.fx-spk u{position:absolute;border-radius:50%;translate:-50% -50%}
-.fx-spk i{background:var(--p);animation:fxSpark 480ms cubic-bezier(.2,.7,.3,1) both}
-.fx-spk i.lt{background:color-mix(in srgb,var(--p) 45%,#fff)}
-.fx-spk u{width:16px;height:16px;border:2px solid var(--p);scale:.4;animation:fxShock 380ms var(--ease-out) forwards}
+.fx-spk i,.fx-spk u,.fx-spk s,.fx-spk em{position:absolute;translate:-50% -50%}
+.fx-spk i,.fx-spk u{border-radius:50%}
+.fx-spk i{background:var(--c1);animation:fxSpark 480ms cubic-bezier(.2,.7,.3,1) both}
+.fx-spk i.lt{background:color-mix(in srgb,var(--c2) 55%,#fff)}
+.fx-spk u{width:16px;height:16px;border:2px solid var(--c1);scale:.4;animation:fxShock 380ms var(--ease-out) forwards}
+.fx-spk s{display:block;color:var(--c1);animation:fxStar 760ms var(--ease-out) both}
+.fx-spk s.b{color:var(--c2)}
+.fx-spk s svg{display:block;width:100%;height:100%;fill:currentColor}
+.fx-spk em{width:6px;height:9px;border-radius:1.5px;background:var(--c1);animation:fxConf 900ms cubic-bezier(.2,.6,.4,1) both}
+.fx-spk em.c1{background:var(--c2)}
+.fx-spk em.c2{background:color-mix(in srgb,var(--c1) 50%,#fff);width:7px;height:7px;border-radius:50%}
+.fx-spk em.c3{background:color-mix(in srgb,var(--c2) 60%,#fff);width:4px;height:10px}
 @keyframes fxSpark{0%{transform:translate(0,0) scale(1);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
 @keyframes fxShock{to{scale:2.6;opacity:0}}
+@keyframes fxStar{0%{transform:translate(0,0) scale(.3) rotate(0deg);opacity:0}20%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1) rotate(var(--r));opacity:0}}
+@keyframes fxConf{0%{transform:translate(0,0) rotate(0deg);opacity:1}45%{transform:translate(calc(var(--x) * .8),var(--y)) rotate(calc(var(--r) * .5));opacity:1}100%{transform:translate(var(--x),calc(var(--y) + var(--f) + 30px)) rotate(var(--r));opacity:0}}
 @keyframes fxSoft{from{opacity:.55}to{opacity:1}}
 @keyframes fxSoftIO{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
 
@@ -1310,12 +1328,14 @@ svg.dt .o{opacity:.35}
   .fx-rip{display:none}
   .fx-mic .fx-pop,.fx-mic .fp-star.fx-pop svg,.fx-mic .fp-cb .box.fx-pop,.fp-btn.fx-done{animation:none}
   .fx-mic .fx-dim{scale:none}
-  .fx-tap .fx-ck .chk svg path,.fx-tap .fx-ck .box svg path{stroke-dasharray:none;animation:none}
-  .fx-tap .fx-ck .chk,.fx-tap .fp-cb.fx-ck .box,.fx-tap .fx-jel,.fx-tap .fp-cb .box.fx-jel{animation:fxSoft 260ms ease}
+  .fx-ck .chk svg path,.fp-cb.fx-ck .box svg path{stroke-dasharray:none;animation:none}
+  .fx-ck .chk,.fp-cb.fx-ck .box,.fx-jel.fx-jel.fx-jel,.fp-cb .box.fx-jel.fx-jel,.fx-tlt.fx-tlt.fx-tlt{animation:fxSoft 260ms ease}
   .fx-ring{filter:none;animation:fxSoftIO 600ms ease forwards}
-  .fx-ring b{animation:none;background:color-mix(in srgb,var(--p) 70%,transparent)}
-  .fx-shn{animation:fxSoftIO 520ms ease forwards;background:color-mix(in srgb,var(--p) 10%,transparent)}
+  .fx-ring b{animation:none;background:linear-gradient(90deg,var(--c1),var(--c2))}
+  .fx-shn{animation:fxSoftIO 520ms ease forwards;background:color-mix(in srgb,var(--c1) 10%,transparent)}
   .fx-shn i{display:none}
+  .fx-pls{animation:fxSoftIO 520ms ease forwards}
+  .fx-fil i{scale:1;animation:fxSoftIO 520ms ease forwards}
   .fx-next .fp-btn.fx-ready{animation:fxReadyG 1000ms ease 1}
   .fx-prog .fp-prog i{transition:width 240ms ease}
   .fx-prog .fp-prog.fx-go i::before{animation:none}
