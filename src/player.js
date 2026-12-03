@@ -68,7 +68,7 @@ FP.HL_STYLES = [['swoosh','Schwung'],['line','Linie'],['marker','Marker'],['half
 
 
 var IC = {
-  check:'<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   star:'<svg viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36 6.3 20.36l1.09-6.35-4.62-4.5 6.38-.93z"/></svg>',
@@ -1169,7 +1169,8 @@ FP.renderShell = function(f, idx, inner, opts){
 
 /* ---------- Konfetti: fällt von oben, nach erfolgreicher Anfrage auf der Danke-Seite ---------- */
 /* Beta-Effekte (Editor → Beta): flache Theme-Schlüssel fx…, damit sie später ohne Umbau in die normalen Bereiche wandern */
-FP.fxCls = function(t){ return (t.fxSubmit?' fx-sub':'')+(t.fxMicro?' fx-mic':'')+(t.fxInputs?' fx-in':'')+(t.fxProg?' fx-prog':'')+(t.fxNext?' fx-next':''); };
+FP.fxCls = function(t){ return (t.fxSubmit?' fx-sub':'')+(t.fxMicro?' fx-mic':'')+(t.fxInputs?' fx-in':'')+(t.fxProg?' fx-prog':'')+(t.fxNext?' fx-next':'')+(t.fxTap?' fx-tap fx-t-'+t.fxTap:''); };
+FP.TAP_STYLES = [['','Aus'],['jelly','Gummi'],['ring','Rundlauf-Rahmen'],['spark','Funken'],['shine','Glanz']];
 FP.CONF_STYLES = [['','Klassisch'],['stars','Sterne'],['hearts','Herzen'],['emoji','Emojis'],['cannons','Seitenkanonen']];
 FP.confShape = {
   star:function(){ var p = new Path2D(); for(var i = 0; i < 10; i++){ var r = i % 2 ? .42 : 1, a = -Math.PI / 2 + i * Math.PI / 5; p[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } p.closePath(); return p; },
@@ -1225,6 +1226,41 @@ FP.confetti = function(host, f, opt){
   };
   raf = requestAnimationFrame(tick);
   return function(){ cancelAnimationFrame(raf); cv.remove(); };
+};
+/* ---------- Tipp-Effekt (Beta): Antwort, Chip oder Häkchen bekommt beim Auswählen mehr "Bums".
+   kind: jelly (Gummi-Federn), ring (Lichtkante läuft einmal um den Rahmen), spark (Funken aus dem Haken), shine (Glanzstreifen + Lichthof).
+   Ring, Funken und Glanz liegen als Ebene über dem Element (im nächsten positionierten Vorfahren), damit nichts abgeschnitten wird. ---------- */
+FP.fxHit = function(el, kind, ev, target){
+  if(!el || !kind) return;
+  var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, tg = target || el;
+  var restart = function(n, c){ n.classList.remove(c); void n.offsetWidth; n.classList.add(c); clearTimeout(n['__'+c]); n['__'+c] = setTimeout(function(){ n.classList.remove(c); }, 900); };
+  restart(el, 'fx-ck');
+  var host = tg.offsetParent; if(!host) return;
+  var layer = function(cls, ms, pad){
+    pad = pad || 0;
+    var r = tg.getBoundingClientRect(), hr = host.getBoundingClientRect(), w = tg.offsetWidth + pad * 2, h = tg.offsetHeight + pad * 2, rad = getComputedStyle(tg).borderTopLeftRadius;
+    var cx = (r.left + r.right) / 2 - hr.left - host.clientLeft + host.scrollLeft, cy = (r.top + r.bottom) / 2 - hr.top - host.clientTop + host.scrollTop;
+    var n = document.createElement('span'); n.className = cls + (rm ? ' rm' : ''); n.setAttribute('aria-hidden', 'true');
+    n.style.cssText = 'left:' + (cx - w / 2) + 'px;top:' + (cy - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px;border-radius:' + (pad && /px$/.test(rad) ? (parseFloat(rad) + pad) + 'px' : rad);
+    host.appendChild(n); setTimeout(function(){ n.remove(); }, ms); return n;
+  };
+  if(kind === 'jelly') restart(tg, 'fx-jel');
+  else if(kind === 'ring'){ var rg = layer('fx-ring', 760, 4), d = Math.ceil(Math.hypot(tg.offsetWidth, tg.offsetHeight)) + 12; rg.innerHTML = '<i><b style="width:' + d + 'px;height:' + d + 'px"></b></i>'; }
+  else if(kind === 'shine'){ layer('fx-shn', 700).innerHTML = '<i></i>'; }
+  else if(kind === 'spark'){
+    restart(tg, 'fx-jel');
+    if(rm) return;
+    var sp = layer('fx-spk', 640), ck = el.querySelector('.chk,.box'), sr = sp.getBoundingClientRect(), o;
+    if(ck && ck.offsetParent){ var kr = ck.getBoundingClientRect(); o = [kr.left + kr.width / 2 - sr.left, kr.top + kr.height / 2 - sr.top]; }
+    else if(ev && ev.clientX && ev.clientX >= sr.left && ev.clientX <= sr.right) o = [ev.clientX - sr.left, ev.clientY - sr.top];
+    else o = [sr.width / 2, sr.height / 2];
+    var hh = '<u style="left:' + o[0] + 'px;top:' + o[1] + 'px"></u>';
+    for(var i = 0; i < 10; i++){
+      var a = (i / 10) * Math.PI * 2 + (Math.random() - .5) * .5, dist = 22 + Math.random() * 18, z = 4 + Math.random() * 3;
+      hh += '<i class="' + (i % 3 ? '' : 'lt') + '" style="left:' + o[0] + 'px;top:' + o[1] + 'px;width:' + z + 'px;height:' + z + 'px;--x:' + (Math.cos(a) * dist).toFixed(1) + 'px;--y:' + (Math.sin(a) * dist).toFixed(1) + 'px;animation-delay:' + Math.round(Math.random() * 40) + 'ms"></i>';
+    }
+    sp.innerHTML = hh;
+  }
 };
 /* ---------- Absende-Moment (Beta): Button wird zum Kreis, lädt, zeichnet einen Haken,
    dann wächst eine Fläche in der Hauptfarbe aus dem Button über den Bildschirm. done() baut darunter die Danke-Seite. ---------- */
@@ -1531,7 +1567,7 @@ FP.mount = function(root, f, opts){
       var r = el.getBoundingClientRect(), x = (e.clientX || r.left + r.width / 2) - r.left, y = (e.clientY || r.top + r.height / 2) - r.top, d = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) * 2;
       var rip = document.createElement('span'); rip.className = 'fx-rip'; rip.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + d + 'px;height:' + d + 'px';
       el.appendChild(rip); setTimeout(function(){ rip.remove(); }, 620);
-      if(on){ el.classList.remove('fx-pop'); void el.offsetWidth; el.classList.add('fx-pop'); }
+      if(on && !FX.fxTap){ el.classList.remove('fx-pop'); void el.offsetWidth; el.classList.add('fx-pop'); }
     }
     if(on) fxBuzz(8);
     if(on && !b.props.multi && b.props.autoNext) root.querySelectorAll('[data-act="opt"][data-bid="' + b.id + '"]').forEach(function(o){ if(o !== el) o.classList.add('fx-dim'); });
@@ -1734,13 +1770,13 @@ FP.mount = function(root, f, opts){
       if(b.props.multi){
         var arr = [].concat(st.answers[k] || []), ix = arr.indexOf(oid);
         if(ix >= 0) arr.splice(ix,1); else { if(b.props.maxSelect && arr.length >= +b.props.maxSelect) arr.shift(); arr.push(oid); }
-        setAns(b, arr); markSelection(b); if(FX.fxMicro) fxTap(el, e, b);
+        setAns(b, arr); markSelection(b); if(FX.fxMicro) fxTap(el, e, b); if(FX.fxTap && el.classList.contains('sel')) FP.fxHit(el, FX.fxTap, e);
       } else {
-        setAns(b, oid); markSelection(b); if(FX.fxMicro) fxTap(el, e, b);
-        if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, 260); }
+        setAns(b, oid); markSelection(b); if(FX.fxMicro) fxTap(el, e, b); if(FX.fxTap) FP.fxHit(el, FX.fxTap, e);
+        if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, FX.fxTap === 'ring' ? 520 : FX.fxTap ? 380 : 260); }
       }
     }
-    else if(act === 'rate'){ setAns(b, +el.getAttribute('data-v')); markSelection(b); if(FX.fxMicro) fxRate(el, b); if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, 300);} }
+    else if(act === 'rate'){ setAns(b, +el.getAttribute('data-v')); markSelection(b); if(FX.fxMicro) fxRate(el, b); if(FX.fxTap === 'spark' || FX.fxTap === 'jelly') FP.fxHit(el, FX.fxTap, e); if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, FX.fxTap ? 380 : 300);} }
     else if(act === 'los'){
       if(st.losBusy) return; var lp = b.props, lres = null, lkey = 'tt-los:' + (f.id || f.slug || 'f') + ':' + b.id, now = Date.now();
       /* ein Los pro Gerät und Tag (nur im Live-Funnel; in Vorschau und Editor beliebig oft) */
@@ -1761,7 +1797,7 @@ FP.mount = function(root, f, opts){
       setTimeout(function(){ st.losBusy = false; go((lres.r === 'w' ? lp.winPage : lp.losePage) || null, true); }, rm ? 1300 : 2300);
     }
     else if(act === 'copycode'){ var ctext = el.getAttribute('data-code'), cok = el.querySelector('[data-cpok]'); try{ navigator.clipboard.writeText(ctext); }catch(x){} if(cok){ cok.textContent = 'Kopiert'; el.classList.add('ok'); setTimeout(function(){ cok.textContent = 'Kopieren'; el.classList.remove('ok'); }, 1600); } }
-    else if(act === 'cb'){ setAns(b, !st.answers[keyOf(b)]); markSelection(b); var cbe = root.querySelector('.fp-cb[data-bid="'+b.id+'"]'); if(cbe){ cbe.setAttribute('aria-checked', !!st.answers[keyOf(b)]); if(FX.fxMicro && st.answers[keyOf(b)]){ var cbx = cbe.querySelector('.box'); if(cbx){ cbx.classList.remove('fx-pop'); void cbx.offsetWidth; cbx.classList.add('fx-pop'); } fxBuzz(8); } } }
+    else if(act === 'cb'){ setAns(b, !st.answers[keyOf(b)]); markSelection(b); var cbe = root.querySelector('.fp-cb[data-bid="'+b.id+'"]'); if(cbe){ cbe.setAttribute('aria-checked', !!st.answers[keyOf(b)]); if(FX.fxTap && st.answers[keyOf(b)]) FP.fxHit(cbe, FX.fxTap, e, cbe.querySelector('.box')); if(FX.fxMicro && st.answers[keyOf(b)]){ var cbx = cbe.querySelector('.box'); if(cbx){ cbx.classList.remove('fx-pop'); void cbx.offsetWidth; cbx.classList.add('fx-pop'); } fxBuzz(8); } } }
     else if(act === 'zoom'){ e.stopPropagation(); lightbox(b, el.getAttribute('data-oid')); }
     else if(act === 'day'){ var cv = st.answers[keyOf(b)] || {}, nd = el.getAttribute('data-v'); if(cv.date !== nd) FP.calAnim[b.id] = 'd'; FP.calView[b.id] = nd.slice(0, 7); setAns(b, b.props.calStyle === 'strip' ? {date:nd, time:cv.time} : {date:nd}); render(true); }
     else if(act === 'slot'){ var cv2 = st.answers[keyOf(b)] || {}; if(!cv2.date) return; setAns(b, {date:cv2.date, time:el.getAttribute('data-v')}); render(true); }

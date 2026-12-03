@@ -1517,7 +1517,7 @@ var PANEL_GROUPS = {
   design:[['Grundlagen', ['Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
   set:[['Funnel', ['Allgemein', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
 };
-var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
+var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Tipp-Effekt':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
 function enhancePanel(rp, tab){
   if(tab === 'el') return;
   var body = rp.querySelector('#rps') || rp, secs = [].slice.call(body.querySelectorAll('.psec')).filter(function(x){ return x.querySelector(':scope > h5'); });
@@ -1926,7 +1926,7 @@ function hlPicker(v){
 /* ---- Beta: neue Effekte einzeln zum Ausprobieren, gelten nur für diesen Funnel.
    Alle Werte liegen flach im Theme (fx…), damit sie später ohne Umbau in Design oder Funnel umziehen können. ---- */
 function panelBeta(){
-  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
+  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext','fxTap'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
   var sec = function(title, inner){ return '<div class="psec"><h5>'+title+'</h5>'+inner+'</div>'; };
   var tryb = function(v, label){ return '<button class="btn sm" data-a="fxTry" data-v="'+v+'">'+I('play',13)+label+'</button>'; };
   return '<div class="callout beta-note">'+I('sparkles',15)+'<div><b>Beta-Funktionen</b><span>Neue Effekte zum Testen. Jeder lässt sich einzeln schalten und gilt nur für diesen Funnel. Live sind sie nach dem Veröffentlichen.'+(on ? ' Aktiv: '+on+'.' : '')+'</span></div></div>'
@@ -1935,6 +1935,7 @@ function panelBeta(){
       + (t.fxConf === 'emoji' ? '<div class="fld"><label>Emojis</label><input class="inp" data-t="fxConfEmoji" value="'+esc(t.fxConfEmoji||'')+'" placeholder="Leer = Party-Mix"><div class="hint">Einfach hintereinander einfügen.</div></div>' : '')
       + tryb('conf', 'Konfetti testen'))
     + sec('Mikroanimationen', field(['fxMicro','toggle','Einschalten','Antwortkarten federn und zeigen eine Welle ab dem Fingerpunkt, die anderen treten zurück. Sterne ploppen nacheinander. Auf Android vibriert es leicht.'], t, 't'))
+    + sec('Tipp-Effekt', field(['fxTap','select','Stil',FP.TAP_STYLES], t, 't') + '<div class="hint" style="margin:-6px 0 12px">'+({'':'Wähle einen Stil. Gilt für Antwortkarten, Chips, Bildkacheln und Häkchen.','jelly':'Die Antwort federt wie Gummi und der Haken zeichnet sich.','ring':'Eine Lichtkante läuft einmal um den Rahmen der gewählten Antwort.','spark':'Kleine Funken springen aus dem Haken, die Antwort federt kurz.','shine':'Ein Glanzstreifen zieht über die Antwort, ein Lichthof breitet sich aus.'})[t.fxTap||'']+'</div>' + (t.fxTap ? tryb('tap', 'An der ersten Antwort zeigen') : ''))
     + sec('Eingabefelder', field(['fxInputs','toggle','Einschalten','Die Beschriftung steht im leeren Feld und gleitet beim Tippen nach oben. Gültige E-Mail und Telefonnummer bekommen einen Haken, bei Fehlern schüttelt das Feld kurz.'], t, 't'))
     + sec('Fortschrittsbalken', field(['fxProg','toggle','Einschalten','Der Balken federt, eine Lichtkante läuft mit. Kurz vor dem Ende erscheint einmal „Fast geschafft“.'], t, 't'))
     + sec('Weiter-Button', field(['fxNext','toggle','Einschalten','Sobald alle Pflichtangaben einer Seite stimmen, federt der Button einmal und leuchtet kurz auf.'], t, 't'))
@@ -4000,6 +4001,14 @@ var ACT = {
   /* Beta-Effekte direkt im Handy ansehen, ohne Funnel durchzuklicken */
   fxTry:function(el){
     var scr = $('#scr'); if(!scr) return;
+    if(el.getAttribute('data-v') === 'tap'){
+      var o = scr.querySelector('.fp-opt,.fp-chip,.fp-cv,.fp-cb'); if(!o){ toast('Auf dieser Seite gibt es keine Antwort zum Antippen'); return; }
+      o.scrollIntoView({block:'nearest'});
+      var cb = o.classList.contains('fp-cb'), cls = cb ? 'on' : 'sel', had = o.classList.contains(cls);
+      o.classList.add(cls); FP.fxHit(o, F().theme.fxTap, null, cb ? o.querySelector('.box') : null);
+      if(!had) setTimeout(function(){ o.classList.remove(cls); }, 1100);
+      return;
+    }
     if(el.getAttribute('data-v') === 'conf'){ FP.confetti(scr, F(), {contained:true}); return; }
     var fp = scr.querySelector('.fp'), cs = fp ? getComputedStyle(fp) : null, vars = cs ? ['--p','--pt','--ff'].map(function(k){ var x = cs.getPropertyValue(k).trim(); return x ? k + ':' + x + ';' : ''; }).join('') : '';
     var bs = scr.querySelectorAll('.fp-btn'), btn = bs.length ? bs[bs.length - 1] : null;

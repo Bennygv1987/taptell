@@ -1228,6 +1228,34 @@ svg.dt .o{opacity:.35}
 @keyframes fxStar{0%{scale:.6;rotate:-14deg}55%{scale:1.18;rotate:6deg}100%{scale:1;rotate:0deg}}
 .fx-mic .fp-cb .box.fx-pop{animation:fxPop 320ms var(--ease-out)}
 
+/* Tipp-Effekt: Haken zeichnet sich, dazu Gummi, Rundlauf-Rahmen, Funken oder Glanz (FP.fxHit) */
+.fx-tap .fx-ck .chk svg path,.fx-tap .fx-ck .box svg path{stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw 300ms var(--ease-out) 50ms forwards}
+.fx-tap .fx-ck .chk,.fx-tap .fp-cb.fx-ck .box{animation:fxCk 360ms var(--ease-out)}
+@keyframes fxCk{0%{scale:.7}55%{scale:1.15}100%{scale:1}}
+.fx-tap .fx-jel{animation:fxJel 440ms var(--ease-out)}
+@keyframes fxJel{0%{scale:.95}30%{scale:1.04 .95}52%{scale:.98 1.03}74%{scale:1.01 .99}100%{scale:1}}
+.fx-tap .fp-cb .box.fx-jel{animation:fxJelS 420ms var(--ease-out)}
+@keyframes fxJelS{0%{scale:.8}35%{scale:1.22 .86}60%{scale:.92 1.1}100%{scale:1}}
+.fx-ring,.fx-shn,.fx-spk{position:absolute;z-index:5;pointer-events:none}
+.fx-ring{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--p) 55%,transparent));animation:fxRingOut 760ms linear forwards}
+.fx-ring i{position:absolute;inset:0;border-radius:inherit;padding:2.5px;overflow:hidden;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.fx-ring b{position:absolute;left:50%;top:50%;translate:-50% -50%;background:conic-gradient(transparent 0 52%,color-mix(in srgb,var(--p) 35%,transparent) 74%,var(--p) 92%,color-mix(in srgb,var(--p) 35%,#fff) 97%,transparent 100%);animation:fxSpin 560ms var(--ease-in-out) forwards}
+@keyframes fxSpin{from{rotate:-90deg}to{rotate:270deg}}
+@keyframes fxRingOut{0%,74%{opacity:1}100%{opacity:0}}
+.fx-shn{overflow:hidden;animation:fxHalo 620ms var(--ease-out) forwards}
+.fx-shn i{position:absolute;top:-20%;bottom:-20%;left:0;width:45%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--p) 26%,rgba(255,255,255,.7)) 50%,transparent);translate:-110% 0;rotate:12deg;animation:fxShine 600ms var(--ease-in-out) forwards}
+@keyframes fxShine{to{translate:260% 0}}
+@keyframes fxHalo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--p) 38%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.fx-spk{overflow:visible}
+.fx-spk i,.fx-spk u{position:absolute;border-radius:50%;translate:-50% -50%}
+.fx-spk i{background:var(--p);animation:fxSpark 480ms cubic-bezier(.2,.7,.3,1) both}
+.fx-spk i.lt{background:color-mix(in srgb,var(--p) 45%,#fff)}
+.fx-spk u{width:16px;height:16px;border:2px solid var(--p);scale:.4;animation:fxShock 380ms var(--ease-out) forwards}
+@keyframes fxSpark{0%{transform:translate(0,0) scale(1);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+@keyframes fxShock{to{scale:2.6;opacity:0}}
+@keyframes fxSoft{from{opacity:.55}to{opacity:1}}
+@keyframes fxSoftIO{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+
 /* Eingabefelder: Beschriftung im Feld, gleitet nach oben; Haken bei gültiger Eingabe; Schütteln bei Fehler */
 .fx-in .fp-field{position:relative}
 .fp-field.fx-fl .fp-lbl{position:relative;z-index:2;pointer-events:none;transform-origin:0 0;transition:transform 220ms var(--ease-out),color 220ms var(--ease-out)}
@@ -1293,6 +1321,12 @@ svg.dt .o{opacity:.35}
   .fx-rip{display:none}
   .fx-mic .fx-pop,.fx-mic .fp-star.fx-pop svg,.fx-mic .fp-cb .box.fx-pop,.fp-btn.fx-done{animation:none}
   .fx-mic .fx-dim{scale:none}
+  .fx-tap .fx-ck .chk svg path,.fx-tap .fx-ck .box svg path{stroke-dasharray:none;animation:none}
+  .fx-tap .fx-ck .chk,.fx-tap .fp-cb.fx-ck .box,.fx-tap .fx-jel,.fx-tap .fp-cb .box.fx-jel{animation:fxSoft 260ms ease}
+  .fx-ring{filter:none;animation:fxSoftIO 600ms ease forwards}
+  .fx-ring b{animation:none;background:color-mix(in srgb,var(--p) 70%,transparent)}
+  .fx-shn{animation:fxSoftIO 520ms ease forwards;background:color-mix(in srgb,var(--p) 10%,transparent)}
+  .fx-shn i{display:none}
   .fx-next .fp-btn.fx-ready{animation:fxReadyG 1000ms ease 1}
   .fx-prog .fp-prog i{transition:width 240ms ease}
   .fx-prog .fp-prog.fx-go i::before{animation:none}
@@ -2966,7 +3000,7 @@ FP.HL_STYLES = [['swoosh','Schwung'],['line','Linie'],['marker','Marker'],['half
 
 
 var IC = {
-  check:'<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   star:'<svg viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36 6.3 20.36l1.09-6.35-4.62-4.5 6.38-.93z"/></svg>',
@@ -4067,7 +4101,8 @@ FP.renderShell = function(f, idx, inner, opts){
 
 /* ---------- Konfetti: fällt von oben, nach erfolgreicher Anfrage auf der Danke-Seite ---------- */
 /* Beta-Effekte (Editor → Beta): flache Theme-Schlüssel fx…, damit sie später ohne Umbau in die normalen Bereiche wandern */
-FP.fxCls = function(t){ return (t.fxSubmit?' fx-sub':'')+(t.fxMicro?' fx-mic':'')+(t.fxInputs?' fx-in':'')+(t.fxProg?' fx-prog':'')+(t.fxNext?' fx-next':''); };
+FP.fxCls = function(t){ return (t.fxSubmit?' fx-sub':'')+(t.fxMicro?' fx-mic':'')+(t.fxInputs?' fx-in':'')+(t.fxProg?' fx-prog':'')+(t.fxNext?' fx-next':'')+(t.fxTap?' fx-tap fx-t-'+t.fxTap:''); };
+FP.TAP_STYLES = [['','Aus'],['jelly','Gummi'],['ring','Rundlauf-Rahmen'],['spark','Funken'],['shine','Glanz']];
 FP.CONF_STYLES = [['','Klassisch'],['stars','Sterne'],['hearts','Herzen'],['emoji','Emojis'],['cannons','Seitenkanonen']];
 FP.confShape = {
   star:function(){ var p = new Path2D(); for(var i = 0; i < 10; i++){ var r = i % 2 ? .42 : 1, a = -Math.PI / 2 + i * Math.PI / 5; p[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } p.closePath(); return p; },
@@ -4123,6 +4158,41 @@ FP.confetti = function(host, f, opt){
   };
   raf = requestAnimationFrame(tick);
   return function(){ cancelAnimationFrame(raf); cv.remove(); };
+};
+/* ---------- Tipp-Effekt (Beta): Antwort, Chip oder Häkchen bekommt beim Auswählen mehr "Bums".
+   kind: jelly (Gummi-Federn), ring (Lichtkante läuft einmal um den Rahmen), spark (Funken aus dem Haken), shine (Glanzstreifen + Lichthof).
+   Ring, Funken und Glanz liegen als Ebene über dem Element (im nächsten positionierten Vorfahren), damit nichts abgeschnitten wird. ---------- */
+FP.fxHit = function(el, kind, ev, target){
+  if(!el || !kind) return;
+  var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, tg = target || el;
+  var restart = function(n, c){ n.classList.remove(c); void n.offsetWidth; n.classList.add(c); clearTimeout(n['__'+c]); n['__'+c] = setTimeout(function(){ n.classList.remove(c); }, 900); };
+  restart(el, 'fx-ck');
+  var host = tg.offsetParent; if(!host) return;
+  var layer = function(cls, ms, pad){
+    pad = pad || 0;
+    var r = tg.getBoundingClientRect(), hr = host.getBoundingClientRect(), w = tg.offsetWidth + pad * 2, h = tg.offsetHeight + pad * 2, rad = getComputedStyle(tg).borderTopLeftRadius;
+    var cx = (r.left + r.right) / 2 - hr.left - host.clientLeft + host.scrollLeft, cy = (r.top + r.bottom) / 2 - hr.top - host.clientTop + host.scrollTop;
+    var n = document.createElement('span'); n.className = cls + (rm ? ' rm' : ''); n.setAttribute('aria-hidden', 'true');
+    n.style.cssText = 'left:' + (cx - w / 2) + 'px;top:' + (cy - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px;border-radius:' + (pad && /px$/.test(rad) ? (parseFloat(rad) + pad) + 'px' : rad);
+    host.appendChild(n); setTimeout(function(){ n.remove(); }, ms); return n;
+  };
+  if(kind === 'jelly') restart(tg, 'fx-jel');
+  else if(kind === 'ring'){ var rg = layer('fx-ring', 760, 4), d = Math.ceil(Math.hypot(tg.offsetWidth, tg.offsetHeight)) + 12; rg.innerHTML = '<i><b style="width:' + d + 'px;height:' + d + 'px"></b></i>'; }
+  else if(kind === 'shine'){ layer('fx-shn', 700).innerHTML = '<i></i>'; }
+  else if(kind === 'spark'){
+    restart(tg, 'fx-jel');
+    if(rm) return;
+    var sp = layer('fx-spk', 640), ck = el.querySelector('.chk,.box'), sr = sp.getBoundingClientRect(), o;
+    if(ck && ck.offsetParent){ var kr = ck.getBoundingClientRect(); o = [kr.left + kr.width / 2 - sr.left, kr.top + kr.height / 2 - sr.top]; }
+    else if(ev && ev.clientX && ev.clientX >= sr.left && ev.clientX <= sr.right) o = [ev.clientX - sr.left, ev.clientY - sr.top];
+    else o = [sr.width / 2, sr.height / 2];
+    var hh = '<u style="left:' + o[0] + 'px;top:' + o[1] + 'px"></u>';
+    for(var i = 0; i < 10; i++){
+      var a = (i / 10) * Math.PI * 2 + (Math.random() - .5) * .5, dist = 22 + Math.random() * 18, z = 4 + Math.random() * 3;
+      hh += '<i class="' + (i % 3 ? '' : 'lt') + '" style="left:' + o[0] + 'px;top:' + o[1] + 'px;width:' + z + 'px;height:' + z + 'px;--x:' + (Math.cos(a) * dist).toFixed(1) + 'px;--y:' + (Math.sin(a) * dist).toFixed(1) + 'px;animation-delay:' + Math.round(Math.random() * 40) + 'ms"></i>';
+    }
+    sp.innerHTML = hh;
+  }
 };
 /* ---------- Absende-Moment (Beta): Button wird zum Kreis, lädt, zeichnet einen Haken,
    dann wächst eine Fläche in der Hauptfarbe aus dem Button über den Bildschirm. done() baut darunter die Danke-Seite. ---------- */
@@ -4429,7 +4499,7 @@ FP.mount = function(root, f, opts){
       var r = el.getBoundingClientRect(), x = (e.clientX || r.left + r.width / 2) - r.left, y = (e.clientY || r.top + r.height / 2) - r.top, d = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) * 2;
       var rip = document.createElement('span'); rip.className = 'fx-rip'; rip.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + d + 'px;height:' + d + 'px';
       el.appendChild(rip); setTimeout(function(){ rip.remove(); }, 620);
-      if(on){ el.classList.remove('fx-pop'); void el.offsetWidth; el.classList.add('fx-pop'); }
+      if(on && !FX.fxTap){ el.classList.remove('fx-pop'); void el.offsetWidth; el.classList.add('fx-pop'); }
     }
     if(on) fxBuzz(8);
     if(on && !b.props.multi && b.props.autoNext) root.querySelectorAll('[data-act="opt"][data-bid="' + b.id + '"]').forEach(function(o){ if(o !== el) o.classList.add('fx-dim'); });
@@ -4632,13 +4702,13 @@ FP.mount = function(root, f, opts){
       if(b.props.multi){
         var arr = [].concat(st.answers[k] || []), ix = arr.indexOf(oid);
         if(ix >= 0) arr.splice(ix,1); else { if(b.props.maxSelect && arr.length >= +b.props.maxSelect) arr.shift(); arr.push(oid); }
-        setAns(b, arr); markSelection(b); if(FX.fxMicro) fxTap(el, e, b);
+        setAns(b, arr); markSelection(b); if(FX.fxMicro) fxTap(el, e, b); if(FX.fxTap && el.classList.contains('sel')) FP.fxHit(el, FX.fxTap, e);
       } else {
-        setAns(b, oid); markSelection(b); if(FX.fxMicro) fxTap(el, e, b);
-        if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, 260); }
+        setAns(b, oid); markSelection(b); if(FX.fxMicro) fxTap(el, e, b); if(FX.fxTap) FP.fxHit(el, FX.fxTap, e);
+        if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, FX.fxTap === 'ring' ? 520 : FX.fxTap ? 380 : 260); }
       }
     }
-    else if(act === 'rate'){ setAns(b, +el.getAttribute('data-v')); markSelection(b); if(FX.fxMicro) fxRate(el, b); if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, 300);} }
+    else if(act === 'rate'){ setAns(b, +el.getAttribute('data-v')); markSelection(b); if(FX.fxMicro) fxRate(el, b); if(FX.fxTap === 'spark' || FX.fxTap === 'jelly') FP.fxHit(el, FX.fxTap, e); if(b.props.autoNext){ clearTimeout(timer); timer = setTimeout(function(){ go(); }, FX.fxTap ? 380 : 300);} }
     else if(act === 'los'){
       if(st.losBusy) return; var lp = b.props, lres = null, lkey = 'tt-los:' + (f.id || f.slug || 'f') + ':' + b.id, now = Date.now();
       /* ein Los pro Gerät und Tag (nur im Live-Funnel; in Vorschau und Editor beliebig oft) */
@@ -4659,7 +4729,7 @@ FP.mount = function(root, f, opts){
       setTimeout(function(){ st.losBusy = false; go((lres.r === 'w' ? lp.winPage : lp.losePage) || null, true); }, rm ? 1300 : 2300);
     }
     else if(act === 'copycode'){ var ctext = el.getAttribute('data-code'), cok = el.querySelector('[data-cpok]'); try{ navigator.clipboard.writeText(ctext); }catch(x){} if(cok){ cok.textContent = 'Kopiert'; el.classList.add('ok'); setTimeout(function(){ cok.textContent = 'Kopieren'; el.classList.remove('ok'); }, 1600); } }
-    else if(act === 'cb'){ setAns(b, !st.answers[keyOf(b)]); markSelection(b); var cbe = root.querySelector('.fp-cb[data-bid="'+b.id+'"]'); if(cbe){ cbe.setAttribute('aria-checked', !!st.answers[keyOf(b)]); if(FX.fxMicro && st.answers[keyOf(b)]){ var cbx = cbe.querySelector('.box'); if(cbx){ cbx.classList.remove('fx-pop'); void cbx.offsetWidth; cbx.classList.add('fx-pop'); } fxBuzz(8); } } }
+    else if(act === 'cb'){ setAns(b, !st.answers[keyOf(b)]); markSelection(b); var cbe = root.querySelector('.fp-cb[data-bid="'+b.id+'"]'); if(cbe){ cbe.setAttribute('aria-checked', !!st.answers[keyOf(b)]); if(FX.fxTap && st.answers[keyOf(b)]) FP.fxHit(cbe, FX.fxTap, e, cbe.querySelector('.box')); if(FX.fxMicro && st.answers[keyOf(b)]){ var cbx = cbe.querySelector('.box'); if(cbx){ cbx.classList.remove('fx-pop'); void cbx.offsetWidth; cbx.classList.add('fx-pop'); } fxBuzz(8); } } }
     else if(act === 'zoom'){ e.stopPropagation(); lightbox(b, el.getAttribute('data-oid')); }
     else if(act === 'day'){ var cv = st.answers[keyOf(b)] || {}, nd = el.getAttribute('data-v'); if(cv.date !== nd) FP.calAnim[b.id] = 'd'; FP.calView[b.id] = nd.slice(0, 7); setAns(b, b.props.calStyle === 'strip' ? {date:nd, time:cv.time} : {date:nd}); render(true); }
     else if(act === 'slot'){ var cv2 = st.answers[keyOf(b)] || {}; if(!cv2.date) return; setAns(b, {date:cv2.date, time:el.getAttribute('data-v')}); render(true); }
@@ -7876,7 +7946,7 @@ var PANEL_GROUPS = {
   design:[['Grundlagen', ['Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
   set:[['Funnel', ['Allgemein', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
 };
-var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
+var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Tipp-Effekt':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
 function enhancePanel(rp, tab){
   if(tab === 'el') return;
   var body = rp.querySelector('#rps') || rp, secs = [].slice.call(body.querySelectorAll('.psec')).filter(function(x){ return x.querySelector(':scope > h5'); });
@@ -8285,7 +8355,7 @@ function hlPicker(v){
 /* ---- Beta: neue Effekte einzeln zum Ausprobieren, gelten nur für diesen Funnel.
    Alle Werte liegen flach im Theme (fx…), damit sie später ohne Umbau in Design oder Funnel umziehen können. ---- */
 function panelBeta(){
-  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
+  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext','fxTap'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
   var sec = function(title, inner){ return '<div class="psec"><h5>'+title+'</h5>'+inner+'</div>'; };
   var tryb = function(v, label){ return '<button class="btn sm" data-a="fxTry" data-v="'+v+'">'+I('play',13)+label+'</button>'; };
   return '<div class="callout beta-note">'+I('sparkles',15)+'<div><b>Beta-Funktionen</b><span>Neue Effekte zum Testen. Jeder lässt sich einzeln schalten und gilt nur für diesen Funnel. Live sind sie nach dem Veröffentlichen.'+(on ? ' Aktiv: '+on+'.' : '')+'</span></div></div>'
@@ -8294,6 +8364,7 @@ function panelBeta(){
       + (t.fxConf === 'emoji' ? '<div class="fld"><label>Emojis</label><input class="inp" data-t="fxConfEmoji" value="'+esc(t.fxConfEmoji||'')+'" placeholder="Leer = Party-Mix"><div class="hint">Einfach hintereinander einfügen.</div></div>' : '')
       + tryb('conf', 'Konfetti testen'))
     + sec('Mikroanimationen', field(['fxMicro','toggle','Einschalten','Antwortkarten federn und zeigen eine Welle ab dem Fingerpunkt, die anderen treten zurück. Sterne ploppen nacheinander. Auf Android vibriert es leicht.'], t, 't'))
+    + sec('Tipp-Effekt', field(['fxTap','select','Stil',FP.TAP_STYLES], t, 't') + '<div class="hint" style="margin:-6px 0 12px">'+({'':'Wähle einen Stil. Gilt für Antwortkarten, Chips, Bildkacheln und Häkchen.','jelly':'Die Antwort federt wie Gummi und der Haken zeichnet sich.','ring':'Eine Lichtkante läuft einmal um den Rahmen der gewählten Antwort.','spark':'Kleine Funken springen aus dem Haken, die Antwort federt kurz.','shine':'Ein Glanzstreifen zieht über die Antwort, ein Lichthof breitet sich aus.'})[t.fxTap||'']+'</div>' + (t.fxTap ? tryb('tap', 'An der ersten Antwort zeigen') : ''))
     + sec('Eingabefelder', field(['fxInputs','toggle','Einschalten','Die Beschriftung steht im leeren Feld und gleitet beim Tippen nach oben. Gültige E-Mail und Telefonnummer bekommen einen Haken, bei Fehlern schüttelt das Feld kurz.'], t, 't'))
     + sec('Fortschrittsbalken', field(['fxProg','toggle','Einschalten','Der Balken federt, eine Lichtkante läuft mit. Kurz vor dem Ende erscheint einmal „Fast geschafft“.'], t, 't'))
     + sec('Weiter-Button', field(['fxNext','toggle','Einschalten','Sobald alle Pflichtangaben einer Seite stimmen, federt der Button einmal und leuchtet kurz auf.'], t, 't'))
@@ -10359,6 +10430,14 @@ var ACT = {
   /* Beta-Effekte direkt im Handy ansehen, ohne Funnel durchzuklicken */
   fxTry:function(el){
     var scr = $('#scr'); if(!scr) return;
+    if(el.getAttribute('data-v') === 'tap'){
+      var o = scr.querySelector('.fp-opt,.fp-chip,.fp-cv,.fp-cb'); if(!o){ toast('Auf dieser Seite gibt es keine Antwort zum Antippen'); return; }
+      o.scrollIntoView({block:'nearest'});
+      var cb = o.classList.contains('fp-cb'), cls = cb ? 'on' : 'sel', had = o.classList.contains(cls);
+      o.classList.add(cls); FP.fxHit(o, F().theme.fxTap, null, cb ? o.querySelector('.box') : null);
+      if(!had) setTimeout(function(){ o.classList.remove(cls); }, 1100);
+      return;
+    }
     if(el.getAttribute('data-v') === 'conf'){ FP.confetti(scr, F(), {contained:true}); return; }
     var fp = scr.querySelector('.fp'), cs = fp ? getComputedStyle(fp) : null, vars = cs ? ['--p','--pt','--ff'].map(function(k){ var x = cs.getPropertyValue(k).trim(); return x ? k + ':' + x + ';' : ''; }).join('') : '';
     var bs = scr.querySelectorAll('.fp-btn'), btn = bs.length ? bs[bs.length - 1] : null;

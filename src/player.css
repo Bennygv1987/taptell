@@ -1217,6 +1217,34 @@ svg.dt .o{opacity:.35}
 @keyframes fxStar{0%{scale:.6;rotate:-14deg}55%{scale:1.18;rotate:6deg}100%{scale:1;rotate:0deg}}
 .fx-mic .fp-cb .box.fx-pop{animation:fxPop 320ms var(--ease-out)}
 
+/* Tipp-Effekt: Haken zeichnet sich, dazu Gummi, Rundlauf-Rahmen, Funken oder Glanz (FP.fxHit) */
+.fx-tap .fx-ck .chk svg path,.fx-tap .fx-ck .box svg path{stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw 300ms var(--ease-out) 50ms forwards}
+.fx-tap .fx-ck .chk,.fx-tap .fp-cb.fx-ck .box{animation:fxCk 360ms var(--ease-out)}
+@keyframes fxCk{0%{scale:.7}55%{scale:1.15}100%{scale:1}}
+.fx-tap .fx-jel{animation:fxJel 440ms var(--ease-out)}
+@keyframes fxJel{0%{scale:.95}30%{scale:1.04 .95}52%{scale:.98 1.03}74%{scale:1.01 .99}100%{scale:1}}
+.fx-tap .fp-cb .box.fx-jel{animation:fxJelS 420ms var(--ease-out)}
+@keyframes fxJelS{0%{scale:.8}35%{scale:1.22 .86}60%{scale:.92 1.1}100%{scale:1}}
+.fx-ring,.fx-shn,.fx-spk{position:absolute;z-index:5;pointer-events:none}
+.fx-ring{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--p) 55%,transparent));animation:fxRingOut 760ms linear forwards}
+.fx-ring i{position:absolute;inset:0;border-radius:inherit;padding:2.5px;overflow:hidden;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.fx-ring b{position:absolute;left:50%;top:50%;translate:-50% -50%;background:conic-gradient(transparent 0 52%,color-mix(in srgb,var(--p) 35%,transparent) 74%,var(--p) 92%,color-mix(in srgb,var(--p) 35%,#fff) 97%,transparent 100%);animation:fxSpin 560ms var(--ease-in-out) forwards}
+@keyframes fxSpin{from{rotate:-90deg}to{rotate:270deg}}
+@keyframes fxRingOut{0%,74%{opacity:1}100%{opacity:0}}
+.fx-shn{overflow:hidden;animation:fxHalo 620ms var(--ease-out) forwards}
+.fx-shn i{position:absolute;top:-20%;bottom:-20%;left:0;width:45%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--p) 26%,rgba(255,255,255,.7)) 50%,transparent);translate:-110% 0;rotate:12deg;animation:fxShine 600ms var(--ease-in-out) forwards}
+@keyframes fxShine{to{translate:260% 0}}
+@keyframes fxHalo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--p) 38%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.fx-spk{overflow:visible}
+.fx-spk i,.fx-spk u{position:absolute;border-radius:50%;translate:-50% -50%}
+.fx-spk i{background:var(--p);animation:fxSpark 480ms cubic-bezier(.2,.7,.3,1) both}
+.fx-spk i.lt{background:color-mix(in srgb,var(--p) 45%,#fff)}
+.fx-spk u{width:16px;height:16px;border:2px solid var(--p);scale:.4;animation:fxShock 380ms var(--ease-out) forwards}
+@keyframes fxSpark{0%{transform:translate(0,0) scale(1);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+@keyframes fxShock{to{scale:2.6;opacity:0}}
+@keyframes fxSoft{from{opacity:.55}to{opacity:1}}
+@keyframes fxSoftIO{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+
 /* Eingabefelder: Beschriftung im Feld, gleitet nach oben; Haken bei gültiger Eingabe; Schütteln bei Fehler */
 .fx-in .fp-field{position:relative}
 .fp-field.fx-fl .fp-lbl{position:relative;z-index:2;pointer-events:none;transform-origin:0 0;transition:transform 220ms var(--ease-out),color 220ms var(--ease-out)}
@@ -1282,6 +1310,12 @@ svg.dt .o{opacity:.35}
   .fx-rip{display:none}
   .fx-mic .fx-pop,.fx-mic .fp-star.fx-pop svg,.fx-mic .fp-cb .box.fx-pop,.fp-btn.fx-done{animation:none}
   .fx-mic .fx-dim{scale:none}
+  .fx-tap .fx-ck .chk svg path,.fx-tap .fx-ck .box svg path{stroke-dasharray:none;animation:none}
+  .fx-tap .fx-ck .chk,.fx-tap .fp-cb.fx-ck .box,.fx-tap .fx-jel,.fx-tap .fp-cb .box.fx-jel{animation:fxSoft 260ms ease}
+  .fx-ring{filter:none;animation:fxSoftIO 600ms ease forwards}
+  .fx-ring b{animation:none;background:color-mix(in srgb,var(--p) 70%,transparent)}
+  .fx-shn{animation:fxSoftIO 520ms ease forwards;background:color-mix(in srgb,var(--p) 10%,transparent)}
+  .fx-shn i{display:none}
   .fx-next .fp-btn.fx-ready{animation:fxReadyG 1000ms ease 1}
   .fx-prog .fp-prog i{transition:width 240ms ease}
   .fx-prog .fp-prog.fx-go i::before{animation:none}
