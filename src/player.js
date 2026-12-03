@@ -829,6 +829,7 @@ FP.renderBlock = function(b, ctx){
       break;
     case 'button':
       var th = ctx.f.theme || {}, bv = p.variant || th.btnVariant || '';
+      if(p.slide){ h = FP.slideHtml(b, ctx.edit); break; }
       if(bv === 'filled') bv = '';
       var icH = FP.btnIcon(p);
       var cls = 'fp-btn ' + bv + (p.shadow!==false?' shadow':'') + (p.full===false?' auto':'') + FP.btnAttn(p);
@@ -1228,6 +1229,20 @@ FP.confetti = function(host, f, opt){
   };
   raf = requestAnimationFrame(tick);
   return function(){ cancelAnimationFrame(raf); cv.remove(); };
+};
+/* ---------- Schiebe-Regler (Button-Variante "slide"): Kreis nach rechts schieben wie beim iPhone-Entsperren.
+   Am Ende eine Animation (fill, pill, confetti, glow) und eigene Beschriftung, danach die normale Button-Aktion. ---------- */
+FP.SLIDE_ANIMS = [['fill','Füllen'],['pill','Zusammenziehen mit Haken'],['confetti','Konfetti'],['glow','Leuchten']];
+FP.slideTexts = function(p){ var sub = p.action === 'submit'; return [p.slideText || (sub ? 'Zum Absenden schieben' : 'Schieben zum Starten'), p.slideDone || (sub ? 'Gesendet' : 'Los geht’s')]; };
+FP.slideHtml = function(b, edit){
+  var p = b.props, tx = FP.slideTexts(p), st = (p.btnBg ? '--p:' + p.btnBg + ';' : '') + (p.btnColor ? '--pt:' + p.btnColor + ';' : '');
+  var chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg>';
+  var ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  return '<div class="fp-sl sa-' + (p.slideAnim || 'fill') + (p.slideHint === false ? ' nohint' : '') + (edit ? ' is-ed' : '') + '" data-sl="' + b.id + '" style="' + st + '">'
+    + '<span class="slf" aria-hidden="true"></span><span class="slt" aria-hidden="true">' + FP.esc(tx[0]) + '</span>'
+    + '<span class="sld" aria-live="polite"><i class="slck">' + ck + '</i><b>' + FP.esc(tx[1]) + '</b></span>'
+    + '<button type="button" class="slk" aria-label="' + FP.esc(tx[0]) + '"' + (edit ? ' tabindex="-1"' : '') + '><i class="slar">' + chev + '</i><i class="slck">' + ck + '</i></button>'
+    + '<span hidden data-act="btn" data-bid="' + b.id + '"></span></div>';
 };
 /* ---------- Tipp-Effekte: Antwort, Chip, Häkchen oder Button bekommt beim Antippen mehr "Bums".
    Einstellung: Funnel (theme.fxTap / fxBtn) → Seite (page.tapFx / btnFx) → Element (props.tapFx); "none" schaltet aus.
@@ -1766,7 +1781,39 @@ FP.mount = function(root, f, opts){
     })(t0);
   }
 
-  root.addEventListener('click', function onAct(e, elx){
+  /* Schiebe-Regler: Knopf 1:1 mit dem Finger ziehen, ab 82 % (oder schnellem Wisch ab 40 %) entsperren, sonst zurückfedern */
+  var slid = false, onActRef = null;
+  function slideDone(sl){
+    var b = blockById(sl.getAttribute('data-sl')); if(!b || sl.classList.contains('done')) return;
+    var p = b.props, a = p.action || 'next', k = sl.querySelector('.slk');
+    if((a === 'submit' || a === 'next' || a === 'page') && !validate()){ slideBack(sl); render(true); fxShake(); var e2 = root.querySelector('.fp-err'); if(e2 && e2.scrollIntoView) e2.scrollIntoView({block:'center',behavior:'smooth'}); return; }
+    var max = sl.clientWidth - k.offsetWidth - k.offsetLeft * 2, an = p.slideAnim || 'fill', rm = fxRM();
+    k.style.transform = 'translateX(' + max + 'px)'; sl.style.setProperty('--sp', 1);
+    if(an === 'pill'){ var lb = sl.querySelector('.sld b'); sl.style.setProperty('--cw', Math.min(sl.clientWidth, lb.offsetWidth + 22 + 8 + 52) + 'px'); }
+    sl.classList.remove('drag'); sl.classList.add('done'); fxBuzz(12);
+    if(!rm && an === 'confetti') setTimeout(function(){ var kr = k.getBoundingClientRect(); FP.fxHit(sl, {k:'confetti'}, {clientX:kr.left + kr.width / 2, clientY:kr.top + kr.height / 2}); }, 200);
+    if(!rm && an === 'glow') setTimeout(function(){ FP.fxHit(sl, {k:'shine'}); }, 220);
+    setTimeout(function(){ if(!sl.isConnected || !onActRef) return; slid = true; onActRef({target:sl, preventDefault:function(){}}, sl.querySelector('[data-act]')); slid = false; }, rm ? 500 : an === 'pill' ? 1100 : 950);
+  }
+  function slideBack(sl){ var k = sl.querySelector('.slk'); sl.classList.remove('drag'); if(k) k.style.transform = ''; sl.style.setProperty('--sp', 0); }
+  root.addEventListener('pointerdown', function(e){
+    var k = e.target.closest('.fp-sl .slk'); if(!k || opts.edit || e.button > 0) return;
+    var sl = k.closest('.fp-sl'); if(sl.classList.contains('done')) return;
+    e.preventDefault(); try{ k.setPointerCapture(e.pointerId); }catch(x){}
+    sl.classList.add('touched', 'drag');
+    var max = sl.clientWidth - k.offsetWidth - k.offsetLeft * 2, x0 = e.clientX, dx = 0, hist = [[e.clientX, performance.now()]];
+    var mv = function(ev){ var raw = ev.clientX - x0; dx = raw < 0 ? 0 : raw > max ? max + (raw - max) * .15 : raw; dx = Math.min(dx, max + 12); k.style.transform = 'translateX(' + dx + 'px)'; sl.style.setProperty('--sp', Math.min(1, dx / max).toFixed(3)); hist.push([ev.clientX, performance.now()]); if(hist.length > 5) hist.shift(); };
+    var up = function(){
+      k.removeEventListener('pointermove', mv); k.removeEventListener('pointerup', up); k.removeEventListener('pointercancel', up);
+      var h0 = hist[0], h1 = hist[hist.length - 1], v = h1[1] > h0[1] ? (h1[0] - h0[0]) / (h1[1] - h0[1]) : 0, pr = dx / max;
+      if(pr > .82 || (v > .6 && pr > .4)) slideDone(sl);
+      else { slideBack(sl); if(dx < 4){ sl.classList.remove('nudge'); void sl.offsetWidth; sl.classList.add('nudge'); } }
+    };
+    k.addEventListener('pointermove', mv); k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
+  });
+  /* Tastatur: Enter oder Leertaste auf dem Knopf entsperrt direkt */
+  root.addEventListener('click', function(e){ var k = e.target.closest('.fp-sl .slk'); if(k && e.detail === 0 && !opts.edit) slideDone(k.closest('.fp-sl')); });
+  root.addEventListener('click', onActRef = function onAct(e, elx){
     if(!elx && e.target.closest('a[href]')) return;
     var el = elx || e.target.closest('[data-act]'); if(!el || !root.contains(el)) return;
     var act = el.getAttribute('data-act'), b = blockById(el.getAttribute('data-bid'));
@@ -1774,7 +1821,7 @@ FP.mount = function(root, f, opts){
     if(act === 'cb' && e.target.closest('a')) return; /* Link in der Einwilligung öffnet sich, ohne das Häkchen zu setzen */
     if(!b && ['next','back','logo','fab','resume','fresh'].indexOf(act) < 0) return; /* Element gehört nicht (mehr) zu diesem Funnel */
     if(act !== 'sigclr') e.preventDefault();
-    if((act === 'next' || act === 'btn') && !elx && !st.busy){
+    if((act === 'next' || act === 'btn') && !elx && !slid && !st.busy){
       var tcb = tapOf(act === 'btn' ? b : null, true), ba = act === 'btn' ? (b.props.action || 'next') : 'next';
       if(tcb && !(ba === 'submit' && FX.fxSubmit)){
         FP.fxHit(el, tcb, e);
@@ -1803,6 +1850,7 @@ FP.mount = function(root, f, opts){
       else if(a === 'submit'){ if(st.busy) return; if(!validate()){ render(true); fxShake(); var e2 = root.querySelector('.fp-err'); if(e2 && e2.scrollIntoView) e2.scrollIntoView({block:'center',behavior:'smooth'}); return; }
         /* Absenden: Lead sofort speichern, Button zeigt kurz Laden und Haken, dann weiter */
         submit(); st.busy = true;
+        if(slid){ st.busy = false; go(p.target || null, true); return; }
         if(FX.fxSubmit && !opts.still){
           var fpEl = root.querySelector('.fp'), fcs = fpEl ? getComputedStyle(fpEl) : null, fvars = fcs ? ['--p','--pt','--ff'].map(function(k2){ var vv = fcs.getPropertyValue(k2).trim(); return vv ? k2 + ':' + vv + ';' : ''; }).join('') : '';
           FP.fxSent(el, opts.inline ? null : (opts.scrollEl || document.body), !!opts.scrollEl, fvars, function(){ st.busy = false; go(p.target || null, true); }, !!opts.inline);

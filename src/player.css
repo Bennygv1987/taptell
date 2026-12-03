@@ -1217,6 +1217,57 @@ svg.dt .o{opacity:.35}
 @keyframes fxStar{0%{scale:.6;rotate:-14deg}55%{scale:1.18;rotate:6deg}100%{scale:1;rotate:0deg}}
 .fx-mic .fp-cb .box.fx-pop{animation:fxPop 320ms var(--ease-out)}
 
+/* Schiebe-Regler (Button → "Als Schiebe-Regler"): weiße Spur, Knopf in Hauptfarbe, Text schimmert dezent */
+.fp-sl{--sp:0;--kw:52px;--kp:5px;position:relative;height:calc(var(--kw) + var(--kp) * 2);border-radius:999px;background:#fff;box-shadow:0 10px 24px -12px rgba(0,0,0,.24),0 2px 6px -2px rgba(0,0,0,.08),inset 0 0 0 1px rgba(0,0,0,.05);font-family:var(--ff);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;clip-path:inset(-40px -40px -40px -40px round 999px);transition:clip-path 440ms var(--ease-in-out)}
+.fp-sl .slf{position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--p) 14%,#fff);clip-path:inset(0 calc((1 - var(--sp)) * (100% - var(--kw) - var(--kp) * 2)) 0 0 round 999px);transition:clip-path 340ms var(--ease-out),background-color 260ms var(--ease-out)}
+.fp-sl .slt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 22px 0 calc(var(--kw) + var(--kp) * 2 + 6px);font-size:15px;font-weight:500;letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(29,29,31,.46);background:linear-gradient(90deg,rgba(29,29,31,.42) 0%,rgba(29,29,31,.42) 40%,rgba(29,29,31,.9) 50%,rgba(29,29,31,.42) 60%,rgba(29,29,31,.42) 100%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;opacity:calc(1 - var(--sp) * 1.7);transition:opacity 200ms var(--ease-out);animation:slShim 2.8s linear infinite;pointer-events:none}
+@keyframes slShim{to{background-position:-50% 0}}
+.fp-sl .slk{position:absolute;left:var(--kp);top:var(--kp);width:var(--kw);height:var(--kw);border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--p);color:var(--pt,#fff);box-shadow:0 8px 16px -8px color-mix(in srgb,var(--p) 80%,transparent),0 1px 2px rgba(0,0,0,.14);cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform 340ms var(--ease-out),scale 160ms var(--ease-out),background-color 240ms var(--ease-out),color 240ms var(--ease-out),opacity 240ms var(--ease-out)}
+.fp-sl .slk:active{scale:.96}
+.fp-sl .slk:focus-visible{outline:2px solid var(--p);outline-offset:3px}
+.fp-sl .slk i{grid-area:1/1;display:grid;place-items:center;transition:opacity 180ms var(--ease-out),scale 220ms var(--ease-out)}
+.fp-sl .slk svg{width:24px;height:24px}
+.fp-sl .slk .slck{opacity:0;scale:.6}
+.fp-sl.drag .slk,.fp-sl.drag .slf{transition:none}
+.fp-sl.drag .slk{cursor:grabbing}
+.fp-sl:not(.touched):not(.nohint):not(.done) .slk{animation:slNudge 4.2s var(--ease-out) 800ms infinite}
+.fp-sl.nudge .slk{animation:slNudge1 700ms var(--ease-out)}
+@keyframes slNudge{0%{translate:0}7%{translate:24px}13%{translate:0}18%{translate:9px}23%,100%{translate:0}}
+@keyframes slNudge1{0%{translate:0}30%{translate:24px}55%{translate:0}75%{translate:9px}100%{translate:0}}
+.fp-sl .sld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 calc(var(--kw) + var(--kp) * 2 + 6px);color:var(--pt,#fff);font-size:15.5px;font-weight:650;letter-spacing:-.005em;white-space:nowrap;opacity:0;translate:0 6px;pointer-events:none;transition:opacity 260ms var(--ease-out),translate 260ms var(--ease-out)}
+.fp-sl .sld .slck{display:none;width:22px;height:22px}
+.fp-sl .sld svg{width:100%;height:100%}
+.fp-sl .slck path{stroke-dasharray:1;stroke-dashoffset:1}
+/* Ende: Spur füllt sich, Knopf wird weiß mit Haken, eigener Text erscheint */
+.fp-sl.done .slf{background-color:var(--p)}
+.fp-sl.done .slt{opacity:0}
+.fp-sl.done .sld{opacity:1;translate:0 0;transition-delay:140ms}
+.fp-sl.done .slk{background:var(--pt,#fff);color:var(--p);box-shadow:0 6px 14px -8px rgba(0,0,0,.3)}
+.fp-sl.done .slk .slar{opacity:0;scale:.6}
+.fp-sl.done .slk .slck{opacity:1;scale:1}
+.fp-sl.done .slck path{animation:fxDraw 320ms var(--ease-out) 160ms forwards}
+/* Zusammenziehen: Spur schrumpft zur Pille mit Haken und Text */
+.fp-sl.sa-pill.done{clip-path:inset(0 calc((100% - var(--cw,60%)) / 2) round 999px);transition-delay:220ms}
+.fp-sl.sa-pill.done .slk{opacity:0;scale:.8;transition-delay:120ms}
+.fp-sl.sa-pill.done .sld{padding:0;transition-delay:420ms}
+.fp-sl.sa-pill.done .sld .slck{display:block}
+.fp-sl.sa-pill.done .sld .slck path{animation-delay:520ms}
+/* Leuchten: Lichthof um die Spur */
+.fp-sl.sa-glow.done{animation:slGlow 900ms var(--ease-out) 120ms}
+@keyframes slGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--p) 50%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.fp-sl.is-ed .slk{cursor:default}
+@media (prefers-reduced-motion:reduce){
+  .fp-sl .slt{animation:none;background:none;-webkit-text-fill-color:rgba(29,29,31,.5)}
+  .fp-sl:not(.touched):not(.nohint):not(.done) .slk,.fp-sl.nudge .slk{animation:none}
+  .fp-sl.sa-pill.done{clip-path:inset(-40px -40px -40px -40px round 999px)}
+  .fp-sl.sa-pill.done .slk{opacity:1;scale:1}
+  .fp-sl.sa-pill.done .sld{padding:0 calc(var(--kw) + var(--kp) * 2 + 6px)}
+  .fp-sl.sa-glow.done{animation:none}
+  .fp-sl .slck path{stroke-dasharray:none}
+  .fp-sl.done .slck path{animation:none}
+  .fp-sl .sld{translate:none}
+}
+
 /* Tipp-Effekte (FP.fxHit): Haken zeichnet sich, dazu einer von 9 Effekten. Farben über --fx1/--fx2 (Standard: Hauptfarbe) */
 .fx-ck .chk svg path,.fp-cb.fx-ck .box svg path{stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw 300ms var(--ease-out) 50ms forwards}
 .fx-ck .chk,.fp-cb.fx-ck .box{animation:fxCk 360ms var(--ease-out)}
