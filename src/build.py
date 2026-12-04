@@ -22,7 +22,14 @@ def page(config_tag):
 <title>TapTell – Mobile Funnels</title>
 <script>try{{var t=localStorage.getItem('tt-theme'),d=document.documentElement,a=localStorage.getItem('tt-accent');d.setAttribute('data-theme',t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));if(/^#[0-9a-f]{{6}}$/i.test(a||'')){{d.setAttribute('data-accent','');d.style.setProperty('--bc',a)}}}}catch(e){{}}</script>
 <link rel="icon" href="{mark}">
-<link rel="apple-touch-icon" href="{touch}">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TapTell">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">

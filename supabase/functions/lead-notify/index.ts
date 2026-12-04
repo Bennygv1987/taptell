@@ -10,9 +10,13 @@
 //   MAIL_FROM             – z. B. "TapTell <anfragen@taptell.de>"
 //   LEAD_NOTIFY_SECRET    – gleicher Wert wie im Vault „lead_notify_secret“
 //   APP_URL               – z. B. https://app.taptell.de (für Bilder & Dashboard-Link)
+//   VAPID_PUBLIC_KEY      – Push-Mitteilungen (npx web-push generate-vapid-keys), siehe supabase/push.sql
+//   VAPID_PRIVATE_KEY     – dazu der private Schlüssel
+//   VAPID_SUBJECT         – z. B. mailto:anfragen@taptell.de
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
 import { automationMessage, sampleLead, varsFor, renderText } from '../_shared/automation-mail.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import webpush from 'npm:web-push@3.6.7';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -89,13 +93,73 @@ async function sendHook(h: Hook, event: string, payload: unknown) {
   return last;
 }
 
+
+// ---------- Push-Mitteilungen ----------
+const KIND_TITLE: Record<string, string> = { anfrage: 'Neue Anfrage', feedback: 'Neues Feedback', bericht: 'Neuer Bericht', bewerbung: 'Neue Bewerbung' };
+// gleiche Einteilung wie fKind() im Dashboard
+function kindOf(funnel: any) {
+  const s = `${funnel.template ?? funnel.settings?.template ?? ''} ${funnel.name ?? ''}`.toLowerCase();
+  if (/feedback|restaurant|bewertung|zufrieden|wie war/.test(s)) return 'feedback';
+  if (/recruit|azubi|pflege|bewerb|job|karriere/.test(s)) return 'bewerbung';
+  if (/montage|abnahme|bericht|protokoll/.test(s)) return 'bericht';
+  return 'anfrage';
+}
+const money = (n: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+function pushPayload(lead: any, funnel: any, clientName: string) {
+  const fields: Field[] = lead.data?.fields ?? [];
+  const kind = kindOf(funnel);
+  const rf = fields.find((f) => f.type === 'rating');
+  const m = rf ? String(rf.value).match(/^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+)/) : null;
+  let stars = '';
+  if (m) { const v = Math.round(parseFloat(m[1].replace(',', '.'))), max = +m[2]; stars = max <= 7 ? '★'.repeat(v) + '☆'.repeat(Math.max(0, max - v)) : `${m[1]}/${max}`; }
+  const note = fields.find((f) => f.inputType === 'textarea' && f.value)?.value ?? '';
+  const name = lead.name || 'Unbekannt';
+  const title = [KIND_TITLE[kind], clientName].filter(Boolean).join(' · ') + (stars ? ' ' + stars : '');
+  const body = kind === 'feedback' && note
+    ? `„${String(note).slice(0, 90)}${String(note).length > 90 ? '…' : ''}“ – ${name}`
+    : [name, funnel.name, +lead.total ? money(+lead.total) : ''].filter(Boolean).join(' · ');
+  return { title, body, url: `/app#lead=${lead.id}`, lead: lead.id, tag: `tt-${lead.id}`, ts: Date.parse(lead.created_at) || Date.now() };
+}
+function pushReady() {
+  if (!env('VAPID_PUBLIC_KEY') || !env('VAPID_PRIVATE_KEY')) return false;
+  webpush.setVapidDetails(env('VAPID_SUBJECT') || 'mailto:anfragen@taptell.de', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
+  return true;
+}
+async function pushTo(admin: any, userIds: string[], payload: (uid: string) => unknown) {
+  if (!userIds.length || !pushReady()) return { sent: 0, failed: 0, devices: 0 };
+  const { data: subs } = await admin.from('push_subscriptions').select('*').in('user_id', userIds);
+  let sent = 0, failed = 0;
+  await Promise.all((subs ?? []).map(async (s: any) => {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload(s.user_id)), { TTL: 86400, urgency: 'high' });
+      sent++; await admin.from('push_subscriptions').update({ last_ok: new Date().toISOString() }).eq('id', s.id);
+    } catch (e) {
+      failed++;
+      const code = (e as any)?.statusCode;
+      if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('id', s.id); // Gerät abgemeldet
+    }
+  }));
+  return { sent, failed, devices: (subs ?? []).length };
+}
+// Wer bekommt eine Mitteilung? Admins (außer der Kunde ist bei ihnen stumm geschaltet) und die Nutzer des Kunden, wenn der Funnel für ihn freigegeben ist.
+async function pushLead(admin: any, lead: any, funnel: any) {
+  const cid = funnel.client_id || null;
+  const { data: profs } = await admin.from('profiles').select('id, role, client_id, push_prefs');
+  const admins = (profs ?? []).filter((p: any) => p.role === 'admin' && !p.push_prefs?.mute?.[cid ?? '_none']).map((p: any) => p.id);
+  const clients = (profs ?? []).filter((p: any) => p.role !== 'admin' && cid && funnel.shared && p.client_id === cid && !p.push_prefs?.off).map((p: any) => p.id);
+  let clientName = '';
+  if (cid) { const { data: c } = await admin.from('clients').select('name').eq('id', cid).maybeSingle(); clientName = c?.name ?? ''; }
+  const forAdmin = pushPayload(lead, funnel, clientName), forClient = pushPayload(lead, funnel, '');
+  return pushTo(admin, [...admins, ...clients], (uid) => (admins.includes(uid) ? forAdmin : forClient));
+}
+
 // ---------- Ablauf ----------
 async function processLead(admin: any, lead: any, funnel: any, only?: { kind: string; hookId?: string; to?: string[] }) {
   const a: Automation = funnel.settings?.automation ?? {};
   const vars = varsFor(lead, funnel, env('APP_URL'));
   const fields: Field[] = lead.data?.fields ?? [];
   const results: any[] = [];
-  const log = async (kind: 'email' | 'webhook', target: string, r: any) => {
+  const log = async (kind: 'email' | 'webhook' | 'push', target: string, r: any) => {
     const status = only ? 'test' : r.status;
     results.push({ kind, target, ...r });
     await admin.from('deliveries').insert({ lead_id: lead.id && !only ? lead.id : null, funnel_id: funnel.id, kind, target, status: r.status === 'ok' ? status : r.status, http_status: r.http ?? null, error: r.error ?? null, attempts: r.attempts ?? 1 });
@@ -139,6 +203,14 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
       await log('webhook', h.url, await sendHook(h, 'lead.created', payload));
     }
   }
+
+  // 4) Push-Mitteilungen an die Geräte von Admins und Kunde
+  if (!only) {
+    try {
+      const p = await pushLead(admin, lead, funnel);
+      if (p.devices) await log('push', `${p.devices} ${p.devices === 1 ? 'Gerät' : 'Geräte'}`, p.failed && !p.sent ? { status: 'failed', error: `${p.failed} nicht erreicht` } : { status: 'ok' });
+    } catch (e) { results.push({ kind: 'push', status: 'failed', error: String((e as Error)?.message ?? e) }); }
+  }
   return results;
 }
 
@@ -161,10 +233,20 @@ Deno.serve(async (req) => {
       return json({ ok: true, results: await processLead(admin, lead, funnel) });
     }
 
+    // Öffentlicher Push-Schlüssel für das Dashboard (darf jeder kennen)
+    if (body.action === 'push-key') return json({ key: env('VAPID_PUBLIC_KEY') || null });
+
     // b) Testversand aus dem Dashboard (nur Admins)
     const caller = createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
     const { data: { user } } = await caller.auth.getUser();
     if (!user) return json({ error: 'Nicht angemeldet' }, 401);
+
+    // Test-Mitteilung an die eigenen Geräte (jede angemeldete Person)
+    if (body.action === 'push-test') {
+      if (!pushReady()) return json({ error: 'Push ist noch nicht eingerichtet (VAPID-Schlüssel fehlen).' }, 400);
+      const r = await pushTo(admin, [user.id], () => ({ title: 'TapTell', body: 'So sieht eine Mitteilung zu einem neuen Eingang aus.', url: '/app#home', tag: 'tt-test' }));
+      return json({ ok: true, ...r });
+    }
     const { data: me } = await admin.from('profiles').select('role, email').eq('id', user.id).single();
     if (me?.role !== 'admin') return json({ error: 'Keine Berechtigung' }, 403);
     const { data: funnel } = await admin.from('funnels').select('*').eq('id', body.funnel_id).single();

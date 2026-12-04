@@ -27,6 +27,7 @@ Alle Werte liegen als CSS-Variablen in `:root` am Anfang von `src/app.css`. **Ke
 | `--a` / `--a2` / `--pt` | fast schwarz (dunkel: fast weiß) / Hover / Schrift darauf | Primärbutton, aktive Nummern |
 | `--acc` / `--accS` / `--accL` (`--aS`, `--aL`) | Blau / sehr hell / Rahmen | Fokus, Auswahl, Schalter, Diagramme |
 | `--ok` `--warn` `--bad` `--info` `--pur` (+ `S` Fläche, `T` Text) | Status | Live, Hinweis, Fehler, Logik, Angebot |
+| `--star` `--starOff` | Bewertungen | Gefüllte und leere Sterne (`starsHtml()` in app.js) |
 
 ## Schrift
 
