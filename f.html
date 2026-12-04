@@ -2600,23 +2600,29 @@ FP.padSides = function(p, keys){ var out = '', side = ['top','right','bottom','l
 FP.CHAT_BOT = {heading:1, text:1, badge:1, image:1, video:1, list:1};
 FP.chatIni = function(n){ return String(n || 'Team').trim().split(/\s+/).map(function(w){ return w[0]; }).join('').slice(0, 2).toUpperCase(); };
 
+/* Ende-Seiten: die letzte Seite und alle als „Ende“ markierten (z. B. verschiedene Danke-Seiten je nach Antwort).
+   Sie liegen gesammelt am Schluss; endStart ist die erste davon (für Fortschritt und Schrittzahl). */
+FP.isEnd = function(f, i){ var ps = f.pages || []; return i === ps.length - 1 || !!(ps[i] && ps[i].end); };
+FP.endStart = function(f){ var ps = f.pages || [], i = ps.length - 1; while(i > 0 && ps[i - 1].end) i--; return Math.max(0, i); };
 FP.hasButton = function(page){ return (page.blocks||[]).some(function(b){ return b.type==='button' || b.type==='loader' || (b.type==='choice' && b.props.autoNext && !b.props.multi) || (b.type==='rating' && b.props.autoNext) || (b.type==='cover' && (b.props.b1 == null || String(b.props.b1).trim() || String(b.props.b2 || '').trim())); }); };
 
 FP.renderShell = function(f, idx, inner, opts){
   opts = opts || {};
-  var t = f.theme || {}, n = f.pages.length, page = f.pages[idx] || {};
+  var t = f.theme || {}, page = f.pages[idx] || {};
+  /* Fortschritt: alle Ende-Seiten zählen als derselbe letzte Schritt */
+  var es = FP.endStart(f), n = es + 1, pidx = FP.isEnd(f, idx) ? es : Math.min(idx, es);
   var bgImg = page.bgImage || t.bgImage;
   var baseBg = page.bg || t.bg || '#fff';
   var style = FP.themeVars(t) + (t.progH ? '--prh:'+(+t.progH)+'px;' : '') + (t.progRadius != null && t.progRadius !== '' ? '--prr:'+(+t.progRadius)+'px;' : '') + (bgImg ? 'background-image:url(&quot;'+FP.io(bgImg, 1200)+'&quot;);' : (t.bgGrad ? 'background-image:linear-gradient('+(t.bgAngle||180)+'deg,'+baseBg+','+(t.bg2||baseBg)+');' : '')) + (page.bg ? 'background-color:'+page.bg+';--sbg:'+page.bg+';' : '');
   var showProg = t.progress !== 'none' && !page.hideProgress;
-  var pct = n > 1 ? Math.round(idx/(n-1)*100) : 100;
+  var pct = n > 1 ? Math.round(pidx/(n-1)*100) : 100;
   var prog = '';
   if(showProg){
     var pf = t.progFill && t.progFill !== 'solid' ? ' pf-'+t.progFill : '', pa = ' pa-'+(t.progAnim || 'smooth');
-    if(t.progress === 'steps'){ prog = '<div class="fp-steps'+pf+pa+'">'; for(var i=0;i<n;i++) prog += '<i class="'+(i<=idx?'on':'')+(i===idx?' cur':'')+'"></i>'; prog += '</div>'; }
+    if(t.progress === 'steps'){ prog = '<div class="fp-steps'+pf+pa+'">'; for(var i=0;i<n;i++) prog += '<i class="'+(i<=pidx?'on':'')+(i===pidx?' cur':'')+'"></i>'; prog += '</div>'; }
     else prog = '<div class="fp-prog'+pf+pa+'" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-valuetext="'+pct+' %"><i data-pct="'+Math.max(pct,4)+'" style="width:'+Math.max(pct,4)+'%"></i></div>';
     /* Beschriftung: „Schritt 2 von 6“, „40 %“ oder „Noch 3 Schritte“ */
-    var left = n - 1 - idx, pl = t.progLabel === 'steps' ? 'Schritt '+(idx+1)+' von '+n : t.progLabel === 'percent' ? pct+' %' : t.progLabel === 'left' ? (left <= 0 ? 'Geschafft' : left === 1 ? 'Noch 1 Schritt' : 'Noch '+left+' Schritte') : '';
+    var left = n - 1 - pidx, pl = t.progLabel === 'steps' ? 'Schritt '+(pidx+1)+' von '+n : t.progLabel === 'percent' ? pct+' %' : t.progLabel === 'left' ? (left <= 0 ? 'Geschafft' : left === 1 ? 'Noch 1 Schritt' : 'Noch '+left+' Schritte') : '';
     if(pl) prog = '<div class="fp-progw"><span class="fp-progl">'+pl+'</span>'+prog+'</div>';
   }
   var lgH = +t.logoH || 28, logoIn = t.logoImg ? '<img '+FP.ioImg(t.logoImg, Math.round(lgH*5)+'px', 640)+' alt="'+esc(t.logoText||'Logo')+'" height="'+lgH+'" style="height:'+lgH+'px;width:auto;max-height:none;object-fit:contain;max-width:'+(lgH*5)+'px">' : t.logoText ? esc(t.logoText) : '';
@@ -2864,7 +2870,7 @@ FP.renderPage = function(f, idx, ctx){
   if(chat && !ctx.edit && (ctx.chatHist||[]).length) inner = '<div class="fp-chist">' + ctx.chatHist.map(function(x){ return (x.q ? '<div class="q">'+esc(x.q)+'</div>' : '') + '<div class="a">'+esc(x.a)+'</div>'; }).join('') + '</div>' + (chatIn ? '<div class="fp-typing" aria-hidden="true"><i></i><i></i><i></i></div>' : '') + inner;
   else if(chatIn) inner = '<div class="fp-typing" aria-hidden="true"><i></i><i></i><i></i></div>' + inner;
   /* Glückslos ersetzt den Weiter-Button: Antippen eines Loses führt weiter */
-  if(!FP.hasButton(page) && idx < f.pages.length - 1 && page.autoButton !== false && !(page.blocks || []).some(function(b){ return b.type === 'lottery'; })){
+  if(!FP.hasButton(page) && !FP.isEnd(f, idx) && page.autoButton !== false && !(page.blocks || []).some(function(b){ return b.type === 'lottery'; })){
     var av = t.btnVariant && t.btnVariant !== 'filled' ? t.btnVariant : '';
     var ab = '<div class="fp-b fp-auto" style="margin-top:6px"><button class="fp-btn shadow hic '+av+'" data-act="next"><span>'+esc(page.buttonLabel||t.nextLabel||'Weiter')+'</span>'+FP.BTN_ICONS.arrow+'</button></div>';
     inner += t.stickyCta ? '<div class="fp-sticky">'+ab+'</div>' : ab;
@@ -3067,11 +3073,11 @@ FP.mount = function(root, f, opts){
         window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(again, 150); }); } }
     if(FX.fxNext && !stay) fxReady(true);
     if(FX.fxProg && !stay){
-      var pg = root.querySelector('.fp-prog,.fp-steps'), pct = pages.length > 1 ? Math.round(st.i / (pages.length - 1) * 100) : 100;
+      var pg = root.querySelector('.fp-prog,.fp-steps'), pes = FP.endStart(f), pct = FP.isEnd(f, st.i) ? 100 : pes > 0 ? Math.round(st.i / pes * 100) : 100;
       var pgi = pg && pg.classList.contains('fp-prog') ? pg.querySelector('i') : null;
       if(pgi && prev != null && prev !== +pgi.getAttribute('data-pct')){ pg.classList.remove('fx-go'); void pg.offsetWidth; pg.classList.add('fx-go'); }
       /* „Fast geschafft“: einmal, kurz vor dem Ende */
-      if(pg && !st.fxAlmost && st.i > 0 && st.i < pages.length - 1 && pages.length > 2 && (pct >= 80 || st.i === pages.length - 2)){
+      if(pg && !st.fxAlmost && st.i > 0 && st.i < pes && pes > 1 && (pct >= 80 || st.i === pes - 1)){
         st.fxAlmost = 1; var top = pg.closest('.fp-top');
         if(top){ top.insertAdjacentHTML('beforeend', '<span class="fx-almost" role="status">Fast geschafft</span>'); var chip = top.lastElementChild, po = fxOff(pg, top); chip.style.top = Math.round(po.y + pg.offsetHeight + 8) + 'px';
           setTimeout(function(){ if(chip.isConnected){ chip.classList.add('out'); setTimeout(function(){ chip.remove(); }, 300); } }, 2600); }
@@ -3166,13 +3172,15 @@ FP.mount = function(root, f, opts){
     if(!skipValidate && !validate()){ render(true); fxShake(); var e = root.querySelector('.fp-err'); if(e && e.scrollIntoView) e.scrollIntoView({block:'center',behavior:'smooth'}); return false; }
     st.errors = {};
     if(!st.started){ st.started = true; emit('start'); }
+    /* Ende-Seite ohne eigenes Ziel (z. B. Button „Weiter“): hier endet der Funnel, keine Folgeseite */
+    if(!target && pages[st.i] && pages[st.i].end && st.i < pages.length - 1){ if(!st.done && !hasSubmit) submit(); return true; }
     var tid = resolveTarget(target); if(tid && HIDDEN.hasOwnProperty(tid)) tid = HIDDEN[tid] || '__end';
     var ni = tid ? pages.map(function(p){return p.id;}).indexOf(tid) : st.i + 1;
     if(ni < 0 || ni >= pages.length){ if(!st.done && !hasSubmit) submit(); return true; }
     st.hist.push(st.i); st.i = ni; st.dir = 'fwd'; st.resume = null;
     pushHist(); saveResume();
     emit('page', {pageId:pages[ni].id, index:ni});
-    if((ni === pages.length-1 || pages[ni].submitOnEnter) && !st.done) submit(true);
+    if((FP.isEnd(f, ni) || pages[ni].submitOnEnter) && !st.done) submit(true);
     var mo = morphFrom(ni);
     var paint = function(){
       render(false, !!mo);
@@ -3256,7 +3264,7 @@ FP.mount = function(root, f, opts){
       try{ if(st.i > 0) localStorage.setItem(resumeKey, JSON.stringify({i:st.i, hist:st.hist, answers:keep, ts:Date.now()})); }catch(e){}
     }, 300);
   }
-  if(resumeOn){ try{ var rsv = JSON.parse(localStorage.getItem(resumeKey) || 'null'); if(rsv && rsv.i > 0 && pages[rsv.i] && !FP.loaderOf(pages[rsv.i]) && rsv.i < pages.length - 1 && Date.now() - rsv.ts < 14 * 864e5) st.resume = rsv; }catch(e){} }
+  if(resumeOn){ try{ var rsv = JSON.parse(localStorage.getItem(resumeKey) || 'null'); if(rsv && rsv.i > 0 && pages[rsv.i] && !FP.loaderOf(pages[rsv.i]) && !FP.isEnd(f, rsv.i) && Date.now() - rsv.ts < 14 * 864e5) st.resume = rsv; }catch(e){} }
 
   function refreshSums(){
     root.querySelectorAll('[data-sum]').forEach(function(el){

@@ -37,7 +37,7 @@ type MailOptions = {
 };
 type Automation = {
   notify?: MailOptions & { to?: string; lists?: string[]; ruleSubject?: boolean; buttonText?: string };
-  confirm?: MailOptions & { replyTo?: string };
+  confirm?: MailOptions & { replyTo?: string; delay?: number | string };
   rules?: Rule[];
   webhooks?: Hook[];
 };
@@ -154,6 +154,43 @@ async function pushLead(admin: any, lead: any, funnel: any) {
 }
 
 // ---------- Ablauf ----------
+// Minuten bis zur Bestätigungsmail (0 = sofort, höchstens ein Tag)
+const confirmDelay = (a: Automation) => Math.min(1440, Math.max(0, Math.round(Number(a.confirm?.delay) || 0)));
+
+async function sendConfirm(a: Automation, vars: any, fields: Field[], funnel: any, target: string, log: (k: 'email', t: string, r: any) => Promise<void>) {
+  const subject = renderText(a.confirm?.subject ?? 'Danke für deine Anfrage, {{vorname|}}', vars);
+  const message = automationMessage({ config:a.confirm, vars, kind:'confirm', fields, funnel, origin:env('APP_URL'), subject });
+  await log('email', target, await sendMail([target], subject, message, a.confirm?.replyTo || undefined));
+}
+
+// Fällige verzögerte Bestätigungen senden (Aufruf jede Minute durch pg_cron, nur wenn etwas fällig ist)
+async function sendDue(admin: any) {
+  const { data: rows, error } = await admin.rpc('claim_due_mails', { p_limit: 50 });
+  if (error) throw new Error(error.message);
+  const out: any[] = [];
+  for (const q of rows ?? []) {
+    let err: string | null = null;
+    try {
+      const { data: lead } = await admin.from('leads').select('*').eq('id', q.lead_id).maybeSingle();
+      const { data: funnel } = lead ? await admin.from('funnels').select('*').eq('id', lead.funnel_id).maybeSingle() : { data: null };
+      const a: Automation = funnel?.settings?.automation ?? {};
+      if (!lead || !funnel) err = 'Kontakt oder Funnel nicht mehr da';
+      else if (!a.confirm?.enabled) err = 'Bestätigung inzwischen ausgeschaltet';
+      else if (!lead.email) err = 'Keine E-Mail-Adresse';
+      else {
+        const log = async (kind: 'email', target: string, r: any) => {
+          if (r.status !== 'ok') err = r.error || 'Versand fehlgeschlagen';
+          await admin.from('deliveries').insert({ lead_id: lead.id, funnel_id: funnel.id, kind, target, status: r.status, http_status: r.http ?? null, error: r.error ?? null, attempts: r.attempts ?? 1 });
+        };
+        await sendConfirm(a, varsFor(lead, funnel, env('APP_URL')), lead.data?.fields ?? [], funnel, lead.email, log);
+      }
+    } catch (e) { err = String((e as Error)?.message ?? e); }
+    await admin.from('mail_queue').update({ sent_at: new Date().toISOString(), error: err }).eq('id', q.id);
+    out.push({ id: q.id, ok: !err, error: err });
+  }
+  return out;
+}
+
 async function processLead(admin: any, lead: any, funnel: any, only?: { kind: string; hookId?: string; to?: string[] }) {
   const a: Automation = funnel.settings?.automation ?? {};
   const vars = varsFor(lead, funnel, env('APP_URL'));
@@ -182,12 +219,17 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     }
   }
 
-  // 2) Bestätigung an den Interessenten
+  // 2) Bestätigung an den Interessenten (auf Wunsch verzögert über mail_queue, Testmails immer sofort)
   if ((!only && a.confirm?.enabled && lead.email) || only?.kind === 'confirm') {
     const target = only?.to?.[0] || lead.email;
-    const subject = renderText(a.confirm?.subject ?? 'Danke für deine Anfrage, {{vorname|}}', vars);
-    const message = automationMessage({ config:a.confirm, vars, kind:'confirm', fields, funnel, origin:env('APP_URL'), subject });
-    await log('email', target, await sendMail([target], subject, message, a.confirm?.replyTo || undefined));
+    const delay = only ? 0 : confirmDelay(a);
+    let queued = false;
+    if (delay > 0) {
+      const { error } = await admin.from('mail_queue').insert({ lead_id: lead.id, funnel_id: funnel.id, kind: 'confirm', send_at: new Date(Date.now() + delay * 60000).toISOString() });
+      if (!error) { queued = true; results.push({ kind: 'email', target, status: 'scheduled', delay }); }
+      // Warteschlange fehlt (SQL noch nicht ausgeführt): lieber sofort senden als gar nicht
+    }
+    if (!queued) await sendConfirm(a, vars, fields, funnel, target, log);
   }
 
   // 3) Webhooks
@@ -225,6 +267,7 @@ Deno.serve(async (req) => {
     const secret = req.headers.get('x-taptell-secret');
     if (secret) {
       if (!env('LEAD_NOTIFY_SECRET') || secret !== env('LEAD_NOTIFY_SECRET')) return json({ error: 'Ungültig' }, 401);
+      if (body.action === 'due') return json({ ok: true, sent: await sendDue(admin) });
       const { data: lead } = await admin.from('leads').select('*').eq('id', body.lead_id).single();
       if (!lead) return json({ error: 'Lead nicht gefunden' }, 404);
       if (lead.data?.test) return json({ ok: true, skipped: 'Testlead' });

@@ -740,6 +740,11 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .pe{display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-11);font-weight:550;padding:2px 6px;border-radius:var(--r-sm);background:var(--n100);color:var(--ink2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pe.if,.pe.btn{background:var(--infoS);color:var(--infoT)}
 .pe.end{background:var(--okS);color:var(--okT)}
+.pe.end svg{margin-right:1px}
+/* Trennlinie über den Ende-Seiten in der Seitenliste */
+.pend{display:flex;align-items:center;gap:8px;margin:8px 2px 4px;color:var(--mut);font-size:var(--fs-11);font-weight:600;letter-spacing:.02em}
+.pend::before,.pend::after{content:"";height:1px;background:var(--line2);flex:1}
+.pend::before{flex:0 0 10px}
 .pe.bad{background:var(--badS);color:var(--badT)}
 
 /* ---- Ablauf-Übersicht ---- */
@@ -1635,3 +1640,44 @@ button.hd.tdy .dt i{background:#fff}
 .phint div span{display:block;font-size:var(--fs-13);color:var(--mut)}
 @media (max-width:560px){.phint{flex-wrap:wrap}.phint>div{flex-basis:calc(100% - 100px)}.phint .btn.pri{order:3;flex:1;justify-content:center}}
 @media (prefers-reduced-motion:reduce){.phint{animation:fade var(--dur-pop) ease both}}
+
+/* ---- Kontakte: gleiche Bildsprache wie die Übersicht, Sterne statt Wert ---- */
+.cts .ctl{overflow:hidden}
+.cts .ctl .htabs{padding-top:6px}
+.cts .htabs button{transition:color var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
+.cts .htabs button:active{transform:scale(.97)}
+.ctb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 20px}
+.ctb .inp{width:auto;max-width:200px;height:34px}
+.ctb .search{flex:1 1 220px;min-width:0;box-shadow:none}
+.cseg{overflow-x:auto;scrollbar-width:none;max-width:100%}
+.cseg::-webkit-scrollbar{display:none}
+.cseg button span{font-size:var(--fs-11);color:var(--mut);font-variant-numeric:tabular-nums}
+.chipb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink2);font-size:var(--fs-13);font-weight:550;cursor:pointer;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease,border-color var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
+.chipb svg{color:var(--star)}
+.chipb:active{transform:scale(.97)}
+.chipb.on{background:var(--apriS);border-color:transparent;color:var(--apriT)}
+@media (hover:hover) and (pointer:fine){.chipb:not(.on):hover{background:var(--hover);color:var(--ink)}}
+.cbulk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 20px 12px;padding:8px 8px 8px 14px;border-radius:var(--r-lg);background:var(--brandS);color:var(--brandT)}
+.cbulk b{font-weight:650}.cbulk .lbl{font-size:var(--fs-13);margin-right:2px}
+.cbulk .btn{background:var(--card);border-color:transparent}
+.cts .hk .tr .stars{margin-right:2px}
+.ctab th.cb,.ctab td.cb{width:20px;padding-right:0}
+.ctab tbody tr.sel{background:var(--brandS)}
+.ctab .rtx{display:block;margin-top:3px;color:var(--mut);font-size:var(--fs-12)}
+.csum{display:block;max-width:clamp(120px,18vw,300px);overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:var(--fs-13)}
+.ctab .dim{color:var(--mut)}
+.ctab .hwho small{max-width:240px}
+.ctab .mr{display:none}
+.hsel{border:0;appearance:none;-webkit-appearance:none;font:inherit;font-size:var(--fs-12);font-weight:600;padding:0 24px 0 10px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;transition:transform var(--dur-press) var(--ease-out)}
+.hsel:active{transform:scale(.97)}
+.hsel:focus-visible{outline:none;box-shadow:var(--ring)}
+.hwhen.late{color:var(--warnT);font-weight:550}
+@media (max-width:1100px){.ctab .cans{display:none}}
+@media (max-width:760px){
+  .ctb{padding:10px 14px}
+  .ctb .inp{flex:1 1 140px;max-width:none}
+  .cbulk{margin:0 14px 10px}
+  .ctab .cb,.ctab .crate,.ctab tr.hr .em{display:none}.ctab .mr{display:block;margin-top:3px}
+  .ctab .hwho b{max-width:130px;overflow:hidden;text-overflow:ellipsis}.ctab .hwho small{max-width:130px}
+  .ctab th:nth-child(2),.ctab td:nth-child(2){padding-left:14px}.ctab th:last-child,.ctab td:last-child{padding-right:14px}
+}

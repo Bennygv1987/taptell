@@ -2243,6 +2243,11 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .pe{display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-11);font-weight:550;padding:2px 6px;border-radius:var(--r-sm);background:var(--n100);color:var(--ink2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pe.if,.pe.btn{background:var(--infoS);color:var(--infoT)}
 .pe.end{background:var(--okS);color:var(--okT)}
+.pe.end svg{margin-right:1px}
+/* Trennlinie über den Ende-Seiten in der Seitenliste */
+.pend{display:flex;align-items:center;gap:8px;margin:8px 2px 4px;color:var(--mut);font-size:var(--fs-11);font-weight:600;letter-spacing:.02em}
+.pend::before,.pend::after{content:"";height:1px;background:var(--line2);flex:1}
+.pend::before{flex:0 0 10px}
 .pe.bad{background:var(--badS);color:var(--badT)}
 
 /* ---- Ablauf-Übersicht ---- */
@@ -3138,6 +3143,47 @@ button.hd.tdy .dt i{background:#fff}
 .phint div span{display:block;font-size:var(--fs-13);color:var(--mut)}
 @media (max-width:560px){.phint{flex-wrap:wrap}.phint>div{flex-basis:calc(100% - 100px)}.phint .btn.pri{order:3;flex:1;justify-content:center}}
 @media (prefers-reduced-motion:reduce){.phint{animation:fade var(--dur-pop) ease both}}
+
+/* ---- Kontakte: gleiche Bildsprache wie die Übersicht, Sterne statt Wert ---- */
+.cts .ctl{overflow:hidden}
+.cts .ctl .htabs{padding-top:6px}
+.cts .htabs button{transition:color var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
+.cts .htabs button:active{transform:scale(.97)}
+.ctb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 20px}
+.ctb .inp{width:auto;max-width:200px;height:34px}
+.ctb .search{flex:1 1 220px;min-width:0;box-shadow:none}
+.cseg{overflow-x:auto;scrollbar-width:none;max-width:100%}
+.cseg::-webkit-scrollbar{display:none}
+.cseg button span{font-size:var(--fs-11);color:var(--mut);font-variant-numeric:tabular-nums}
+.chipb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink2);font-size:var(--fs-13);font-weight:550;cursor:pointer;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease,border-color var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
+.chipb svg{color:var(--star)}
+.chipb:active{transform:scale(.97)}
+.chipb.on{background:var(--apriS);border-color:transparent;color:var(--apriT)}
+@media (hover:hover) and (pointer:fine){.chipb:not(.on):hover{background:var(--hover);color:var(--ink)}}
+.cbulk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 20px 12px;padding:8px 8px 8px 14px;border-radius:var(--r-lg);background:var(--brandS);color:var(--brandT)}
+.cbulk b{font-weight:650}.cbulk .lbl{font-size:var(--fs-13);margin-right:2px}
+.cbulk .btn{background:var(--card);border-color:transparent}
+.cts .hk .tr .stars{margin-right:2px}
+.ctab th.cb,.ctab td.cb{width:20px;padding-right:0}
+.ctab tbody tr.sel{background:var(--brandS)}
+.ctab .rtx{display:block;margin-top:3px;color:var(--mut);font-size:var(--fs-12)}
+.csum{display:block;max-width:clamp(120px,18vw,300px);overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:var(--fs-13)}
+.ctab .dim{color:var(--mut)}
+.ctab .hwho small{max-width:240px}
+.ctab .mr{display:none}
+.hsel{border:0;appearance:none;-webkit-appearance:none;font:inherit;font-size:var(--fs-12);font-weight:600;padding:0 24px 0 10px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;transition:transform var(--dur-press) var(--ease-out)}
+.hsel:active{transform:scale(.97)}
+.hsel:focus-visible{outline:none;box-shadow:var(--ring)}
+.hwhen.late{color:var(--warnT);font-weight:550}
+@media (max-width:1100px){.ctab .cans{display:none}}
+@media (max-width:760px){
+  .ctb{padding:10px 14px}
+  .ctb .inp{flex:1 1 140px;max-width:none}
+  .cbulk{margin:0 14px 10px}
+  .ctab .cb,.ctab .crate,.ctab tr.hr .em{display:none}.ctab .mr{display:block;margin-top:3px}
+  .ctab .hwho b{max-width:130px;overflow:hidden;text-overflow:ellipsis}.ctab .hwho small{max-width:130px}
+  .ctab th:nth-child(2),.ctab td:nth-child(2){padding-left:14px}.ctab th:last-child,.ctab td:last-child{padding-right:14px}
+}
 
 </style>
 <script src="config.js"></script>
@@ -4248,23 +4294,29 @@ FP.padSides = function(p, keys){ var out = '', side = ['top','right','bottom','l
 FP.CHAT_BOT = {heading:1, text:1, badge:1, image:1, video:1, list:1};
 FP.chatIni = function(n){ return String(n || 'Team').trim().split(/\s+/).map(function(w){ return w[0]; }).join('').slice(0, 2).toUpperCase(); };
 
+/* Ende-Seiten: die letzte Seite und alle als „Ende“ markierten (z. B. verschiedene Danke-Seiten je nach Antwort).
+   Sie liegen gesammelt am Schluss; endStart ist die erste davon (für Fortschritt und Schrittzahl). */
+FP.isEnd = function(f, i){ var ps = f.pages || []; return i === ps.length - 1 || !!(ps[i] && ps[i].end); };
+FP.endStart = function(f){ var ps = f.pages || [], i = ps.length - 1; while(i > 0 && ps[i - 1].end) i--; return Math.max(0, i); };
 FP.hasButton = function(page){ return (page.blocks||[]).some(function(b){ return b.type==='button' || b.type==='loader' || (b.type==='choice' && b.props.autoNext && !b.props.multi) || (b.type==='rating' && b.props.autoNext) || (b.type==='cover' && (b.props.b1 == null || String(b.props.b1).trim() || String(b.props.b2 || '').trim())); }); };
 
 FP.renderShell = function(f, idx, inner, opts){
   opts = opts || {};
-  var t = f.theme || {}, n = f.pages.length, page = f.pages[idx] || {};
+  var t = f.theme || {}, page = f.pages[idx] || {};
+  /* Fortschritt: alle Ende-Seiten zählen als derselbe letzte Schritt */
+  var es = FP.endStart(f), n = es + 1, pidx = FP.isEnd(f, idx) ? es : Math.min(idx, es);
   var bgImg = page.bgImage || t.bgImage;
   var baseBg = page.bg || t.bg || '#fff';
   var style = FP.themeVars(t) + (t.progH ? '--prh:'+(+t.progH)+'px;' : '') + (t.progRadius != null && t.progRadius !== '' ? '--prr:'+(+t.progRadius)+'px;' : '') + (bgImg ? 'background-image:url(&quot;'+FP.io(bgImg, 1200)+'&quot;);' : (t.bgGrad ? 'background-image:linear-gradient('+(t.bgAngle||180)+'deg,'+baseBg+','+(t.bg2||baseBg)+');' : '')) + (page.bg ? 'background-color:'+page.bg+';--sbg:'+page.bg+';' : '');
   var showProg = t.progress !== 'none' && !page.hideProgress;
-  var pct = n > 1 ? Math.round(idx/(n-1)*100) : 100;
+  var pct = n > 1 ? Math.round(pidx/(n-1)*100) : 100;
   var prog = '';
   if(showProg){
     var pf = t.progFill && t.progFill !== 'solid' ? ' pf-'+t.progFill : '', pa = ' pa-'+(t.progAnim || 'smooth');
-    if(t.progress === 'steps'){ prog = '<div class="fp-steps'+pf+pa+'">'; for(var i=0;i<n;i++) prog += '<i class="'+(i<=idx?'on':'')+(i===idx?' cur':'')+'"></i>'; prog += '</div>'; }
+    if(t.progress === 'steps'){ prog = '<div class="fp-steps'+pf+pa+'">'; for(var i=0;i<n;i++) prog += '<i class="'+(i<=pidx?'on':'')+(i===pidx?' cur':'')+'"></i>'; prog += '</div>'; }
     else prog = '<div class="fp-prog'+pf+pa+'" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-valuetext="'+pct+' %"><i data-pct="'+Math.max(pct,4)+'" style="width:'+Math.max(pct,4)+'%"></i></div>';
     /* Beschriftung: „Schritt 2 von 6“, „40 %“ oder „Noch 3 Schritte“ */
-    var left = n - 1 - idx, pl = t.progLabel === 'steps' ? 'Schritt '+(idx+1)+' von '+n : t.progLabel === 'percent' ? pct+' %' : t.progLabel === 'left' ? (left <= 0 ? 'Geschafft' : left === 1 ? 'Noch 1 Schritt' : 'Noch '+left+' Schritte') : '';
+    var left = n - 1 - pidx, pl = t.progLabel === 'steps' ? 'Schritt '+(pidx+1)+' von '+n : t.progLabel === 'percent' ? pct+' %' : t.progLabel === 'left' ? (left <= 0 ? 'Geschafft' : left === 1 ? 'Noch 1 Schritt' : 'Noch '+left+' Schritte') : '';
     if(pl) prog = '<div class="fp-progw"><span class="fp-progl">'+pl+'</span>'+prog+'</div>';
   }
   var lgH = +t.logoH || 28, logoIn = t.logoImg ? '<img '+FP.ioImg(t.logoImg, Math.round(lgH*5)+'px', 640)+' alt="'+esc(t.logoText||'Logo')+'" height="'+lgH+'" style="height:'+lgH+'px;width:auto;max-height:none;object-fit:contain;max-width:'+(lgH*5)+'px">' : t.logoText ? esc(t.logoText) : '';
@@ -4512,7 +4564,7 @@ FP.renderPage = function(f, idx, ctx){
   if(chat && !ctx.edit && (ctx.chatHist||[]).length) inner = '<div class="fp-chist">' + ctx.chatHist.map(function(x){ return (x.q ? '<div class="q">'+esc(x.q)+'</div>' : '') + '<div class="a">'+esc(x.a)+'</div>'; }).join('') + '</div>' + (chatIn ? '<div class="fp-typing" aria-hidden="true"><i></i><i></i><i></i></div>' : '') + inner;
   else if(chatIn) inner = '<div class="fp-typing" aria-hidden="true"><i></i><i></i><i></i></div>' + inner;
   /* Glückslos ersetzt den Weiter-Button: Antippen eines Loses führt weiter */
-  if(!FP.hasButton(page) && idx < f.pages.length - 1 && page.autoButton !== false && !(page.blocks || []).some(function(b){ return b.type === 'lottery'; })){
+  if(!FP.hasButton(page) && !FP.isEnd(f, idx) && page.autoButton !== false && !(page.blocks || []).some(function(b){ return b.type === 'lottery'; })){
     var av = t.btnVariant && t.btnVariant !== 'filled' ? t.btnVariant : '';
     var ab = '<div class="fp-b fp-auto" style="margin-top:6px"><button class="fp-btn shadow hic '+av+'" data-act="next"><span>'+esc(page.buttonLabel||t.nextLabel||'Weiter')+'</span>'+FP.BTN_ICONS.arrow+'</button></div>';
     inner += t.stickyCta ? '<div class="fp-sticky">'+ab+'</div>' : ab;
@@ -4715,11 +4767,11 @@ FP.mount = function(root, f, opts){
         window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(again, 150); }); } }
     if(FX.fxNext && !stay) fxReady(true);
     if(FX.fxProg && !stay){
-      var pg = root.querySelector('.fp-prog,.fp-steps'), pct = pages.length > 1 ? Math.round(st.i / (pages.length - 1) * 100) : 100;
+      var pg = root.querySelector('.fp-prog,.fp-steps'), pes = FP.endStart(f), pct = FP.isEnd(f, st.i) ? 100 : pes > 0 ? Math.round(st.i / pes * 100) : 100;
       var pgi = pg && pg.classList.contains('fp-prog') ? pg.querySelector('i') : null;
       if(pgi && prev != null && prev !== +pgi.getAttribute('data-pct')){ pg.classList.remove('fx-go'); void pg.offsetWidth; pg.classList.add('fx-go'); }
       /* „Fast geschafft“: einmal, kurz vor dem Ende */
-      if(pg && !st.fxAlmost && st.i > 0 && st.i < pages.length - 1 && pages.length > 2 && (pct >= 80 || st.i === pages.length - 2)){
+      if(pg && !st.fxAlmost && st.i > 0 && st.i < pes && pes > 1 && (pct >= 80 || st.i === pes - 1)){
         st.fxAlmost = 1; var top = pg.closest('.fp-top');
         if(top){ top.insertAdjacentHTML('beforeend', '<span class="fx-almost" role="status">Fast geschafft</span>'); var chip = top.lastElementChild, po = fxOff(pg, top); chip.style.top = Math.round(po.y + pg.offsetHeight + 8) + 'px';
           setTimeout(function(){ if(chip.isConnected){ chip.classList.add('out'); setTimeout(function(){ chip.remove(); }, 300); } }, 2600); }
@@ -4814,13 +4866,15 @@ FP.mount = function(root, f, opts){
     if(!skipValidate && !validate()){ render(true); fxShake(); var e = root.querySelector('.fp-err'); if(e && e.scrollIntoView) e.scrollIntoView({block:'center',behavior:'smooth'}); return false; }
     st.errors = {};
     if(!st.started){ st.started = true; emit('start'); }
+    /* Ende-Seite ohne eigenes Ziel (z. B. Button „Weiter“): hier endet der Funnel, keine Folgeseite */
+    if(!target && pages[st.i] && pages[st.i].end && st.i < pages.length - 1){ if(!st.done && !hasSubmit) submit(); return true; }
     var tid = resolveTarget(target); if(tid && HIDDEN.hasOwnProperty(tid)) tid = HIDDEN[tid] || '__end';
     var ni = tid ? pages.map(function(p){return p.id;}).indexOf(tid) : st.i + 1;
     if(ni < 0 || ni >= pages.length){ if(!st.done && !hasSubmit) submit(); return true; }
     st.hist.push(st.i); st.i = ni; st.dir = 'fwd'; st.resume = null;
     pushHist(); saveResume();
     emit('page', {pageId:pages[ni].id, index:ni});
-    if((ni === pages.length-1 || pages[ni].submitOnEnter) && !st.done) submit(true);
+    if((FP.isEnd(f, ni) || pages[ni].submitOnEnter) && !st.done) submit(true);
     var mo = morphFrom(ni);
     var paint = function(){
       render(false, !!mo);
@@ -4904,7 +4958,7 @@ FP.mount = function(root, f, opts){
       try{ if(st.i > 0) localStorage.setItem(resumeKey, JSON.stringify({i:st.i, hist:st.hist, answers:keep, ts:Date.now()})); }catch(e){}
     }, 300);
   }
-  if(resumeOn){ try{ var rsv = JSON.parse(localStorage.getItem(resumeKey) || 'null'); if(rsv && rsv.i > 0 && pages[rsv.i] && !FP.loaderOf(pages[rsv.i]) && rsv.i < pages.length - 1 && Date.now() - rsv.ts < 14 * 864e5) st.resume = rsv; }catch(e){} }
+  if(resumeOn){ try{ var rsv = JSON.parse(localStorage.getItem(resumeKey) || 'null'); if(rsv && rsv.i > 0 && pages[rsv.i] && !FP.loaderOf(pages[rsv.i]) && !FP.isEnd(f, rsv.i) && Date.now() - rsv.ts < 14 * 864e5) st.resume = rsv; }catch(e){} }
 
   function refreshSums(){
     root.querySelectorAll('[data-sum]').forEach(function(el){
@@ -6907,7 +6961,7 @@ function seed(){
 }
 
 /* ---------- app state ---------- */
-var S = {view:'funnels', fid:null, pi:0, sel:null, rtab:'page', ltab:'elements', device:'mobile', filter:'all', q:'', cf:{funnel:'all', status:'all', q:'', code:'all'}, csel:{}, afid:null, tcat:'Alle', hist:[], fut:[], lastSnap:0, libq:''};
+var S = {view:'funnels', fid:null, pi:0, sel:null, rtab:'page', ltab:'elements', device:'mobile', filter:'all', q:'', cf:{funnel:'all', status:'all', q:'', code:'all', kind:'all', low:false}, csel:{}, afid:null, tcat:'Alle', hist:[], fut:[], lastSnap:0, libq:''};
 function F(){ return db.funnels.filter(function(f){ return f.id === S.fid; })[0]; }
 function getF(id){ return db.funnels.filter(function(f){ return f.id === id; })[0]; }
 function curPage(){ var f = F(); return f && f.pages[S.pi]; }
@@ -6970,7 +7024,29 @@ function pubUi(){
   var sp = $('.pubsplit'); if(sp) sp.classList.toggle('dirty', d);
 }
 
-function touch(){ var f = F(); if(f){ f.updatedAt = Date.now(); if(f.status === 'live') f._dirty = null; autoVersion(f); } save(); pubUi(); }
+/* Ende-Seiten bleiben gesammelt am Schluss (Reihenfolge untereinander bleibt), die aktuelle Seite bleibt ausgewählt */
+function endNorm(f){
+  if(!f || !f.pages.some(function(p){ return p.end; })) return;
+  var cur = f.pages[S.pi] && f.pages[S.pi].id, a = f.pages.filter(function(p){ return !p.end; }), b = f.pages.filter(function(p){ return p.end; });
+  if(!a.length) return;
+  var ok = a.concat(b).every(function(p, i){ return p === f.pages[i]; }); if(ok) return;
+  f.pages.length = 0; Array.prototype.push.apply(f.pages, a.concat(b));
+  var ni = f.pages.map(function(p){ return p.id; }).indexOf(cur); if(ni >= 0) S.pi = ni;
+}
+function isEndPage(f, i){ var p = f.pages[i]; return !!p && (p.end || (i === f.pages.length - 1 && !(flowEdges(f)[i] || []).length)); }
+function setPageEnd(i, on){
+  var f = F(), p = f.pages[i], n = f.pages.length; if(!p) return;
+  if(!on && i === n - 1 && !f.pages.slice(0, -1).some(function(x){ return x.end; })){ toast('Die letzte Seite ist immer ein Ende'); renderRight(); return; }
+  snap(true);
+  if(on){
+    /* Die bisherige letzte Seite war stillschweigend das Ende – das soll sie bleiben, auch wenn sie nicht mehr ganz unten steht */
+    var last = f.pages[n - 1]; if(last !== p && !last.end && !(flowEdges(f)[n - 1] || []).length) last.end = true;
+    p.end = true;
+  } else delete p.end;
+  S.pi = i; touch(); renderLeft(); renderCanvas(); renderRight();
+  toast(on ? '„'+p.name+'“ ist jetzt eine Ende-Seite' : '„'+p.name+'“ ist keine Ende-Seite mehr');
+}
+function touch(){ var f = F(); if(f){ endNorm(f); f.updatedAt = Date.now(); if(f.status === 'live') f._dirty = null; autoVersion(f); } save(); pubUi(); }
 
 /* history */
 function snap(force){
@@ -7341,7 +7417,7 @@ function render(){
   if(S.view === 'home'){ m.innerHTML = banner + viewHome(); homeMount(m.querySelector('.home')); pushHint(m.querySelector('.home')); }
   else if(S.view === 'funnels') m.innerHTML = banner + (isAdmin() ? viewFunnels() : viewPortal());
   else if(S.view === 'customers') m.innerHTML = viewCustomers();
-  else if(S.view === 'contacts') m.innerHTML = banner + viewContacts();
+  else if(S.view === 'contacts'){ m.innerHTML = banner + viewContacts(); contactsMount(m.querySelector('.cts')); }
   else if(S.view === 'analytics') m.innerHTML = banner + viewAnalytics();
   else if(S.view === 'templates') m.innerHTML = '<div class="page"><div class="ph"><div><h1>Vorlagen</h1><p>Starte mit einer bewährten Struktur und passe alles individuell an.</p></div></div>'+templateGallery()+'</div>';
   else if(S.view === 'settings') m.innerHTML = viewSettings();
@@ -7752,38 +7828,68 @@ function duplicateFunnel(f){
 }
 
 /* ---------- views: contacts ---------- */
+function leadRate(l){ var r = null; (l.fields || []).some(function(x){ r = rateOf(x); return !!r; }); return r; }
+/* Kurzfassung der Antworten (ohne Kontaktfelder und Bewertung) für die Liste */
+function leadSum(l){ return (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.type !== 'rating' && x.type !== 'image' && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || '') && x.value; }).slice(0, 2).map(function(x){ return String(x.value); }).join(' · '); }
+function kindLeads(){ var k = S.cf.kind || 'all'; return scopedLeads().filter(function(l){ return k === 'all' || fKind(getF(l.funnelId)) === k; }); }
 function filteredLeads(){
   var q = S.cf.q.toLowerCase();
   var code = S.cf.code || 'all';
-  return scopedLeads().filter(function(l){ return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l)].join(' ').toLowerCase().indexOf(q) >= 0); });
+  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadSum(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewContacts(){
-  var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length;
-  var VL = scopedLeads(), showOrigin = VL.some(function(l){ return leadRef(l); });
-  var counts = {}; STATUSES.forEach(function(s){ counts[s[0]] = VL.filter(function(l){ return l.status === s[0]; }).length; });
-  var won = VL.filter(function(l){ return l.status === 'gewonnen'; }).reduce(function(a,l){ return a + (l.total||0); }, 0);
-  var pipe = VL.filter(function(l){ return l.status !== 'verloren' && l.status !== 'gewonnen'; }).reduce(function(a,l){ return a + (l.total||0); }, 0);
-  var h = '<div class="page"><div class="ph"><div><h1>Kontakte</h1><p>Alle Leads aus deinen Funnels – mit Antworten, Preis und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
-  h += '<div class="kpis">'+kpi('Neue Leads', counts.neu, 'noch nicht bearbeitet', 'inbox')+kpi('In Bearbeitung', counts.kontaktiert + counts.angebot, 'kontaktiert oder Angebot', 'users')+kpi('Pipeline-Wert', FP.money(pipe), 'offene Anfragen', 'euro')+kpi('Gewonnen', FP.money(won), counts.gewonnen + ' Aufträge', 'target')+'</div>';
-  h += '<div class="toolbar"><div class="seg"><button class="'+(S.cf.status==='all'?'on':'')+'" data-a="cstat" data-v="all">Alle <span style="color:var(--mut)">'+VL.length+'</span></button>'+STATUSES.map(function(s){ return '<button class="'+(S.cf.status===s[0]?'on':'')+'" data-a="cstat" data-v="'+s[0]+'">'+s[1]+' <span style="color:var(--mut)">'+counts[s[0]]+'</span></button>'; }).join('')+'</div><div style="flex:1"></div>'
-    + '<select class="inp" style="width:200px;height:36px" id="cfun"><option value="all">Alle Funnels</option>'+scopedFunnels().map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
+  var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length, now = Date.now();
+  var VL = scopedLeads(), KL = kindLeads(), kind = S.cf.kind || 'all';
+  var counts = {}; STATUSES.forEach(function(s){ counts[s[0]] = KL.filter(function(l){ return l.status === s[0]; }).length; });
+  var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[fKind(getF(l.funnelId))]++; });
+  var rates = KL.map(leadRate).filter(Boolean), avg = rates.length ? rates.reduce(function(a, r){ return a + r.v / r.max * 5; }, 0) / rates.length : 0;
+  var showRate = ls.some(function(l){ return leadRate(l); });
+  var wait = KL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
+  var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
+  var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
+  var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
+  var h = '<div class="page home cts"><div class="ph hrv"><div><h1>Kontakte</h1><p>Alle Eingänge aus deinen Funnels – mit Antworten, Bewertung und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
+  h += '<section class="hks">'
+    + card('hi', 'brand', 'inbox', 'Neu', '0', 'data-to="'+counts.neu+'"', wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht bearbeitet</span>', null)
+    + card('', 'sky', 'users', 'In Bearbeitung', '0', 'data-to="'+(counts.kontaktiert + counts.angebot)+'"', '<span class="x">kontaktiert oder Angebot</span>', null)
+    + (rates.length
+      ? card('', 'apri', 'star', 'Ø Bewertung', '0', 'data-to="'+avg.toFixed(1)+'" data-dec="1"', starsHtml({v:avg, max:5}, 'sm')+'<span class="x">aus '+rates.length+' '+(rates.length === 1 ? 'Bewertung' : 'Bewertungen')+'</span>', null)
+      : card('', 'mint', 'check', 'Gewonnen', '0', 'data-to="'+counts.gewonnen+'"', '<span class="x">'+counts.verloren+' verloren</span>', null))
+    + card('', 'rose', 'trendUp', 'Letzte 7 Tage', '0', 'data-to="'+d7+'"', trendTxt(d7, d14, 'zur Vorwoche'), sp)
+    + '</section>';
+  h += '<div class="card ctl hrv"><div class="htabs" role="tablist" aria-label="Art"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || kc[t[0]] || kind === t[0]; }).map(function(t){ return '<button role="tab" aria-selected="'+(kind===t[0])+'" class="'+(kind===t[0]?'on':'')+'" data-a="ckind" data-v="'+t[0]+'">'+t[1]+'<span>'+kc[t[0]]+'</span></button>'; }).join('')+'</div>';
+  h += '<div class="ctb"><div class="seg cseg"><button class="'+(S.cf.status==='all'?'on':'')+'" data-a="cstat" data-v="all">Alle <span>'+KL.length+'</span></button>'+STATUSES.map(function(s){ return '<button class="'+(S.cf.status===s[0]?'on':'')+'" data-a="cstat" data-v="'+s[0]+'">'+s[1]+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
+    + (rates.length ? '<button class="chipb'+(S.cf.low?' on':'')+'" data-a="clow" aria-pressed="'+!!S.cf.low+'">'+I('star', 13)+'Nur Kritik</button>' : '')
+    + '<select class="inp" id="cfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(function(f){ return kind === 'all' || fKind(f) === kind; }).map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
     + originSelect()
-    + '<label class="search" style="min-width:220px">'+I('search')+'<input id="cq" placeholder="Name, E-Mail, Telefon …" value="'+esc(S.cf.q)+'"></label></div>';
-  if(nSel) h += '<div class="callout" style="align-items:center;margin-bottom:12px"><b>'+nSel+' ausgewählt</b><span style="flex:1"></span>Status setzen: '+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join(' ')+''+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
-  h += '<div class="card" style="overflow:auto">';
-  if(!ls.length) h += '<div class="emptyp" style="padding:60px"><div class="ic">'+I('inbox',20)+'</div>Noch keine Kontakte'+(db.leads.length?' für diesen Filter':'')+'.<br><span style="font-size:var(--fs-12)">Teste einen Funnel in der Vorschau – die Einträge landen hier.</span></div>';
+    + '<label class="search">'+I('search')+'<input id="cq" placeholder="Name, E-Mail, Antwort …" value="'+esc(S.cf.q)+'"></label></div>';
+  if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
+  if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Kontakte')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
-    h += '<table class="t"><thead><tr><th style="width:36px"><input type="checkbox" class="cbx" data-a="callsel"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th><th>Telefon</th><th>Funnel</th>'+(showOrigin?'<th>Herkunft</th>':'')+'<th>Wert</th><th>Status</th><th>Eingang</th></tr></thead><tbody>';
+    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+'<th class="hm cans">Antworten</th><th class="hm">Funnel · Herkunft</th><th>Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
-      h += '<tr data-a="lead" data-id="'+l.id+'"><td data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'"'+(S.csel[l.id]?' checked':'')+'></td>'
-        + '<td><div class="who">'+avatar(l.name||l.email)+'<div><div class="nm">'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+'</div><div class="sub">'+esc(l.email||'–')+'</div></div></div></td>'
-        + '<td>'+esc(l.phone||'–')+'</td><td><span class="sub" style="color:var(--ink2)">'+esc(l.funnelName)+'</span></td>'+(showOrigin?'<td>'+(leadRef(l)?'<span class="orig">'+I('qr',12)+esc(leadOrigin(l))+'</span>':'<span class="sub">–</span>')+'</td>':'')+'<td style="font-weight:600">'+(l.total?FP.money(l.total):'–')+'</td>'
-        + '<td data-stop><select class="stsel s-'+l.status+'" data-a="lstat" data-id="'+l.id+'">'+STATUSES.map(function(s){ return '<option value="'+s[0]+'"'+(l.status===s[0]?' selected':'')+'>'+s[1]+'</option>'; }).join('')+'</select></td>'
-        + '<td class="sub">'+fmtRel(l.createdAt)+'</td></tr>';
+      var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
+      h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
+        + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
+        + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
+        + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span></td>'
+        + '<td class="hm"><span class="hfn">'+esc(l.funnelName||'')+'</span><span class="horg">'+I(leadRef(l) ? 'qr' : 'link', 12)+esc(leadOrg(l))+'</span></td>'
+        + '<td data-stop><select class="hst hsel s-'+esc(l.status)+'" data-a="lstat" data-id="'+l.id+'" aria-label="Status">'+STATUSES.map(function(s){ return '<option value="'+s[0]+'"'+(l.status===s[0]?' selected':'')+'>'+s[1]+'</option>'; }).join('')+'</select><small class="hwhen'+(late?' late':'')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
     });
-    h += '</tbody></table>';
+    h += '</tbody></table></div>';
   }
   return h + '</div></div>';
+}
+/* Kontakte: Markierung unter dem Reiter, Zahlen beim ersten Öffnen hochzählen, kurzes Einblenden */
+function contactsMount(root){
+  if(!root) return;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ul = root.querySelector('.htabs .ul'), on = root.querySelector('.htabs .on');
+  if(ul && on){ ul.style.width = on.offsetWidth + 'px'; ul.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
+  var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE'); };
+  var first = !S.ctSeen; S.ctSeen = true;
+  root.querySelectorAll('.hk .v[data-to]').forEach(function(el){ var to = +el.getAttribute('data-to'); if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
+  if(first){ root.classList.add('hanim'); root.querySelectorAll('.hrv').forEach(function(el, i){ el.style.setProperty('--d', Math.min(i, 6) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); setTimeout(function(){ root.classList.add('hin'); }, 150); }
 }
 /* Bewertung aus einem Antwortfeld lesen: „2 / 5 (Schlecht)“ → {v:2, max:5, txt:'Schlecht'} */
 function rateOf(x){
@@ -8407,13 +8513,14 @@ function renderLeft(){
     Object.keys(groups).forEach(function(g){ h += '<div class="libg"><h4>'+g+'</h4><div class="lib">' + groups[g].map(function(l){ return '<div class="li" draggable="true" data-lib="'+l.id+'" data-a="addLib" title="Klicken oder ziehen"><span class="lic">'+I(l.ic)+'</span>'+esc(l.n)+'</div>'; }).join('') + '</div></div>'; });
     h += '<p class="hint" style="text-align:center">Ziehe Elemente auf das Handy oder klicke, um sie unter dem markierten Element einzufügen.</p>';
   } else {
-    var EE = flowEdges(f), RR = flowReach(f);
+    var EE = flowEdges(f), RR = flowReach(f), ES = -1;
+    for(var ei = f.pages.length - 1; ei > 0 && isEndPage(f, ei); ei--) ES = ei;
     h += '<div class="plist">' + f.pages.map(function(p, i){
-      var es = EE[i], sub = !es.length ? '<span class="pe end">Ende</span>' : es.length === 1 && es[0].kind === 'next' && es[0].to === i+1 ? '' : es.map(function(e){ var t = f.pages[e.to]; return '<span class="pe '+e.kind+(t?'':' bad')+'" title="'+esc(e.label)+'">'+I('right',10)+(t?(e.to+1)+' '+esc(t.name):'fehlt')+'</span>'; }).join('');
-      return '<div class="pitem t'+(i===S.pi?' on':'')+(RR[i]||p.hidden?'':' un')+(p.hidden?' hid':'')+'" draggable="true" data-pidx="'+i+'" data-a="page" data-i="'+i+'"><div class="pth">'+mini(f, i)+'</div><div class="pm"><div class="pt"><span class="n">'+(i+1)+'</span><span class="t">'+esc(p.name)+'</span><button class="ibtn peye'+(p.hidden?' off':'')+'" data-a="pHide" data-i="'+i+'" title="'+(p.hidden?'Seite einblenden':'Seite ausblenden')+'" aria-pressed="'+!!p.hidden+'">'+I(p.hidden?'eyeOff':'eye',14)+'</button><button class="ibtn" data-a="pmenu" data-i="'+i+'">'+I('more')+'</button></div><div class="ps">'+(p.hidden?'<span class="pe hid">ausgeblendet</span>':(RR[i]?'':'<span class="pe bad">nicht erreichbar</span>')+sub)+'</div><span class="c">'+p.blocks.length+' Elemente</span></div></div>'; }).join('') + '</div>'
+      var es = EE[i], end = isEndPage(f, i), sub = end ? '<span class="pe end">'+I('flag',10)+'Ende</span>' + es.map(function(e){ var t = f.pages[e.to]; return '<span class="pe '+e.kind+(t?'':' bad')+'" title="'+esc(e.label)+'">'+I('right',10)+(t?(e.to+1)+' '+esc(t.name):'fehlt')+'</span>'; }).join('') : !es.length ? '<span class="pe end">Ende</span>' : es.length === 1 && es[0].kind === 'next' && es[0].to === i+1 ? '' : es.map(function(e){ var t = f.pages[e.to]; return '<span class="pe '+e.kind+(t?'':' bad')+'" title="'+esc(e.label)+'">'+I('right',10)+(t?(e.to+1)+' '+esc(t.name):'fehlt')+'</span>'; }).join('');
+      return (i === ES ? '<div class="pend" role="separator"><span>Ende-Seiten</span></div>' : '') + '<div class="pitem t'+(i===S.pi?' on':'')+(end?' isend':'')+(RR[i]||p.hidden?'':' un')+(p.hidden?' hid':'')+'" draggable="true" data-pidx="'+i+'" data-a="page" data-i="'+i+'"><div class="pth">'+mini(f, i)+'</div><div class="pm"><div class="pt"><span class="n">'+(i+1)+'</span><span class="t">'+esc(p.name)+'</span><button class="ibtn peye'+(p.hidden?' off':'')+'" data-a="pHide" data-i="'+i+'" title="'+(p.hidden?'Seite einblenden':'Seite ausblenden')+'" aria-pressed="'+!!p.hidden+'">'+I(p.hidden?'eyeOff':'eye',14)+'</button><button class="ibtn" data-a="pmenu" data-i="'+i+'">'+I('more')+'</button></div><div class="ps">'+(p.hidden?'<span class="pe hid">ausgeblendet</span>':(RR[i]?'':'<span class="pe bad">nicht erreichbar</span>')+sub)+'</div><span class="c">'+p.blocks.length+' Elemente</span></div></div>'; }).join('') + '</div>'
       + '<button class="btn sm" style="width:100%;margin-top:10px;justify-content:center" data-a="addPage">'+I('plus',14)+'Seite hinzufügen</button>'
       + (PCLIP && PCLIP.page ? '<button class="btn sm" style="width:100%;margin-top:6px;justify-content:center" data-a="ppaste" title="Wird hinter der aktuellen Seite eingefügt">'+I('paste',14)+'Kopierte Seite '+esc(pclipLabel())+' einfügen</button>' : '')
-      + '<p class="hint" style="margin-top:14px">Seiten per Drag &amp; Drop sortieren. Elemente auf eine Seite ziehen, um sie dorthin zu verschieben.</p>';
+      + '<p class="hint" style="margin-top:14px">Seiten per Drag &amp; Drop sortieren. Unter die Linie ziehen macht eine Seite zur Ende-Seite, z. B. eine eigene Danke-Seite je nach Antwort.</p>';
   }
   lp.innerHTML = h + '</div>';
 }
@@ -8837,6 +8944,7 @@ function panelPage(){
   var h = '<div class="psec"><h5>Seite '+(S.pi+1)+' von '+f.pages.length+'</h5>'
     + '<div class="fld"><label>Name</label><input class="inp" data-pp="name" value="'+esc(pg.name)+'"></div>'
     + (f.theme.split ? field(['splitImg','image','Bild am Rechner (nur diese Seite)'], pg, 'pp') : '')
+    + (function(){ var end = isEndPage(f, S.pi), fixed = end && !pg.end; return '<label class="tgl"><span>Ende-Seite</span><input type="checkbox" data-a="pEnd"'+(end?' checked':'')+(fixed?' disabled':'')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 12px">'+(fixed ? 'Die letzte Seite ist immer ein Ende. Weitere Ende-Seiten, z. B. eine eigene Danke-Seite je nach Antwort, markierst du hier.' : end ? 'Hier endet der Funnel: Die Anfrage wird beim Öffnen gespeichert, es gibt kein Weiter.' : 'Für eigene Danke-Seiten je nach Antwort. Die Seite rückt in der Liste unter die Linie.')+'</div>'; })()
     + '<label class="tgl"><span>Breites Layout auf Desktop</span><input type="checkbox" data-pp="wide" data-bool'+(pg.wide?' checked':'')+'><span class="sw"></span></label>'
     + '<label class="tgl"><span>Inhalt vertikal zentrieren</span><input type="checkbox" data-pp="vcenter" data-bool'+(pg.vcenter?' checked':'')+'><span class="sw"></span></label>'
     + '<label class="tgl"><span>Fortschrittsbalken ausblenden</span><input type="checkbox" data-pp="hideProgress" data-bool'+(pg.hideProgress?' checked':'')+'><span class="sw"></span></label>'
@@ -8844,10 +8952,10 @@ function panelPage(){
     + '<label class="tgl"><span>Konfetti nach erfolgreicher Anfrage</span><input type="checkbox" data-pp="confetti" data-bool'+(pg.confetti?' checked':'')+'><span class="sw"></span></label>'+(pg.confetti?'<div class="hint" style="margin:-6px 0 12px">Fällt von oben, wenn diese Seite nach dem Absenden erscheint – z. B. auf der Danke-Seite.</div>':'')
     + '<label class="tgl"><span>Lead beim Öffnen speichern</span><input type="checkbox" data-pp="submitOnEnter" data-bool'+(pg.submitOnEnter?' checked':'')+'><span class="sw"></span></label>'
     + '<label class="tgl"><span>Zurück-Button erlauben</span><input type="checkbox" data-pp="allowBack" data-bool data-inv'+(pg.allowBack===false?'':' checked')+'><span class="sw"></span></label>'
-    + (FP.hasButton(pg) || S.pi === f.pages.length-1 ? '' : '<label class="tgl"><span>Automatischer Weiter-Button</span><input type="checkbox" data-pp="autoButton" data-bool data-inv data-rp'+(pg.autoButton===false?'':' checked')+'><span class="sw"></span></label>' + (pg.autoButton===false?'':'<div class="fld"><label>Button-Text</label><input class="inp" data-pp="buttonLabel" value="'+esc(pg.buttonLabel||'')+'" placeholder="'+esc(f.theme.nextLabel||'Weiter')+'"></div>'+'<button type="button" class="btn sm" data-a="autoBtn" style="margin-top:-2px">'+I('pointer',13)+'Als normalen Button gestalten</button><p class="hint">Danach stellst du Stil, Icon, Größe und Text ein wie bei jedem Button, z. B. „Nur Text“.</p>'))
+    + (FP.hasButton(pg) || FP.isEnd(f, S.pi) ? '' : '<label class="tgl"><span>Automatischer Weiter-Button</span><input type="checkbox" data-pp="autoButton" data-bool data-inv data-rp'+(pg.autoButton===false?'':' checked')+'><span class="sw"></span></label>' + (pg.autoButton===false?'':'<div class="fld"><label>Button-Text</label><input class="inp" data-pp="buttonLabel" value="'+esc(pg.buttonLabel||'')+'" placeholder="'+esc(f.theme.nextLabel||'Weiter')+'"></div>'+'<button type="button" class="btn sm" data-a="autoBtn" style="margin-top:-2px">'+I('pointer',13)+'Als normalen Button gestalten</button><p class="hint">Danach stellst du Stil, Icon, Größe und Text ein wie bei jedem Button, z. B. „Nur Text“.</p>'))
     + '</div>';
   var lgN = (pg.logic||[]).filter(function(r){ return r.goto; }).length;
-  h += '<div class="psec"><h5>'+I('branch',13)+'Weiterleitung</h5><button class="btn sm" data-a="flow" style="width:100%;justify-content:center;margin-bottom:10px">'+I('branch',13)+(lgN ? 'Logik bearbeiten ('+lgN+(lgN===1?' Regel':' Regeln')+')' : 'Logik-Builder öffnen')+'</button><div class="fld"><label>Nach dieser Seite</label><select class="inp" data-pp="next">'+pageOptions(pg.next,'Nächste Seite (Standard)')+'</select><div class="hint">Regeln aus dem Logik-Builder und Antwort-Verzweigungen haben Vorrang.</div></div>'
+  h += '<div class="psec"><h5>'+I('branch',13)+'Weiterleitung</h5><button class="btn sm" data-a="flow" style="width:100%;justify-content:center;margin-bottom:10px">'+I('branch',13)+(lgN ? 'Logik bearbeiten ('+lgN+(lgN===1?' Regel':' Regeln')+')' : 'Logik-Builder öffnen')+'</button>'+(pg.end ? '<div class="hint" style="margin-bottom:10px">Ende-Seite: Danach geht es nicht weiter.</div>' : '<div class="fld"><label>Nach dieser Seite</label><select class="inp" data-pp="next">'+pageOptions(pg.next,'Nächste Seite (Standard)')+'</select><div class="hint">Regeln aus dem Logik-Builder und Antwort-Verzweigungen haben Vorrang.</div></div>')
     + '<div class="flab">Weiterleitung nach Punktzahl (Quiz)</div>' + (pg.scoreRoutes||[]).map(function(r, i){ return '<div class="strl" style="align-items:center"><input class="inp" type="number" style="width:58px" data-sr="'+i+'" data-sk="min" value="'+r.min+'" title="von"><span style="color:var(--mut)">–</span><input class="inp" type="number" style="width:58px" data-sr="'+i+'" data-sk="max" value="'+r.max+'" title="bis"><select class="inp" data-sr="'+i+'" data-sk="goto">'+pageOptions(r.goto,'Seite wählen')+'</select><button class="ibtn" data-a="srDel" data-i="'+i+'">'+I('x')+'</button></div>'; }).join('')
     + '<button class="btn sm" data-a="srAdd">'+I('plus',13)+'Regel hinzufügen</button><div class="hint">Summe der Punkte aller gewählten Antworten.</div></div>';
   h += '<div class="psec"><h5>Tipp-Effekte</h5>' + field(['tapFx','select','Antworten auf dieser Seite',tapOpts(true)], pg, 'pp') + field(['btnFx','select','Buttons auf dieser Seite',tapOpts(true)], pg, 'pp') + '<div class="hint">„Wie im Funnel“ nimmt die Einstellung aus Design → Tipp-Effekte.</div></div>';
@@ -9222,6 +9330,8 @@ function addPage(){
 }
 function dupPage(i){
   var f = F(); snap(true); var c = clone(f.pages[i]); c.id = uid(); c.name += ' (Kopie)'; c.blocks.forEach(function(b){ b.id = uid(); if(b.props.options) b.props.options.forEach(function(o){ o.id = uid(); }); if(b.props.key) b.props.key = uniqueKey(b.props.key); });
+  /* Kopie einer Ende-Seite (z. B. zweite Danke-Seite): beide bleiben Ende-Seiten */
+  if(isEndPage(f, i)){ f.pages[i].end = true; c.end = true; }
   f.pages.splice(i+1, 0, c); S.pi = i+1; S.sel = null; touch(); renderLeft(); renderCanvas(); renderRight();
 }
 function delPage(i){
@@ -9234,7 +9344,7 @@ function delPage(i){
 }
 /* Automatischer Weiter-Button → echter Button-Baustein am Seitenende: dann gelten alle Button-Einstellungen (Stil, Icon, Größe …) */
 function autoToButton(){
-  var f = F(), pg = curPage(); if(!pg || FP.hasButton(pg) || S.pi >= f.pages.length - 1) return;
+  var f = F(), pg = curPage(); if(!pg || FP.hasButton(pg) || FP.isEnd(f, S.pi)) return;
   snap(true);
   var b = T.B('button', {label: pg.buttonLabel || (f.theme || {}).nextLabel || 'Weiter'});
   delete pg.buttonLabel; delete pg.autoButton;
@@ -9752,7 +9862,7 @@ function flowEdges(f){
       }
     });
     (p.scoreRoutes||[]).forEach(function(r){ if(r.goto) out.push({to:idx(r.goto), label:'Punkte '+r.min+'–'+r.max, kind:'if'}); });
-    if(!coversAll){
+    if(!coversAll && !p.end){
       if(p.next) out.push({to:idx(p.next), label:out.length ? 'Sonst' : 'Danach', kind:'next'});
       else if(i < n - 1) out.push({to:i + 1, label:out.length ? 'Sonst' : 'Weiter', kind:'next'});
     }
@@ -9863,7 +9973,8 @@ function logicModal(focus){
         + '<div class="lgrow"><span></span><button type="button" class="lglink" data-lga="addCond" data-ri="'+ri+'">'+I('plus',12)+'Bedingung hinzufügen</button></div></div>';
     }).join('');
     h += '<button type="button" class="lgadd" data-lga="addRule">'+I('branch',13)+'Regel hinzufügen</button>';
-    h += '<div class="lgrow lgelse"><span class="lgw">'+(rules.length ? 'Sonst' : 'Danach')+'</span><select class="inp" data-lgf="next">'+pageOptions(p.next, L.pi < f.pages.length - 1 ? 'Nächste Seite ('+(L.pi+2)+'. '+f.pages[L.pi+1].name+')' : 'Ende – Anfrage absenden')+'</select></div>';
+    if(p.end) h += '<div class="lgrow lgelse"><span class="lgw">'+(rules.length ? 'Sonst' : 'Danach')+'</span><span class="hint" style="margin:0">Ende-Seite – hier endet der Funnel.</span></div>';
+    else h += '<div class="lgrow lgelse"><span class="lgw">'+(rules.length ? 'Sonst' : 'Danach')+'</span><select class="inp" data-lgf="next">'+pageOptions(p.next, L.pi < f.pages.length - 1 ? 'Nächste Seite ('+(L.pi+2)+'. '+f.pages[L.pi+1].name+')' : 'Ende – Anfrage absenden')+'</select></div>';
     var other = (flowEdges(f)[L.pi] || []).filter(function(e){ return !e.logic && e.kind !== 'next'; });
     if(other.length) h += '<div class="lgoth"><div class="flab">Weitere Verzweigungen auf dieser Seite</div>' + other.map(function(e){ var t = f.pages[e.to]; return '<div class="lgo">'+esc(e.label)+I('right',12)+(t ? (e.to+1)+'. '+esc(t.name) : 'Seite fehlt')+'</div>'; }).join('') + '<div class="hint">Diese stellst du direkt am Element ein (z. B. bei den Antworten). Regeln oben haben Vorrang.</div></div>';
     h += '<button type="button" class="lglink lgopen" data-lga="open">'+I('pen',12)+'Seite im Editor öffnen</button>';
@@ -10178,7 +10289,7 @@ function autoSummary(f){
   var a = auto(f), n = splitMails(a.notify.to).length + (a.notify.lists||[]).reduce(function(s, id){ var l = lists().filter(function(x){ return x.id === id; })[0]; return s + (l ? l.emails.length : 0); }, 0);
   return [
     ['mail', 'E-Mail an Betrieb', a.notify.enabled ? (n ? n + ' Empfänger' : 'aktiv – Empfänger fehlen') : 'aus', a.notify.enabled && n],
-    ['send', 'Bestätigung an Interessent', a.confirm.enabled ? 'aktiv' : 'aus', a.confirm.enabled],
+    ['send', 'Bestätigung an Interessent', a.confirm.enabled ? (+a.confirm.delay ? 'aktiv · nach '+(+a.confirm.delay >= 60 ? (+a.confirm.delay/60)+' Std.' : (+a.confirm.delay)+' Min.') : 'aktiv') : 'aus', a.confirm.enabled],
     ['branch', 'Regeln', a.rules.length ? a.rules.length + ' aktiv' : 'keine', a.rules.length],
     ['zap', 'Webhooks', a.webhooks.filter(function(h){ return h.url && h.active !== false; }).length ? a.webhooks.filter(function(h){ return h.url && h.active !== false; }).length + ' aktiv' : 'keine', a.webhooks.length],
     ['globe', 'Eigene Domain', (f.settings.domain && f.settings.domain.hostname) ? f.settings.domain.hostname : 'keine', f.settings.domain && f.settings.domain.status === 'active']
@@ -10340,7 +10451,9 @@ function autoModal(f, tab){
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'
         + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'notify').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="notify"></iframe></div></div>';
     } else if(tab === 'confirm'){
+      var dl = String(+a.confirm.delay || 0);
       h += '<div class="au2"><div>' + tgl('confirm.enabled', a.confirm.enabled, 'Interessent erhält eine Bestätigung')
+        + fld('Senden', '<select class="inp" data-au="confirm.delay">'+[['0','Sofort nach dem Absenden'],['5','Nach 5 Minuten'],['10','Nach 10 Minuten'],['30','Nach 30 Minuten'],['60','Nach 1 Stunde']].map(function(o){ return '<option value="'+o[0]+'"'+(dl===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>', 'Mit kurzer Pause wirkt die Antwort persönlicher. Die Testmail kommt immer sofort.')
         + flds('Betreff', '<input class="inp" data-au="confirm.subject" value="'+esc(a.confirm.subject||'')+'">')
         + messageEditor('confirm')
         + layoutControls('confirm')
@@ -10975,6 +11088,8 @@ var ACT = {
   fmenu:function(el){ funnelMenu(el, el.getAttribute('data-id')); },
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
   cstat:function(el){ S.cf.status = el.getAttribute('data-v'); S.csel = {}; render(); },
+  ckind:function(el){ S.cf.kind = el.getAttribute('data-v'); S.cf.funnel = 'all'; S.cf.low = false; S.csel = {}; render(); },
+  clow:function(){ S.cf.low = !S.cf.low; S.csel = {}; render(); },
   lead:function(el){ openLead(el.getAttribute('data-id')); },
   push:function(){ openPush(); },
   resetClient:function(el){ var c = clientById(el.getAttribute('data-id')); if(!c) return; resetData(db.funnels.filter(function(f){ return f.clientId === c.id; }).map(function(f){ return f.id; }), 'alle Funnels von „' + c.name + '“'); },
@@ -11066,8 +11181,10 @@ var ACT = {
     {k:'r', l:'Umbenennen', ic:'type', fn:function(){ promptBox('Seite umbenennen','Name',f.pages[i].name,function(v){ snap(true); f.pages[i].name = v; touch(); renderLeft(); renderCanvas(true); renderRight(); }); }},
     {k:'d', l:'Duplizieren', ic:'dup', fn:function(){ dupPage(i); }},
     {k:'p', l:'Ab hier testen', ic:'play', fn:function(){ openPreview(f, i); }},
+    {k:'e', l:f.pages[i].end ? 'Keine Ende-Seite mehr' : 'Als Ende-Seite markieren', ic:'flag', fn:function(){ setPageEnd(i, !f.pages[i].end); }},
     '-', {k:'x', l:'Löschen', ic:'trash', danger:true, fn:function(){ delPage(i); }}]); },
   addPage:addPage,
+  pEnd:function(){ setPageEnd(S.pi, !F().pages[S.pi].end); },
   pHide:function(el, e){ e.stopPropagation(); var f = F(), i = +el.getAttribute('data-i'), p = f.pages[i]; if(!p) return;
     if(!p.hidden && f.pages.filter(function(x){ return !x.hidden; }).length < 2){ toast('Mindestens eine Seite muss sichtbar bleiben'); return; }
     snap(true); p.hidden = !p.hidden; if(!p.hidden) delete p.hidden; touch(); renderLeft(); renderCanvas(true);
@@ -11230,7 +11347,7 @@ document.addEventListener('change', function(e){
   if(el.id === 'fcl'){ S.fclient = el.value; render(); return; }
   if(el.hasAttribute && el.hasAttribute('data-fclient')){ var f0 = F(); snap(true); f0.clientId = el.value || null; if(!f0.clientId) f0.shared = false; touch(); renderRight(); toast(f0.clientId ? 'Kunde zugeordnet' : 'Zuordnung entfernt'); return; }
   if(el.hasAttribute && el.hasAttribute('data-fshare')){ var f1 = F(); f1.shared = el.checked; touch(); toast(f1.shared ? 'Für den Kunden freigeschaltet' : 'Freigabe entfernt'); return; }
-  if(el.getAttribute && el.getAttribute('data-a') === 'lstat'){ var l = db.leads.filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; l.status = el.value; el.className = 'stsel s-'+el.value; save(); return; }
+  if(el.getAttribute && el.getAttribute('data-a') === 'lstat'){ var l = db.leads.filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; l.status = el.value; el.className = el.className.replace(/\bs-\S+/, '').trim() + ' s-'+el.value; S.ldDirty = true; save(); return; }
   if(el.hasAttribute && el.hasAttribute('data-lottie') && el.files[0]){
     var lf = el.files[0]; if(lf.size > 1.5e6){ toast('Lottie-Datei zu groß (max. 1,5 MB)'); return; }
     var lr = new FileReader(); lr.onload = function(){ try{ var j = JSON.parse(lr.result); if(!j.layers) throw 0; snap(true); setScoped('p', el.getAttribute('data-lottie'), lr.result); renderCanvas(true); renderRight(); toast('Animation geladen'); }catch(x){ toast('Das ist keine gültige Lottie-Datei'); } };
@@ -11343,7 +11460,10 @@ document.addEventListener('drop', function(e){
   if(pt){
     var ti = +pt.getAttribute('data-pidx');
     clearDrop();
-    if(d0.kind === 'page'){ if(ti === d0.idx) return; snap(true); var curId = f.pages[S.pi].id; var p = f.pages.splice(d0.idx,1)[0]; f.pages.splice(ti,0,p); S.pi = f.pages.map(function(x){ return x.id; }).indexOf(curId); touch(); renderLeft(); renderCanvas(); renderRight(); return; }
+    if(d0.kind === 'page'){ if(ti === d0.idx) return; snap(true); var curId = f.pages[S.pi].id, hadEnds = f.pages.some(function(x){ return x.end; }); var p = f.pages.splice(d0.idx,1)[0]; f.pages.splice(ti,0,p);
+      /* Über die Linie gezogen: Seite wird zur Ende-Seite bzw. wieder zur normalen Seite */
+      if(hadEnds){ var pb = f.pages[ti - 1], nb = f.pages[ti + 1], toEnd = (pb && pb.end) || (p.end && nb && nb.end); if(toEnd) p.end = true; else delete p.end; }
+      S.pi = f.pages.map(function(x){ return x.id; }).indexOf(curId); touch(); renderLeft(); renderCanvas(); renderRight(); return; }
     if(d0.kind === 'new'){ var blocks = makeFromLib(d0.lib); insertBlocks(blocks, ti, null); toast('Zu „'+f.pages[ti].name+'“ hinzugefügt'); return; }
     if(d0.kind === 'move'){ var fb = findBlock(f, d0.id); if(!fb || fb.pi === ti) { renderCanvas(true); return; } snap(true); fb.page.blocks.splice(fb.bi,1); f.pages[ti].blocks.push(fb.b); S.pi = ti; S.sel = fb.b.id; touch(); renderLeft(); renderCanvas(); renderRight(); toast('Nach „'+f.pages[ti].name+'“ verschoben'); return; }
   }
