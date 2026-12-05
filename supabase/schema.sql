@@ -168,17 +168,23 @@ create or replace function public.submit_lead(p_slug text, p_lead jsonb) returns
 language plpgsql security definer set search_path = public as $$
 declare
   f   funnels;
-  lid text := replace(gen_random_uuid()::text, '-', '');
+  cid text := p_lead->>'cid';
+  lid text;
+  tot text := p_lead->>'total';
 begin
   select * into f from funnels where slug = p_slug and status = 'live';
   if not found then raise exception 'Funnel nicht gefunden'; end if;
   if octet_length(p_lead::text) > 3000000 then raise exception 'Daten zu groß'; end if;
+  lid := case when cid ~ '^[0-9a-f]{32}$' then cid else replace(gen_random_uuid()::text, '-', '') end;
   insert into leads(id, funnel_id, funnel_name, name, email, phone, total, status, data)
   values (lid, f.id, f.name,
           left(p_lead->>'name', 200), left(p_lead->>'email', 200), left(p_lead->>'phone', 60),
-          coalesce(nullif(p_lead->>'total', '')::numeric, 0), 'neu',
-          p_lead - 'name' - 'email' - 'phone' - 'total');
-  insert into events(funnel_id, type) values (f.id, 'complete');
+          -- ein kaputter Gesamtpreis darf nie die ganze Anfrage verwerfen
+          case when tot ~ '^-?[0-9]+(\.[0-9]+)?$' then tot::numeric else 0 end, 'neu',
+          p_lead - 'name' - 'email' - 'phone' - 'total' - 'cid')
+  on conflict (id) do nothing;
+  -- schon gespeichert (erneuter Versand): keine zweite Zählung, keine zweite Benachrichtigung
+  if found then insert into events(funnel_id, type) values (f.id, 'complete'); end if;
   return lid;
 end $$;
 

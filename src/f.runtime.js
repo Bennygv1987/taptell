@@ -12,12 +12,19 @@
     var post = function(){ try{ window.parent.postMessage({taptell:'height', h:document.documentElement.scrollHeight}, '*'); }catch(e){} };
     if(window.ResizeObserver) new ResizeObserver(post).observe(document.documentElement); window.addEventListener('load', post);
   }
+  /* Anfragen erst auf dem Gerät ablegen, dann senden; Offenes von früheren Besuchen nachreichen */
+  var outbox = FP.outbox && C.supabaseUrl ? FP.outbox(function(s, lead, keep){
+    return sb.rpc('submit_lead', {p_slug:s, p_lead:lead}, keep).then(function(r){ return {ok:!r.error, status:typeof r.error === 'number' ? r.error : 0}; });
+  }) : null;
+  if(outbox){ var flush = function(){ outbox.flush(); }; setTimeout(flush, 2500); window.addEventListener('online', flush); }
   var msg = function(t){ el.innerHTML = '<div class="tt-msg">' + t + '</div>'; };
   if(!C.supabaseUrl){ msg('Dieser Funnel ist nicht verfügbar.'); return; }
   /* Schlanker Ersatz für supabase-js: nur die vier öffentlichen RPCs, direkt per fetch.
      Spart eine fremde, blockierende Bibliothek (~215 KB) auf dem Weg zum ersten Bild. */
-  var sb = {rpc:function(name, body){
-    return fetch(C.supabaseUrl + '/rest/v1/rpc/' + name, {method:'POST', keepalive:name === 'track_event', headers:{apikey:C.supabaseAnonKey, 'Content-Type':'application/json'}, body:JSON.stringify(body || {})})
+  var sb = {rpc:function(name, body, keep){
+    var json = JSON.stringify(body || {});
+    /* keepalive: Anfrage überlebt das Schließen der Seite (Browser erlauben dafür höchstens 64 KB) */
+    return fetch(C.supabaseUrl + '/rest/v1/rpc/' + name, {method:'POST', keepalive:name === 'track_event' || (!!keep && json.length < 60000), headers:{apikey:C.supabaseAnonKey, 'Content-Type':'application/json'}, body:json})
       .then(function(r){ return r.text().then(function(t){ if(!r.ok) return {error:r.status}; try{ return {data:t ? JSON.parse(t) : null}; }catch(e){ return {data:null}; } }); })
       .catch(function(e){ return {error:e}; });
   }};
@@ -70,12 +77,14 @@
       onSubmit:function(lead){
         lead.utm = Q; lead.page = location.href; lead.userAgent = navigator.userAgent.slice(0, 160);
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
-        sb.rpc('submit_lead', {p_slug:slug, p_lead:lead}).then(function(){});
+        var sent = outbox ? outbox.submit(slug, lead) : sb.rpc('submit_lead', {p_slug:slug, p_lead:lead});
         if(lead.onepage) lead.onepage.data.source.page.slug = '/' + slug;
         /* text/plain: einfacher Request ohne CORS-Vorabprüfung, der Inhalt ist trotzdem JSON */
         if(S.webhook){ try{ fetch(S.webhook, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(lead.onepage || {type:'lead', funnelId:F.id, funnel:F.name, ts:new Date().toISOString(), lead:lead})}).catch(function(){}); }catch(e){} }
         if(window.fbq) fbq('track', 'Lead', {value:lead.total || 0, currency:S.currency || 'EUR'});
-        if(S.redirect) setTimeout(function(){ location.href = S.redirect; }, 1500);
+        /* Weiterleitung erst, wenn die Anfrage angekommen ist (höchstens 5 s warten, sie bleibt sonst im Speicher) */
+        if(S.redirect){ var t0 = Date.now(), left = false, leave = function(){ if(left) return; left = true; location.href = S.redirect; };
+          setTimeout(leave, 5000); sent.then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }
       }});
   });
   }

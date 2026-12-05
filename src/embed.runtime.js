@@ -37,6 +37,20 @@
     return fetch(C.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method:'POST', headers:h, body:JSON.stringify(args)})
       .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
   }
+  /* Anfragen erst auf dem Gerät ablegen, dann senden, bei Netzfehlern erneut (siehe FP.outbox) */
+  var outbox = null;
+  function getOutbox(C){
+    if(outbox || !C.supabaseUrl) return outbox;
+    var h = {'Content-Type':'application/json', apikey:C.supabaseAnonKey};
+    if(/^eyJ/.test(C.supabaseAnonKey || '')) h.Authorization = 'Bearer ' + C.supabaseAnonKey;
+    outbox = FP.outbox(function(s, lead, keep){
+      var json = JSON.stringify({p_slug:s, p_lead:lead});
+      return fetch(C.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/submit_lead', {method:'POST', headers:h, body:json, keepalive:!!keep && json.length < 60000})
+        .then(function(r){ return {ok:r.ok, status:r.status}; }, function(){ return {ok:false, status:0}; });
+    });
+    var flush = function(){ outbox.flush(); }; setTimeout(flush, 2500); window.addEventListener('online', flush);
+    return outbox;
+  }
   var fontsDone = {};
   function fonts(F){
     FP.usedFonts(F).forEach(function(n){ if(fontsDone[n] || (F.fonts||[]).some(function(x){ return x.name === n; })) return; fontsDone[n] = 1; var u = FP.fontLink(n); if(!u) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); });
@@ -72,14 +86,15 @@
       },
       onSubmit:function(lead){
         lead.utm = Q; lead.page = location.href; lead.embed = true; lead.userAgent = navigator.userAgent.slice(0, 160);
-        rpc(C, 'submit_lead', {p_slug:slug, p_lead:lead});
+        var ob = getOutbox(C), sent = ob ? ob.submit(slug, lead) : rpc(C, 'submit_lead', {p_slug:slug, p_lead:lead});
         if(lead.onepage) lead.onepage.data.source.page.slug = '/' + slug;
         if(S.webhook){ try{ fetch(S.webhook, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(lead.onepage || {type:'lead', funnelId:F.id, funnel:F.name, ts:new Date().toISOString(), lead:lead})}).catch(function(){}); }catch(e){} }
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
         /* Tracking der Website nur mit Einwilligung (wenn das Cookie-Banner des Funnels aktiv ist) */
         if(window.fbq && FP.allowed(F, 'mkt')) window.fbq('track', 'Lead', {value:lead.total || 0, currency:S.currency || 'EUR'});
         if(window.dataLayer && FP.allowed(F, 'perf')) window.dataLayer.push({event:'taptell_lead', funnel:F.name, value:lead.total || 0});
-        if(S.redirect) setTimeout(function(){ location.href = S.redirect; }, 1500);
+        if(S.redirect){ var t0 = Date.now(), left = false, leave = function(){ if(left) return; left = true; location.href = S.redirect; };
+          setTimeout(leave, 5000); sent.then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }
       }});
   }
   /* Popup: Button auf der Seite, Funnel im Fenster bzw. Vollbild auf dem Handy */
@@ -119,6 +134,7 @@
   }
 
   function init(C){
+    getOutbox(C);
     [].slice.call(document.querySelectorAll('[data-taptell]:not([data-tt-ready])')).forEach(function(box){
       box.setAttribute('data-tt-ready', '');
       var slug = box.getAttribute('data-taptell'), mode = box.getAttribute('data-mode') || 'inline', mw = +box.getAttribute('data-max-width') || 0;

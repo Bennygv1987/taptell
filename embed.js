@@ -2149,6 +2149,55 @@ FP.mount = function(root, f, opts){
   return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
 };
 
+/* Anfragen gehen nicht verloren: erst auf dem Gerät ablegen, dann senden, bei Netzfehlern mit
+   wachsender Pause erneut. Was beim Schließen der Seite noch offen war, reicht flush() beim nächsten
+   Aufruf nach. Die Kennung (cid) sorgt dafür, dass der Server jede Anfrage nur einmal speichert.
+   post(slug, lead, keepalive) → Promise<{ok, status}>; status 0 = kein Netz. */
+FP.OUTBOX_WAIT = [1000, 2000, 4000, 8000, 15000, 30000, 60000];
+FP.outbox = function(post, store){
+  var KEY = 'tt_outbox', MAX_AGE = 7 * 864e5, busy = {};
+  store = store || (function(){ try{ return window.localStorage; }catch(e){ return null; } })();
+  var read = function(){ try{ var a = JSON.parse(store && store.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } };
+  var write = function(a){ try{ if(!store) return; if(a.length) store.setItem(KEY, JSON.stringify(a)); else store.removeItem(KEY); }catch(e){} };
+  var drop = function(cid){ write(read().filter(function(x){ return x.cid !== cid; })); };
+  var cid = function(){
+    var b = new Uint8Array(16), c = window.crypto;
+    if(c && c.getRandomValues) c.getRandomValues(b); else for(var i = 0; i < 16; i++) b[i] = Math.random() * 256;
+    return [].map.call(b, function(x){ return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+  };
+  function send(it){
+    if(busy[it.cid]) return busy[it.cid];
+    return busy[it.cid] = new Promise(function(done){
+      var n = 0;
+      (function attempt(){
+        /* keepalive nur beim ersten Versuch: überlebt das Schließen oder Weiterleiten der Seite */
+        Promise.resolve().then(function(){ return post(it.slug, it.lead, n === 0); }).catch(function(){ return {ok:false, status:0}; }).then(function(r){
+          r = r || {};
+          if(r.ok){ drop(it.cid); delete busy[it.cid]; return done(true); }
+          /* Server lehnt ab (z. B. Funnel offline): in dieser Sitzung nicht weiter drängen, beim nächsten Aufruf erneut */
+          var hard = r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429;
+          if(hard || n >= FP.OUTBOX_WAIT.length){ delete busy[it.cid]; return done(false); }
+          setTimeout(attempt, FP.OUTBOX_WAIT[n++]);
+        });
+      })();
+    });
+  }
+  return {
+    submit: function(slug, lead){
+      var copy = JSON.parse(JSON.stringify(lead)), it = {slug:slug, cid:cid(), t:Date.now(), lead:copy};
+      copy.cid = it.cid;
+      write(read().concat([it]));
+      return send(it);
+    },
+    flush: function(){
+      var now = Date.now(), keep = read().filter(function(x){ return x && x.cid && x.slug && now - x.t < MAX_AGE; });
+      write(keep);
+      return Promise.all(keep.map(send));
+    },
+    pending: function(){ return read().length; }
+  };
+};
+
 window.FP = FP;
 })();
 
@@ -2191,6 +2240,20 @@ window.FP = FP;
     return fetch(C.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method:'POST', headers:h, body:JSON.stringify(args)})
       .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
   }
+  /* Anfragen erst auf dem Gerät ablegen, dann senden, bei Netzfehlern erneut (siehe FP.outbox) */
+  var outbox = null;
+  function getOutbox(C){
+    if(outbox || !C.supabaseUrl) return outbox;
+    var h = {'Content-Type':'application/json', apikey:C.supabaseAnonKey};
+    if(/^eyJ/.test(C.supabaseAnonKey || '')) h.Authorization = 'Bearer ' + C.supabaseAnonKey;
+    outbox = FP.outbox(function(s, lead, keep){
+      var json = JSON.stringify({p_slug:s, p_lead:lead});
+      return fetch(C.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/submit_lead', {method:'POST', headers:h, body:json, keepalive:!!keep && json.length < 60000})
+        .then(function(r){ return {ok:r.ok, status:r.status}; }, function(){ return {ok:false, status:0}; });
+    });
+    var flush = function(){ outbox.flush(); }; setTimeout(flush, 2500); window.addEventListener('online', flush);
+    return outbox;
+  }
   var fontsDone = {};
   function fonts(F){
     FP.usedFonts(F).forEach(function(n){ if(fontsDone[n] || (F.fonts||[]).some(function(x){ return x.name === n; })) return; fontsDone[n] = 1; var u = FP.fontLink(n); if(!u) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); });
@@ -2226,14 +2289,15 @@ window.FP = FP;
       },
       onSubmit:function(lead){
         lead.utm = Q; lead.page = location.href; lead.embed = true; lead.userAgent = navigator.userAgent.slice(0, 160);
-        rpc(C, 'submit_lead', {p_slug:slug, p_lead:lead});
+        var ob = getOutbox(C), sent = ob ? ob.submit(slug, lead) : rpc(C, 'submit_lead', {p_slug:slug, p_lead:lead});
         if(lead.onepage) lead.onepage.data.source.page.slug = '/' + slug;
         if(S.webhook){ try{ fetch(S.webhook, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(lead.onepage || {type:'lead', funnelId:F.id, funnel:F.name, ts:new Date().toISOString(), lead:lead})}).catch(function(){}); }catch(e){} }
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
         /* Tracking der Website nur mit Einwilligung (wenn das Cookie-Banner des Funnels aktiv ist) */
         if(window.fbq && FP.allowed(F, 'mkt')) window.fbq('track', 'Lead', {value:lead.total || 0, currency:S.currency || 'EUR'});
         if(window.dataLayer && FP.allowed(F, 'perf')) window.dataLayer.push({event:'taptell_lead', funnel:F.name, value:lead.total || 0});
-        if(S.redirect) setTimeout(function(){ location.href = S.redirect; }, 1500);
+        if(S.redirect){ var t0 = Date.now(), left = false, leave = function(){ if(left) return; left = true; location.href = S.redirect; };
+          setTimeout(leave, 5000); sent.then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }
       }});
   }
   /* Popup: Button auf der Seite, Funnel im Fenster bzw. Vollbild auf dem Handy */
@@ -2273,6 +2337,7 @@ window.FP = FP;
   }
 
   function init(C){
+    getOutbox(C);
     [].slice.call(document.querySelectorAll('[data-taptell]:not([data-tt-ready])')).forEach(function(box){
       box.setAttribute('data-tt-ready', '');
       var slug = box.getAttribute('data-taptell'), mode = box.getAttribute('data-mode') || 'inline', mw = +box.getAttribute('data-max-width') || 0;
