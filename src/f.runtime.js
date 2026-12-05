@@ -17,6 +17,8 @@
     return sb.rpc('submit_lead', {p_slug:s, p_lead:lead}, keep).then(function(r){ return {ok:!r.error, status:typeof r.error === 'number' ? r.error : 0}; });
   }) : null;
   if(outbox){ var flush = function(){ outbox.flush(); }; setTimeout(flush, 2500); window.addEventListener('online', flush); }
+  /* Eigene Funnel-Seite (nicht als iFrame eingebettet): darf auf dem Desktop größer werden (player.css) */
+  if(!document.documentElement.classList.contains('tt-embed')) document.documentElement.classList.add('tt-live');
   var msg = function(t){ el.innerHTML = '<div class="tt-msg">' + t + '</div>'; };
   if(!C.supabaseUrl){ msg('Dieser Funnel ist nicht verfügbar.'); return; }
   /* Schlanker Ersatz für supabase-js: nur die vier öffentlichen RPCs, direkt per fetch.
