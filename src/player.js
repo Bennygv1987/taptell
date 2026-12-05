@@ -819,7 +819,9 @@ FP.renderBlock = function(b, ctx){
       var ilq = p.fit === 'contain' ? '' : FP.lqSrc(p.src);
       /* Größe in % der Breite (nicht bei voller Breite); verkleinerte Bilder sitzen mittig, links oder rechts */
       var iw = !p.bleed && p.imgW != null && +p.imgW > 0 && +p.imgW < 100 ? 'width:'+(+p.imgW)+'%;margin-left:'+(p.imgAl === 'left' ? '0' : 'auto')+';margin-right:'+(p.imgAl === 'right' ? '0' : 'auto')+';' : '';
-      h = p.src ? '<img class="fp-img" '+FP.ioImg(p.src, '(max-width: 640px) 100vw, 640px', 1920)+' alt="'+esc(p.alt)+'" decoding="async" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+iw+ih+(p.fit==='contain'?'object-fit:contain;':'')+(p.pos?'object-position:'+esc(p.pos)+';':'')+(ilq?'background-image:url(&quot;'+ilq+'&quot;);':'')+FP.edgeMask(p).replace(/"/g,'&quot;')+'">'
+      /* fh: feste Höhe, randlos zugeschnitten – am Desktop (breitere Fläche) zeigt player.css dann das ganze Bild statt eines schmalen Streifens */
+      var ifh = !p.ratio && p.height && !p.bleed && p.fit !== 'contain' ? ' fh' : '';
+      h = p.src ? '<img class="fp-img'+ifh+'" '+FP.ioImg(p.src, '(max-width: 640px) 100vw, 640px', 1920)+' alt="'+esc(p.alt)+'" decoding="async" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+iw+ih+(p.fit==='contain'?'object-fit:contain;':'')+(p.pos?'object-position:'+esc(p.pos)+';':'')+(ilq?'background-image:url(&quot;'+ilq+'&quot;);':'')+FP.edgeMask(p).replace(/"/g,'&quot;')+'">'
         : '<div class="fp-ph" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+iw+'height:'+(p.height||180)+'px">'+IC.img+'Bild hochladen</div>';
       break;
     case 'video':

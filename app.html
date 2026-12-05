@@ -326,7 +326,7 @@ a.fp-tt:active{transform:scale(.97)}
    zoom skaliert alles gleichmäßig (auch eigenes CSS und feste Pixelwerte). Nur auf der echten Funnel-Seite
    (.tt-live aus f.runtime.js), nicht im Editor und nicht eingebettet. Kopfzeile (Logo, Fortschritt) bleibt, wie sie ist;
    breite Seiten behalten ungefähr ihre sichtbare Breite. */
-@container (min-width:1024px){.tt-live .fp:not(.is-edit):not(.split)>:is(.fp-body,.fp-foot){zoom:1.15}.tt-live .fp.wide:not(.split)>.fp-body{max-width:1000px}.tt-live .fp:not(.is-edit) .fp-sl{max-width:560px;margin-inline:auto}}
+@container (min-width:1024px){.tt-live .fp:not(.is-edit):not(.split)>:is(.fp-body,.fp-foot){zoom:1.15}.tt-live .fp.wide:not(.split)>.fp-body{max-width:1000px}.tt-live .fp:not(.is-edit) .fp-sl{max-width:560px;margin-inline:auto}.tt-live .fp:not(.is-edit):not(.split) .fp-body .fp-img.fh{object-fit:contain;background-image:none!important;zoom:1.3}}
 @container (min-width:1500px){@media (min-height:940px){.tt-live .fp:not(.is-edit):not(.split)>:is(.fp-body,.fp-foot){zoom:1.25}.tt-live .fp.wide:not(.split)>.fp-body{max-width:960px}}}
 .fp.is-edit .fp-vis-mobile,.fp.is-edit .fp-vis-desktop{display:block!important;opacity:.4}
 
@@ -4018,7 +4018,9 @@ FP.renderBlock = function(b, ctx){
       var ilq = p.fit === 'contain' ? '' : FP.lqSrc(p.src);
       /* Größe in % der Breite (nicht bei voller Breite); verkleinerte Bilder sitzen mittig, links oder rechts */
       var iw = !p.bleed && p.imgW != null && +p.imgW > 0 && +p.imgW < 100 ? 'width:'+(+p.imgW)+'%;margin-left:'+(p.imgAl === 'left' ? '0' : 'auto')+';margin-right:'+(p.imgAl === 'right' ? '0' : 'auto')+';' : '';
-      h = p.src ? '<img class="fp-img" '+FP.ioImg(p.src, '(max-width: 640px) 100vw, 640px', 1920)+' alt="'+esc(p.alt)+'" decoding="async" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+iw+ih+(p.fit==='contain'?'object-fit:contain;':'')+(p.pos?'object-position:'+esc(p.pos)+';':'')+(ilq?'background-image:url(&quot;'+ilq+'&quot;);':'')+FP.edgeMask(p).replace(/"/g,'&quot;')+'">'
+      /* fh: feste Höhe, randlos zugeschnitten – am Desktop (breitere Fläche) zeigt player.css dann das ganze Bild statt eines schmalen Streifens */
+      var ifh = !p.ratio && p.height && !p.bleed && p.fit !== 'contain' ? ' fh' : '';
+      h = p.src ? '<img class="fp-img'+ifh+'" '+FP.ioImg(p.src, '(max-width: 640px) 100vw, 640px', 1920)+' alt="'+esc(p.alt)+'" decoding="async" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+iw+ih+(p.fit==='contain'?'object-fit:contain;':'')+(p.pos?'object-position:'+esc(p.pos)+';':'')+(ilq?'background-image:url(&quot;'+ilq+'&quot;);':'')+FP.edgeMask(p).replace(/"/g,'&quot;')+'">'
         : '<div class="fp-ph" style="border-radius:'+(p.radius!=null?p.radius:14)+'px;'+iw+'height:'+(p.height||180)+'px">'+IC.img+'Bild hochladen</div>';
       break;
     case 'video':

@@ -308,7 +308,7 @@ a.fp-tt:active{transform:scale(.97)}
    zoom skaliert alles gleichmäßig (auch eigenes CSS und feste Pixelwerte). Nur auf der echten Funnel-Seite
    (.tt-live aus f.runtime.js), nicht im Editor und nicht eingebettet. Kopfzeile (Logo, Fortschritt) bleibt, wie sie ist;
    breite Seiten behalten ungefähr ihre sichtbare Breite. */
-@container (min-width:1024px){.tt-live .fp:not(.is-edit):not(.split)>:is(.fp-body,.fp-foot){zoom:1.15}.tt-live .fp.wide:not(.split)>.fp-body{max-width:1000px}.tt-live .fp:not(.is-edit) .fp-sl{max-width:560px;margin-inline:auto}}
+@container (min-width:1024px){.tt-live .fp:not(.is-edit):not(.split)>:is(.fp-body,.fp-foot){zoom:1.15}.tt-live .fp.wide:not(.split)>.fp-body{max-width:1000px}.tt-live .fp:not(.is-edit) .fp-sl{max-width:560px;margin-inline:auto}.tt-live .fp:not(.is-edit):not(.split) .fp-body .fp-img.fh{object-fit:contain;background-image:none!important;zoom:1.3}}
 @container (min-width:1500px){@media (min-height:940px){.tt-live .fp:not(.is-edit):not(.split)>:is(.fp-body,.fp-foot){zoom:1.25}.tt-live .fp.wide:not(.split)>.fp-body{max-width:960px}}}
 .fp.is-edit .fp-vis-mobile,.fp.is-edit .fp-vis-desktop{display:block!important;opacity:.4}
 
