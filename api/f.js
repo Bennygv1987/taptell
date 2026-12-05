@@ -85,13 +85,21 @@ function preloads(F, origin, io) {
   return out.filter(Boolean).join('\n');
 }
 
+/* Eigene Adressen von TapTell; alles andere ist die Domain eines Kunden */
+const OWN_HOST = /(^|\.)taptell\.de$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/;
+
 async function servePage(req, url) {
   let slug = url.searchParams.get('slug') || '';
   /* Falls die Plattform die Original-Adresse durchreicht: Funnelname aus dem Pfad (/name oder /f/name) */
   if (!slug) { const m = url.pathname.match(/^\/(?:f\/)?([a-z0-9][a-z0-9-]*)\/?$/); if (m && m[1] !== 'api') slug = m[1]; }
-  if (!slug) {
-    const host = url.hostname;
-    if (!/(^|\.)taptell\.de$|vercel\.app$|^localhost$/.test(host)) slug = await rpc('resolve_domain', {p_host: host}, 2000) || '';
+  if (!OWN_HOST.test(url.hostname)) {
+    /* Eigene Domain eines Kunden (z. B. konfigurator.firma.de): nur dessen Funnel, nie andere über den Pfad */
+    const own = await rpc('resolve_domain', {p_host: url.hostname}, 2000) || '';
+    if (own && slug && slug !== own) {
+      const q = new URLSearchParams(url.search); q.delete('slug'); q.delete('s');
+      return new Response(null, {status: 302, headers: {Location: '/' + (q.toString() ? '?' + q : ''), 'Cache-Control': 'public, max-age=0, s-maxage=300'}});
+    }
+    slug = own;
   }
   if (!SLUG.test(slug)) return html(TPL.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', ''), 'public, max-age=0, s-maxage=60');
   const F = await rpc('get_public_funnel', {p_slug: slug}, 3500);

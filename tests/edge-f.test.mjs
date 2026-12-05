@@ -114,3 +114,21 @@ test('animierte WebP bekommt eigenen Namen, läuft am Bild-CDN vorbei und wird a
     assert.equal(Buffer.from(await r.arrayBuffer()).length, 5000);
   }
 });
+
+test('eigene Domain zeigt nur den eigenen Funnel, andere Pfade gehen zurück zur Startseite', async () => {
+  calls = []; mode = 'ok';
+  const r = await get('https://konfigurator.kunde.de/api/f?slug=anderer-kunde&utm_source=x');
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), '/?utm_source=x');
+  assert.ok(!calls.some(c => c.body.p_slug === 'anderer-kunde'), 'fremder Funnel wird gar nicht erst geladen');
+  const ok = await get('https://konfigurator.kunde.de/api/f?slug=kunde-funnel');
+  assert.equal(ok.status, 200);
+  assert.match(await ok.text(), /window\.__TT_SLUG="kunde-funnel"/);
+});
+
+test('taptell.de liefert weiter jeden Funnel über den Pfad', async () => {
+  calls = []; mode = 'ok';
+  const h = await (await get('https://taptell.de/api/f?slug=gehlen')).text();
+  assert.match(h, /window\.__TT_SLUG="gehlen"/);
+  assert.ok(!calls.some(c => c.u.endsWith('/rpc/resolve_domain')), 'kein Domain-Nachschlagen auf taptell.de');
+});

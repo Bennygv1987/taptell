@@ -3,6 +3,9 @@
   var qs = new URLSearchParams(location.search);
   /* Link-Formen: taptell.de/funnelname · taptell.de/f/funnelname · f.html?s=funnelname */
   var slug = qs.get('s') || (location.pathname.match(/\/f\/([^\/?#]+)/) || [])[1] || (location.pathname.match(/^\/([a-z0-9][a-z0-9-]*)\/?$/) || [])[1];
+  /* Eigene Domain eines Kunden: nur der Funnel dieser Domain, Pfad und ?s= zählen dort nicht */
+  var ownHost = /(^|\.)taptell\.de$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+  if(!ownHost) slug = window.__TT_SLUG || null;
   /* Eingebettet als iFrame: Höhe an die Website melden, damit kein innerer Scrollbalken entsteht */
   if(qs.get('embed') === '1' || window.parent !== window){
     document.documentElement.classList.add('tt-embed');
