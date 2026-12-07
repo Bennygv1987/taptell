@@ -2046,6 +2046,7 @@ FP.vars = function(f){
     add(p.key, stripInk(p.label || p.question || pg.name || p.key).replace(/\*\*|==|__|\[\[|\]\]/g,'').replace(/\{\{[^}]*\}\}/g,'…').trim(), b.type);
   }); });
   if(seen.name && !seen.vorname) add('vorname', 'Vorname (aus Name)', 'input');
+  add('antworten', 'Alle Antworten (Liste)', 'calc');
   add('total', 'Gesamtpreis (wie angezeigt)', 'calc'); add('total_exakt', 'Gesamtpreis (exakt)', 'calc'); add('score', 'Punktzahl', 'calc');
   return out;
 };
@@ -2054,7 +2055,16 @@ FP.varValue = function(k, f, answers, map){
   if(k === 'total_exakt') return FP.money(FP.computeTotal(f, answers).total, (f.settings||{}).currency);
   if(k === 'score') return String(FP.computeTotal(f, answers).score);
   if(k === 'vorname' && !map.vorname && map.name) return String(map.name).split(' ')[0];
+  if(k === 'antworten' && !map.antworten) return FP.answerList(f, answers);
   return map[k] != null ? String(map[k]) : '';
+};
+/* Alle bisherigen Eingaben als Liste, eine Zeile pro Frage („Form: Eckig“), z. B. für die erste WhatsApp-Nachricht.
+   Einwilligungen, Unterschriften und Dateien bleiben draußen; „Dein Name“ wird zu „Name“. */
+FP.answerList = function(f, answers){
+  return FP.readable(f, answers || {}).filter(function(x){ return ['checkbox', 'signature', 'upload'].indexOf(x.type) < 0; }).map(function(x){
+    var l = String(x.label || '').replace(/^(dein|deine|ihr|ihre)\s+/i, '').replace(/[?:]\s*$/, '').trim();
+    return (l ? l.charAt(0).toUpperCase() + l.slice(1) + ': ' : '') + x.value;
+  }).join('\n');
 };
 FP.interp = function(text, f, answers){
   if(!text || String(text).indexOf('{{') < 0) return text;
