@@ -70,7 +70,7 @@
     var track = function(type, d){
       var old = function(){ if(type === 'view' || type === 'start' || type === 'page') rpc(C, 'track_event', {p_slug:slug, p_type:type, p_page:d.pageId || null}); };
       if(!V2 || !C.supabaseUrl) return old();
-      var meta = type === 'click' ? JSON.stringify({l:d.label || '', u:d.url || ''}) : type === 'view' ? dev + '|' + String(src).slice(0, 60) : null;
+      var meta = FP.eventMeta(type, d, dev + '|' + String(src).slice(0, 60));
       var h = {'Content-Type':'application/json', apikey:C.supabaseAnonKey}; if(/^eyJ/.test(C.supabaseAnonKey || '')) h.Authorization = 'Bearer ' + C.supabaseAnonKey;
       fetch(C.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/track_event', {method:'POST', headers:h, body:JSON.stringify({p_slug:slug, p_type:type, p_page:d.pageId || null, p_meta:meta, p_sid:SID})})
         .then(function(r){ if(!r.ok){ V2 = false; old(); } }).catch(function(){});

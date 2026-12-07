@@ -746,6 +746,36 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .pend::before,.pend::after{content:"";height:1px;background:var(--line2);flex:1}
 .pend::before{flex:0 0 10px}
 .pe.bad{background:var(--badS);color:var(--badT)}
+/* ---- A/B-Test ---- */
+.pe.ab{background:var(--n100);color:var(--ink2);gap:4px}
+.pe.ab.on{background:var(--brandS);color:var(--brandT)}
+.who .pe.ab{margin-left:6px;flex:none}
+.abseg button span{color:var(--mut);font-weight:450}
+.abseg button.on span{color:var(--ink2)}
+.abseg.full{display:flex}.abseg.full button{flex:1;justify-content:center}
+.pnav .abseg{padding:2px}.pnav .abseg button{height:26px;padding:0 10px}
+.abst{margin:-2px 0 12px}
+.abbtns{display:flex;gap:8px;flex-wrap:wrap}.abbtns .btn{flex:1;justify-content:center}
+.callout.warn{background:var(--warnS);border-color:color-mix(in srgb,var(--warn) 35%,transparent);color:var(--warnT)}
+.abc .abhd{margin:0 0 14px;font-size:var(--fs-14);color:var(--ink2);line-height:1.5}
+.abc .abhd b{color:var(--ink);font-weight:600}
+.abg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.abv{border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;transition:border-color var(--dur-fast) ease}
+.abv.win{border-color:color-mix(in srgb,var(--ok) 55%,transparent);background:color-mix(in srgb,var(--okS) 50%,transparent)}
+.abl{display:flex;align-items:center;gap:4px;font-size:var(--fs-12);font-weight:550;color:var(--mut)}
+.abv.win .abl{color:var(--okT)}
+.abn{font-size:var(--fs-22);font-weight:650;letter-spacing:-.01em;margin-top:4px;font-variant-numeric:tabular-nums}
+.abs{font-size:var(--fs-12);color:var(--mut);margin-top:2px}
+.abbar{height:6px;border-radius:var(--r-pill);background:var(--n100);overflow:hidden;margin-top:12px}
+.abbar i{display:block;height:100%;background:var(--n400);border-radius:inherit;transform-origin:left;animation:abgrow 500ms var(--ease-out) both}
+.abv.win .abbar i{background:var(--ok)}
+.abbar.q{margin-top:6px}.abbar.q i{background:var(--acc)}
+.abq{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-12);color:var(--mut)}
+.abft{display:flex;justify-content:flex-end;margin-top:16px}
+@keyframes abgrow{from{transform:scaleX(.03)}}
+@media (prefers-reduced-motion:reduce){.abbar i{animation:fade var(--dur-pop) ease both}}
+.abc .ch{flex-wrap:wrap;row-gap:4px}.abc .ch h3{white-space:nowrap}
+@media (max-width:640px){.abg{grid-template-columns:minmax(0,1fr)}.abc .ch p{order:3;flex-basis:100%;padding-left:26px}}
 
 /* ---- Ablauf-Übersicht ---- */
 .flow{display:flex;flex-direction:column;gap:0}

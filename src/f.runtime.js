@@ -57,7 +57,7 @@
     var src = Q.utm_source || (Q.fbclid ? 'facebook' : Q.gclid ? 'google' : '') || (document.referrer ? (function(){ try{ return new URL(document.referrer).hostname.replace(/^www\./, ''); }catch(e){ return ''; } })() : '') || 'direkt';
     var oldTrack = function(type, d){ if(type === 'view' || type === 'start' || type === 'page') sb.rpc('track_event', {p_slug:slug, p_type:type, p_page:d.pageId || null}).then(function(){}); };
     var track = function(type, d){
-      var meta = type === 'click' ? JSON.stringify({l:d.label || '', u:d.url || ''}) : type === 'view' ? dev + '|' + String(src).replace(/\|/g, '').slice(0, 60) + (Q.ref ? '|' + String(Q.ref).replace(/\|/g, '').slice(0, 40) : '') : null;
+      var meta = FP.eventMeta(type, d, dev + '|' + String(src).replace(/\|/g, '').slice(0, 60) + (Q.ref ? '|' + String(Q.ref).replace(/\|/g, '').slice(0, 40) : ''));
       if(!V2) return oldTrack(type, d);
       sb.rpc('track_event', {p_slug:slug, p_type:type, p_page:d.pageId || null, p_meta:meta, p_sid:SID}).then(function(r){ if(r.error){ V2 = false; oldTrack(type, d); } });
     };

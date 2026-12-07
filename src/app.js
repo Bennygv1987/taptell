@@ -87,7 +87,8 @@ var IP = {
   euro:'<path d="M17 6.5A7 7 0 107 17.5 7 7 0 0017 17.5"/><path d="M4 10h9M4 14h9"/>', play:'<path d="M7 4.5v15l13-7.5z"/>',
   folder:'<path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>', info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   copy:'<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h2"/>', paste:'<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h2M12 11v6M9 14l3 3 3-3"/>',
-  dup:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 011-1h11"/>', branch:'<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 7.5v9M18 10.5c0 4-6 3-11 6.5"/>'
+  dup:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 011-1h11"/>', branch:'<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 7.5v9M18 10.5c0 4-6 3-11 6.5"/>',
+  split:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 4v16"/><path d="M6.5 15l1.5-5 1.5 5M7 13.5h2M14.5 10h1.7a1.2 1.2 0 010 2.5h-1.7zm0 2.5h2a1.25 1.25 0 010 2.5h-2z"/>'
 };
 var I = function(n, s){ return '<svg class="i" viewBox="0 0 24 24"'+(s?' style="width:'+s+'px;height:'+s+'px"':'')+'>'+(IP[n]||'')+'</svg>'; };
 
@@ -848,7 +849,7 @@ function viewFunnels(){
     var lc = leadsOf(f.id).length;
     h += '<div class="fcard" data-a="edit" data-id="'+f.id+'"><div class="menu"><button class="btn sm ic" data-a="fmenu" data-id="'+f.id+'" aria-label="'+esc(overviewMenuLabel(f))+'">'+I('more')+'</button></div><div class="thumb"'+(OVERVIEW_COLORS[f.overviewColor] ? ' data-mark="'+esc(f.overviewColor)+'"' : '')+'>'+mini(f)+'</div>'
       + '<div class="meta"><div class="nm"><span>'+esc(f.name)+'</span><span class="pill '+(f.status==='live'?'live':'draft')+'" style="flex:none">'+(f.status==='live'?'Live':'Entwurf')+'</span></div>'
-      + '<div class="who">'+(f.clientId && clientById(f.clientId) ? I('folder',12)+'<span>'+esc(clientById(f.clientId).name)+'</span>'+(f.shared?'<span class="sh" title="Für den Kunden freigeschaltet">'+I('eye',12)+'</span>':'') : '<span>Intern</span>')+'<span class="dt">· '+fmtRel(f.updatedAt)+'</span></div>'
+      + '<div class="who">'+(f.clientId && clientById(f.clientId) ? I('folder',12)+'<span>'+esc(clientById(f.clientId).name)+'</span>'+(f.shared?'<span class="sh" title="Für den Kunden freigeschaltet">'+I('eye',12)+'</span>':'') : '<span>Intern</span>')+'<span class="dt">· '+fmtRel(f.updatedAt)+'</span>'+(f.pages.some(function(p){ return p.ab && p.ab.on; }) ? '<span class="pe ab on">'+I('split',11)+'A/B-Test</span>' : '')+'</div>'
       + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>Leads</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div></div></div>';
   });
   h += '<button class="newcard" data-a="newFunnel"><div class="pl">'+I('plus',20)+'</div><b style="color:var(--ink)">Neuer Funnel</b><span style="font-size:var(--fs-13)">Aus Vorlage oder leer starten</span></button></div>';
@@ -1161,6 +1162,7 @@ function openLead(id, swap){
   h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
   /* Details */
   var det = [['Eingang', fmtDT(l.createdAt)], ['Herkunft', leadOrg(l)]];
+  if(l.ab && f) Object.keys(l.ab).forEach(function(id){ var ap = f.pages.filter(function(p){ return p.ab && p.ab.id === id; })[0]; det.push(['A/B-Test', 'Version ' + String(l.ab[id]).toUpperCase() + (ap ? ' · ' + ap.name : '')]); });
   if(l.durationSec) det.push(['Ausfülldauer', l.durationSec < 90 ? l.durationSec + ' Sek.' : Math.round(l.durationSec / 60) + ' Min.']);
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
   h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return '<div><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
@@ -1388,6 +1390,7 @@ function viewAnalytics(){
   if(!first) h += '<p style="color:var(--mut);margin:0">Noch keine Daten. Öffne die Vorschau, um Testdaten zu erzeugen.</p>';
   else f.pages.forEach(function(p, ix){ var c = st.pages[p.id] || 0, pc = first ? Math.round(c/first*100) : 0; h += '<div class="br"><span class="lb">'+(ix+1)+'. '+esc(p.name)+'</span><div class="tr"><i style="width:'+pc+'%"></i>'+(pc>12?'<span>'+pc+' %</span>':'')+'</div><span class="vv"><b>'+fmtNum(c)+'</b></span></div>'; });
   h += '</div></div></div>';
+  h += abCardsHtml(f);
   h += insightsHtml(f);
   h += originHtml(f, ls);
   // answer distribution
@@ -1406,6 +1409,48 @@ function viewAnalytics(){
 
 /* ---------- Auswertung: Absprünge, Klicks, Geräte, Quellen, Tageszeit ---------- */
 /* Echte Daten kommen aus funnel_insights (supabase/tracking.sql); ohne sie wird aus den Seitenaufrufen geschätzt. */
+/* ---------- A/B-Test: Ergebnis pro getesteter Seite ----------
+   Echte Zahlen aus funnel_ab (supabase/ab-test.sql), im Demo aus f.stats.ab. */
+function abData(f, p){
+  var id = p.ab.id;
+  if(f.demo || !REMOTE || !sb) return {data:((f.stats || {}).ab || {})[id] || {}};
+  f._ab = f._ab || {}; var c = f._ab[id];
+  if(!c || (!c.loading && Date.now() - c.at > 60000)){
+    c = f._ab[id] = {loading:true, at:Date.now(), data:c && c.data};
+    sb.rpc('funnel_ab', {p_funnel:f.id, p_test:id, p_page:p.id, p_days:365}).then(function(r){
+      f._ab[id] = r.error ? {missing:true, at:Date.now()} : {data:r.data || {}, at:Date.now()};
+      if(S.view === 'analytics' && S.afid === f.id) render();
+    });
+  }
+  return c;
+}
+var AB_GOAL_N = {lead:'Anfragen', next:'Weiterklicks', click:'Klicks'};
+function abPct(c, n){ return n ? (c / n * 100).toFixed(1).replace('.', ',') + ' %' : '–'; }
+function abCardsHtml(f){
+  var h = '';
+  f.pages.forEach(function(p, pi){
+    if(!p.ab || !p.ab.since) return;
+    var ab = p.ab, goal = AB_GOALS.some(function(g){ return g[0] === ab.goal; }) ? ab.goal : 'lead', gn = AB_GOAL_N[goal], r = abData(f, p), d = r.data || {};
+    var get = function(v){ var x = d[v] || {}; return {n:+x.n || 0, c:+x[goal] || 0}; }, A = get('a'), B = get('b');
+    var vd = FP.abVerdict(A, B), L = vd.lead.toUpperCase(), pc = Math.min(99, Math.round(vd.chance * 100));
+    var head = vd.state === 'few' ? ['Noch zu wenig Daten', 'Ab etwa 30 Besuchern pro Version zeigt sich eine erste Tendenz.']
+      : vd.state === 'win' ? [L + ' gewinnt', 'Mit ' + pc + ' % Wahrscheinlichkeit holt ' + L + ' mehr ' + gn + '. Du kannst ' + L + ' übernehmen.']
+      : vd.state === 'tie' ? ['Kein klarer Unterschied', 'Beide Versionen bringen ähnlich viele ' + gn + '. Behalte die einfachere.']
+      : [L + ' liegt vorne, aber noch nicht sicher', 'Mit ' + pc + ' % Wahrscheinlichkeit holt ' + L + ' mehr ' + gn + '. Sicher ist es ab 95 %.'];
+    if(!A.n && !B.n) head = ['Noch keine Besucher im Test', ab.on ? (f.status === 'live' ? 'Gezählt wird, sobald der Test veröffentlicht ist und Besucher die Seite erreichen.' : 'Gezählt wird, sobald der Funnel live ist.') : 'Der Test ist pausiert.'];
+    var mx = Math.max(A.n ? A.c / A.n : 0, B.n ? B.c / B.n : 0) || 1;
+    var col = function(v, X){ var rate = X.n ? X.c / X.n : 0, win = vd.state === 'win' && vd.lead === v;
+      return '<div class="abv'+(win ? ' win' : '')+'"><div class="abl">'+(win ? I('check', 12) : '')+v.toUpperCase()+' · '+(v === 'a' ? 'Original' : 'Variante')+'</div><div class="abn">'+abPct(X.c, X.n)+'</div><div class="abs">'+fmtNum(X.c)+' '+gn+' von '+fmtNum(X.n)+' Besuchern</div><div class="abbar"><i style="transform:scaleX('+(rate / mx).toFixed(3)+')"></i></div></div>'; };
+    h += '<div class="card ins abc"><div class="ch">'+I('split', 16)+'<h3>A/B-Test: '+esc(p.name)+'</h3><p>Ziel: '+esc((AB_GOALS.filter(function(g){ return g[0] === goal; })[0] || [])[1] || '')+'</p><span style="flex:1"></span><span class="pill '+(ab.on ? 'live' : 'draft')+'">'+(ab.on ? 'Läuft ' + abDays(ab.since) : 'Pausiert')+'</span></div><div class="cb">'
+      + (r.missing ? '<div class="callout">'+I('info')+'<div>Für die Auswertung einmal <b>supabase/ab-test.sql</b> in Supabase ausführen.</div></div>' : '')
+      + '<p class="abhd"><b>'+esc(head[0])+'.</b> '+esc(head[1])+'</p>'
+      + '<div class="abg">'+col('a', A)+col('b', B)+'</div>'
+      + '<div class="abq"><span>Aussagekraft</span><span>'+fmtNum(Math.min(A.n, B.n))+' von ca. '+fmtNum(vd.need)+' Besuchern pro Version</span></div><div class="abbar q"><i style="transform:scaleX('+vd.progress.toFixed(3)+')"></i></div>'
+      + (isAdmin() ? '<div class="abft"><button class="btn sm" data-a="abOpen" data-id="'+f.id+'" data-i="'+pi+'">'+I('edit', 13)+'Im Editor öffnen</button></div>' : '')
+      + '</div></div>';
+  });
+  return h;
+}
 function loadInsights(f){
   if(!REMOTE || !sb || f.demo) return;
   if(f._ins && (f._ins.loading || Date.now() - f._ins.at < 60000)) return;
@@ -1442,7 +1487,10 @@ function insightsHtml(f){
   /* Klicks */
   var host = function(u){ try{ return /^https?:/.test(u) ? new URL(u).hostname.replace(/^www\./, '') : u; }catch(e){ return u; } };
   var pname = function(id){ var p = f.pages.filter(function(x){ return x.id === id; })[0]; return p ? p.name : ''; };
-  var rows = ins.clicks.map(function(c){ var m = {}; try{ m = JSON.parse(c.meta || '{}'); }catch(e){} return {l:m.l || host(m.u || '') || 'Link', u:m.u || '', page:pname(c.page), n:c.n}; });
+  /* Gleiche Links zusammenfassen: im A/B-Test trägt jeder Klick zusätzlich die Version und käme sonst doppelt vor */
+  var rows = [], rk = {};
+  ins.clicks.forEach(function(c){ var m = {}; try{ m = JSON.parse(c.meta || '{}'); }catch(e){} var r = {l:m.l || host(m.u || '') || 'Link', u:m.u || '', page:pname(c.page), n:c.n}, k = r.l + '\u0001' + r.u + '\u0001' + c.page; if(rk[k]) rk[k].n += r.n; else { rk[k] = r; rows.push(r); } });
+  rows.sort(function(a, b){ return b.n - a.n; });
   h += '<div class="card ins"><div class="ch"><h3>Klicks auf Links & Buttons</h3><p>Buttons mit Link, WhatsApp, Text-Links, Social-Icons</p></div><div class="cb" style="padding:0">'
     + (rows.length ? '<table class="t ex"><thead><tr><th>Link</th><th>Ziel</th><th>Seite</th><th class="r">Klicks</th><th class="r">pro Aufruf</th></tr></thead><tbody>' + rows.map(function(c){ return '<tr><td class="nm">'+esc(c.l)+'</td><td class="sub">'+esc(host(c.u))+'</td><td class="sub">'+esc(c.page)+'</td><td class="r">'+fmtNum(c.n)+'</td><td class="r">'+(views ? (c.n / views * 100).toFixed(1).replace('.', ',') + ' %' : '–')+'</td></tr>'; }).join('') + '</tbody></table>'
       : '<p class="sub" style="margin:0;padding:18px">Noch keine Klicks gezählt. Gezählt wird im Live-Funnel'+(REMOTE ? ' (nach supabase/tracking.sql)' : ' und in der Vorschau')+'.</p>')
@@ -1722,7 +1770,7 @@ function renderLeft(){
     for(var ei = f.pages.length - 1; ei > 0 && isEndPage(f, ei); ei--) ES = ei;
     h += '<div class="plist">' + f.pages.map(function(p, i){
       var es = EE[i], end = isEndPage(f, i), sub = end ? '<span class="pe end">'+I('flag',10)+'Ende</span>' + es.map(function(e){ var t = f.pages[e.to]; return '<span class="pe '+e.kind+(t?'':' bad')+'" title="'+esc(e.label)+'">'+I('right',10)+(t?(e.to+1)+' '+esc(t.name):'fehlt')+'</span>'; }).join('') : !es.length ? '<span class="pe end">Ende</span>' : es.length === 1 && es[0].kind === 'next' && es[0].to === i+1 ? '' : es.map(function(e){ var t = f.pages[e.to]; return '<span class="pe '+e.kind+(t?'':' bad')+'" title="'+esc(e.label)+'">'+I('right',10)+(t?(e.to+1)+' '+esc(t.name):'fehlt')+'</span>'; }).join('');
-      return (i === ES ? '<div class="pend" role="separator"><span>Ende-Seiten</span></div>' : '') + '<div class="pitem t'+(i===S.pi?' on':'')+(end?' isend':'')+(RR[i]||p.hidden?'':' un')+(p.hidden?' hid':'')+'" draggable="true" data-pidx="'+i+'" data-a="page" data-i="'+i+'"><div class="pth">'+mini(f, i)+'</div><div class="pm"><div class="pt"><span class="n">'+(i+1)+'</span><span class="t">'+esc(p.name)+'</span><button class="ibtn peye'+(p.hidden?' off':'')+'" data-a="pHide" data-i="'+i+'" title="'+(p.hidden?'Seite einblenden':'Seite ausblenden')+'" aria-pressed="'+!!p.hidden+'">'+I(p.hidden?'eyeOff':'eye',14)+'</button><button class="ibtn" data-a="pmenu" data-i="'+i+'">'+I('more')+'</button></div><div class="ps">'+(p.hidden?'<span class="pe hid">ausgeblendet</span>':(RR[i]?'':'<span class="pe bad">nicht erreichbar</span>')+sub)+'</div><span class="c">'+p.blocks.length+' Elemente</span></div></div>'; }).join('') + '</div>'
+      return (i === ES ? '<div class="pend" role="separator"><span>Ende-Seiten</span></div>' : '') + '<div class="pitem t'+(i===S.pi?' on':'')+(end?' isend':'')+(RR[i]||p.hidden?'':' un')+(p.hidden?' hid':'')+'" draggable="true" data-pidx="'+i+'" data-a="page" data-i="'+i+'"><div class="pth">'+mini(f, i)+'</div><div class="pm"><div class="pt"><span class="n">'+(i+1)+'</span><span class="t">'+esc(p.name)+'</span><button class="ibtn peye'+(p.hidden?' off':'')+'" data-a="pHide" data-i="'+i+'" title="'+(p.hidden?'Seite einblenden':'Seite ausblenden')+'" aria-pressed="'+!!p.hidden+'">'+I(p.hidden?'eyeOff':'eye',14)+'</button><button class="ibtn" data-a="pmenu" data-i="'+i+'">'+I('more')+'</button></div><div class="ps">'+(p.hidden?'<span class="pe hid">ausgeblendet</span>':(RR[i]?'':'<span class="pe bad">nicht erreichbar</span>')+sub)+(p.ab?'<span class="pe ab'+(p.ab.on?' on':'')+'">'+I('split',11)+(p.ab.on?'A/B läuft':'A/B')+'</span>':'')+'</div><span class="c">'+p.blocks.length+' Elemente</span></div></div>'; }).join('') + '</div>'
       + '<button class="btn sm" style="width:100%;margin-top:10px;justify-content:center" data-a="addPage">'+I('plus',14)+'Seite hinzufügen</button>'
       + (PCLIP && PCLIP.page ? '<button class="btn sm" style="width:100%;margin-top:6px;justify-content:center" data-a="ppaste" title="Wird hinter der aktuellen Seite eingefügt">'+I('paste',14)+'Kopierte Seite '+esc(pclipLabel())+' einfügen</button>' : '')
       + '<p class="hint" style="margin-top:14px">Seiten per Drag &amp; Drop sortieren. Unter die Linie ziehen macht eine Seite zur Ende-Seite, z. B. eine eigene Danke-Seite je nach Antwort.</p>';
@@ -1736,7 +1784,7 @@ function renderCanvas(keepScroll){
   var n = f.pages.length, E = flowEdges(f)[S.pi] || [], branches = E.filter(function(e){ return e.kind !== 'next'; }).length;
   var nav = '<div class="pnav"><button class="ibtn" data-a="pprev" title="Vorherige Seite"'+(S.pi?'':' disabled')+'>'+I('left',15)+'</button>'
     + '<button class="pcur" data-a="pjump" title="Seite wählen"><span class="n">'+(S.pi+1)+'</span><span class="t">'+esc(curPage().name)+'</span><span class="of">von '+n+'</span>'+(curPage().hidden?'<span class="hidtag">'+I('eyeOff',11)+'ausgeblendet</span>':'')+I('chevDown',13)+'</button>'
-    + '<button class="ibtn" data-a="pnext" title="Nächste Seite"'+(S.pi<n-1?'':' disabled')+'>'+I('right',15)+'</button><span class="vr"></span>'
+    + '<button class="ibtn" data-a="pnext" title="Nächste Seite"'+(S.pi<n-1?'':' disabled')+'>'+I('right',15)+'</button>'+(curPage().ab ? '<span class="vr"></span>'+abSeg(curPage()) : '')+'<span class="vr"></span>'
     + '<button class="btn ghost sm" data-a="flow" title="Logik: Ablauf und Verzweigungen bearbeiten">'+I('branch',14)+'Logik'+(branches?'<span class="pill nos" style="padding:0 6px;margin-left:2px">'+branches+'</span>':'')+'</button>'
     + '<button class="btn ghost sm ic" data-a="addPage" title="Seite hinzufügen">'+I('plus',15)+'</button></div>';
   var t = f.theme;
@@ -2160,6 +2208,7 @@ function panelPage(){
     + '<label class="tgl"><span>Zurück-Button erlauben</span><input type="checkbox" data-pp="allowBack" data-bool data-inv'+(pg.allowBack===false?'':' checked')+'><span class="sw"></span></label>'
     + (FP.hasButton(pg) || FP.isEnd(f, S.pi) ? '' : '<label class="tgl"><span>Automatischer Weiter-Button</span><input type="checkbox" data-pp="autoButton" data-bool data-inv data-rp'+(pg.autoButton===false?'':' checked')+'><span class="sw"></span></label>' + (pg.autoButton===false?'':'<div class="fld"><label>Button-Text</label><input class="inp" data-pp="buttonLabel" value="'+esc(pg.buttonLabel||'')+'" placeholder="'+esc(f.theme.nextLabel||'Weiter')+'"></div>'+'<button type="button" class="btn sm" data-a="autoBtn" style="margin-top:-2px">'+I('pointer',13)+'Als normalen Button gestalten</button><p class="hint">Danach stellst du Stil, Icon, Größe und Text ein wie bei jedem Button, z. B. „Nur Text“.</p>'))
     + '</div>';
+  h += abPanel(f, pg);
   var lgN = (pg.logic||[]).filter(function(r){ return r.goto; }).length;
   h += '<div class="psec"><h5>'+I('branch',13)+'Weiterleitung</h5><button class="btn sm" data-a="flow" style="width:100%;justify-content:center;margin-bottom:10px">'+I('branch',13)+(lgN ? 'Logik bearbeiten ('+lgN+(lgN===1?' Regel':' Regeln')+')' : 'Logik-Builder öffnen')+'</button>'+(pg.end ? '<div class="hint" style="margin-bottom:10px">Ende-Seite: Danach geht es nicht weiter.</div>' : '<div class="fld"><label>Nach dieser Seite</label><select class="inp" data-pp="next">'+pageOptions(pg.next,'Nächste Seite (Standard)')+'</select><div class="hint">Regeln aus dem Logik-Builder und Antwort-Verzweigungen haben Vorrang.</div></div>')
     + '<div class="flab">Weiterleitung nach Punktzahl (Quiz)</div>' + (pg.scoreRoutes||[]).map(function(r, i){ return '<div class="strl" style="align-items:center"><input class="inp" type="number" style="width:58px" data-sr="'+i+'" data-sk="min" value="'+r.min+'" title="von"><span style="color:var(--mut)">–</span><input class="inp" type="number" style="width:58px" data-sr="'+i+'" data-sk="max" value="'+r.max+'" title="bis"><select class="inp" data-sr="'+i+'" data-sk="goto">'+pageOptions(r.goto,'Seite wählen')+'</select><button class="ibtn" data-a="srDel" data-i="'+i+'">'+I('x')+'</button></div>'; }).join('')
@@ -2533,6 +2582,73 @@ function addPage(){
   var p = T.P('Seite '+(f.pages.length+1), [T.B('heading',{text:'Neue Seite', level:2}), T.B('text',{})]);
   var at = S.pi + 1; f.pages.splice(at, 0, p); S.pi = at; S.sel = null; S.rtab = 'page';
   touch(); renderLeft(); renderCanvas(); renderRight();
+}
+/* ---------- A/B-Test einer Seite ----------
+   Datenmodell siehe FP.abBlocks (player.js): page.blocks ist die Version, die gerade im Editor offen ist, page.ab.other die andere. */
+var AB_GOALS = [['lead','Anfrage abgeschickt'],['next','Nächste Seite erreicht'],['click','Klick auf Button oder Link dieser Seite']];
+var AB_SPLITS = [['50','50 / 50'],['30','70 / 30 (B bekommt 30 %)'],['20','80 / 20 (B bekommt 20 %)']];
+function abView(p){ return p && p.ab && p.ab.cur === 'b' ? 'b' : 'a'; }
+function abDays(ts){ var d = Math.max(0, Math.floor((Date.now() - (ts || Date.now())) / 864e5)); return d === 0 ? 'heute' : d === 1 ? 'seit 1 Tag' : 'seit ' + d + ' Tagen'; }
+function abKeys(blocks){ return (blocks || []).filter(function(b){ return b.props && b.props.key; }).map(function(b){ return b.props.key; }); }
+/* Felder, die nur in einer Version vorkommen: Anfragen, Preise und Logik würden sonst je nach Version anders aussehen */
+function abDiff(p){
+  if(!p.ab) return [];
+  var a = abKeys(FP.abBlocks(p, 'a')), b = abKeys(FP.abBlocks(p, 'b'));
+  return a.filter(function(k){ return b.indexOf(k) < 0; }).map(function(k){ return {k:k, only:'A'}; }).concat(b.filter(function(k){ return a.indexOf(k) < 0; }).map(function(k){ return {k:k, only:'B'}; }));
+}
+function abNew(){
+  var p = curPage(); if(!p || p.ab) return; snap(true);
+  /* Gleiche Block- und Antwort-IDs wie A: Anfragen und Antwortverteilung passen so für beide Versionen */
+  p.ab = {id:uid(), on:false, split:50, goal:p.blocks.some(function(b){ return b.type === 'button' && b.props.action === 'submit'; }) ? 'lead' : 'next', cur:'b', other:p.blocks};
+  p.blocks = clone(p.blocks); S.sel = null;
+  touch(); renderLeft(); renderCanvas(); renderRight();
+  toast('Version B angelegt – ändere sie jetzt im Editor');
+}
+function abSwitch(v){
+  var p = curPage(); if(!p || !p.ab || abView(p) === v) return;
+  var t = p.blocks; p.blocks = p.ab.other || []; p.ab.other = t; p.ab.cur = v; S.sel = null;
+  save(); renderLeft(); renderCanvas(); renderRight();
+}
+function abStart(){
+  var f = F(), p = curPage(); if(!p || !p.ab) return;
+  var go = function(){ snap(true); p.ab.on = true; if(!p.ab.since) p.ab.since = Date.now(); touch(); renderLeft(); renderRight(); toast(f.status === 'live' ? 'Test startet, sobald du veröffentlichst' : 'Test startet, sobald der Funnel live ist'); };
+  var d = abDiff(p);
+  if(d.length) confirmBox('Felder unterscheiden sich', 'In den Versionen gibt es unterschiedliche Eingabefelder ('+d.map(function(x){ return x.k + ' nur in ' + x.only; }).join(', ')+'). Anfragen sehen dann je nach Version anders aus. Trotzdem starten?', 'Trotzdem starten', go);
+  else go();
+}
+function abPause(){ var p = curPage(); if(!p || !p.ab) return; snap(true); p.ab.on = false; touch(); renderLeft(); renderRight(); toast('Test pausiert – alle sehen Version A, sobald du veröffentlichst'); }
+function abRestart(){
+  var p = curPage(); if(!p || !p.ab) return;
+  confirmBox('Ergebnis zurücksetzen?', 'Der Test beginnt von vorn. Die bisherigen Zahlen zählen nicht mehr mit, z. B. weil du eine Version stark geändert hast.', 'Zurücksetzen', function(){ snap(true); p.ab.id = uid(); p.ab.since = p.ab.on ? Date.now() : null; touch(); renderRight(); toast('Test beginnt von vorn'); });
+}
+function abEnd(keep){
+  var p = curPage(); if(!p || !p.ab) return;
+  confirmBox(keep === 'b' ? 'Version B übernehmen?' : 'Version A behalten?', keep === 'b' ? 'Version B wird zur normalen Seite, Version A wird entfernt. Der Test endet.' : 'Version B wird entfernt, die Seite bleibt wie vor dem Test. Der Test endet.', keep === 'b' ? 'B übernehmen' : 'A behalten', function(){
+    snap(true); p.blocks = FP.abBlocks(p, keep); delete p.ab; S.sel = null; touch(); renderLeft(); renderCanvas(); renderRight();
+    toast(F().status === 'live' ? 'Test beendet – nach dem Veröffentlichen gilt es live' : 'Test beendet');
+  });
+}
+function abSeg(p, cls){
+  var v = abView(p);
+  return '<div class="seg abseg'+(cls ? ' ' + cls : '')+'" role="radiogroup" aria-label="Version bearbeiten">'
+    + '<button type="button" role="radio" aria-checked="'+(v === 'a')+'" class="'+(v === 'a' ? 'on' : '')+'" data-a="abSwitch" data-v="a">A <span>Original</span></button>'
+    + '<button type="button" role="radio" aria-checked="'+(v === 'b')+'" class="'+(v === 'b' ? 'on' : '')+'" data-a="abSwitch" data-v="b">B <span>Variante</span></button></div>';
+}
+function abPanel(f, pg){
+  var h = '<div class="psec"><h5>'+I('split',13)+'A/B-Test</h5>';
+  if(!pg.ab) return h + '<p class="hint" style="margin:0 0 10px">Teste eine zweite Version dieser Seite gegen das Original. Besucher sehen zufällig eine der beiden, die Auswertung zeigt, welche mehr bringt.</p><button class="btn sm" data-a="abNew" style="width:100%;justify-content:center">'+I('split',13)+'Version B anlegen</button></div>';
+  var ab = pg.ab, d = abDiff(pg);
+  h += '<div class="abst"><span class="pill '+(ab.on ? 'live' : 'draft')+'">'+(ab.on ? 'Läuft ' + abDays(ab.since) : ab.since ? 'Pausiert' : 'Noch nicht gestartet')+'</span></div>'
+    + '<div class="fld"><label>Version bearbeiten</label>'+abSeg(pg, 'full')+'</div>'
+    + '<div class="fld"><label>Ziel</label><select class="inp" data-ab="goal">'+AB_GOALS.map(function(o){ return '<option value="'+o[0]+'"'+(ab.goal === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select><div class="hint">Daran misst die Auswertung, welche Version besser ist.</div></div>'
+    + '<div class="fld"><label>Aufteilung A / B</label><select class="inp" data-ab="split">'+AB_SPLITS.map(function(o){ return '<option value="'+o[0]+'"'+(String(ab.split != null ? ab.split : 50) === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
+    + (d.length ? '<div class="callout warn">'+I('info',14)+'<div>Unterschiedliche Eingabefelder: '+esc(d.map(function(x){ return x.k + ' nur in ' + x.only; }).join(', '))+'. Am besten haben beide Versionen dieselben Felder.</div></div>' : '')
+    + '<div class="abbtns">'+(ab.on ? '<button class="btn sm" data-a="abPause">'+I('minus',13)+'Pausieren</button>' : '<button class="btn sm pri" data-a="abStart">'+I('play',13)+(ab.since ? 'Fortsetzen' : 'Test starten')+'</button>')
+    + (ab.since ? '<button class="btn sm ghost" data-a="abResult">'+I('chart',13)+'Ergebnis</button>' : '')+'</div>'
+    + '<div class="hint" style="margin:8px 0 0">'+(ab.on ? 'Ändere die Versionen während des Tests möglichst nicht, sonst ist das Ergebnis verfälscht. ' : '')+'Live gilt jede Änderung erst nach dem Veröffentlichen.</div>'
+    + '<div class="flab" style="margin-top:14px">Test beenden</div><div class="abbtns"><button class="btn sm" data-a="abEnd" data-v="a">A behalten</button><button class="btn sm" data-a="abEnd" data-v="b">B übernehmen</button></div>'
+    + (ab.since ? '<button class="btn sm ghost" data-a="abRestart" style="margin-top:6px">'+I('refresh',13)+'Ergebnis zurücksetzen</button>' : '');
+  return h + '</div>';
 }
 function dupPage(i){
   var f = F(); snap(true); var c = clone(f.pages[i]); c.id = uid(); c.name += ' (Kopie)'; c.blocks.forEach(function(b){ b.id = uid(); if(b.props.options) b.props.options.forEach(function(o){ o.id = uid(); }); if(b.props.key) b.props.key = uniqueKey(b.props.key); });
@@ -4391,6 +4507,14 @@ var ACT = {
     '-', {k:'x', l:'Löschen', ic:'trash', danger:true, fn:function(){ delPage(i); }}]); },
   addPage:addPage,
   pEnd:function(){ setPageEnd(S.pi, !F().pages[S.pi].end); },
+  abNew:function(){ abNew(); },
+  abSwitch:function(el){ abSwitch(el.getAttribute('data-v')); },
+  abStart:function(){ abStart(); },
+  abPause:function(){ abPause(); },
+  abRestart:function(){ abRestart(); },
+  abEnd:function(el){ abEnd(el.getAttribute('data-v')); },
+  abResult:function(){ S.afid = F().id; go('analytics'); },
+  abOpen:function(el){ var i = +el.getAttribute('data-i'); go('editor', el.getAttribute('data-id')); S.pi = i; S.rtab = 'page'; renderEditor(); },
   pHide:function(el, e){ e.stopPropagation(); var f = F(), i = +el.getAttribute('data-i'), p = f.pages[i]; if(!p) return;
     if(!p.hidden && f.pages.filter(function(x){ return !x.hidden; }).length < 2){ toast('Mindestens eine Seite muss sichtbar bleiben'); return; }
     snap(true); p.hidden = !p.hidden; if(!p.hidden) delete p.hidden; touch(); renderLeft(); renderCanvas(true);
@@ -4552,6 +4676,7 @@ document.addEventListener('change', function(e){
   if(el.id === 'afun'){ S.afid = el.value; render(); return; }
   if(el.id === 'fcl'){ S.fclient = el.value; render(); return; }
   if(el.hasAttribute && el.hasAttribute('data-fclient')){ var f0 = F(); snap(true); f0.clientId = el.value || null; if(!f0.clientId) f0.shared = false; touch(); renderRight(); toast(f0.clientId ? 'Kunde zugeordnet' : 'Zuordnung entfernt'); return; }
+  if(el.hasAttribute && el.hasAttribute('data-ab')){ var abp = curPage(); if(!abp || !abp.ab) return; snap(true); var abk = el.getAttribute('data-ab'); abp.ab[abk] = abk === 'split' ? +el.value : el.value; touch(); return; }
   if(el.hasAttribute && el.hasAttribute('data-fshare')){ var f1 = F(); f1.shared = el.checked; touch(); toast(f1.shared ? 'Für den Kunden freigeschaltet' : 'Freigabe entfernt'); return; }
   if(el.getAttribute && el.getAttribute('data-a') === 'lstat'){ var l = db.leads.filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; l.status = el.value; el.className = el.className.replace(/\bs-\S+/, '').trim() + ' s-'+el.value; S.ldDirty = true; save(); return; }
   if(el.hasAttribute && el.hasAttribute('data-lottie') && el.files[0]){

@@ -2066,6 +2066,55 @@ FP.answerList = function(f, answers){
     return (l ? l.charAt(0).toUpperCase() + l.slice(1) + ': ' : '') + x.value;
   }).join('\n');
 };
+/* ---------- A/B-Test einer Seite ----------
+   page.ab = {id, on, split (Anteil B in %), goal ('lead' | 'next' | 'click'), since, cur ('a' | 'b'), other (Blöcke der anderen Version)}.
+   page.blocks ist immer die Version, die gerade im Editor offen ist (cur) – so funktioniert der Editor unverändert für beide Versionen.
+   Seiten ohne ab laufen exakt wie bisher. */
+FP.abBlocks = function(p, v){ var ab = p && p.ab; if(!ab) return p.blocks; return (ab.cur === 'b' ? 'b' : 'a') === v ? p.blocks : (ab.other || []); };
+FP.abRunning = function(p){ return !!(p && p.ab && p.ab.on && p.ab.id); };
+/* Für Besucher: jede getestete Seite auf eine Version festlegen (pro Seitenaufruf, nichts gespeichert). Ohne laufenden Test gilt A. */
+FP.abResolve = function(f, rnd){
+  rnd = rnd || Math.random; var pick = {};
+  var pages = f.pages.map(function(p){
+    if(!p.ab) return p;
+    var on = FP.abRunning(p), split = p.ab.split != null ? Math.max(0, Math.min(100, +p.ab.split)) : 50;
+    var v = on && rnd() * 100 < split ? 'b' : 'a';
+    if(on) pick[p.id] = {id:p.ab.id, v:v};
+    var q = Object.assign({}, p, {blocks:FP.abBlocks(p, v)}); delete q.ab; return q;
+  });
+  return {f:Object.assign({}, f, {pages:pages}), pick:pick};
+};
+/* Zusatzangabe zu einem Ereignis für track_event: Version zuerst, damit sie beim Kürzen auf 400 Zeichen nie abgeschnitten wird */
+FP.eventMeta = function(type, d, viewMeta){
+  d = d || {};
+  if(type === 'view') return viewMeta;
+  var o = d.ab ? {ab:d.ab} : null;
+  if(type === 'click'){ o = o || {}; o.l = d.label || ''; o.u = d.url || ''; }
+  return o ? JSON.stringify(o) : null;
+};
+/* Wahrscheinlichkeit, dass B besser ist als A (Beta-Verteilungen, Normal-Näherung) */
+FP.abChance = function(nA, cA, nB, cB){
+  var m = function(n, c){ return (c + 1) / (n + 2); }, v = function(n, c){ var x = m(n, c); return x * (1 - x) / (n + 3); };
+  var z = (m(nB, cB) - m(nA, cA)) / Math.sqrt(v(nA, cA) + v(nB, cB));
+  var t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2), e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2);
+  return z >= 0 ? (1 + e) / 2 : (1 - e) / 2;
+};
+/* Besucher pro Version, um einen deutlichen Unterschied (+50 % gegenüber A) sicher zu erkennen (95 %, Power 80 %) */
+FP.abNeeded = function(rateA){
+  var p1 = rateA > 0 && rateA < 0.66 ? rateA : 0.1, p2 = p1 * 1.5, pb = (p1 + p2) / 2;
+  var n = Math.pow(1.96 * Math.sqrt(2 * pb * (1 - pb)) + 0.8416 * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)), 2) / Math.pow(p2 - p1, 2);
+  return Math.max(100, Math.min(5000, Math.ceil(n / 10) * 10));
+};
+/* Urteil für die Auswertung: state = 'few' | 'lead' (vorläufig vorne) | 'win' | 'tie' */
+FP.abVerdict = function(a, b){
+  var p = FP.abChance(a.n, a.c, b.n, b.c), need = FP.abNeeded(a.n ? a.c / a.n : 0), min = Math.min(a.n, b.n);
+  var lead = p >= 0.5 ? 'b' : 'a', conf = lead === 'b' ? p : 1 - p, state;
+  if(min < 30) state = 'few';
+  else if(conf >= 0.95 && min >= 100) state = 'win';
+  else if(min >= need) state = 'tie';
+  else state = 'lead';
+  return {state:state, lead:lead, chance:conf, need:need, progress:Math.min(1, min / need)};
+};
 FP.interp = function(text, f, answers){
   if(!text || String(text).indexOf('{{') < 0) return text;
   var map = {}, empty = false;
@@ -2983,6 +3032,10 @@ FP.showConsent = function(f, opts, done){
 FP.mount = function(root, f, opts){
   opts = opts || {};
   var st = {i:0, hist:[], answers:{}, errors:{}, dir:'fwd', started:false, done:false, startedAt:Date.now()};
+  /* A/B-Test: Besucher sehen pro getesteter Seite eine Version. Ab dem Moment, in dem sie die Seite erreichen (EXP),
+     tragen alle Ereignisse und die Anfrage die Version mit. Funnels ohne Test bleiben unberührt. */
+  var AB = {}, EXP = null;
+  if(opts.live && f.pages.some(function(p){ return p.ab; })){ var abr = FP.abResolve(f, opts.abRandom); f = abr.f; AB = abr.pick; }
   /* Ausgeblendete Seiten (Auge in der Seitenleiste) gibt es im laufenden Funnel nicht.
      Sprünge auf eine ausgeblendete Seite landen auf der nächsten sichtbaren danach. */
   var HIDDEN = {};
@@ -2992,7 +3045,12 @@ FP.mount = function(root, f, opts){
   }
   var pages = f.pages;
   var hasSubmit = FP.allBlocks(f).some(function(b){ return b.type==='button' && b.props.action==='submit'; });
-  var emit = function(t, d){ if(opts.onEvent) try{ opts.onEvent(t, d||{}); }catch(e){} };
+  var emit = function(t, d){
+    d = d || {};
+    if(t === 'page' && AB[d.pageId]){ EXP = EXP || {}; EXP[AB[d.pageId].id] = AB[d.pageId].v; }
+    if(EXP && t !== 'view') d = Object.assign({}, d, {ab:Object.assign({}, EXP)});
+    if(opts.onEvent) try{ opts.onEvent(t, d); }catch(e){}
+  };
   var timer = null;
   emit('view'); emit('page', {pageId:pages[0] && pages[0].id, index:0});
 
@@ -3270,6 +3328,7 @@ FP.mount = function(root, f, opts){
       var hex = ''; for(var hx = 0; hx < 24; hx++) hex += '0123456789abcdef'[Math.floor(Math.random()*16)];
       lead.onepage = FP.onepagePayload(f, ans, path, {id: hex, slug: f.slug, userAgent: (typeof navigator !== 'undefined' && navigator.userAgent) || ''});
     }
+    if(EXP) lead.ab = Object.assign({}, EXP);
     emit('complete', lead);
     if(opts.onSubmit) opts.onSubmit(lead);
     if(!silent && st.i === pages.length-1){ root.innerHTML = FP.renderShell(f, st.i, '<div class="fp-done"><div class="ok">'+IC.ok+'</div><h2 class="fp-h2">Vielen Dank!</h2><p class="fp-txt">Deine Angaben sind bei uns eingegangen.</p></div>', {}); }
@@ -3783,7 +3842,7 @@ window.FP = FP;
     var src = Q.utm_source || (Q.fbclid ? 'facebook' : Q.gclid ? 'google' : '') || (document.referrer ? (function(){ try{ return new URL(document.referrer).hostname.replace(/^www\./, ''); }catch(e){ return ''; } })() : '') || 'direkt';
     var oldTrack = function(type, d){ if(type === 'view' || type === 'start' || type === 'page') sb.rpc('track_event', {p_slug:slug, p_type:type, p_page:d.pageId || null}).then(function(){}); };
     var track = function(type, d){
-      var meta = type === 'click' ? JSON.stringify({l:d.label || '', u:d.url || ''}) : type === 'view' ? dev + '|' + String(src).replace(/\|/g, '').slice(0, 60) + (Q.ref ? '|' + String(Q.ref).replace(/\|/g, '').slice(0, 40) : '') : null;
+      var meta = FP.eventMeta(type, d, dev + '|' + String(src).replace(/\|/g, '').slice(0, 60) + (Q.ref ? '|' + String(Q.ref).replace(/\|/g, '').slice(0, 40) : ''));
       if(!V2) return oldTrack(type, d);
       sb.rpc('track_event', {p_slug:slug, p_type:type, p_page:d.pageId || null, p_meta:meta, p_sid:SID}).then(function(r){ if(r.error){ V2 = false; oldTrack(type, d); } });
     };
