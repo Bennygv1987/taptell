@@ -537,11 +537,15 @@ function tFeedbackOp(c){
     B('choice', {question:'', key:'Problemgrund', layout:'checklist', multi:true, autoNext:false, required:true, errorText:MUST, mb:16, options:opts(c.problem)}),
     note(),
     btn('Weiter geht\'s')]), {opStep:2, next:pWunsch.id});
+  /* Bewertung auf der Startseite: c.rate = 'emoji' (Vorgabe, Smiley-Kacheln), 'pill' (Smiley-Pille zum Ziehen + Weiter) oder 'faces' (flache Smileys mit Text) */
+  function rateBlocks(routes){
+    if(c.rate === 'pill') return [B('rating', {label:'', style:'pill', max:5, key:'Grundstimmung', required:true, align:'center', mb:24, routes:routes}), btn('Weiter', {full:true})];
+    if(c.rate === 'faces') return [B('rating', {label:'', style:'faces', max:5, faceLabels:['Mies','Naja','Okay','Gut','Super'], key:'Grundstimmung', autoNext:true, required:true, align:'center', routes:routes})];
+    return [B('rating', {label:'', style:'emoji', max:5, emojis:'😥 🙁 😐 🙂 😀', key:'Grundstimmung', autoNext:true, required:true, align:'left', minLabel:t.minLabel || 'nicht so gut', maxLabel:t.maxLabel || 'mega zufrieden', routes:routes})];
+  }
   var pStart = P('Grundstimmung', [badge(t.startBadge), img(c.img.start, c.startRatio, null),
     h(c.start.head, {mb:8}),
-  ].concat(c.start.sub ? [B('text', {text:c.start.sub, align:'center', size:13, mb:36})] : []).concat([
-    B('rating', {label:'', style:'emoji', max:5, emojis:'😥 🙁 😐 🙂 😀', key:'Grundstimmung', autoNext:true, required:true, align:'left', minLabel:t.minLabel || 'nicht so gut', maxLabel:t.maxLabel || 'mega zufrieden',
-      routes:[{min:1, max:3, goto:pProblem.id}, {min:4, max:5, goto:pGut.id}]})]), {opStep:1});
+  ].concat(c.start.sub ? [B('text', {text:c.start.sub, align:'center', size:13, mb:36})] : []).concat(rateBlocks([{min:1, max:3, goto:pProblem.id}, {min:4, max:5, goto:pGut.id}])), {opStep:1});
 
   var css = [
     '.fp.prog-top .fp-top{padding-top:56px}',
@@ -630,11 +634,11 @@ var BRANCH_FB = {
     problem:['Wartezeit trotz Termin','Ergebnis passt nicht','Beratung','Freundlichkeit','Sauberkeit','Preis-Leistung','Terminbuchung','Sonstiges'],
     lob:['Ergebnis','Beratung','Freundlichkeit','Atmosphäre','Pünktlichkeit','Sauberkeit','Preis-Leistung','Sonstiges'],
     google:'Das hilft anderen bei der Suche nach einem guten Salon – und uns als kleinem Team sehr.'},
-  kosmetik:{name:'Studio Lumi', color:'#94566a', emo:'✨', head:'Wie hat dir __deine Behandlung__ heute gefallen?', sub:'Dein Feedback hilft uns, dich beim nächsten Mal noch besser zu verwöhnen.',
+  kosmetik:{name:'Studio Lumi', color:'#94566a', rate:'pill', emo:'✨', head:'Wie hat dir __deine Behandlung__ heute gefallen?', sub:'Dein Feedback hilft uns, dich beim nächsten Mal noch besser zu verwöhnen.',
     problem:['Ergebnis der Behandlung','Beratung','Wartezeit','Hygiene','Atmosphäre','Preis-Leistung','Terminvereinbarung','Sonstiges'],
     lob:['Ergebnis','Beratung','Entspannte Atmosphäre','Hygiene','Freundlichkeit','Produkte','Pünktlichkeit','Sonstiges'],
     google:'Das hilft anderen, ein Studio zu finden, dem sie vertrauen können.'},
-  freizeitpark:{name:'Erlebnispark Sonnental', color:'#c2410c', emo:'🎢', head:'Wie hat Dir __Dein Tag__ im Park gefallen?', sub:'Dein Feedback hilft uns, den Park für alle Besucher noch schöner zu machen.',
+  freizeitpark:{name:'Erlebnispark Sonnental', color:'#c2410c', rate:'faces', emo:'🎢', head:'Wie hat Dir __Dein Tag__ im Park gefallen?', sub:'Dein Feedback hilft uns, den Park für alle Besucher noch schöner zu machen.',
     problem:['Wartezeiten','Preise','Gastronomie','Sauberkeit','Attraktion geschlossen','Orientierung im Park','Freundlichkeit','Parken & Anreise','Sonstiges'],
     lob:['Attraktionen','Shows','Gastronomie','Sauberkeit','Freundlichkeit','Familienfreundlich','Organisation','Sonstiges'],
     google:'Das hilft anderen Familien bei der Planung ihres nächsten Ausflugs.'},
@@ -646,19 +650,67 @@ var BRANCH_FB = {
     problem:['Check-in','Sauberkeit im Zimmer','Lärm','Bett & Schlaf','Frühstück','WLAN','Freundlichkeit','Preis-Leistung','Sonstiges'],
     lob:['Zimmer','Sauberkeit','Frühstück','Lage','Freundlichkeit','Ruhe','Ausstattung','Sonstiges'],
     google:'Das hilft anderen Reisenden bei der Wahl ihres Hotels.'},
-  fitness:{name:'FitWerk', color:'#1d4ed8', emo:'💪', head:'Wie zufrieden bist du mit __deinem Training__ bei uns?', sub:'Dein Feedback hilft uns, das Studio für alle Mitglieder besser zu machen.',
+  fitness:{name:'FitWerk', color:'#1d4ed8', rate:'pill', emo:'💪', head:'Wie zufrieden bist du mit __deinem Training__ bei uns?', sub:'Dein Feedback hilft uns, das Studio für alle Mitglieder besser zu machen.',
     problem:['Zu voll','Geräte defekt','Sauberkeit','Duschen & Umkleiden','Betreuung','Kursangebot','Freundlichkeit','Vertrag & Preise','Sonstiges'],
     lob:['Geräte','Trainer','Kurse','Sauberkeit','Atmosphäre','Öffnungszeiten','Community','Sonstiges'],
     google:'Das hilft anderen, ein Studio zu finden, in dem sie sich wohlfühlen.'},
-  wellness:{name:'Spa Auszeit', color:'#4f6f60', emo:'🌿', head:'Wie entspannt war __Deine Auszeit__ bei uns?', sub:'Dein Feedback hilft uns, jeden Besuch noch erholsamer zu machen.',
+  wellness:{name:'Spa Auszeit', color:'#4f6f60', rate:'faces', emo:'🌿', head:'Wie entspannt war __Deine Auszeit__ bei uns?', sub:'Dein Feedback hilft uns, jeden Besuch noch erholsamer zu machen.',
     problem:['Wartezeit','Massage & Behandlung','Ruhe','Sauberkeit','Saunabereich','Temperatur','Freundlichkeit','Preis-Leistung','Sonstiges'],
     lob:['Massage & Behandlung','Ruhe & Entspannung','Saunen','Sauberkeit','Freundlichkeit','Ambiente','Preis-Leistung','Sonstiges'],
-    google:'Das hilft anderen, ihren Ort zum Abschalten zu finden.'}
+    google:'Das hilft anderen, ihren Ort zum Abschalten zu finden.'},
+  zahnarzt:{name:'Zahnpraxis am Markt', color:'#0f766e', emo:'🦷', rate:'faces', head:'Wie zufrieden warst du mit __deinem Besuch__ in unserer Praxis?', sub:'Dein Feedback hilft uns, jeden Termin noch angenehmer zu machen.',
+    problem:['Wartezeit trotz Termin','Terminvergabe','Aufklärung & Beratung','Schmerzen bei der Behandlung','Freundlichkeit','Kosten & Abrechnung','Sauberkeit','Sonstiges'],
+    lob:['Behandlung','Einfühlsames Team','Aufklärung','Kurze Wartezeit','Freundlichkeit','Moderne Praxis','Kinderfreundlich','Sonstiges'],
+    google:'Das hilft anderen Patienten, eine Praxis zu finden, der sie vertrauen.'},
+  physio:{name:'Physio Balance', color:'#0e7490', emo:'🙌', rate:'pill', head:'Wie zufrieden bist du mit __deiner Behandlung__ bei uns?', sub:'Dein Feedback hilft uns, dich noch besser zu begleiten.',
+    problem:['Wartezeit','Terminvergabe','Behandlung','Übungen für zu Hause','Erklärungen','Freundlichkeit','Räume & Sauberkeit','Sonstiges'],
+    lob:['Behandlung','Betreuung','Übungen','Spürbarer Fortschritt','Freundlichkeit','Flexible Termine','Atmosphäre','Sonstiges'],
+    google:'Das hilft anderen, die richtige Praxis für ihre Beschwerden zu finden.'},
+  tierarzt:{name:'Tierarztpraxis Pfotenglück', color:'#b45309', emo:'🐾', rate:'faces', head:'Wie zufrieden warst du mit __eurem Besuch__ bei uns?', sub:'Dein Feedback hilft uns, für dich und dein Tier noch besser da zu sein.',
+    problem:['Wartezeit','Erreichbarkeit','Umgang mit dem Tier','Beratung','Kosten & Transparenz','Freundlichkeit','Notdienst','Sonstiges'],
+    lob:['Umgang mit dem Tier','Beratung','Behandlung','Freundlichkeit','Kurze Wartezeit','Transparente Kosten','Ruhige Atmosphäre','Sonstiges'],
+    google:'Das hilft anderen Tierhaltern, eine Praxis zu finden, der sie ihr Tier anvertrauen.'},
+  werkstatt:{name:'Autoservice Rheintal', color:'#b91c1c', emo:'🔧', rate:'pill', head:'Wie zufrieden bist du mit __unserem Service__?', sub:'Dein Feedback hilft uns, jeden Auftrag noch besser zu machen.',
+    problem:['Termin & Wartezeit','Später fertig als zugesagt','Preis höher als gedacht','Erklärung der Arbeiten','Qualität der Reparatur','Freundlichkeit','Erreichbarkeit','Sonstiges'],
+    lob:['Qualität der Arbeit','Ehrliche Beratung','Pünktlich fertig','Faire Preise','Freundlichkeit','Verständliche Erklärungen','Ersatzwagen','Sonstiges'],
+    google:'Das hilft anderen Autofahrern, eine Werkstatt zu finden, der sie vertrauen.'},
+  autohaus:{name:'Autohaus Nordstern', color:'#1e3a8a', emo:'🚗', head:'Wie zufrieden bist du mit __deinem Besuch__ bei uns?', sub:'Dein Feedback hilft uns, Beratung und Service noch besser zu machen.',
+    problem:['Beratung','Wartezeit','Probefahrt','Angebot & Preis','Fahrzeugübergabe','Erreichbarkeit','Freundlichkeit','Sonstiges'],
+    lob:['Beratung','Fahrzeugauswahl','Probefahrt','Faires Angebot','Übergabe','Freundlichkeit','Service','Sonstiges'],
+    google:'Das hilft anderen bei der Wahl ihres Autohauses.'},
+  handwerk:{name:'Meisterbetrieb Holzmann', color:'#92400e', emo:'🔨', rate:'faces', head:'Wie zufrieden bist du mit __unserer Arbeit__?', sub:'Dein Feedback hilft uns, jeden Auftrag noch besser zu machen.',
+    problem:['Termintreue','Sauberkeit vor Ort','Qualität der Arbeit','Kommunikation','Angebot & Rechnung','Freundlichkeit','Dauer der Arbeiten','Sonstiges'],
+    lob:['Qualität der Arbeit','Pünktlichkeit','Sauberkeit','Beratung','Freundlichkeit','Faire Preise','Kommunikation','Sonstiges'],
+    google:'Das hilft anderen, einen Handwerksbetrieb zu finden, auf den sie sich verlassen können.'},
+  fahrschule:{name:'Fahrschule Grünlicht', color:'#15803d', emo:'🚦', rate:'pill', head:'Wie zufrieden bist du mit __deiner Ausbildung__ bei uns?', sub:'Dein Feedback hilft uns, jede Fahrstunde noch besser zu machen.',
+    problem:['Termine für Fahrstunden','Theorieunterricht','Fahrlehrer','Erklärungen','Kosten','Prüfungsvorbereitung','Erreichbarkeit','Sonstiges'],
+    lob:['Fahrlehrer','Geduld & Ruhe','Theorieunterricht','Flexible Termine','Prüfungsvorbereitung','Faire Preise','Lern-App','Sonstiges'],
+    google:'Das hilft anderen Fahrschülern, die richtige Fahrschule zu finden.'},
+  makler:{name:'Rheinland Immobilien', color:'#334155', emo:'🏡', rate:'faces', head:'Wie zufrieden bist du mit __unserer Betreuung__?', sub:'Dein Feedback hilft uns, jeden Verkauf und jede Vermietung noch besser zu begleiten.',
+    problem:['Erreichbarkeit','Kommunikation','Besichtigung','Exposé & Unterlagen','Preiseinschätzung','Dauer bis zum Abschluss','Freundlichkeit','Sonstiges'],
+    lob:['Erreichbarkeit','Ehrliche Beratung','Marktkenntnis','Besichtigungen','Schneller Abschluss','Unterlagen','Freundlichkeit','Sonstiges'],
+    google:'Das hilft anderen Eigentümern und Suchenden, einen Makler zu finden, dem sie vertrauen.'},
+  einzelhandel:{name:'Concept Store Linde', color:'#6d28d9', emo:'🛍️', head:'Wie zufrieden bist du mit __deinem Einkauf__ bei uns?', sub:'Dein Feedback hilft uns, den Laden für dich noch besser zu machen.',
+    problem:['Auswahl','Beratung','Wartezeit an der Kasse','Preise','Freundlichkeit','Artikel nicht da','Umtausch','Sonstiges'],
+    lob:['Auswahl','Beratung','Freundlichkeit','Atmosphäre','Preise','Schnelle Kasse','Besondere Produkte','Sonstiges'],
+    google:'Das hilft anderen, besondere Läden in ihrer Nähe zu entdecken.'},
+  schwimmbad:{name:'Sonnenbad Rheinau', color:'#0369a1', emo:'🏊', rate:'pill', head:'Wie hat dir __dein Besuch__ bei uns gefallen?', sub:'Dein Feedback hilft uns, das Bad für alle Gäste noch schöner zu machen.',
+    problem:['Sauberkeit','Wassertemperatur','Zu voll','Umkleiden & Duschen','Gastronomie','Preise','Freundlichkeit','Sonstiges'],
+    lob:['Sauberkeit','Becken & Rutschen','Sauna','Wassertemperatur','Gastronomie','Freundlichkeit','Familienfreundlich','Sonstiges'],
+    google:'Das hilft anderen Familien bei der Planung ihres nächsten Badetags.'},
+  museum:{name:'Museum am Fluss', color:'#44403c', emo:'🏛️', rate:'faces', head:'Wie hat dir __dein Museumsbesuch__ gefallen?', sub:'Dein Feedback hilft uns, Ausstellungen noch spannender zu machen.',
+    problem:['Ausstellung','Beschilderung & Texte','Audioguide','Wartezeit an der Kasse','Preise','Barrierefreiheit','Café & Shop','Sonstiges'],
+    lob:['Ausstellung','Führung','Audioguide','Atmosphäre','Freundlichkeit','Café & Shop','Für Kinder','Sonstiges'],
+    google:'Das hilft anderen, einen lohnenden Ausflug zu planen.'},
+  camping:{name:'Camping Seeblick', color:'#3f6212', emo:'⛺', head:'Wie zufrieden bist du mit __deinem Aufenthalt__ bei uns?', sub:'Dein Feedback hilft uns, den Platz für alle Gäste noch schöner zu machen.',
+    problem:['Sanitäranlagen','Stellplatz','Lärm','Anmeldung','WLAN','Strom & Versorgung','Freundlichkeit','Sonstiges'],
+    lob:['Lage','Sanitäranlagen','Stellplatz','Ruhe','Freundlichkeit','Freizeitangebot','Kinderfreundlich','Sonstiges'],
+    google:'Das hilft anderen Campern bei der Wahl ihres nächsten Platzes.'}
 };
 function tBranchFb(k){
   var b = BRANCH_FB[k], im = k + '.jpg', l = function(a){ return a.map(function(x){ return [x, '']; }); };
   return tFeedbackOp({name:'Feedback-Funnel ' + b.name, desc:'Beispiel für die Branchenseite: Smiley-Bewertung, Zufriedene zu Google, Kritik geht zuerst an den Betrieb.',
-    assets:'/assets/branchen/', primary:b.color, logoText:b.name, logoH:24, form:'', formId:'', startRatio:'2:1', heroRatio:'2:1', kontaktRatio:'2:1',
+    assets:'/assets/branchen/', primary:b.color, rate:b.rate || 'emoji', logoText:b.name, logoH:24, form:'', formId:'', startRatio:'2:1', heroRatio:'2:1', kontaktRatio:'2:1',
     googleUrl:'https://www.google.com/maps', googleText:b.google,
     consent:'Ich stimme zu, dass ' + b.name + ' mich zu meinem Feedback per E-Mail kontaktieren darf.',
     start:{head:b.emo + '\n' + b.head, sub:b.sub},
@@ -1230,10 +1282,15 @@ function tGlueckslos(){
 }
 
 var TEMPLATES = [
-  {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'fb-friseur', make:function(){ return tBranchFb('friseur'); }}, {id:'fb-kosmetik', make:function(){ return tBranchFb('kosmetik'); }}, {id:'fb-freizeitpark', make:function(){ return tBranchFb('freizeitpark'); }}, {id:'fb-gastro', make:function(){ return tBranchFb('gastro'); }}, {id:'fb-hotel', make:function(){ return tBranchFb('hotel'); }}, {id:'fb-fitness', make:function(){ return tBranchFb('fitness'); }}, {id:'fb-wellness', make:function(){ return tBranchFb('wellness'); }}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
+  {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
   {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank}
 ];
+/* Branchen-Beispiele (taptell.de/fuer/…) automatisch aus BRANCH_FB, direkt nach Extrablatt */
+(function(){
+  var at = 0; TEMPLATES.forEach(function(t, i){ if(t.id === 'extrablatt') at = i + 1; });
+  Array.prototype.splice.apply(TEMPLATES, [at, 0].concat(Object.keys(BRANCH_FB).map(function(k){ return {id:'fb-' + k, make:function(){ return tBranchFb(k); }}; })));
+})();
 /* Branchen-Vorlagen vor „Leerer Funnel“ einreihen */
 Array.prototype.splice.apply(TEMPLATES, [TEMPLATES.length - 1, 0].concat(TEMPLATES_EXTRA));
 

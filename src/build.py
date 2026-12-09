@@ -128,6 +128,10 @@ print('built', (d/'funnel-studio.html').stat().st_size//1024, 'KB')
 # ---- Startseite Variante B (Headline links, Grafik rechts) aus Variante A erzeugen ----
 # landing/index.html bleibt die einzige Quelle; Variante B bekommt nur anderes Hero-Layout (src/landing-b.css).
 # Welche Variante unter taptell.de/ läuft, stellt der Admin im Dashboard ein (api/home.js).
+import sys as _sys
+_sys.path.insert(0, str(d))
+import branchen as _branchen
+print('Startseite: Branchen-Links im Footer aktualisiert (%d)' % _branchen.sync_home())
 _la = (d.parent/'landing'/'index.html').read_text()
 _lb = _la
 for _a, _b in (
@@ -145,7 +149,4 @@ _lb = _lb.replace('<html lang="de">', '<!-- automatisch erzeugt aus landing/inde
 print('landing/index-b.html erzeugt')
 
 # ---- Branchenseiten taptell.de/fuer/<branche> aus src/branchen.json erzeugen ----
-import sys as _sys
-_sys.path.insert(0, str(d))
-import branchen as _branchen
 print('landing/fuer erzeugt:', ', '.join(_branchen.build()))

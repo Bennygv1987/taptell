@@ -55,14 +55,38 @@ def faq_item(q, a):
             '<div class="qb"><div><p>' + e(a) + '</p></div></div></div>')
 
 
+MARK_A, MARK_B = '<!-- branchen:links -->', '<!-- /branchen:links -->'
+
+
+def links(BR):
+    """Footer-Links zu allen Branchenseiten, alphabetisch (eine Liste für Startseite und alle Branchenseiten)."""
+    return ''.join(f'<a href="/fuer/{o["slug"]}">{e(o["menu"])}</a>' for o in sorted(BR, key=lambda o: o['menu'].lower()))
+
+
+def sync_home():
+    """Branchen-Links im Footer von landing/index.html zwischen den Markern aktualisieren (läuft vor Variante B)."""
+    data = json.loads((D / 'branchen.json').read_text())
+    f = ROOT / 'landing' / 'index.html'
+    src = f.read_text()
+    a, b = src.index(MARK_A) + len(MARK_A), src.index(MARK_B)
+    new = src[:a] + links(data['branchen']) + src[b:]
+    if new != src:
+        f.write_text(new)
+    return len(data['branchen'])
+
+
 def build():
     data = json.loads((D / 'branchen.json').read_text())
-    BR, EX = data['branchen'], data['examples']
+    BR, EX, G = data['branchen'], data['examples'], data['gemeinsam']
     src = (ROOT / 'landing' / 'index.html').read_text()
     base_css = src[src.index('<style>') + 7:src.index('</style>')]
     extra_css = (D / 'landing-branche.css').read_text()
     # Demo-Popup der Startseite übernehmen und auf Feedback zuschneiden
     pop = src[src.index('<!-- ================= Demo-Popup'):src.index('<script src="../src/player.js">')]
+    # Footer der Startseite übernehmen (gleiche Links, gleiche Texte); Anker zeigen auf die Startseite
+    foot = src[src.index('<footer>'):src.index('</footer>') + 9]
+    foot = re.sub(r'href="#top"', 'href="/"', foot)
+    foot = re.sub(r'href="#([\w-]+)"', r'href="/#\1"', foot)
     out_dir = ROOT / 'landing' / 'fuer'
     out_dir.mkdir(exist_ok=True)
     for old in out_dir.glob('*.html'):
@@ -100,7 +124,6 @@ def build():
         examples = ''.join(
             f'<div class="bex" data-r style="--d:{i * 80}ms"><div class="devw">{phone("ex" + str(i), inert=True)}</div>'
             f'<b>{e(EX[k]["name"])}</b><small>{e(EX[k]["kind"])}</small></div>' for i, k in enumerate(b['examples']))
-        others = ''.join(f'<a href="/fuer/{o["slug"]}">{e(o["menu"])}</a>' for o in BR)
         qr = ''.join('<i></i>' if v else '<i class="o"></i>' for v in QR)
         cfg = json.dumps({'tpl': b['tpl'], 'img': b.get('img', ''), 'branche': b['label'], 'ex': b['examples'],
                           'exImg': {k: v['img'] for k, v in EX.items() if v.get('img')}}, ensure_ascii=False)
@@ -142,7 +165,7 @@ def build():
     <nav class="links" aria-label="Seitennavigation">
       <a href="#ablauf">So funktioniert’s</a><a href="#leistung">Leistungen</a><a href="#beispiele">Beispiele</a><a href="#faq">Fragen</a>
     </nav>
-    <a class="btn dark" data-contact href="#">Kostenlose Demo {ARROW}</a>
+    <a class="btn dark" data-contact href="#">{e(G["cta_nav"])} {ARROW}</a>
   </div>
 </header>
 
@@ -155,8 +178,8 @@ def build():
       <h1 class="h1 hi" style="--d:80ms">{e(b["h1"])}</h1>
       <p class="lead hi" style="--d:160ms">{e(b["lead"])}</p>
       <div class="ctas hi" style="--d:240ms">
-        <a class="btn grad" data-contact href="#">Kostenlose Demo anfragen {ARROW}</a>
-        <a class="btn line" href="#ablauf">So funktioniert’s</a>
+        <a class="btn grad" data-contact href="#">{e(G["cta"])} {ARROW}</a>
+        <a class="btn line" href="#ablauf">{e(G["cta_ablauf"])}</a>
       </div>
       <ul class="bh-chk hi" style="--d:320ms">
         <li>{ico(I["check"], "2.4")}Wir bauen alles für dich</li>
@@ -319,8 +342,8 @@ def build():
       <h2 class="h2">{e(b["cta"])}</h2>
       <p class="lead">Wir zeigen dir in 15 Minuten, wie das fertige System für {e(b["deinen"])} aussieht. Kostenlos und unverbindlich.</p>
       <div class="ctas">
-        <a class="btn grad" data-contact href="#">Kostenlose Demo anfragen {ARROW}</a>
-        <a class="btn ghost-d" href="#demo">Funnel noch mal ausprobieren</a>
+        <a class="btn grad" data-contact href="#">{e(G["cta"])} {ARROW}</a>
+        <a class="btn ghost-d" href="#demo">{e(G["cta_nochmal"])}</a>
       </div>
       <div class="devw" aria-hidden="true">{phone("host3", inert=True)}</div>
     </div>
@@ -328,25 +351,9 @@ def build():
 </section>
 </main>
 
-<footer>
-<div class="wrap">
-<div class="ftop">
-<div>
-<a class="logo" href="/"><b>TAP</b>TELL</a>
-<p>Feedback-Funnels, QR-Codes und Dashboards für Betriebe – fertig gebaut von uns. Server in der EU.</p>
-<a class="mail" href="mailto:kontakt@taptell.de"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></i>kontakt@taptell.de</a>
-</div>
-<div class="fcols">
-<nav class="br" aria-label="Branchen"><b>Branchen</b>{others}</nav>
-<nav aria-label="TapTell"><b>TapTell</b><a href="/">Startseite</a><a href="/use-cases">Use Cases</a><a href="/case-studies">Case Studies</a></nav>
-<nav aria-label="Rechtliches"><b>Rechtliches</b><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav>
-</div>
-</div>
-<div class="fbot"><span>© <span id="year">2026</span> TapTell</span><span>Instant Data. Made Simple.</span></div>
-</div>
-</footer>
+{foot}
 
-<div class="bsticky" id="sticky"><a class="btn grad" data-contact href="#">Kostenlose Demo anfragen {ARROW}</a></div>
+<div class="bsticky" id="sticky"><a class="btn grad" data-contact href="#">{e(G["cta"])} {ARROW}</a></div>
 
 {popup}
 <script src="/src/player.js"></script>

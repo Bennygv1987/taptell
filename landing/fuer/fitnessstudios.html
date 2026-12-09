@@ -162,6 +162,8 @@ p{text-wrap:pretty}
 /* ---- Schwebende Karten (Stil der Vorlagen) ---- */
 .fl{position:absolute;z-index:3;will-change:transform}
 .fc{background:var(--card);border-radius:22px;box-shadow:var(--sh-3);padding:16px 18px;text-align:left}
+/* Gleiche Klassennamen im Funnel-Player (flache Smileys: .fc = Gesicht, .fl = Text) nicht als schwebende Karte stylen */
+.fp .fl{position:static;z-index:auto;will-change:auto}.fp .fc{background:none;border-radius:0;box-shadow:none;padding:0;text-align:inherit}
 .spark{width:22px;height:22px;color:#d3d3da;display:block}
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:7px;font:500 12px/1 var(--body)}
 .tag.hot{background:#fde8ea;color:#d4495c}.tag.low{background:#f1f1f4;color:#8a8a96}.tag.ok{background:#e3f6ec;color:#1f9a63}.tag.new{background:#efeaff;color:#5b3df5}.tag.sun{background:#fff3c4;color:#9a7300}
@@ -707,6 +709,10 @@ footer{padding:56px 0 8px;overflow:hidden}
 .fcols a{text-decoration:none;color:var(--ink2);transition:color var(--dur-fast) ease}
 @media (hover:hover) and (pointer:fine){.fcols a:hover{color:var(--ink)}}
 .fbot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 0;font-size:13.5px;color:var(--mut)}
+/* Branchen: automatisch gefüllt (src/branchen.json), zwei Spalten */
+.fcols nav.br{display:grid;grid-template-columns:repeat(2,auto);column-gap:32px;row-gap:12px;align-content:start}
+.fcols nav.br b{grid-column:1/-1}
+@media (max-width:980px){.fcols{flex-wrap:wrap;row-gap:40px}.fcols nav.br{flex-basis:100%}}
 @media (max-width:640px){.fcols{gap:40px}}
 
 /* ---- Einblenden: Hero-Choreografie + beim Scrollen ---- */
@@ -761,7 +767,7 @@ footer{padding:56px 0 8px;overflow:hidden}
 .bh-s .devw{--s:.72}
 .bh-s .livechip{margin-top:20px}
 .bh-c1{top:12%;right:calc(50% + 112px)}
-.bh-c2{bottom:20%;right:calc(50% + 84px)}
+.bh-c2{bottom:25%;right:calc(50% + 126px)}
 .bh-c1 .fc{transform:rotate(-2deg)}.bh-c2 .fc{transform:rotate(2deg)}
 .fcx{display:flex;gap:12px;align-items:center;width:250px;padding:14px 16px}
 .fcx .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
@@ -770,7 +776,7 @@ footer{padding:56px 0 8px;overflow:hidden}
 .fcx.bad .ic{background:#fde8ea;color:#d64561}
 .fcx b{display:block;font:600 14px/1.25 var(--head);letter-spacing:-.01em}
 .fcx small{display:block;font-size:12.5px;color:var(--mut);line-height:1.4;margin-top:3px}
-@media (max-width:1100px){.bh-c1{right:calc(50% + 96px)}.bh-c2{right:calc(50% + 76px)}}
+@media (max-width:1100px){.bh-c1{right:calc(50% + 96px)}.bh-c2{right:calc(50% + 116px)}}
 @media (max-width:980px){
   .bh{padding-bottom:40px}
   .bh-g{grid-template-columns:1fr;text-align:center;gap:48px}
@@ -907,7 +913,6 @@ footer{padding:56px 0 8px;overflow:hidden}
 .bsec.faq{padding-top:0}
 
 /* ---- Fußzeile: Branchen ---- */
-.fcols nav.br{min-width:150px}
 
 /* ---- Handy: fester Button unten, sobald der Hero vorbei ist ---- */
 .bsticky{display:none}
@@ -1119,21 +1124,21 @@ footer{padding:56px 0 8px;overflow:hidden}
 </main>
 
 <footer>
-<div class="wrap">
-<div class="ftop">
-<div>
-<a class="logo" href="/"><b>TAP</b>TELL</a>
-<p>Feedback-Funnels, QR-Codes und Dashboards für Betriebe – fertig gebaut von uns. Server in der EU.</p>
-<a class="mail" href="mailto:kontakt@taptell.de"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></i>kontakt@taptell.de</a>
-</div>
-<div class="fcols">
-<nav class="br" aria-label="Branchen"><b>Branchen</b><a href="/fuer/friseure">Friseure</a><a href="/fuer/kosmetikstudios">Kosmetikstudios</a><a href="/fuer/freizeitparks">Freizeitparks</a><a href="/fuer/gastronomie">Gastronomie</a><a href="/fuer/zoos">Zoos</a><a href="/fuer/hotels">Hotels</a><a href="/fuer/fitnessstudios">Fitnessstudios</a><a href="/fuer/wellness-spa">Wellness &amp; Spa</a></nav>
-<nav aria-label="TapTell"><b>TapTell</b><a href="/">Startseite</a><a href="/use-cases">Use Cases</a><a href="/case-studies">Case Studies</a></nav>
-<nav aria-label="Rechtliches"><b>Rechtliches</b><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav>
-</div>
-</div>
-<div class="fbot"><span>© <span id="year">2026</span> TapTell</span><span>Instant Data. Made Simple.</span></div>
-</div>
+  <div class="wrap">
+    <div class="ftop">
+      <div>
+        <a class="logo" href="/"><b>TAP</b>TELL</a>
+        <p>Mobile Funnels für Betriebe – Konfiguratoren, Leads, Montageberichte und Feedback. Server in der EU.</p>
+        <a class="mail" href="mailto:kontakt@taptell.de"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></i>kontakt@taptell.de</a>
+      </div>
+      <div class="fcols">
+        <nav class="br" aria-label="Branchen"><b>Branchen</b><!-- branchen:links --><a href="/fuer/autohaeuser">Autohäuser</a><a href="/fuer/campingplaetze">Campingplätze</a><a href="/fuer/einzelhandel">Einzelhandel</a><a href="/fuer/fahrschulen">Fahrschulen</a><a href="/fuer/fitnessstudios">Fitnessstudios</a><a href="/fuer/freizeitparks">Freizeitparks</a><a href="/fuer/friseure">Friseure</a><a href="/fuer/gastronomie">Gastronomie</a><a href="/fuer/handwerk">Handwerk</a><a href="/fuer/hotels">Hotels</a><a href="/fuer/immobilienmakler">Immobilienmakler</a><a href="/fuer/kfz-werkstaetten">Kfz-Werkstätten</a><a href="/fuer/kosmetikstudios">Kosmetikstudios</a><a href="/fuer/museen">Museen</a><a href="/fuer/physiotherapie">Physiotherapie</a><a href="/fuer/schwimmbaeder">Schwimmbäder &amp; Thermen</a><a href="/fuer/tierarztpraxen">Tierarztpraxen</a><a href="/fuer/wellness-spa">Wellness &amp; Spa</a><a href="/fuer/zahnarztpraxen">Zahnarztpraxen</a><a href="/fuer/zoos">Zoos</a><!-- /branchen:links --></nav>
+        <nav aria-label="Produkt"><b>Produkt</b><a href="/#vorteile">Vorteile</a><a href="/#funktionen">Funktionen</a><a href="/#dashboard">Dashboard</a><a href="/use-cases">Use Cases</a><a href="/case-studies">Case Studies</a><a href="/#faq">Fragen</a></nav>
+        <nav aria-label="Rechtliches"><b>Rechtliches</b><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav>
+      </div>
+    </div>
+    <div class="fbot"><span>© <span id="year">2026</span> TapTell</span><span>Instant Data. Made Simple.</span></div>
+  </div>
 </footer>
 
 <div class="bsticky" id="sticky"><a class="btn grad" data-contact href="#">Kostenlose Demo anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>

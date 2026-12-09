@@ -1,268 +1,2112 @@
 {
-  "_info": "Inhalte der Branchenseiten taptell.de/fuer/<slug>. Daraus erzeugt src/branchen.py die Dateien landing/fuer/<slug>.html (python3 src/build.py). Funnel im Handy: Vorlage tpl aus src/templates.js. Beispiel-Kundenstimmen in den schwebenden Karten sind Illustrationen.",
-  "branchen": [
+ "_info": "Inhalte der Branchenseiten taptell.de/fuer/<slug>. Daraus erzeugt src/branchen.py die Dateien landing/fuer/<slug>.html (python3 src/build.py). Funnel im Handy: Vorlage tpl aus src/templates.js. Beispiel-Kundenstimmen in den schwebenden Karten sind Illustrationen.",
+ "branchen": [
+  {
+   "slug": "friseure",
+   "tpl": "fb-friseur",
+   "label": "Friseure",
+   "menu": "Friseure",
+   "biz": "Salon",
+   "deinen": "deinen Salon",
+   "kunden": "Kunden",
+   "title": "Feedback-System für Friseure – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deinem Salon ein fertiges Feedback-System: QR-Code am Platz, Funnel im Salon-Look und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Friseursalons",
+   "h1": "Mehr 5-Sterne-Bewertungen für deinen Salon.",
+   "lead": "Zufriedene Kunden schreiben selten eine Google-Bewertung, unzufriedene kommen einfach nicht wieder. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Schnitt sitzt perfekt, super Beratung!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Wartezeit trotz Termin · Rückmeldung erwünscht"
+   },
+   "pains": [
     {
-      "slug": "friseure", "tpl": "fb-friseur", "label": "Friseure", "menu": "Friseure", "biz": "Salon", "deinen": "deinen Salon", "kunden": "Kunden",
-      "title": "Feedback-System für Friseure – mehr Google-Bewertungen | TapTell",
-      "desc": "Wir bauen deinem Salon ein fertiges Feedback-System: QR-Code am Platz, Funnel im Salon-Look und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik landet zuerst bei dir.",
-      "eyebrow": "Für Friseursalons",
-      "h1": "Mehr 5-Sterne-Bewertungen für deinen Salon.",
-      "lead": "Zufriedene Kunden schreiben selten eine Google-Bewertung, unzufriedene kommen einfach nicht wieder. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
-      "good": {"t": "Neue 5-Sterne-Bewertung", "s": "„Schnitt sitzt perfekt, super Beratung!“"},
-      "bad": {"t": "Kritik abgefangen", "s": "Wartezeit trotz Termin · Rückmeldung erwünscht"},
-      "pains": [
-        {"t": "Zufriedene Kunden bewerten nicht", "p": "Der Schnitt sitzt, alle sind glücklich, und trotzdem kommt kaum eine Bewertung bei Google an. Am Platz danach zu fragen, fühlt sich unangenehm an."},
-        {"t": "Unzufriedene gehen still", "p": "Wer mit dem Ergebnis nicht glücklich ist, sagt es selten ins Gesicht. Er bucht beim nächsten Mal einfach woanders."},
-        {"t": "Eine schlechte Bewertung wiegt schwer", "p": "Neue Kunden wählen ihren Salon über Google Maps. Eine einzige 1-Sterne-Bewertung bleibt hängen und schreckt ab."},
-        {"t": "Kein Überblick im Alltag", "p": "Wartezeiten, Beratung oder das Ergebnis selbst: Ohne ehrliche Rückmeldungen weißt du nicht, wo es im Salon gerade hakt."}
-      ],
-      "touch": [
-        {"t": "Aufsteller am Platz", "p": "Nach dem Föhnen kurz scannen, solange der neue Look noch frisch ist."},
-        {"t": "Kasse und Empfang", "p": "Beim Bezahlen, wenn der Kunde ohnehin wartet."},
-        {"t": "Terminbestätigung", "p": "Der Link kommt per WhatsApp oder SMS nach dem Termin."},
-        {"t": "Bonuskarte", "p": "Der QR-Code auf der Rückseite, immer dabei."},
-        {"t": "Kassenbon", "p": "Gedruckt unter dem Betrag, ohne extra Aufwand."},
-        {"t": "Instagram und Website", "p": "Für alle, die später noch etwas sagen wollen."}
-      ],
-      "reasons": [["Ergebnis", 41], ["Beratung", 27], ["Freundlichkeit", 19], ["Atmosphäre", 13]],
-      "faq": [
-        {"q": "Lohnt sich das auch für kleine Salons?", "a": "Ja. Gerade kleine Salons profitieren, weil jede Bewertung zählt. Du bekommst das komplette System, egal ob du allein arbeitest oder ein Team hast."},
-        {"q": "Kann ich sehen, wer im Team bewertet wurde?", "a": "Auf Wunsch fragen wir im Funnel, wer betreut hat. Im Dashboard siehst du die Rückmeldungen dann je Person."},
-        {"q": "Wie kommen die QR-Codes in den Salon?", "a": "Wir liefern dir druckfertige QR-Codes und Aufsteller-Vorlagen in deinem Design. Du druckst sie selbst oder lässt sie drucken."}
-      ],
-      "cta": "Bereit für mehr Bewertungen im Salon?",
-      "examples": ["extrablatt", "koelner-zoo", "gehlen-feedback"]
+     "t": "Zufriedene Kunden bewerten nicht",
+     "p": "Der Schnitt sitzt, alle sind glücklich, und trotzdem kommt kaum eine Bewertung bei Google an. Am Platz danach zu fragen, fühlt sich unangenehm an."
     },
     {
-      "slug": "kosmetikstudios", "tpl": "fb-kosmetik", "label": "Kosmetikstudios", "menu": "Kosmetikstudios", "biz": "Studio", "deinen": "dein Studio", "kunden": "Kundinnen",
-      "title": "Feedback-System für Kosmetikstudios – mehr Bewertungen | TapTell",
-      "desc": "Wir bauen deinem Kosmetikstudio ein fertiges Feedback-System: QR-Code, Funnel in deinem Look und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht zuerst dich.",
-      "eyebrow": "Für Kosmetikstudios",
-      "h1": "Vertrauen, das man bei Google sieht.",
-      "lead": "Bei Behandlungen im Gesicht zählt Vertrauen. Neue Kundinnen lesen deshalb genau, was andere schreiben. Wir bauen dir ein fertiges Feedback-System, das zufriedene Kundinnen zur Bewertung führt und Kritik zuerst zu dir bringt.",
-      "good": {"t": "Neue 5-Sterne-Bewertung", "s": "„Haut fühlt sich toll an, so entspannt!“"},
-      "bad": {"t": "Kritik abgefangen", "s": "Wartezeit · Rückmeldung erwünscht"},
-      "pains": [
-        {"t": "Neue Kundinnen entscheiden über Bewertungen", "p": "Wer zum ersten Mal ein Studio sucht, vergleicht Sterne und Erfahrungsberichte. Wenig Bewertungen wirken unsicher, auch wenn deine Arbeit top ist."},
-        {"t": "Kritik kommt nicht bei dir an", "p": "Eine Kundin ist mit dem Ergebnis unzufrieden, sagt aber nichts. Sie kommt nicht wieder und erzählt es im Freundeskreis."},
-        {"t": "Nach der Behandlung fragt niemand", "p": "Die Kundin ist entspannt, du hast schon den nächsten Termin. Der beste Moment für eine Bewertung geht jedes Mal verloren."},
-        {"t": "Stammkundinnen halten ist schwer", "p": "Ohne Rückmeldungen merkst du erst spät, wenn sich etwas verschlechtert, etwa bei Wartezeiten oder der Beratung."}
-      ],
-      "touch": [
-        {"t": "Behandlungsraum", "p": "Ein kleiner Aufsteller, sichtbar beim Aufstehen."},
-        {"t": "Empfang und Kasse", "p": "Beim Bezahlen oder Buchen des nächsten Termins."},
-        {"t": "Nachricht nach dem Termin", "p": "Per WhatsApp oder SMS am selben Abend."},
-        {"t": "Pflegeprodukte", "p": "Ein Sticker auf der Tüte oder Verpackung."},
-        {"t": "Gutscheine", "p": "QR-Code auf jedem verschenkten Gutschein."},
-        {"t": "Instagram", "p": "Im Profil-Link und in Stories nach Aktionen."}
-      ],
-      "reasons": [["Ergebnis", 38], ["Atmosphäre", 29], ["Beratung", 20], ["Hygiene", 13]],
-      "faq": [
-        {"q": "Passt der Funnel zum Stil meines Studios?", "a": "Ja. Wir bauen ihn in deinen Farben, mit deinem Logo und deinen Bildern. Er wirkt wie ein Teil deines Studios, nicht wie ein fremdes Formular."},
-        {"q": "Können wir nach einzelnen Behandlungen fragen?", "a": "Ja. Wir richten die Fragen nach deinem Angebot ein, etwa Gesichtsbehandlung, Wimpern oder Nägel. Im Dashboard siehst du, was am besten ankommt."},
-        {"q": "Was passiert bei einer unzufriedenen Kundin?", "a": "Ihre Rückmeldung landet sofort bei dir, auf Wunsch per E-Mail. So kannst du dich melden, bevor sie eine öffentliche Bewertung schreibt."}
-      ],
-      "cta": "Bereit für mehr Vertrauen bei neuen Kundinnen?",
-      "examples": ["extrablatt", "koelner-zoo", "gehlen-feedback"]
+     "t": "Unzufriedene gehen still",
+     "p": "Wer mit dem Ergebnis nicht glücklich ist, sagt es selten ins Gesicht. Er bucht beim nächsten Mal einfach woanders."
     },
     {
-      "slug": "freizeitparks", "tpl": "fb-freizeitpark", "label": "Freizeitparks", "menu": "Freizeitparks", "biz": "Park", "deinen": "deinen Park", "kunden": "Besucher",
-      "title": "Feedback-System für Freizeitparks – Besucher-Feedback in Echtzeit | TapTell",
-      "desc": "Wir bauen deinem Freizeitpark ein fertiges Feedback-System: QR-Codes im Park, Funnel in deinem Design und Dashboard. Mehr Google-Bewertungen, Probleme erkennst du noch am selben Tag.",
-      "eyebrow": "Für Freizeitparks",
-      "h1": "Wissen, wie der Tag im Park wirklich war.",
-      "lead": "Tausende Besucher am Tag, aber kaum einer sagt dir, was gut lief und was nicht. Wir bauen dir ein fertiges Feedback-System für den ganzen Park. Begeisterte Besucher bewerten bei Google, Kritik erreicht dich, solange die Besucher noch im Park sind.",
-      "good": {"t": "Neue 5-Sterne-Bewertung", "s": "„Bester Familientag des Jahres!“"},
-      "bad": {"t": "Sofort-Hinweis", "s": "Wartezeiten · Toiletten Bereich Nord"},
-      "pains": [
-        {"t": "Probleme erfährst du zu spät", "p": "Lange Schlangen, eine geschlossene Attraktion, schmutzige Toiletten: Davon liest du erst Tage später in einer Google-Bewertung."},
-        {"t": "Begeisterte Familien bewerten nicht", "p": "Nach einem langen Tag geht es müde nach Hause. Die vielen schönen Erlebnisse tauchen nie bei Google auf."},
-        {"t": "Bewertungen entscheiden über den Ausflug", "p": "Familien planen ihren Ausflug über Google Maps. Ein paar schlechte Bewertungen kosten dich Besucher, bevor sie überhaupt kommen."},
-        {"t": "Umfragen auf Papier wertet keiner aus", "p": "Zettel am Ausgang füllen nur wenige aus. Am Ende fehlen dir verlässliche Zahlen für Entscheidungen."}
-      ],
-      "touch": [
-        {"t": "Ausgang und Parkplatz", "p": "Der letzte Eindruck, bevor es nach Hause geht."},
-        {"t": "Wartebereiche", "p": "Schilder an Attraktionen, wo Besucher ohnehin warten."},
-        {"t": "Gastronomie", "p": "Tischaufsteller in Restaurants und Imbissen."},
-        {"t": "Online-Ticket", "p": "Der Link in der Bestätigung nach dem Besuch."},
-        {"t": "Parkplan und Flyer", "p": "QR-Code auf dem Plan, den jeder in der Hand hat."},
-        {"t": "Toiletten und Spielplätze", "p": "Direkte Hinweise je Bereich, damit dein Team schnell reagiert."}
-      ],
-      "reasons": [["Attraktionen", 36], ["Familienfreundlich", 28], ["Shows", 21], ["Gastronomie", 15]],
-      "faq": [
-        {"q": "Kann ich sehen, wo im Park es Probleme gibt?", "a": "Ja. Jeder Bereich kann einen eigenen QR-Code bekommen. Im Dashboard siehst du dann genau, ob es um die Gastronomie, eine Attraktion oder die Toiletten geht."},
-        {"q": "Funktioniert das auch bei vielen Besuchern?", "a": "Ja. Der Funnel kommt über ein schnelles Netz und lädt auch bei viel Andrang in Sekunden. Alle Rückmeldungen landen gesammelt in einem Dashboard."},
-        {"q": "Kann mein Team bei Kritik sofort reagieren?", "a": "Ja. Wir richten Regeln ein, etwa eine E-Mail an die Parkleitung bei schlechter Bewertung. So lässt sich vieles noch am selben Tag lösen."}
-      ],
-      "cta": "Bereit für ehrliches Feedback aus deinem Park?",
-      "examples": ["koelner-zoo", "schwimmbad", "extrablatt"]
+     "t": "Eine schlechte Bewertung wiegt schwer",
+     "p": "Neue Kunden wählen ihren Salon über Google Maps. Eine einzige 1-Sterne-Bewertung bleibt hängen und schreckt ab."
     },
     {
-      "slug": "gastronomie", "tpl": "fb-gastro", "label": "Gastronomie", "menu": "Gastronomie", "biz": "Restaurant", "deinen": "dein Restaurant", "kunden": "Gäste",
-      "title": "Feedback-System für Restaurants und Cafés – mehr Google-Bewertungen | TapTell",
-      "desc": "Wir bauen deinem Restaurant ein fertiges Feedback-System: QR-Code am Tisch, Funnel in deinem Design und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht dich noch am Abend.",
-      "eyebrow": "Für Restaurants, Cafés und Bars",
-      "h1": "Mehr Gäste über Google. Weniger böse Überraschungen.",
-      "lead": "Gäste suchen ihr Restaurant über Google Maps. Wir bauen dir ein fertiges Feedback-System mit QR-Code am Tisch: Zufriedene Gäste bewerten dich bei Google, Kritik landet zuerst bei dir.",
-      "good": {"t": "Neue 5-Sterne-Bewertung", "s": "„Beste Pasta der Stadt, toller Service!“"},
-      "bad": {"t": "Kritik abgefangen", "s": "Wartezeit · Tisch 12 · Rückmeldung erwünscht"},
-      "pains": [
-        {"t": "Zufriedene Gäste gehen einfach", "p": "Das Essen war super, der Abend schön. Trotzdem schreibt kaum jemand eine Bewertung, und Google zeigt vor allem die Kritiker."},
-        {"t": "Ärger landet öffentlich im Netz", "p": "Wer sich über die Wartezeit ärgert, sagt es nicht dem Service. Er schreibt es am nächsten Tag bei Google, für alle sichtbar."},
-        {"t": "Neue Gäste entscheiden in Sekunden", "p": "Sterne und Anzahl der Bewertungen entscheiden, ob jemand bei dir oder beim Nachbarn isst."},
-        {"t": "Du weißt nicht, was in der Schicht passiert", "p": "Ob es an der Küche, am Service oder an der Lautstärke liegt: Ohne Rückmeldungen erkennst du Muster erst, wenn Gäste wegbleiben."}
-      ],
-      "touch": [
-        {"t": "Tischaufsteller", "p": "Gut sichtbar zwischen Hauptgang und Rechnung."},
-        {"t": "Rechnung und Kassenbon", "p": "QR-Code unter dem Betrag, wenn der Gast bezahlt."},
-        {"t": "Speisekarte", "p": "Auf der letzten Seite, neben den Desserts."},
-        {"t": "Lieferung und Abholung", "p": "Ein Sticker auf der Tüte oder Pizzaschachtel."},
-        {"t": "Reservierungsbestätigung", "p": "Der Link kommt am Tag nach dem Besuch."},
-        {"t": "Theke und Ausgang", "p": "Für Gäste im Café oder an der Bar."}
-      ],
-      "reasons": [["Essen", 44], ["Service", 25], ["Ambiente", 18], ["Getränke", 13]],
-      "faq": [
-        {"q": "Sehe ich, an welchem Tisch es ein Problem gab?", "a": "Ja, auf Wunsch bekommt jeder Tisch einen eigenen QR-Code. So weißt du genau, wo es gehakt hat, und kannst noch am selben Abend reagieren."},
-        {"q": "Klappt das auch mit mehreren Standorten?", "a": "Ja. Jeder Standort bekommt eigene QR-Codes und einen eigenen Google-Link. Im Dashboard vergleichst du die Standorte miteinander."},
-        {"q": "Stört das meine Gäste nicht?", "a": "Nein. Der Gast entscheidet selbst, ob er scannt. Das Feedback dauert unter einer Minute und fühlt sich an wie eine App, nicht wie ein Formular."}
-      ],
-      "cta": "Bereit für mehr Gäste über Google?",
-      "examples": ["extrablatt", "koelner-zoo", "schwimmbad"]
-    },
-    {
-      "slug": "zoos", "tpl": "koelner-zoo", "img": "zoo.jpg", "label": "Zoos und Tierparks", "menu": "Zoos", "biz": "Zoo", "deinen": "deinen Zoo", "kunden": "Besucher",
-      "title": "Feedback-System für Zoos und Tierparks – wie beim Kölner Zoo | TapTell",
-      "desc": "Wir bauen deinem Zoo ein fertiges Feedback-System: QR-Codes im Park, Funnel in deinem Design und Dashboard. So wie für den Kölner Zoo. Mehr Google-Bewertungen, Kritik erreicht zuerst dich.",
-      "eyebrow": "Für Zoos und Tierparks",
-      "h1": "Was Besucher denken, bevor sie es bei Google schreiben.",
-      "lead": "Für den Kölner Zoo haben wir genau das gebaut: ein Feedback-System, das begeisterte Besucher zur Google-Bewertung führt und Kritik zuerst zum Zoo bringt. Wir bauen es auch für deinen Zoo oder Tierpark, fertig eingerichtet.",
-      "chip": "Echter Funnel des Kölner Zoos – tipp dich durch",
-      "good": {"t": "Neue 5-Sterne-Bewertung", "s": "„Die Elefanten waren das Highlight!“"},
-      "bad": {"t": "Kritik abgefangen", "s": "Orientierung im Zoo · Rückmeldung erwünscht"},
-      "pains": [
-        {"t": "Begeisterung bleibt unsichtbar", "p": "Kinder strahlen, Eltern sind zufrieden, aber nach einem langen Tag denkt niemand mehr an eine Google-Bewertung."},
-        {"t": "Kritik erreicht dich zu spät", "p": "Volle Gastronomie, schmutzige Toiletten oder schlechte Beschilderung: Du liest davon erst, wenn es öffentlich im Netz steht."},
-        {"t": "Familien planen über Google", "p": "Der Ausflug wird am Vorabend auf dem Handy geplant. Sterne und aktuelle Bewertungen entscheiden mit, wohin es geht."},
-        {"t": "Kaum belastbare Zahlen", "p": "Besucherbefragungen auf Papier sind aufwendig und kommen selten. Dir fehlt ein laufendes Bild davon, wie zufrieden die Besucher sind."}
-      ],
-      "touch": [
-        {"t": "Ausgang", "p": "Der letzte Eindruck des Tages, der beste Moment fürs Feedback."},
-        {"t": "Gehege-Schilder", "p": "Ein kleiner QR-Code auf Infotafeln an beliebten Anlagen."},
-        {"t": "Gastronomie", "p": "Tischaufsteller in Restaurant und Kiosk."},
-        {"t": "Online-Ticket", "p": "Der Link in der E-Mail nach dem Besuch."},
-        {"t": "Zooplan", "p": "Auf dem Plan, den Besucher den ganzen Tag dabeihaben."},
-        {"t": "Jahreskarte", "p": "Für Stammbesucher, die öfter kommen und viel zu sagen haben."}
-      ],
-      "reasons": [["Tieranlagen", 39], ["Atmosphäre", 24], ["Spielplätze", 21], ["Organisation", 16]],
-      "faq": [
-        {"q": "Ist das derselbe Funnel wie beim Kölner Zoo?", "a": "Ja, der Funnel oben ist der echte Aufbau des Kölner Zoos. Für deinen Zoo passen wir Logo, Farben, Bilder und Fragen an."},
-        {"q": "Kann ich Feedback nach Bereichen trennen?", "a": "Ja. Jeder Bereich kann einen eigenen QR-Code bekommen, etwa Gastronomie oder Spielplatz. Im Dashboard siehst du, wo es gut läuft und wo nicht."},
-        {"q": "Wie schnell ist das System einsatzbereit?", "a": "Wir bauen Funnel, QR-Codes und Dashboard für dich. Im Erstgespräch planen wir gemeinsam, wann du startest."}
-      ],
-      "cta": "Bereit für ein Feedback-System wie beim Kölner Zoo?",
-      "examples": ["koelner-zoo", "schwimmbad", "extrablatt"]
-    },
-    {
-      "slug": "hotels", "tpl": "fb-hotel", "label": "Hotels", "menu": "Hotels", "biz": "Hotel", "deinen": "dein Hotel", "kunden": "Gäste",
-      "title": "Feedback-System für Hotels – mehr Bewertungen, weniger Ärger | TapTell",
-      "desc": "Wir bauen deinem Hotel ein fertiges Feedback-System: QR-Code im Zimmer, Funnel in deinem Design und Dashboard. Probleme löst du noch während des Aufenthalts, zufriedene Gäste bewerten bei Google.",
-      "eyebrow": "Für Hotels und Pensionen",
-      "h1": "Probleme lösen, bevor der Gast auscheckt.",
-      "lead": "Ein lautes Zimmer oder ein kaltes Frühstück erfährst du meist erst aus der Bewertung. Wir bauen dir ein fertiges Feedback-System, mit dem Gäste dir sofort Bescheid geben. Zufriedene Gäste führen wir direkt zu Google.",
-      "good": {"t": "Neue 5-Sterne-Bewertung", "s": "„Ruhiges Zimmer, Frühstück top!“"},
-      "bad": {"t": "Sofort-Hinweis an die Rezeption", "s": "Zimmer 214 · Lärm · Rückmeldung erwünscht"},
-      "pains": [
-        {"t": "Kritik kommt erst nach dem Check-out", "p": "Während des Aufenthalts sagt der Gast nichts. Zu Hause schreibt er dann eine Bewertung, und du kannst nichts mehr retten."},
-        {"t": "Zufriedene Gäste schweigen", "p": "Wer sich wohlgefühlt hat, reist einfach ab. Seine gute Erfahrung taucht in keiner Bewertung auf."},
-        {"t": "Ein Problem, viele Folgen", "p": "Ein defektes WLAN oder ein lautes Zimmer kostet nicht nur eine Bewertung, sondern auch künftige Buchungen."},
-        {"t": "Fragebögen im Zimmer bleiben liegen", "p": "Papierbögen füllt kaum jemand aus, und auswerten will sie auch keiner. Echte Zahlen zur Zufriedenheit fehlen."}
-      ],
-      "touch": [
-        {"t": "Zimmer", "p": "Ein Aufsteller auf dem Schreibtisch oder am Fernseher."},
-        {"t": "Frühstücksraum", "p": "Tischaufsteller, wenn der Gast entspannt beim Kaffee sitzt."},
-        {"t": "Rezeption", "p": "Beim Check-out, als letzter persönlicher Kontakt."},
-        {"t": "Schlüsselkarte", "p": "Der QR-Code direkt auf der Kartenhülle."},
-        {"t": "E-Mail nach der Abreise", "p": "Der Link kommt mit dem Dank für den Aufenthalt."},
-        {"t": "Spa und Restaurant", "p": "Eigene QR-Codes je Bereich, damit du genau weißt, worum es geht."}
-      ],
-      "reasons": [["Zimmer", 34], ["Frühstück", 27], ["Freundlichkeit", 23], ["Lage", 16]],
-      "faq": [
-        {"q": "Kann ich Feedback einem Zimmer zuordnen?", "a": "Ja. Jedes Zimmer kann einen eigenen QR-Code bekommen. Kritik erreicht die Rezeption dann mit Zimmernummer, und ihr könnt sofort reagieren."},
-        {"q": "Funktioniert das neben Booking.com und Co.?", "a": "Ja. Der Funnel ergänzt deine Buchungsportale. Wir verlinken zufriedene Gäste auf Wunsch zu Google oder zu einem anderen Portal."},
-        {"q": "Können internationale Gäste mitmachen?", "a": "Ja. Wir bauen den Funnel auf Wunsch zusätzlich auf Englisch oder in weiteren Sprachen."}
-      ],
-      "cta": "Bereit für zufriedenere Gäste?",
-      "examples": ["koelner-zoo", "extrablatt", "schwimmbad"]
-    },
-    {
-      "slug": "fitnessstudios", "tpl": "fb-fitness", "label": "Fitnessstudios", "menu": "Fitnessstudios", "biz": "Studio", "deinen": "dein Studio", "kunden": "Mitglieder",
-      "title": "Feedback-System für Fitnessstudios – Mitglieder halten, Bewertungen gewinnen | TapTell",
-      "desc": "Wir bauen deinem Fitnessstudio ein fertiges Feedback-System: QR-Codes im Studio, Funnel in deinem Design und Dashboard. Kündigungsgründe erkennst du früh, zufriedene Mitglieder bewerten bei Google.",
-      "eyebrow": "Für Fitnessstudios",
-      "h1": "Mitglieder halten, bevor sie kündigen.",
-      "lead": "Mitglieder kündigen selten aus heiterem Himmel. Volle Stoßzeiten, defekte Geräte oder fehlende Betreuung bauen sich langsam auf. Wir bauen dir ein fertiges Feedback-System, das dir das früh zeigt und zufriedene Mitglieder zur Google-Bewertung führt.",
-      "good": {"t": "Neue 5-Sterne-Bewertung", "s": "„Top Trainer, immer saubere Geräte!“"},
-      "bad": {"t": "Kritik abgefangen", "s": "Gerät defekt · Beinpresse · Rückmeldung erwünscht"},
-      "pains": [
-        {"t": "Kündigungen kommen ohne Vorwarnung", "p": "Unzufriedene Mitglieder beschweren sich selten. Sie kommen seltener und kündigen irgendwann, ohne dass du den Grund kennst."},
-        {"t": "Kleine Ärgernisse werden groß", "p": "Ein Gerät ist seit Wochen defekt, die Duschen sind kalt. Ohne Rückmeldung erfährst du davon erst durch eine schlechte Bewertung."},
-        {"t": "Neue Mitglieder vergleichen online", "p": "Bei der Suche nach einem Studio zählen Sterne und echte Erfahrungen. Wenige Bewertungen machen dich unsichtbar."},
-        {"t": "Kein Gefühl für die Stimmung", "p": "Wie zufrieden sind die Mitglieder mit Trainern, Kursen und Sauberkeit? Ohne Daten bleibt es Bauchgefühl."}
-      ],
-      "touch": [
-        {"t": "Check-in und Theke", "p": "Beim Rausgehen, wenn das Training gerade gut lief."},
-        {"t": "Geräte", "p": "Ein Sticker am Gerät, damit Defekte sofort gemeldet werden."},
-        {"t": "Umkleiden", "p": "Ein Hinweis am Spiegel, gut sichtbar."},
-        {"t": "Kursräume", "p": "Feedback zum Kurs direkt nach der Stunde."},
-        {"t": "Mitglieder-App und Newsletter", "p": "Der Link regelmäßig per E-Mail oder Nachricht."},
-        {"t": "Probetraining", "p": "Nach dem ersten Besuch, wenn der Eindruck frisch ist."}
-      ],
-      "reasons": [["Trainer", 33], ["Geräte", 29], ["Atmosphäre", 22], ["Kurse", 16]],
-      "faq": [
-        {"q": "Können Mitglieder auch defekte Geräte melden?", "a": "Ja. Wir bauen auf Wunsch einen eigenen Weg dafür ein. Die Meldung landet sofort bei deinem Team, mit Gerät und Foto."},
-        {"q": "Wie oft sollten Mitglieder Feedback geben?", "a": "Das legst du fest. Viele Studios sammeln laufend über QR-Codes und fragen zusätzlich nach Probetraining oder Kursen. Wir beraten dich dazu im Erstgespräch."},
-        {"q": "Funktioniert das für Ketten mit mehreren Standorten?", "a": "Ja. Jeder Standort bekommt eigene QR-Codes und einen eigenen Google-Link. Im Dashboard vergleichst du alle Standorte."}
-      ],
-      "cta": "Bereit für zufriedenere Mitglieder?",
-      "examples": ["schwimmbad", "koelner-zoo", "extrablatt"]
-    },
-    {
-      "slug": "wellness-spa", "tpl": "fb-wellness", "label": "Wellness & Spa", "menu": "Wellness & Spa", "biz": "Spa", "deinen": "dein Spa", "kunden": "Gäste",
-      "title": "Feedback-System für Wellness und Spa – mehr Bewertungen | TapTell",
-      "desc": "Wir bauen deinem Spa oder Wellnessbereich ein fertiges Feedback-System: QR-Code, Funnel in deinem Design und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht zuerst dich.",
-      "eyebrow": "Für Wellness, Spa und Thermen",
-      "h1": "Entspannte Gäste. Und alle sollen es wissen.",
-      "lead": "Nach einer Massage denkt niemand an eine Bewertung. Wir bauen dir ein fertiges Feedback-System, das den richtigen Moment nutzt: Zufriedene Gäste bewerten dich bei Google, Kritik landet leise und zuerst bei dir.",
-      "good": {"t": "Neue 5-Sterne-Bewertung", "s": "„Endlich mal richtig abgeschaltet.“"},
-      "bad": {"t": "Kritik abgefangen", "s": "Ruhebereich zu laut · Rückmeldung erwünscht"},
-      "pains": [
-        {"t": "Entspannte Gäste bewerten nicht", "p": "Die Gäste gehen tiefenentspannt nach Hause, und das Handy bleibt in der Tasche. Bei Google sieht davon niemand etwas."},
-        {"t": "Kritik passt nicht zur Ruhe", "p": "Im Spa beschwert sich kaum jemand laut. Ein zu voller Ruheraum oder eine kalte Sauna bleiben unausgesprochen."},
-        {"t": "Gutscheine kommen von Bewertungen", "p": "Wer einen Spa-Tag verschenkt, sucht online nach dem besten Haus. Sterne und Erfahrungsberichte entscheiden mit."},
-        {"t": "Behandlungen schwer vergleichbar", "p": "Welche Massage kommt am besten an, welche Therapeutin wird gelobt? Ohne Rückmeldungen fehlt dir der Überblick."}
-      ],
-      "touch": [
-        {"t": "Ruhebereich", "p": "Ein dezenter Aufsteller, wenn der Gast entspannt liegt."},
-        {"t": "Nach der Behandlung", "p": "Eine kleine Karte mit QR-Code zum Tee."},
-        {"t": "Empfang", "p": "Beim Auschecken oder bei der Rückgabe des Bademantels."},
-        {"t": "Gutscheine", "p": "Der QR-Code auf jedem Gutschein und jeder Buchung."},
-        {"t": "E-Mail nach dem Besuch", "p": "Am Abend, wenn die Entspannung noch nachwirkt."},
-        {"t": "Hotel-Spa", "p": "Eigene QR-Codes für Spa, Sauna und Behandlungen."}
-      ],
-      "reasons": [["Ruhe & Entspannung", 37], ["Massage", 30], ["Saunen", 19], ["Ambiente", 14]],
-      "faq": [
-        {"q": "Passt das zur ruhigen Atmosphäre im Spa?", "a": "Ja. Der QR-Code ist dezent, der Funnel ruhig gestaltet, in deinen Farben. Der Gast entscheidet selbst, wann er Feedback gibt, gern auch erst zu Hause."},
-        {"q": "Kann ich nach einzelnen Behandlungen fragen?", "a": "Ja. Wir richten die Fragen nach deinem Angebot ein. Im Dashboard siehst du, welche Behandlungen und Bereiche am besten ankommen."},
-        {"q": "Eignet sich das auch für Thermen und Hotel-Spas?", "a": "Ja. Größere Häuser bekommen eigene QR-Codes je Bereich, etwa Sauna, Bad oder Behandlung, und sehen alles in einem Dashboard."}
-      ],
-      "cta": "Bereit für mehr Bewertungen für dein Spa?",
-      "examples": ["schwimmbad", "koelner-zoo", "extrablatt"]
+     "t": "Kein Überblick im Alltag",
+     "p": "Wartezeiten, Beratung oder das Ergebnis selbst: Ohne ehrliche Rückmeldungen weißt du nicht, wo es im Salon gerade hakt."
     }
-  ],
-  "examples": {
-    "koelner-zoo": {"name": "Kölner Zoo", "kind": "Feedback-Funnel", "img": "zoo-start.jpg"},
-    "extrablatt": {"name": "Cafe Extrablatt", "kind": "Feedback-Funnel Gastronomie"},
-    "schwimmbad": {"name": "Schwimmbad", "kind": "Feedback-Funnel Freizeit"},
-    "gehlen-feedback": {"name": "Holz Gehlen", "kind": "Feedback-Funnel Handwerk"}
+   ],
+   "touch": [
+    {
+     "t": "Aufsteller am Platz",
+     "p": "Nach dem Föhnen kurz scannen, solange der neue Look noch frisch ist."
+    },
+    {
+     "t": "Kasse und Empfang",
+     "p": "Beim Bezahlen, wenn der Kunde ohnehin wartet."
+    },
+    {
+     "t": "Terminbestätigung",
+     "p": "Der Link kommt per WhatsApp oder SMS nach dem Termin."
+    },
+    {
+     "t": "Bonuskarte",
+     "p": "Der QR-Code auf der Rückseite, immer dabei."
+    },
+    {
+     "t": "Kassenbon",
+     "p": "Gedruckt unter dem Betrag, ohne extra Aufwand."
+    },
+    {
+     "t": "Instagram und Website",
+     "p": "Für alle, die später noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Ergebnis",
+     41
+    ],
+    [
+     "Beratung",
+     27
+    ],
+    [
+     "Freundlichkeit",
+     19
+    ],
+    [
+     "Atmosphäre",
+     13
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Lohnt sich das auch für kleine Salons?",
+     "a": "Ja. Gerade kleine Salons profitieren, weil jede Bewertung zählt. Du bekommst das komplette System, egal ob du allein arbeitest oder ein Team hast."
+    },
+    {
+     "q": "Kann ich sehen, wer im Team bewertet wurde?",
+     "a": "Auf Wunsch fragen wir im Funnel, wer betreut hat. Im Dashboard siehst du die Rückmeldungen dann je Person."
+    },
+    {
+     "q": "Wie kommen die QR-Codes in den Salon?",
+     "a": "Wir liefern dir druckfertige QR-Codes und Aufsteller-Vorlagen in deinem Design. Du druckst sie selbst oder lässt sie drucken."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen im Salon?",
+   "examples": [
+    "extrablatt",
+    "koelner-zoo",
+    "gehlen-feedback"
+   ]
+  },
+  {
+   "slug": "kosmetikstudios",
+   "tpl": "fb-kosmetik",
+   "label": "Kosmetikstudios",
+   "menu": "Kosmetikstudios",
+   "biz": "Studio",
+   "deinen": "dein Studio",
+   "kunden": "Kundinnen",
+   "title": "Feedback-System für Kosmetikstudios – mehr Bewertungen | TapTell",
+   "desc": "Wir bauen deinem Kosmetikstudio ein fertiges Feedback-System: QR-Code, Funnel in deinem Look und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht zuerst dich.",
+   "eyebrow": "Für Kosmetikstudios",
+   "h1": "Vertrauen, das man bei Google sieht.",
+   "lead": "Bei Behandlungen im Gesicht zählt Vertrauen. Neue Kundinnen lesen deshalb genau, was andere schreiben. Wir bauen dir ein fertiges Feedback-System, das zufriedene Kundinnen zur Bewertung führt und Kritik zuerst zu dir bringt.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Haut fühlt sich toll an, so entspannt!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Wartezeit · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Neue Kundinnen entscheiden über Bewertungen",
+     "p": "Wer zum ersten Mal ein Studio sucht, vergleicht Sterne und Erfahrungsberichte. Wenig Bewertungen wirken unsicher, auch wenn deine Arbeit top ist."
+    },
+    {
+     "t": "Kritik kommt nicht bei dir an",
+     "p": "Eine Kundin ist mit dem Ergebnis unzufrieden, sagt aber nichts. Sie kommt nicht wieder und erzählt es im Freundeskreis."
+    },
+    {
+     "t": "Nach der Behandlung fragt niemand",
+     "p": "Die Kundin ist entspannt, du hast schon den nächsten Termin. Der beste Moment für eine Bewertung geht jedes Mal verloren."
+    },
+    {
+     "t": "Stammkundinnen halten ist schwer",
+     "p": "Ohne Rückmeldungen merkst du erst spät, wenn sich etwas verschlechtert, etwa bei Wartezeiten oder der Beratung."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Behandlungsraum",
+     "p": "Ein kleiner Aufsteller, sichtbar beim Aufstehen."
+    },
+    {
+     "t": "Empfang und Kasse",
+     "p": "Beim Bezahlen oder Buchen des nächsten Termins."
+    },
+    {
+     "t": "Nachricht nach dem Termin",
+     "p": "Per WhatsApp oder SMS am selben Abend."
+    },
+    {
+     "t": "Pflegeprodukte",
+     "p": "Ein Sticker auf der Tüte oder Verpackung."
+    },
+    {
+     "t": "Gutscheine",
+     "p": "QR-Code auf jedem verschenkten Gutschein."
+    },
+    {
+     "t": "Instagram",
+     "p": "Im Profil-Link und in Stories nach Aktionen."
+    }
+   ],
+   "reasons": [
+    [
+     "Ergebnis",
+     38
+    ],
+    [
+     "Atmosphäre",
+     29
+    ],
+    [
+     "Beratung",
+     20
+    ],
+    [
+     "Hygiene",
+     13
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Passt der Funnel zum Stil meines Studios?",
+     "a": "Ja. Wir bauen ihn in deinen Farben, mit deinem Logo und deinen Bildern. Er wirkt wie ein Teil deines Studios, nicht wie ein fremdes Formular."
+    },
+    {
+     "q": "Können wir nach einzelnen Behandlungen fragen?",
+     "a": "Ja. Wir richten die Fragen nach deinem Angebot ein, etwa Gesichtsbehandlung, Wimpern oder Nägel. Im Dashboard siehst du, was am besten ankommt."
+    },
+    {
+     "q": "Was passiert bei einer unzufriedenen Kundin?",
+     "a": "Ihre Rückmeldung landet sofort bei dir, auf Wunsch per E-Mail. So kannst du dich melden, bevor sie eine öffentliche Bewertung schreibt."
+    }
+   ],
+   "cta": "Bereit für mehr Vertrauen bei neuen Kundinnen?",
+   "examples": [
+    "extrablatt",
+    "koelner-zoo",
+    "gehlen-feedback"
+   ]
+  },
+  {
+   "slug": "freizeitparks",
+   "tpl": "fb-freizeitpark",
+   "label": "Freizeitparks",
+   "menu": "Freizeitparks",
+   "biz": "Park",
+   "deinen": "deinen Park",
+   "kunden": "Besucher",
+   "title": "Feedback-System für Freizeitparks – Besucher-Feedback in Echtzeit | TapTell",
+   "desc": "Wir bauen deinem Freizeitpark ein fertiges Feedback-System: QR-Codes im Park, Funnel in deinem Design und Dashboard. Mehr Google-Bewertungen, Probleme erkennst du noch am selben Tag.",
+   "eyebrow": "Für Freizeitparks",
+   "h1": "Wissen, wie der Tag im Park wirklich war.",
+   "lead": "Tausende Besucher am Tag, aber kaum einer sagt dir, was gut lief und was nicht. Wir bauen dir ein fertiges Feedback-System für den ganzen Park. Begeisterte Besucher bewerten bei Google, Kritik erreicht dich, solange die Besucher noch im Park sind.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Bester Familientag des Jahres!“"
+   },
+   "bad": {
+    "t": "Sofort-Hinweis",
+    "s": "Wartezeiten · Toiletten Bereich Nord"
+   },
+   "pains": [
+    {
+     "t": "Probleme erfährst du zu spät",
+     "p": "Lange Schlangen, eine geschlossene Attraktion, schmutzige Toiletten: Davon liest du erst Tage später in einer Google-Bewertung."
+    },
+    {
+     "t": "Begeisterte Familien bewerten nicht",
+     "p": "Nach einem langen Tag geht es müde nach Hause. Die vielen schönen Erlebnisse tauchen nie bei Google auf."
+    },
+    {
+     "t": "Bewertungen entscheiden über den Ausflug",
+     "p": "Familien planen ihren Ausflug über Google Maps. Ein paar schlechte Bewertungen kosten dich Besucher, bevor sie überhaupt kommen."
+    },
+    {
+     "t": "Umfragen auf Papier wertet keiner aus",
+     "p": "Zettel am Ausgang füllen nur wenige aus. Am Ende fehlen dir verlässliche Zahlen für Entscheidungen."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Ausgang und Parkplatz",
+     "p": "Der letzte Eindruck, bevor es nach Hause geht."
+    },
+    {
+     "t": "Wartebereiche",
+     "p": "Schilder an Attraktionen, wo Besucher ohnehin warten."
+    },
+    {
+     "t": "Gastronomie",
+     "p": "Tischaufsteller in Restaurants und Imbissen."
+    },
+    {
+     "t": "Online-Ticket",
+     "p": "Der Link in der Bestätigung nach dem Besuch."
+    },
+    {
+     "t": "Parkplan und Flyer",
+     "p": "QR-Code auf dem Plan, den jeder in der Hand hat."
+    },
+    {
+     "t": "Toiletten und Spielplätze",
+     "p": "Direkte Hinweise je Bereich, damit dein Team schnell reagiert."
+    }
+   ],
+   "reasons": [
+    [
+     "Attraktionen",
+     36
+    ],
+    [
+     "Familienfreundlich",
+     28
+    ],
+    [
+     "Shows",
+     21
+    ],
+    [
+     "Gastronomie",
+     15
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Kann ich sehen, wo im Park es Probleme gibt?",
+     "a": "Ja. Jeder Bereich kann einen eigenen QR-Code bekommen. Im Dashboard siehst du dann genau, ob es um die Gastronomie, eine Attraktion oder die Toiletten geht."
+    },
+    {
+     "q": "Funktioniert das auch bei vielen Besuchern?",
+     "a": "Ja. Der Funnel kommt über ein schnelles Netz und lädt auch bei viel Andrang in Sekunden. Alle Rückmeldungen landen gesammelt in einem Dashboard."
+    },
+    {
+     "q": "Kann mein Team bei Kritik sofort reagieren?",
+     "a": "Ja. Wir richten Regeln ein, etwa eine E-Mail an die Parkleitung bei schlechter Bewertung. So lässt sich vieles noch am selben Tag lösen."
+    }
+   ],
+   "cta": "Bereit für ehrliches Feedback aus deinem Park?",
+   "examples": [
+    "koelner-zoo",
+    "schwimmbad",
+    "extrablatt"
+   ]
+  },
+  {
+   "slug": "gastronomie",
+   "tpl": "fb-gastro",
+   "label": "Gastronomie",
+   "menu": "Gastronomie",
+   "biz": "Restaurant",
+   "deinen": "dein Restaurant",
+   "kunden": "Gäste",
+   "title": "Feedback-System für Restaurants und Cafés – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deinem Restaurant ein fertiges Feedback-System: QR-Code am Tisch, Funnel in deinem Design und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht dich noch am Abend.",
+   "eyebrow": "Für Restaurants, Cafés und Bars",
+   "h1": "Mehr Gäste über Google. Weniger böse Überraschungen.",
+   "lead": "Gäste suchen ihr Restaurant über Google Maps. Wir bauen dir ein fertiges Feedback-System mit QR-Code am Tisch: Zufriedene Gäste bewerten dich bei Google, Kritik landet zuerst bei dir.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Beste Pasta der Stadt, toller Service!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Wartezeit · Tisch 12 · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Zufriedene Gäste gehen einfach",
+     "p": "Das Essen war super, der Abend schön. Trotzdem schreibt kaum jemand eine Bewertung, und Google zeigt vor allem die Kritiker."
+    },
+    {
+     "t": "Ärger landet öffentlich im Netz",
+     "p": "Wer sich über die Wartezeit ärgert, sagt es nicht dem Service. Er schreibt es am nächsten Tag bei Google, für alle sichtbar."
+    },
+    {
+     "t": "Neue Gäste entscheiden in Sekunden",
+     "p": "Sterne und Anzahl der Bewertungen entscheiden, ob jemand bei dir oder beim Nachbarn isst."
+    },
+    {
+     "t": "Du weißt nicht, was in der Schicht passiert",
+     "p": "Ob es an der Küche, am Service oder an der Lautstärke liegt: Ohne Rückmeldungen erkennst du Muster erst, wenn Gäste wegbleiben."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Tischaufsteller",
+     "p": "Gut sichtbar zwischen Hauptgang und Rechnung."
+    },
+    {
+     "t": "Rechnung und Kassenbon",
+     "p": "QR-Code unter dem Betrag, wenn der Gast bezahlt."
+    },
+    {
+     "t": "Speisekarte",
+     "p": "Auf der letzten Seite, neben den Desserts."
+    },
+    {
+     "t": "Lieferung und Abholung",
+     "p": "Ein Sticker auf der Tüte oder Pizzaschachtel."
+    },
+    {
+     "t": "Reservierungsbestätigung",
+     "p": "Der Link kommt am Tag nach dem Besuch."
+    },
+    {
+     "t": "Theke und Ausgang",
+     "p": "Für Gäste im Café oder an der Bar."
+    }
+   ],
+   "reasons": [
+    [
+     "Essen",
+     44
+    ],
+    [
+     "Service",
+     25
+    ],
+    [
+     "Ambiente",
+     18
+    ],
+    [
+     "Getränke",
+     13
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Sehe ich, an welchem Tisch es ein Problem gab?",
+     "a": "Ja, auf Wunsch bekommt jeder Tisch einen eigenen QR-Code. So weißt du genau, wo es gehakt hat, und kannst noch am selben Abend reagieren."
+    },
+    {
+     "q": "Klappt das auch mit mehreren Standorten?",
+     "a": "Ja. Jeder Standort bekommt eigene QR-Codes und einen eigenen Google-Link. Im Dashboard vergleichst du die Standorte miteinander."
+    },
+    {
+     "q": "Stört das meine Gäste nicht?",
+     "a": "Nein. Der Gast entscheidet selbst, ob er scannt. Das Feedback dauert unter einer Minute und fühlt sich an wie eine App, nicht wie ein Formular."
+    }
+   ],
+   "cta": "Bereit für mehr Gäste über Google?",
+   "examples": [
+    "extrablatt",
+    "koelner-zoo",
+    "schwimmbad"
+   ]
+  },
+  {
+   "slug": "zoos",
+   "tpl": "koelner-zoo",
+   "img": "zoo.jpg",
+   "label": "Zoos und Tierparks",
+   "menu": "Zoos",
+   "biz": "Zoo",
+   "deinen": "deinen Zoo",
+   "kunden": "Besucher",
+   "title": "Feedback-System für Zoos und Tierparks – wie beim Kölner Zoo | TapTell",
+   "desc": "Wir bauen deinem Zoo ein fertiges Feedback-System: QR-Codes im Park, Funnel in deinem Design und Dashboard. So wie für den Kölner Zoo. Mehr Google-Bewertungen, Kritik erreicht zuerst dich.",
+   "eyebrow": "Für Zoos und Tierparks",
+   "h1": "Was Besucher denken, bevor sie es bei Google schreiben.",
+   "lead": "Für den Kölner Zoo haben wir genau das gebaut: ein Feedback-System, das begeisterte Besucher zur Google-Bewertung führt und Kritik zuerst zum Zoo bringt. Wir bauen es auch für deinen Zoo oder Tierpark, fertig eingerichtet.",
+   "chip": "Echter Funnel des Kölner Zoos – tipp dich durch",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Die Elefanten waren das Highlight!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Orientierung im Zoo · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Begeisterung bleibt unsichtbar",
+     "p": "Kinder strahlen, Eltern sind zufrieden, aber nach einem langen Tag denkt niemand mehr an eine Google-Bewertung."
+    },
+    {
+     "t": "Kritik erreicht dich zu spät",
+     "p": "Volle Gastronomie, schmutzige Toiletten oder schlechte Beschilderung: Du liest davon erst, wenn es öffentlich im Netz steht."
+    },
+    {
+     "t": "Familien planen über Google",
+     "p": "Der Ausflug wird am Vorabend auf dem Handy geplant. Sterne und aktuelle Bewertungen entscheiden mit, wohin es geht."
+    },
+    {
+     "t": "Kaum belastbare Zahlen",
+     "p": "Besucherbefragungen auf Papier sind aufwendig und kommen selten. Dir fehlt ein laufendes Bild davon, wie zufrieden die Besucher sind."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Ausgang",
+     "p": "Der letzte Eindruck des Tages, der beste Moment fürs Feedback."
+    },
+    {
+     "t": "Gehege-Schilder",
+     "p": "Ein kleiner QR-Code auf Infotafeln an beliebten Anlagen."
+    },
+    {
+     "t": "Gastronomie",
+     "p": "Tischaufsteller in Restaurant und Kiosk."
+    },
+    {
+     "t": "Online-Ticket",
+     "p": "Der Link in der E-Mail nach dem Besuch."
+    },
+    {
+     "t": "Zooplan",
+     "p": "Auf dem Plan, den Besucher den ganzen Tag dabeihaben."
+    },
+    {
+     "t": "Jahreskarte",
+     "p": "Für Stammbesucher, die öfter kommen und viel zu sagen haben."
+    }
+   ],
+   "reasons": [
+    [
+     "Tieranlagen",
+     39
+    ],
+    [
+     "Atmosphäre",
+     24
+    ],
+    [
+     "Spielplätze",
+     21
+    ],
+    [
+     "Organisation",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Ist das derselbe Funnel wie beim Kölner Zoo?",
+     "a": "Ja, der Funnel oben ist der echte Aufbau des Kölner Zoos. Für deinen Zoo passen wir Logo, Farben, Bilder und Fragen an."
+    },
+    {
+     "q": "Kann ich Feedback nach Bereichen trennen?",
+     "a": "Ja. Jeder Bereich kann einen eigenen QR-Code bekommen, etwa Gastronomie oder Spielplatz. Im Dashboard siehst du, wo es gut läuft und wo nicht."
+    },
+    {
+     "q": "Wie schnell ist das System einsatzbereit?",
+     "a": "Wir bauen Funnel, QR-Codes und Dashboard für dich. Im Erstgespräch planen wir gemeinsam, wann du startest."
+    }
+   ],
+   "cta": "Bereit für ein Feedback-System wie beim Kölner Zoo?",
+   "examples": [
+    "koelner-zoo",
+    "schwimmbad",
+    "extrablatt"
+   ]
+  },
+  {
+   "slug": "hotels",
+   "tpl": "fb-hotel",
+   "label": "Hotels",
+   "menu": "Hotels",
+   "biz": "Hotel",
+   "deinen": "dein Hotel",
+   "kunden": "Gäste",
+   "title": "Feedback-System für Hotels – mehr Bewertungen, weniger Ärger | TapTell",
+   "desc": "Wir bauen deinem Hotel ein fertiges Feedback-System: QR-Code im Zimmer, Funnel in deinem Design und Dashboard. Probleme löst du noch während des Aufenthalts, zufriedene Gäste bewerten bei Google.",
+   "eyebrow": "Für Hotels und Pensionen",
+   "h1": "Probleme lösen, bevor der Gast auscheckt.",
+   "lead": "Ein lautes Zimmer oder ein kaltes Frühstück erfährst du meist erst aus der Bewertung. Wir bauen dir ein fertiges Feedback-System, mit dem Gäste dir sofort Bescheid geben. Zufriedene Gäste führen wir direkt zu Google.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Ruhiges Zimmer, Frühstück top!“"
+   },
+   "bad": {
+    "t": "Sofort-Hinweis an die Rezeption",
+    "s": "Zimmer 214 · Lärm · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Kritik kommt erst nach dem Check-out",
+     "p": "Während des Aufenthalts sagt der Gast nichts. Zu Hause schreibt er dann eine Bewertung, und du kannst nichts mehr retten."
+    },
+    {
+     "t": "Zufriedene Gäste schweigen",
+     "p": "Wer sich wohlgefühlt hat, reist einfach ab. Seine gute Erfahrung taucht in keiner Bewertung auf."
+    },
+    {
+     "t": "Ein Problem, viele Folgen",
+     "p": "Ein defektes WLAN oder ein lautes Zimmer kostet nicht nur eine Bewertung, sondern auch künftige Buchungen."
+    },
+    {
+     "t": "Fragebögen im Zimmer bleiben liegen",
+     "p": "Papierbögen füllt kaum jemand aus, und auswerten will sie auch keiner. Echte Zahlen zur Zufriedenheit fehlen."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Zimmer",
+     "p": "Ein Aufsteller auf dem Schreibtisch oder am Fernseher."
+    },
+    {
+     "t": "Frühstücksraum",
+     "p": "Tischaufsteller, wenn der Gast entspannt beim Kaffee sitzt."
+    },
+    {
+     "t": "Rezeption",
+     "p": "Beim Check-out, als letzter persönlicher Kontakt."
+    },
+    {
+     "t": "Schlüsselkarte",
+     "p": "Der QR-Code direkt auf der Kartenhülle."
+    },
+    {
+     "t": "E-Mail nach der Abreise",
+     "p": "Der Link kommt mit dem Dank für den Aufenthalt."
+    },
+    {
+     "t": "Spa und Restaurant",
+     "p": "Eigene QR-Codes je Bereich, damit du genau weißt, worum es geht."
+    }
+   ],
+   "reasons": [
+    [
+     "Zimmer",
+     34
+    ],
+    [
+     "Frühstück",
+     27
+    ],
+    [
+     "Freundlichkeit",
+     23
+    ],
+    [
+     "Lage",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Kann ich Feedback einem Zimmer zuordnen?",
+     "a": "Ja. Jedes Zimmer kann einen eigenen QR-Code bekommen. Kritik erreicht die Rezeption dann mit Zimmernummer, und ihr könnt sofort reagieren."
+    },
+    {
+     "q": "Funktioniert das neben Booking.com und Co.?",
+     "a": "Ja. Der Funnel ergänzt deine Buchungsportale. Wir verlinken zufriedene Gäste auf Wunsch zu Google oder zu einem anderen Portal."
+    },
+    {
+     "q": "Können internationale Gäste mitmachen?",
+     "a": "Ja. Wir bauen den Funnel auf Wunsch zusätzlich auf Englisch oder in weiteren Sprachen."
+    }
+   ],
+   "cta": "Bereit für zufriedenere Gäste?",
+   "examples": [
+    "koelner-zoo",
+    "extrablatt",
+    "schwimmbad"
+   ]
+  },
+  {
+   "slug": "fitnessstudios",
+   "tpl": "fb-fitness",
+   "label": "Fitnessstudios",
+   "menu": "Fitnessstudios",
+   "biz": "Studio",
+   "deinen": "dein Studio",
+   "kunden": "Mitglieder",
+   "title": "Feedback-System für Fitnessstudios – Mitglieder halten, Bewertungen gewinnen | TapTell",
+   "desc": "Wir bauen deinem Fitnessstudio ein fertiges Feedback-System: QR-Codes im Studio, Funnel in deinem Design und Dashboard. Kündigungsgründe erkennst du früh, zufriedene Mitglieder bewerten bei Google.",
+   "eyebrow": "Für Fitnessstudios",
+   "h1": "Mitglieder halten, bevor sie kündigen.",
+   "lead": "Mitglieder kündigen selten aus heiterem Himmel. Volle Stoßzeiten, defekte Geräte oder fehlende Betreuung bauen sich langsam auf. Wir bauen dir ein fertiges Feedback-System, das dir das früh zeigt und zufriedene Mitglieder zur Google-Bewertung führt.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Top Trainer, immer saubere Geräte!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Gerät defekt · Beinpresse · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Kündigungen kommen ohne Vorwarnung",
+     "p": "Unzufriedene Mitglieder beschweren sich selten. Sie kommen seltener und kündigen irgendwann, ohne dass du den Grund kennst."
+    },
+    {
+     "t": "Kleine Ärgernisse werden groß",
+     "p": "Ein Gerät ist seit Wochen defekt, die Duschen sind kalt. Ohne Rückmeldung erfährst du davon erst durch eine schlechte Bewertung."
+    },
+    {
+     "t": "Neue Mitglieder vergleichen online",
+     "p": "Bei der Suche nach einem Studio zählen Sterne und echte Erfahrungen. Wenige Bewertungen machen dich unsichtbar."
+    },
+    {
+     "t": "Kein Gefühl für die Stimmung",
+     "p": "Wie zufrieden sind die Mitglieder mit Trainern, Kursen und Sauberkeit? Ohne Daten bleibt es Bauchgefühl."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Check-in und Theke",
+     "p": "Beim Rausgehen, wenn das Training gerade gut lief."
+    },
+    {
+     "t": "Geräte",
+     "p": "Ein Sticker am Gerät, damit Defekte sofort gemeldet werden."
+    },
+    {
+     "t": "Umkleiden",
+     "p": "Ein Hinweis am Spiegel, gut sichtbar."
+    },
+    {
+     "t": "Kursräume",
+     "p": "Feedback zum Kurs direkt nach der Stunde."
+    },
+    {
+     "t": "Mitglieder-App und Newsletter",
+     "p": "Der Link regelmäßig per E-Mail oder Nachricht."
+    },
+    {
+     "t": "Probetraining",
+     "p": "Nach dem ersten Besuch, wenn der Eindruck frisch ist."
+    }
+   ],
+   "reasons": [
+    [
+     "Trainer",
+     33
+    ],
+    [
+     "Geräte",
+     29
+    ],
+    [
+     "Atmosphäre",
+     22
+    ],
+    [
+     "Kurse",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Können Mitglieder auch defekte Geräte melden?",
+     "a": "Ja. Wir bauen auf Wunsch einen eigenen Weg dafür ein. Die Meldung landet sofort bei deinem Team, mit Gerät und Foto."
+    },
+    {
+     "q": "Wie oft sollten Mitglieder Feedback geben?",
+     "a": "Das legst du fest. Viele Studios sammeln laufend über QR-Codes und fragen zusätzlich nach Probetraining oder Kursen. Wir beraten dich dazu im Erstgespräch."
+    },
+    {
+     "q": "Funktioniert das für Ketten mit mehreren Standorten?",
+     "a": "Ja. Jeder Standort bekommt eigene QR-Codes und einen eigenen Google-Link. Im Dashboard vergleichst du alle Standorte."
+    }
+   ],
+   "cta": "Bereit für zufriedenere Mitglieder?",
+   "examples": [
+    "schwimmbad",
+    "koelner-zoo",
+    "extrablatt"
+   ]
+  },
+  {
+   "slug": "wellness-spa",
+   "tpl": "fb-wellness",
+   "label": "Wellness & Spa",
+   "menu": "Wellness & Spa",
+   "biz": "Spa",
+   "deinen": "dein Spa",
+   "kunden": "Gäste",
+   "title": "Feedback-System für Wellness und Spa – mehr Bewertungen | TapTell",
+   "desc": "Wir bauen deinem Spa oder Wellnessbereich ein fertiges Feedback-System: QR-Code, Funnel in deinem Design und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht zuerst dich.",
+   "eyebrow": "Für Wellness, Spa und Thermen",
+   "h1": "Entspannte Gäste. Und alle sollen es wissen.",
+   "lead": "Nach einer Massage denkt niemand an eine Bewertung. Wir bauen dir ein fertiges Feedback-System, das den richtigen Moment nutzt: Zufriedene Gäste bewerten dich bei Google, Kritik landet leise und zuerst bei dir.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Endlich mal richtig abgeschaltet.“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Ruhebereich zu laut · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Entspannte Gäste bewerten nicht",
+     "p": "Die Gäste gehen tiefenentspannt nach Hause, und das Handy bleibt in der Tasche. Bei Google sieht davon niemand etwas."
+    },
+    {
+     "t": "Kritik passt nicht zur Ruhe",
+     "p": "Im Spa beschwert sich kaum jemand laut. Ein zu voller Ruheraum oder eine kalte Sauna bleiben unausgesprochen."
+    },
+    {
+     "t": "Gutscheine kommen von Bewertungen",
+     "p": "Wer einen Spa-Tag verschenkt, sucht online nach dem besten Haus. Sterne und Erfahrungsberichte entscheiden mit."
+    },
+    {
+     "t": "Behandlungen schwer vergleichbar",
+     "p": "Welche Massage kommt am besten an, welche Therapeutin wird gelobt? Ohne Rückmeldungen fehlt dir der Überblick."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Ruhebereich",
+     "p": "Ein dezenter Aufsteller, wenn der Gast entspannt liegt."
+    },
+    {
+     "t": "Nach der Behandlung",
+     "p": "Eine kleine Karte mit QR-Code zum Tee."
+    },
+    {
+     "t": "Empfang",
+     "p": "Beim Auschecken oder bei der Rückgabe des Bademantels."
+    },
+    {
+     "t": "Gutscheine",
+     "p": "Der QR-Code auf jedem Gutschein und jeder Buchung."
+    },
+    {
+     "t": "E-Mail nach dem Besuch",
+     "p": "Am Abend, wenn die Entspannung noch nachwirkt."
+    },
+    {
+     "t": "Hotel-Spa",
+     "p": "Eigene QR-Codes für Spa, Sauna und Behandlungen."
+    }
+   ],
+   "reasons": [
+    [
+     "Ruhe & Entspannung",
+     37
+    ],
+    [
+     "Massage",
+     30
+    ],
+    [
+     "Saunen",
+     19
+    ],
+    [
+     "Ambiente",
+     14
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Passt das zur ruhigen Atmosphäre im Spa?",
+     "a": "Ja. Der QR-Code ist dezent, der Funnel ruhig gestaltet, in deinen Farben. Der Gast entscheidet selbst, wann er Feedback gibt, gern auch erst zu Hause."
+    },
+    {
+     "q": "Kann ich nach einzelnen Behandlungen fragen?",
+     "a": "Ja. Wir richten die Fragen nach deinem Angebot ein. Im Dashboard siehst du, welche Behandlungen und Bereiche am besten ankommen."
+    },
+    {
+     "q": "Eignet sich das auch für Thermen und Hotel-Spas?",
+     "a": "Ja. Größere Häuser bekommen eigene QR-Codes je Bereich, etwa Sauna, Bad oder Behandlung, und sehen alles in einem Dashboard."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für dein Spa?",
+   "examples": [
+    "schwimmbad",
+    "koelner-zoo",
+    "extrablatt"
+   ]
+  },
+  {
+   "slug": "zahnarztpraxen",
+   "tpl": "fb-zahnarzt",
+   "label": "Zahnarztpraxen",
+   "menu": "Zahnarztpraxen",
+   "biz": "Praxis",
+   "deinen": "deine Praxis",
+   "kunden": "Patienten",
+   "title": "Feedback-System für Zahnarztpraxen – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deiner Zahnarztpraxis ein fertiges Feedback-System: QR-Code am Empfang, Funnel im Praxis-Design und Dashboard. Mehr Bewertungen, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Zahnarztpraxen",
+   "h1": "Neue Patienten finden dich über Google.",
+   "lead": "Wer einen neuen Zahnarzt sucht, liest zuerst Bewertungen. Zufriedene Patienten schreiben aber selten eine. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard, damit deine gute Arbeit auch online sichtbar wird.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Ganz ohne Angst, super einfühlsam!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Wartezeit trotz Termin · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Zufriedene Patienten bewerten nicht",
+     "p": "Die Behandlung lief gut, der Patient ist erleichtert und geht. An eine Google-Bewertung denkt danach kaum jemand."
+    },
+    {
+     "t": "Ängstliche Patienten lesen genau",
+     "p": "Wer Angst vor dem Zahnarzt hat, sucht gezielt nach Erfahrungen anderer. Wenige Bewertungen wirken unsicher."
+    },
+    {
+     "t": "Einzelne Ausreißer prägen das Bild",
+     "p": "Eine verärgerte Bewertung zur Wartezeit steht ganz oben, während hunderte gute Termine unsichtbar bleiben."
+    },
+    {
+     "t": "Kritik kommt nicht beim Team an",
+     "p": "Am Empfang sagt kaum jemand, was ihn gestört hat. Du erfährst es erst, wenn der Patient nicht wiederkommt."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Empfang",
+     "p": "Ein Aufsteller am Tresen, beim Bezahlen oder Termin vereinbaren."
+    },
+    {
+     "t": "Wartezimmer",
+     "p": "Für alle, die gerade ein paar Minuten Zeit haben."
+    },
+    {
+     "t": "Recall-Erinnerung",
+     "p": "Der Link kommt mit der nächsten Erinnerung per SMS oder E-Mail."
+    },
+    {
+     "t": "Terminkarte",
+     "p": "Der QR-Code auf der Rückseite der Terminkarte."
+    },
+    {
+     "t": "Behandlungszimmer",
+     "p": "Ein kleines Schild nach der Prophylaxe."
+    },
+    {
+     "t": "Website",
+     "p": "Für alle, die später noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Einfühlsames Team",
+     38
+    ],
+    [
+     "Behandlung",
+     29
+    ],
+    [
+     "Aufklärung",
+     19
+    ],
+    [
+     "Kurze Wartezeit",
+     14
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Werden Gesundheitsdaten abgefragt?",
+     "a": "Nein. Der Funnel fragt nur nach Zufriedenheit und Gründen, nicht nach Diagnosen oder Behandlungen. Kontaktdaten gibt es nur, wenn der Patient es selbst möchte."
+    },
+    {
+     "q": "Ist das mit den Regeln für Praxen vereinbar?",
+     "a": "Wir fragen neutral nach der Zufriedenheit und machen keine Heilversprechen. Die Texte stimmen wir vor dem Start mit dir ab."
+    },
+    {
+     "q": "Wie kommen die QR-Codes in die Praxis?",
+     "a": "Wir liefern dir druckfertige QR-Codes und Aufsteller-Vorlagen im Design deiner Praxis."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für deine Praxis?",
+   "examples": [
+    "gehlen-feedback",
+    "extrablatt",
+    "koelner-zoo"
+   ]
+  },
+  {
+   "slug": "physiotherapie",
+   "tpl": "fb-physio",
+   "label": "Physiotherapie-Praxen",
+   "menu": "Physiotherapie",
+   "biz": "Praxis",
+   "deinen": "deine Praxis",
+   "kunden": "Patienten",
+   "title": "Feedback-System für Physiotherapie-Praxen – mehr Bewertungen | TapTell",
+   "desc": "Wir bauen deiner Physiotherapie-Praxis ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Google-Bewertungen, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Physiotherapie-Praxen",
+   "h1": "Begeisterte Patienten, sichtbar bei Google.",
+   "lead": "Nach der letzten Behandlung geht es den meisten besser, doch kaum jemand schreibt eine Bewertung. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Nach sechs Terminen endlich schmerzfrei!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Terminvergabe · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Erfolge bleiben unsichtbar",
+     "p": "Die Schmerzen sind weg, der Patient ist dankbar und verschwindet. Bewertungen bleiben trotzdem aus."
+    },
+    {
+     "t": "Neue Patienten vergleichen online",
+     "p": "Mit dem Rezept in der Hand wird gegoogelt. Wer mehr und bessere Bewertungen hat, bekommt den Anruf."
+    },
+    {
+     "t": "Unzufriedenheit kommt spät",
+     "p": "Ein Termin passt nicht, eine Übung wurde nicht erklärt. Du erfährst es erst, wenn die Folgeverordnung woanders landet."
+    },
+    {
+     "t": "Kein Bild über die Therapeuten",
+     "p": "Wie kommen einzelne Kolleginnen und Kollegen an? Ohne Rückmeldungen bleibt das ein Bauchgefühl."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Empfang",
+     "p": "Beim Abschluss der Serie, direkt nach der letzten Behandlung."
+    },
+    {
+     "t": "Behandlungsraum",
+     "p": "Ein kleines Schild an der Liege oder am Spiegel."
+    },
+    {
+     "t": "Übungsblatt",
+     "p": "Der QR-Code unter den Übungen für zu Hause."
+    },
+    {
+     "t": "Terminerinnerung",
+     "p": "Der Link kommt per SMS nach dem letzten Termin."
+    },
+    {
+     "t": "Trainingsfläche",
+     "p": "Für Patienten in der gerätegestützten Therapie."
+    },
+    {
+     "t": "Website",
+     "p": "Für alle, die später noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Behandlung",
+     36
+    ],
+    [
+     "Betreuung",
+     28
+    ],
+    [
+     "Spürbarer Fortschritt",
+     22
+    ],
+    [
+     "Flexible Termine",
+     14
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Kann ich sehen, welcher Therapeut bewertet wurde?",
+     "a": "Auf Wunsch fragen wir im Funnel, wer behandelt hat. Im Dashboard siehst du die Rückmeldungen dann je Person."
+    },
+    {
+     "q": "Werden Gesundheitsdaten abgefragt?",
+     "a": "Nein. Der Funnel fragt nur nach Zufriedenheit und Gründen, nicht nach Diagnosen."
+    },
+    {
+     "q": "Wann bekommen Patienten den Funnel?",
+     "a": "Am besten nach der letzten Behandlung einer Serie. Wir planen mit dir den passenden Moment."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für deine Praxis?",
+   "examples": [
+    "gehlen-feedback",
+    "extrablatt",
+    "schwimmbad"
+   ]
+  },
+  {
+   "slug": "tierarztpraxen",
+   "tpl": "fb-tierarzt",
+   "label": "Tierarztpraxen",
+   "menu": "Tierarztpraxen",
+   "biz": "Praxis",
+   "deinen": "deine Praxis",
+   "kunden": "Tierhalter",
+   "title": "Feedback-System für Tierarztpraxen – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deiner Tierarztpraxis ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von zufriedenen Tierhaltern, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Tierarztpraxen",
+   "h1": "Tierhalter vertrauen den Bewertungen anderer.",
+   "lead": "Wer sein Tier zum ersten Mal in eine Praxis bringt, liest vorher genau nach. Zufriedene Tierhalter schreiben aber selten etwas. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„So liebevoll mit unserem Hund, danke!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Wartezeit · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Dankbare Halter bleiben still",
+     "p": "Das Tier ist wieder gesund, die Erleichterung groß. Eine Bewertung schreibt trotzdem kaum jemand."
+    },
+    {
+     "t": "Emotionale Bewertungen wiegen schwer",
+     "p": "Wenn ein Besuch schwierig war, landet der Frust schnell öffentlich bei Google, oft ohne dass du davon wusstest."
+    },
+    {
+     "t": "Kosten sorgen für Missverständnisse",
+     "p": "Unklare Rechnungen führen zu Ärger, der sich mit einem kurzen Gespräch hätte klären lassen."
+    },
+    {
+     "t": "Neue Halter entscheiden online",
+     "p": "Wer neu zugezogen ist oder ein Tier bekommen hat, wählt die Praxis mit den besten Bewertungen."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Empfang",
+     "p": "Beim Bezahlen, wenn das Tier schon wieder im Körbchen ist."
+    },
+    {
+     "t": "Wartebereich",
+     "p": "Für alle, die auf den nächsten Termin warten."
+    },
+    {
+     "t": "Rechnung",
+     "p": "Der QR-Code unten auf der Rechnung."
+    },
+    {
+     "t": "Impferinnerung",
+     "p": "Der Link kommt mit der nächsten Erinnerung."
+    },
+    {
+     "t": "Medikamententüte",
+     "p": "Ein kleiner Aufkleber auf der Tüte."
+    },
+    {
+     "t": "Website",
+     "p": "Für alle, die später noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Umgang mit dem Tier",
+     42
+    ],
+    [
+     "Beratung",
+     26
+    ],
+    [
+     "Behandlung",
+     19
+    ],
+    [
+     "Freundlichkeit",
+     13
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Was ist mit Notfällen und schwierigen Fällen?",
+     "a": "Der Funnel lässt sich so einstellen, dass er nicht nach jedem Besuch angeboten wird. Wir planen mit dir, wann er passt."
+    },
+    {
+     "q": "Wie kommen die QR-Codes in die Praxis?",
+     "a": "Wir liefern dir druckfertige QR-Codes und Aufsteller-Vorlagen im Design deiner Praxis."
+    },
+    {
+     "q": "Lohnt sich das auch für kleine Praxen?",
+     "a": "Ja. Gerade kleine Praxen profitieren, weil jede einzelne Bewertung bei Google zählt."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für deine Praxis?",
+   "examples": [
+    "koelner-zoo",
+    "gehlen-feedback",
+    "extrablatt"
+   ]
+  },
+  {
+   "slug": "kfz-werkstaetten",
+   "tpl": "fb-werkstatt",
+   "label": "Kfz-Werkstätten",
+   "menu": "Kfz-Werkstätten",
+   "biz": "Werkstatt",
+   "deinen": "deine Werkstatt",
+   "kunden": "Kunden",
+   "title": "Feedback-System für Kfz-Werkstätten – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deiner Werkstatt ein fertiges Feedback-System: QR-Code auf Rechnung und Schlüsselanhänger, Funnel und Dashboard. Mehr Bewertungen, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Kfz-Werkstätten",
+   "h1": "Vertrauen ist das Wichtigste in der Werkstatt.",
+   "lead": "Bei Werkstätten zählt Ehrlichkeit, und genau danach suchen neue Kunden in den Bewertungen. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Ehrliche Beratung, pünktlich fertig!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Preis höher als gedacht · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Zufriedene Kunden fahren einfach weg",
+     "p": "Das Auto läuft wieder, der Kunde ist zufrieden und vergisst die Bewertung, sobald er vom Hof ist."
+    },
+    {
+     "t": "Ein Missverständnis wird zur 1-Stern-Bewertung",
+     "p": "Die Rechnung war höher als erwartet, niemand hat es erklärt. Statt anzurufen, schreibt der Kunde bei Google."
+    },
+    {
+     "t": "Werkstätten werden genau verglichen",
+     "p": "Neue Kunden wählen die Werkstatt mit den meisten guten Bewertungen in der Nähe."
+    },
+    {
+     "t": "Kein Überblick über den Service",
+     "p": "Wie gut klappen Annahme, Erklärungen und Übergabe? Ohne Rückmeldungen bleibt das unklar."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Schlüsselanhänger",
+     "p": "Der QR-Code hängt direkt am Autoschlüssel bei der Übergabe."
+    },
+    {
+     "t": "Rechnung",
+     "p": "Gedruckt unten auf der Rechnung."
+    },
+    {
+     "t": "Annahme und Kasse",
+     "p": "Ein Aufsteller am Tresen."
+    },
+    {
+     "t": "Fertig-Nachricht",
+     "p": "Der Link kommt mit der SMS, dass das Auto abholbereit ist."
+    },
+    {
+     "t": "Spiegelanhänger",
+     "p": "Ein Hänger am Innenspiegel nach der Reparatur."
+    },
+    {
+     "t": "Website",
+     "p": "Für alle, die später noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Ehrliche Beratung",
+     37
+    ],
+    [
+     "Qualität der Arbeit",
+     30
+    ],
+    [
+     "Pünktlich fertig",
+     19
+    ],
+    [
+     "Faire Preise",
+     14
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Kann der Funnel auch nach dem Auftrag fragen?",
+     "a": "Ja. Auf Wunsch fragen wir nach der Art des Auftrags, etwa Inspektion, Reparatur oder Reifen. Im Dashboard siehst du das getrennt."
+    },
+    {
+     "q": "Wie kommen die QR-Codes in die Werkstatt?",
+     "a": "Wir liefern dir druckfertige Vorlagen für Rechnung, Aufsteller und Schlüsselanhänger."
+    },
+    {
+     "q": "Lohnt sich das für kleine Werkstätten?",
+     "a": "Ja. Gerade freie Werkstätten gewinnen viele Kunden über Google Maps."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für deine Werkstatt?",
+   "examples": [
+    "gehlen-feedback",
+    "extrablatt",
+    "koelner-zoo"
+   ]
+  },
+  {
+   "slug": "autohaeuser",
+   "tpl": "fb-autohaus",
+   "label": "Autohäuser",
+   "menu": "Autohäuser",
+   "biz": "Autohaus",
+   "deinen": "dein Autohaus",
+   "kunden": "Kunden",
+   "title": "Feedback-System für Autohäuser – Bewertungen zu Verkauf und Service | TapTell",
+   "desc": "Wir bauen deinem Autohaus ein fertiges Feedback-System für Verkauf und Service: QR-Codes, Funnel und Dashboard. Mehr Bewertungen, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Autohäuser",
+   "h1": "Jede Übergabe ist eine Chance auf fünf Sterne.",
+   "lead": "Ein Autokauf ist eine große Entscheidung, und Käufer lesen vorher Bewertungen. Wir bauen dir ein fertiges Feedback-System für Verkauf und Service aus QR-Code, Funnel und Dashboard.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Top Beratung, entspannte Übergabe!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Wartezeit im Service · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Die Freude bei der Übergabe verpufft",
+     "p": "Der Kunde strahlt mit dem neuen Auto, fährt los und denkt nicht mehr an eine Bewertung."
+    },
+    {
+     "t": "Verkauf und Service werden vermischt",
+     "p": "Ärger in der Werkstatt landet in der Gesamtbewertung und schadet auch dem Verkauf."
+    },
+    {
+     "t": "Herstellerumfragen reichen nicht",
+     "p": "Die Ergebnisse kommen spät und zählen nicht bei Google, wo neue Kunden suchen."
+    },
+    {
+     "t": "Kein Überblick je Verkäufer",
+     "p": "Wie gut beraten einzelne Verkäufer? Ohne Rückmeldungen bleibt das ein Bauchgefühl."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Fahrzeugübergabe",
+     "p": "Der QR-Code in der Übergabemappe oder am Schlüssel."
+    },
+    {
+     "t": "Serviceannahme",
+     "p": "Ein Aufsteller am Servicetresen."
+    },
+    {
+     "t": "Rechnung",
+     "p": "Gedruckt unten auf der Service-Rechnung."
+    },
+    {
+     "t": "Probefahrt",
+     "p": "Nach der Probefahrt kurz Feedback zur Beratung."
+    },
+    {
+     "t": "Nachricht nach dem Kauf",
+     "p": "Der Link kommt ein paar Tage nach der Übergabe."
+    },
+    {
+     "t": "Website",
+     "p": "Für alle, die später noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Beratung",
+     39
+    ],
+    [
+     "Übergabe",
+     24
+    ],
+    [
+     "Faires Angebot",
+     21
+    ],
+    [
+     "Service",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Können Verkauf und Service getrennt ausgewertet werden?",
+     "a": "Ja. Wir bauen eigene Wege oder fragen den Bereich ab. Im Dashboard siehst du beides getrennt."
+    },
+    {
+     "q": "Geht das auch für mehrere Standorte?",
+     "a": "Ja. Jeder Standort bekommt eigene QR-Codes und seinen eigenen Google-Link."
+    },
+    {
+     "q": "Kann ich sehen, welcher Verkäufer bewertet wurde?",
+     "a": "Auf Wunsch fragen wir nach dem Ansprechpartner. Im Dashboard siehst du die Rückmeldungen je Person."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für dein Autohaus?",
+   "examples": [
+    "gehlen-feedback",
+    "extrablatt",
+    "koelner-zoo"
+   ]
+  },
+  {
+   "slug": "handwerk",
+   "tpl": "fb-handwerk",
+   "label": "Handwerksbetriebe",
+   "menu": "Handwerk",
+   "biz": "Betrieb",
+   "deinen": "deinen Betrieb",
+   "kunden": "Kunden",
+   "title": "Feedback-System für Handwerksbetriebe – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deinem Handwerksbetrieb ein fertiges Feedback-System: QR-Code nach Abschluss, Funnel und Dashboard. Mehr Bewertungen, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Handwerksbetriebe",
+   "h1": "Gute Arbeit verdient gute Bewertungen.",
+   "lead": "Nach dem Auftrag sind deine Kunden zufrieden, doch eine Bewertung schreibt kaum jemand. So wie für Holz Gehlen bauen wir dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Pünktlich, sauber und top Qualität!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Sauberkeit vor Ort · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Empfehlungen allein reichen nicht mehr",
+     "p": "Neue Kunden fragen nicht mehr nur Nachbarn. Sie suchen bei Google und rufen den Betrieb mit den besten Bewertungen an."
+    },
+    {
+     "t": "Nach Feierabend denkt keiner an Bewertungen",
+     "p": "Der Auftrag ist fertig, die Rechnung bezahlt. Eine Bewertung kommt so gut wie nie von allein."
+    },
+    {
+     "t": "Kleine Ärgernisse werden öffentlich",
+     "p": "Ein vergessener Termin oder Staub im Flur: Statt anzurufen, schreibt der Kunde direkt bei Google."
+    },
+    {
+     "t": "Kein Feedback zu den Teams",
+     "p": "Wie kommen deine Monteure beim Kunden an? Ohne Rückmeldungen weißt du es nicht."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Abnahme vor Ort",
+     "p": "Der Monteur zeigt den QR-Code direkt nach der Abnahme."
+    },
+    {
+     "t": "Rechnung",
+     "p": "Gedruckt unten auf der Rechnung."
+    },
+    {
+     "t": "Montagebericht",
+     "p": "Der Link kommt mit dem digitalen Bericht."
+    },
+    {
+     "t": "Visitenkarte",
+     "p": "Der QR-Code auf der Rückseite, für jedes Team."
+    },
+    {
+     "t": "Firmenwagen",
+     "p": "Ein Aufkleber an der Heckscheibe."
+    },
+    {
+     "t": "Website",
+     "p": "Für alle, die später noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Qualität der Arbeit",
+     40
+    ],
+    [
+     "Pünktlichkeit",
+     24
+    ],
+    [
+     "Sauberkeit",
+     20
+    ],
+    [
+     "Beratung",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Gibt es ein echtes Beispiel?",
+     "a": "Ja. Für Holz Gehlen haben wir genau so ein System gebaut, den Funnel siehst du weiter unten auf dieser Seite."
+    },
+    {
+     "q": "Kann ich sehen, welches Team bewertet wurde?",
+     "a": "Auf Wunsch fragen wir nach dem Team oder Monteur. Im Dashboard siehst du die Rückmeldungen dann getrennt."
+    },
+    {
+     "q": "Passt das auch zu Montageberichten?",
+     "a": "Ja. Wir können Feedback direkt an den digitalen Montagebericht hängen, damit der Kunde gleich nach der Abnahme bewertet."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für deinen Betrieb?",
+   "examples": [
+    "gehlen-feedback",
+    "extrablatt",
+    "koelner-zoo"
+   ]
+  },
+  {
+   "slug": "fahrschulen",
+   "tpl": "fb-fahrschule",
+   "label": "Fahrschulen",
+   "menu": "Fahrschulen",
+   "biz": "Fahrschule",
+   "deinen": "deine Fahrschule",
+   "kunden": "Fahrschüler",
+   "title": "Feedback-System für Fahrschulen – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deiner Fahrschule ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von bestandenen Fahrschülern, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Fahrschulen",
+   "h1": "Bestanden. Und dann fünf Sterne.",
+   "lead": "Nach der bestandenen Prüfung ist die Freude riesig, doch die Bewertung bleibt meist aus. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Super geduldiger Fahrlehrer, direkt bestanden!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Termine für Fahrstunden · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Fahrschüler entscheiden über Google",
+     "p": "Wer den Führerschein machen will, vergleicht Fahrschulen in der Nähe nach Sternen und Erfahrungen."
+    },
+    {
+     "t": "Nach der Prüfung sind alle weg",
+     "p": "Mit dem Führerschein in der Hand ist die Fahrschule abgehakt. Die Bewertung kommt nicht mehr."
+    },
+    {
+     "t": "Frust bei Terminen wird öffentlich",
+     "p": "Lange Wartezeiten auf Fahrstunden sorgen für Ärger, der schnell bei Google landet."
+    },
+    {
+     "t": "Kein Überblick über die Fahrlehrer",
+     "p": "Wie kommen einzelne Fahrlehrer an? Ohne Rückmeldungen weißt du es nicht."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Nach der Prüfung",
+     "p": "Der Fahrlehrer zeigt den QR-Code direkt nach dem Bestehen."
+    },
+    {
+     "t": "Theorieraum",
+     "p": "Ein Plakat für alle, die gerade in der Theorie sitzen."
+    },
+    {
+     "t": "Fahrschulauto",
+     "p": "Ein kleiner Aufkleber im Innenraum."
+    },
+    {
+     "t": "WhatsApp",
+     "p": "Der Link kommt nach der bestandenen Prüfung per Nachricht."
+    },
+    {
+     "t": "Ausbildungskarte",
+     "p": "Der QR-Code auf der Karte."
+    },
+    {
+     "t": "Instagram",
+     "p": "Für alle, die euch dort folgen."
+    }
+   ],
+   "reasons": [
+    [
+     "Fahrlehrer",
+     41
+    ],
+    [
+     "Geduld & Ruhe",
+     25
+    ],
+    [
+     "Theorieunterricht",
+     18
+    ],
+    [
+     "Flexible Termine",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Kann ich sehen, welcher Fahrlehrer bewertet wurde?",
+     "a": "Auf Wunsch fragen wir nach dem Fahrlehrer. Im Dashboard siehst du die Rückmeldungen dann je Person."
+    },
+    {
+     "q": "Wann ist der beste Moment für Feedback?",
+     "a": "Direkt nach der bestandenen Prüfung. Auf Wunsch fragen wir auch während der Ausbildung nach, um früh gegenzusteuern."
+    },
+    {
+     "q": "Funktioniert das für junge Fahrschüler?",
+     "a": "Ja. Der Funnel läuft auf jedem Handy im Browser, ohne App und ohne Anmeldung."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für deine Fahrschule?",
+   "examples": [
+    "extrablatt",
+    "koelner-zoo",
+    "gehlen-feedback"
+   ]
+  },
+  {
+   "slug": "immobilienmakler",
+   "tpl": "fb-makler",
+   "label": "Immobilienmakler",
+   "menu": "Immobilienmakler",
+   "biz": "Maklerbüro",
+   "deinen": "dein Maklerbüro",
+   "kunden": "Kunden",
+   "title": "Feedback-System für Immobilienmakler – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deinem Maklerbüro ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von Eigentümern und Käufern, Kritik landet zuerst bei dir.",
+   "eyebrow": "Für Immobilienmakler",
+   "h1": "Eigentümer wählen nach Sternen.",
+   "lead": "Wer sein Haus verkaufen will, sucht online nach einem Makler, dem er vertrauen kann. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard, damit zufriedene Kunden das auch zeigen.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Schneller Verkauf, immer erreichbar!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Erreichbarkeit · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Jeder Auftrag zählt doppelt",
+     "p": "Ein Verkauf bringt viel Umsatz, aber nur, wenn neue Eigentümer dich finden und dir vertrauen."
+    },
+    {
+     "t": "Nach dem Notartermin ist es vorbei",
+     "p": "Der Kaufvertrag ist unterschrieben, alle sind zufrieden. Eine Bewertung schreibt trotzdem niemand."
+    },
+    {
+     "t": "Abgesagte Interessenten bewerten auch",
+     "p": "Wer die Wohnung nicht bekommen hat, ist schnell frustriert und schreibt bei Google."
+    },
+    {
+     "t": "Kein Feedback zu Besichtigungen",
+     "p": "Wie gut kommen Exposés und Besichtigungen an? Ohne Rückmeldungen bleibt das unklar."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Notartermin",
+     "p": "Der QR-Code als kleine Karte zum Abschied."
+    },
+    {
+     "t": "Schlüsselübergabe",
+     "p": "Am Schlüsselbund bei der Übergabe."
+    },
+    {
+     "t": "Besichtigung",
+     "p": "Feedback zur Besichtigung direkt danach."
+    },
+    {
+     "t": "E-Mail nach Abschluss",
+     "p": "Der Link kommt nach dem erfolgreichen Verkauf."
+    },
+    {
+     "t": "Exposé",
+     "p": "Der QR-Code auf der letzten Seite."
+    },
+    {
+     "t": "Website",
+     "p": "Für alle, die später noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Ehrliche Beratung",
+     35
+    ],
+    [
+     "Erreichbarkeit",
+     27
+    ],
+    [
+     "Schneller Abschluss",
+     22
+    ],
+    [
+     "Marktkenntnis",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Können Eigentümer und Interessenten getrennt bewerten?",
+     "a": "Ja. Wir bauen eigene Wege, damit Feedback von Verkäufern, Käufern und Mietern getrennt im Dashboard landet."
+    },
+    {
+     "q": "Wird nach jeder Besichtigung gefragt?",
+     "a": "Nur wenn du das möchtest. Wir planen mit dir, an welchen Stellen Feedback sinnvoll ist."
+    },
+    {
+     "q": "Geht das auch für mehrere Makler im Büro?",
+     "a": "Ja. Auf Wunsch fragen wir nach dem Ansprechpartner und zeigen die Rückmeldungen je Person."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für dein Maklerbüro?",
+   "examples": [
+    "gehlen-feedback",
+    "extrablatt",
+    "koelner-zoo"
+   ]
+  },
+  {
+   "slug": "einzelhandel",
+   "tpl": "fb-einzelhandel",
+   "label": "Einzelhandel",
+   "menu": "Einzelhandel",
+   "biz": "Laden",
+   "deinen": "deinen Laden",
+   "kunden": "Kunden",
+   "title": "Feedback-System für den Einzelhandel – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deinem Laden ein fertiges Feedback-System: QR-Code an der Kasse, Funnel und Dashboard. Mehr Bewertungen und mehr Laufkundschaft über Google Maps.",
+   "eyebrow": "Für Läden und Geschäfte",
+   "h1": "Mehr Laufkundschaft über Google Maps.",
+   "lead": "Wer in der Nähe nach einem Laden sucht, landet bei Google Maps und bei den Sternen. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Tolle Auswahl und super Beratung!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Wartezeit an der Kasse · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Gegen Onlineshops sichtbar bleiben",
+     "p": "Kunden vergleichen am Handy. Ein Laden mit vielen guten Bewertungen wird eher besucht."
+    },
+    {
+     "t": "Stammkunden bewerten nicht",
+     "p": "Wer gern bei dir einkauft, denkt trotzdem nicht an Google. Die Bewertungen bleiben wenige."
+    },
+    {
+     "t": "Ein schlechter Tag bleibt online",
+     "p": "Eine lange Schlange oder ein unfreundlicher Moment wird schnell zur sichtbaren 1-Stern-Bewertung."
+    },
+    {
+     "t": "Du weißt nicht, was fehlt",
+     "p": "Welche Artikel suchen Kunden vergeblich? Ohne Rückmeldungen bleibt das ein Rätsel."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Kasse",
+     "p": "Ein Aufsteller direkt neben dem Kartenterminal."
+    },
+    {
+     "t": "Kassenbon",
+     "p": "Gedruckt unter dem Betrag."
+    },
+    {
+     "t": "Tüte",
+     "p": "Ein Aufkleber auf der Einkaufstüte."
+    },
+    {
+     "t": "Umkleide",
+     "p": "Ein kleines Schild in der Kabine."
+    },
+    {
+     "t": "Schaufenster",
+     "p": "Für alle, die nur kurz vorbeischauen."
+    },
+    {
+     "t": "Instagram",
+     "p": "Für alle, die euch online folgen."
+    }
+   ],
+   "reasons": [
+    [
+     "Beratung",
+     34
+    ],
+    [
+     "Auswahl",
+     30
+    ],
+    [
+     "Atmosphäre",
+     20
+    ],
+    [
+     "Freundlichkeit",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Geht das auch mit Gutschein als Dankeschön?",
+     "a": "Ja. Auf Wunsch zeigt der Funnel am Ende einen Rabattcode für den nächsten Einkauf."
+    },
+    {
+     "q": "Geht das für mehrere Filialen?",
+     "a": "Ja. Jede Filiale bekommt eigene QR-Codes und ihren eigenen Google-Link."
+    },
+    {
+     "q": "Wie kommen die QR-Codes in den Laden?",
+     "a": "Wir liefern dir druckfertige Vorlagen für Aufsteller, Kassenbon und Aufkleber."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für deinen Laden?",
+   "examples": [
+    "extrablatt",
+    "gehlen-feedback",
+    "koelner-zoo"
+   ]
+  },
+  {
+   "slug": "schwimmbaeder",
+   "tpl": "fb-schwimmbad",
+   "label": "Schwimmbäder und Thermen",
+   "menu": "Schwimmbäder & Thermen",
+   "biz": "Bad",
+   "deinen": "dein Bad",
+   "kunden": "Badegäste",
+   "title": "Feedback-System für Schwimmbäder und Thermen – Feedback in Echtzeit | TapTell",
+   "desc": "Wir bauen deinem Schwimmbad oder deiner Therme ein fertiges Feedback-System: QR-Codes in Umkleiden und am Ausgang, Funnel und Dashboard. Mehr Bewertungen, Probleme sofort sehen.",
+   "eyebrow": "Für Schwimmbäder und Thermen",
+   "h1": "Wissen, wie der Badetag wirklich war.",
+   "lead": "Hunderte Gäste am Tag, aber kaum einer sagt, was gut lief und was nicht. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Begeisterte Gäste bewerten bei Google, Probleme siehst du sofort.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Super sauber, die Kids lieben die Rutsche!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Duschen kalt · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Probleme fallen zu spät auf",
+     "p": "Kalte Duschen oder eine volle Umkleide merkst du erst, wenn sich die Beschwerden häufen."
+    },
+    {
+     "t": "Familien planen über Google",
+     "p": "Für den nächsten Badetag zählen Sterne und Fotos. Wenige Bewertungen kosten Besucher."
+    },
+    {
+     "t": "Frust landet direkt online",
+     "p": "Wer sich über Sauberkeit ärgert, schreibt es noch auf dem Parkplatz bei Google."
+    },
+    {
+     "t": "Kein Überblick über Bereiche",
+     "p": "Sauna, Becken, Gastronomie: Ohne Rückmeldungen weißt du nicht, wo es hakt."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Ausgang",
+     "p": "Ein großer Aufsteller am Drehkreuz."
+    },
+    {
+     "t": "Umkleiden",
+     "p": "Ein Schild an den Spinden."
+    },
+    {
+     "t": "Sauna-Ruheraum",
+     "p": "Für Gäste, die gerade entspannen."
+    },
+    {
+     "t": "Eintrittskarte",
+     "p": "Der QR-Code auf dem Kassenbon oder Ticket."
+    },
+    {
+     "t": "Gastronomie",
+     "p": "Ein Tischaufsteller im Bistro."
+    },
+    {
+     "t": "Website",
+     "p": "Für alle, die zu Hause noch etwas sagen wollen."
+    }
+   ],
+   "reasons": [
+    [
+     "Sauberkeit",
+     33
+    ],
+    [
+     "Becken & Rutschen",
+     29
+    ],
+    [
+     "Sauna",
+     22
+    ],
+    [
+     "Freundlichkeit",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Gibt es ein echtes Beispiel?",
+     "a": "Ja. Einen Feedback-Funnel für ein Schwimmbad siehst du weiter unten auf dieser Seite."
+    },
+    {
+     "q": "Können wir Bereiche getrennt auswerten?",
+     "a": "Ja. Jeder Bereich bekommt eigene QR-Codes. Im Dashboard siehst du Sauna, Becken und Gastronomie getrennt."
+    },
+    {
+     "q": "Was ist an vollen Tagen?",
+     "a": "Der Funnel kommt über ein schnelles Netz und lädt auch bei viel Andrang in Sekunden."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für dein Bad?",
+   "examples": [
+    "schwimmbad",
+    "koelner-zoo",
+    "extrablatt"
+   ]
+  },
+  {
+   "slug": "museen",
+   "tpl": "fb-museum",
+   "label": "Museen und Ausstellungen",
+   "menu": "Museen",
+   "biz": "Museum",
+   "deinen": "dein Museum",
+   "kunden": "Besucher",
+   "title": "Feedback-System für Museen und Ausstellungen – Besucher-Feedback | TapTell",
+   "desc": "Wir bauen deinem Museum ein fertiges Feedback-System: QR-Codes am Ausgang und in der Ausstellung, Funnel und Dashboard. Mehr Bewertungen, ehrliches Feedback zu jeder Ausstellung.",
+   "eyebrow": "Für Museen und Ausstellungen",
+   "h1": "Was Besucher über deine Ausstellung denken.",
+   "lead": "Besucher gehen begeistert oder ratlos nach Hause, und du erfährst es nicht. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Begeisterte Besucher bewerten bei Google, Kritik kommt zuerst zu dir.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Spannende Ausstellung, toller Audioguide!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Beschilderung · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Gästebücher bleiben leer",
+     "p": "Das Buch am Ausgang wird kaum genutzt und lässt sich nicht auswerten."
+    },
+    {
+     "t": "Ausflügler entscheiden online",
+     "p": "Touristen und Familien planen über Google. Mehr Bewertungen bringen mehr Besucher."
+    },
+    {
+     "t": "Wie kommt die neue Ausstellung an?",
+     "p": "Ohne Rückmeldungen weißt du nicht, welche Räume begeistern und wo Besucher abbrechen."
+    },
+    {
+     "t": "Förderer wollen Zahlen sehen",
+     "p": "Für Berichte an Träger und Förderer fehlen oft belastbare Werte zur Zufriedenheit."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Ausgang",
+     "p": "Ein Aufsteller zwischen Ausstellung und Shop."
+    },
+    {
+     "t": "Eintrittskarte",
+     "p": "Der QR-Code auf dem Ticket."
+    },
+    {
+     "t": "Letzter Raum",
+     "p": "Ein Schild am Ende der Ausstellung."
+    },
+    {
+     "t": "Audioguide",
+     "p": "Der Hinweis als letzter Titel im Audioguide."
+    },
+    {
+     "t": "Café",
+     "p": "Ein Tischaufsteller für alle, die noch sitzen bleiben."
+    },
+    {
+     "t": "Newsletter",
+     "p": "Der Link in der nächsten Ausgabe."
+    }
+   ],
+   "reasons": [
+    [
+     "Ausstellung",
+     40
+    ],
+    [
+     "Atmosphäre",
+     24
+    ],
+    [
+     "Führung",
+     20
+    ],
+    [
+     "Freundlichkeit",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Können wir einzelne Ausstellungen auswerten?",
+     "a": "Ja. Jede Sonderausstellung bekommt eigene QR-Codes oder eine eigene Frage. Im Dashboard siehst du die Ergebnisse getrennt."
+    },
+    {
+     "q": "Geht das auch mehrsprachig?",
+     "a": "Ja. Auf Wunsch bauen wir den Funnel zusätzlich auf Englisch oder in weiteren Sprachen."
+    },
+    {
+     "q": "Bekommen wir Auswertungen für Berichte?",
+     "a": "Ja. Du kannst die Ergebnisse aus dem Dashboard exportieren und für Berichte nutzen."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für dein Museum?",
+   "examples": [
+    "koelner-zoo",
+    "schwimmbad",
+    "extrablatt"
+   ]
+  },
+  {
+   "slug": "campingplaetze",
+   "tpl": "fb-camping",
+   "label": "Campingplätze",
+   "menu": "Campingplätze",
+   "biz": "Campingplatz",
+   "deinen": "deinen Campingplatz",
+   "kunden": "Gäste",
+   "title": "Feedback-System für Campingplätze – mehr Google-Bewertungen | TapTell",
+   "desc": "Wir bauen deinem Campingplatz ein fertiges Feedback-System: QR-Codes an Rezeption und Sanitärgebäude, Funnel und Dashboard. Mehr Bewertungen, Probleme sofort sehen.",
+   "eyebrow": "Für Campingplätze",
+   "h1": "Mehr Camper finden deinen Platz.",
+   "lead": "Camper wählen ihren nächsten Platz nach Bewertungen und Fotos. Zufriedene Gäste schreiben aber selten etwas. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
+   "good": {
+    "t": "Neue 5-Sterne-Bewertung",
+    "s": "„Traumlage am See, super saubere Duschen!“"
+   },
+   "bad": {
+    "t": "Kritik abgefangen",
+    "s": "Sanitäranlagen · Rückmeldung erwünscht"
+   },
+   "pains": [
+    {
+     "t": "Gäste reisen ab, ohne zu bewerten",
+     "p": "Nach dem Urlaub geht es nach Hause, und die Bewertung wird vergessen."
+    },
+    {
+     "t": "Sanitäranlagen entscheiden alles",
+     "p": "Ein einziger schlechter Tag im Waschhaus kann zur sichtbaren Kritik werden."
+    },
+    {
+     "t": "Portale und Google zählen",
+     "p": "Camper vergleichen Plätze online. Wenige Bewertungen bedeuten weniger Buchungen."
+    },
+    {
+     "t": "Probleme kommen zu spät an",
+     "p": "Laute Nachbarn oder ein defekter Stromanschluss: Oft hörst du erst davon, wenn der Gast schon weg ist."
+    }
+   ],
+   "touch": [
+    {
+     "t": "Rezeption",
+     "p": "Beim Check-out, wenn die Rechnung bezahlt wird."
+    },
+    {
+     "t": "Sanitärgebäude",
+     "p": "Ein Schild an der Tür, für schnelle Rückmeldungen."
+    },
+    {
+     "t": "Stellplatz",
+     "p": "Ein kleines Schild an der Stromsäule."
+    },
+    {
+     "t": "Gästemappe",
+     "p": "Der QR-Code auf der ersten Seite."
+    },
+    {
+     "t": "Kiosk und Restaurant",
+     "p": "Ein Tischaufsteller."
+    },
+    {
+     "t": "Nachricht nach der Abreise",
+     "p": "Der Link kommt per E-Mail nach dem Aufenthalt."
+    }
+   ],
+   "reasons": [
+    [
+     "Lage",
+     36
+    ],
+    [
+     "Sanitäranlagen",
+     27
+    ],
+    [
+     "Ruhe",
+     21
+    ],
+    [
+     "Freundlichkeit",
+     16
+    ]
+   ],
+   "faq": [
+    {
+     "q": "Bekommen wir Probleme schon während des Aufenthalts mit?",
+     "a": "Ja. Bei schlechter Bewertung bekommst du sofort eine E-Mail und kannst reagieren, solange der Gast noch da ist."
+    },
+    {
+     "q": "Geht das auch mehrsprachig?",
+     "a": "Ja. Auf Wunsch bauen wir den Funnel zusätzlich auf Englisch, Niederländisch oder in weiteren Sprachen."
+    },
+    {
+     "q": "Wie kommen die QR-Codes auf den Platz?",
+     "a": "Wir liefern dir druckfertige Vorlagen für Schilder, Aufsteller und die Gästemappe."
+    }
+   ],
+   "cta": "Bereit für mehr Bewertungen für deinen Platz?",
+   "examples": [
+    "koelner-zoo",
+    "schwimmbad",
+    "extrablatt"
+   ]
   }
+ ],
+ "examples": {
+  "koelner-zoo": {
+   "name": "Kölner Zoo",
+   "kind": "Feedback-Funnel",
+   "img": "zoo-start.jpg"
+  },
+  "extrablatt": {
+   "name": "Cafe Extrablatt",
+   "kind": "Feedback-Funnel Gastronomie"
+  },
+  "schwimmbad": {
+   "name": "Schwimmbad",
+   "kind": "Feedback-Funnel Freizeit"
+  },
+  "gehlen-feedback": {
+   "name": "Holz Gehlen",
+   "kind": "Feedback-Funnel Handwerk"
+  }
+ },
+ "gemeinsam": {
+  "cta": "Kostenlose Demo anfragen",
+  "cta_nav": "Kostenlose Demo",
+  "cta_ablauf": "So funktioniert’s",
+  "cta_nochmal": "Funnel noch mal ausprobieren"
+ }
 }

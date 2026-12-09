@@ -19,7 +19,7 @@
 .bh-s .devw{--s:.72}
 .bh-s .livechip{margin-top:20px}
 .bh-c1{top:12%;right:calc(50% + 112px)}
-.bh-c2{bottom:20%;right:calc(50% + 84px)}
+.bh-c2{bottom:25%;right:calc(50% + 126px)}
 .bh-c1 .fc{transform:rotate(-2deg)}.bh-c2 .fc{transform:rotate(2deg)}
 .fcx{display:flex;gap:12px;align-items:center;width:250px;padding:14px 16px}
 .fcx .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
@@ -28,7 +28,7 @@
 .fcx.bad .ic{background:#fde8ea;color:#d64561}
 .fcx b{display:block;font:600 14px/1.25 var(--head);letter-spacing:-.01em}
 .fcx small{display:block;font-size:12.5px;color:var(--mut);line-height:1.4;margin-top:3px}
-@media (max-width:1100px){.bh-c1{right:calc(50% + 96px)}.bh-c2{right:calc(50% + 76px)}}
+@media (max-width:1100px){.bh-c1{right:calc(50% + 96px)}.bh-c2{right:calc(50% + 116px)}}
 @media (max-width:980px){
   .bh{padding-bottom:40px}
   .bh-g{grid-template-columns:1fr;text-align:center;gap:48px}
@@ -165,7 +165,6 @@
 .bsec.faq{padding-top:0}
 
 /* ---- Fußzeile: Branchen ---- */
-.fcols nav.br{min-width:150px}
 
 /* ---- Handy: fester Button unten, sobald der Hero vorbei ist ---- */
 .bsticky{display:none}
