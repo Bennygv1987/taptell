@@ -7,7 +7,8 @@ Alle Werte liegen als CSS-Variablen in `:root` am Anfang von `src/app.css`. **Ke
 ## Grundsätze
 
 - **Ruhig statt kastig.** Struktur entsteht über Abstand, Schriftgröße und Haarlinien, nicht über viele Kästen. Kennzahlen stehen in einer gemeinsamen Leiste.
-- **Eine Akzentfarbe.** Fast alles ist neutrales Zink-Grau. Primäre Aktionen sind fast schwarz (im Dunkelmodus fast weiß), der blaue Akzent (`--acc`) markiert Fokus, Auswahl, eingeschaltete Schalter und Diagramme.
+- **Eine Akzentfarbe.** Fast alles ist neutrales Zink-Grau. Die Markenfarbe (`--brand`, Standard Violett, im Dashboard wählbar) markiert Fokus, Auswahl, Schalter und Diagramme; `--acc` zeigt überall darauf – auch im Editor und in Fenstern.
+- **Flach mit Pastell.** Keine Schatten auf Karten und Buttons, feine Linien (`--hline`), Pastellflächen. Primäre Buttons sind eine helle Markenfläche (`--brandS`) mit Schrift in `--brandT`.
 - **Farbe heißt Bedeutung.** Grün = live/erfolgreich, Gelb = Hinweis, Rot = Fehler/Löschen, Violett = Angebot. Status als Punkt mit Text, nicht als bunte Fläche.
 - **Hell und dunkel.** Jede Farbe kommt aus einem Token; `data-theme` auf `<html>` schaltet um (folgt dem System, Wahl wird gemerkt). Kein festes `#fff` für Flächen – nur Funnel-Vorschauen, QR-Codes und Schalter-Knöpfe bleiben bewusst weiß.
 - **Keine Emojis in der Oberfläche.** Icons kommen aus dem Icon-Set in `app.js` (`I('name')`).
@@ -24,8 +25,11 @@ Alle Werte liegen als CSS-Variablen in `:root` am Anfang von `src/app.css`. **Ke
 | `--hover` / `--press` | transparente Überlagerung | Hover- und Druckzustände |
 | `--line` / `--line2` | Haarlinien | Rahmen / feine Trennlinien |
 | `--ink` / `--ink2` / `--mut` | Text: Haupt, Sekundär, Hinweis | Schrift |
-| `--a` / `--a2` / `--pt` | fast schwarz (dunkel: fast weiß) / Hover / Schrift darauf | Primärbutton, aktive Nummern |
-| `--acc` / `--accS` / `--accL` (`--aS`, `--aL`) | Blau / sehr hell / Rahmen | Fokus, Auswahl, Schalter, Diagramme |
+| `--a` / `--a2` / `--pt` | fast schwarz (dunkel: fast weiß) / Hover / Schrift darauf | aktive Nummern, starke Kontraste |
+| `--brand` / `--brandS` / `--brandL` / `--brandP` / `--brandT` | Markenfarbe / Fläche / Rahmen / Pastell / Schrift | Akzent, Primärbutton, aktive Navigation, Diagramme |
+| `--acc` / `--accS` / `--accL` (`--aS`, `--aL`) | zeigen auf die `--brand`-Stufen | Fokus, Auswahl, Schalter |
+| `--sky` `--rose` `--apri` `--mint` (+ `S` Fläche, `T` Schrift, `P` Pastell) | Kategorien | Icon-Kacheln der Kennzahlen, Diagramm-Reihen |
+| `--hbg` / `--hline` | Seitenhintergrund / Haarlinie | Flächen im Flat-Stil |
 | `--ok` `--warn` `--bad` `--info` `--pur` (+ `S` Fläche, `T` Text) | Status | Live, Hinweis, Fehler, Logik, Angebot |
 | `--star` `--starOff` | Bewertungen | Gefüllte und leere Sterne (`starsHtml()` in app.js) |
 
@@ -57,7 +61,9 @@ Strichstärken: 400 Text, 550 Bedienelemente, 600 Hervorhebung, 650 Titel und Ke
 
 - **Buttons:** `.btn`, `.btn.pri` (Primär, max. einer pro Bereich), `.btn.ghost`, `.btn.sm`, `.btn.ic`, `.btn.danger`
 - **Eingaben:** `.inp`, `.fld` mit `label`, `.hint`, Umschalter `.tgl`, Segmente `.segf`
-- **Flächen:** `.card` mit `.ch` (Kopf) und `.cb` (Inhalt), `.kpi`, `.modal`, `.dd` (Dropdown)
+- **Seiten:** `.page.v3` – gemeinsamer Rahmen aller Dashboard-Seiten (Titel 28 px, Flat-Pastell, einmalige Einblendung über `pageMount()`)
+- **Kennzahlen:** `kpiRow([kpi(label, wert, hinweis, icon, reihe)])` – Karten mit Icon-Kachel, Mini-Kurve oder Anteil-Balken; erste Karte hervorgehoben, reine Zahlen zählen beim ersten Öffnen hoch
+- **Flächen:** `.card` mit `.ch` (Kopf) und `.cb` (Inhalt), `.modal`, `.dd` (Dropdown)
 - **Status:** `.pill.live`, `.pill.draft`, `.tag`, `.chip`
 - **Leere Zustände:** `.empty`, `.emptyp`
 

@@ -1598,15 +1598,6 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .btn.sm.ic{width:30px}
 .btn.danger{color:var(--bad)}
 .btn[disabled]{opacity:.4;pointer-events:none}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:28px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--sh);overflow:hidden}
-.kpi{padding:16px 20px 14px;position:relative;min-width:0}
-.kpi+.kpi{border-left:1px solid var(--line2)}
-.kpi .l{font-size:var(--fs-13);color:var(--mut);display:flex;align-items:center;gap:6px}
-.kpi .v{font-size:var(--fs-28);font-weight:600;letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.05}
-.kpi .d{font-size:var(--fs-12);margin-top:4px;color:var(--n400)}
-.kpi .spark{display:block;width:100%;height:28px;margin-top:10px;color:var(--acc)}
-.kpi .kbar{height:6px;border-radius:var(--r-pill);background:var(--hover);margin-top:21px;overflow:hidden}.kpi .kbar i{display:block;height:100%;border-radius:inherit;background:var(--ok)}
-.kpi .d b{color:var(--okT);font-weight:600;background:var(--okS);padding:1px 6px;border-radius:var(--r-pill);margin-right:2px}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .seg{display:inline-flex;background:var(--hover);border-radius:var(--r-md);padding:3px;gap:2px}
 .seg button{border:0;background:none;height:28px;padding:0 12px;border-radius:var(--r-sm);font-weight:500;font-size:var(--fs-13);color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
@@ -2129,7 +2120,7 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .callout{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r-md);background:var(--aS);border:1px solid var(--aL);font-size:var(--fs-13);color:var(--a);line-height:1.5;margin-bottom:14px}
 .callout svg{flex:none;margin-top:2px}
 .setgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-@media (max-width:1180px){.ebody{grid-template-columns:var(--lpw,248px) minmax(0,1fr) var(--rpw,312px)}.kpis,.kpis[style]{grid-template-columns:repeat(2,minmax(0,1fr))!important}.kpi:nth-child(odd){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line2)}.charts{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1180px){.ebody{grid-template-columns:var(--lpw,248px) minmax(0,1fr) var(--rpw,312px)}.charts{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{display:none}.ebody{grid-template-columns:minmax(0,1fr)}.lp,.rp{display:none}.page{padding:20px}}
 
 .oped.open .oh [data-a=optToggle]{background:var(--aS);color:var(--a)}
@@ -2333,7 +2324,7 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 ::selection{background:var(--aL);color:var(--ink)}
 button:focus-visible,a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 .btn:focus-visible{box-shadow:var(--ring)}
-.fcard .st,.pitem .c,.kpi .d{font-variant-numeric:tabular-nums}
+.fcard .st,.pitem .c{font-variant-numeric:tabular-nums}
 *{scrollbar-width:thin;scrollbar-color:var(--n200) transparent}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--n200);border-radius:var(--r-pill);border:3px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background-color:var(--n300)}
 h1,h2,h3{letter-spacing:-.015em}
@@ -2383,7 +2374,7 @@ h1,h2,h3{letter-spacing:-.015em}
 .chip:active,.ibtn:active,.scope:active,.varbtn:active,.emo-pre button:active,.seg button:active,.segf button:active{transform:scale(.96)}
 .pitem:active,.fnode:active{transform:scale(.99)}
 .pcur{transition:background-color 120ms ease,transform var(--dur-press) var(--ease-out)}.pcur:active{transform:scale(.98)}
-.kpi,.card{transition:box-shadow var(--dur-pop) ease}
+.card{transition:box-shadow var(--dur-pop) ease}
 
 .li .li-new{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-11);color:var(--mut);font-weight:550}
 .li .li-new svg{width:11px;height:11px}
@@ -2870,11 +2861,11 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
 /* ===================== Übersicht (Startseite) =====================
    Kategorie-Standard auf hohem Niveau: weiße Karten, feine Ränder, Kennzahlen mit Icon-Kachel, Trend und Mini-Kurve.
    Bewegung: einmalige, kurze Einblendung, Zahlen zählen hoch, Kurven zeichnen sich; danach Ruhe. */
-.main:has(.home){background:var(--hbg)}
-.home{max-width:1320px}
-.home .ph h1{font-size:var(--fs-28);letter-spacing:-.025em}
-.home .ph p b{color:var(--ink);font-weight:600}
-.home .sp{flex:1}
+.main:has(.v3){background:var(--hbg)}
+.v3{max-width:1320px}
+.v3 .ph h1{font-size:var(--fs-28);letter-spacing:-.025em}
+.v3 .ph p b{color:var(--ink);font-weight:600}
+.v3 .sp{flex:1}
 .t-brand{--t:var(--brand);--ts:var(--brandS);--tt:var(--brandT)}.t-rose{--t:var(--rose);--ts:var(--roseS);--tt:var(--roseT)}.t-apri{--t:var(--apri);--ts:var(--apriS);--tt:var(--apriT)}.t-mint{--t:var(--mint);--ts:var(--mintS);--tt:var(--mintT)}.t-sky{--t:var(--sky);--ts:var(--skyS);--tt:var(--skyT)}
 .hseg{position:relative;display:flex;padding:4px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line)}
 .hseg button{position:relative;z-index:1;height:32px;padding:0 14px;border:0;background:none;border-radius:var(--r-md);font-weight:550;color:var(--mut);cursor:pointer;transition:color var(--dur-fast) ease}
@@ -2884,7 +2875,7 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
 .hks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
 .hk{position:relative;padding:18px;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;border-radius:var(--r-xl);overflow:hidden}
 .hk .hic{grid-row:span 3}
-.home .hic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--ts);color:var(--t)} /* nur auf der Übersicht: .hic heißt im Player auch „Button mit Icon“ */
+.v3 .hic:not(.fp-btn){width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--ts);color:var(--t)} /* nicht für Funnel-Vorschauen: .hic heißt im Player auch „Button mit Icon“ (.fp-btn) */
 .hk .lb{color:var(--mut);font-weight:500;font-size:var(--fs-13)}
 .hk .v{font-size:var(--fs-28);font-weight:650;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}
 .hk .tr{display:flex;align-items:center;gap:5px;font-size:var(--fs-12);color:var(--mut);flex-wrap:wrap}
@@ -2893,8 +2884,20 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
 .hk .spk .l{fill:none;stroke:var(--t);stroke-width:2;stroke-linecap:round}
 .hk.hi{background:var(--brandS);border-color:var(--brandL)}
 .hk.hi .lb{color:var(--brandT)}.hk.hi .hic{background:var(--card)}
+/* Kennzahl-Karten auf allen Seiten (kpi() in app.js): 3er-, 4er- und 5er-Reihen, Anteil als schmaler Balken */
+.hks.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.hks.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hk .v{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* schmale Karten (5er-Reihe, kleine Fenster): Mini-Kurve und Balken weichen, damit Label und Wert Platz haben */
+.hk{container-type:inline-size}
+@container (max-width:250px){.hk .spk,.hk .kpr{display:none}}
+.hk .tr b{font-variant-numeric:tabular-nums}
+.hk .kpr{position:absolute;right:16px;top:26px;width:70px;height:6px;border-radius:var(--r-pill);background:var(--line2);overflow:hidden}
+.hk .kpr i{display:block;height:100%;border-radius:inherit;background:var(--brandP);transform-origin:left}
+.hanim:not(.hin) .hk .kpr i{transform:scaleX(0)!important}
+.hanim.hin .hk .kpr i{transition:transform 700ms var(--ease-out) calc(var(--d,0ms) + 120ms)}
+.v3.set{max-width:980px}
 .hrow{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;margin-bottom:16px}
-.home .card{border-radius:var(--r-xl)}
+.v3 .card{border-radius:var(--r-xl)}
 .hch{display:flex;align-items:center;gap:10px;padding:18px 20px 0}
 .hch h2{margin:0;font-size:var(--fs-16);font-weight:650;letter-spacing:-.01em}
 .hsub{margin:2px 20px 0;color:var(--mut);font-size:var(--fs-13)}.hsub0{margin:0;color:var(--mut);font-size:var(--fs-13)}
@@ -2938,8 +2941,6 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
 .htd b{font-weight:600;color:var(--ink)}.htd p{margin:1px 0 0;color:var(--mut);font-size:var(--fs-12)}
 .hwt{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-size:var(--fs-12);font-weight:600;color:var(--warnT)}
 .hac{grid-column:1/-1;display:flex;gap:8px}.hac .btn{flex:1;justify-content:center;white-space:nowrap}
-.home .btn.pri{background:var(--brand);color:#fff;border-color:transparent}
-@media (hover:hover) and (pointer:fine){.home .btn.pri:hover{background:var(--brandH)}}
 .hdone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 20px 30px;color:var(--mut)}
 .hdone[hidden]{display:none}
 .hdone .ok{width:50px;height:50px;border-radius:50%;background:var(--mintS);color:var(--mintT);display:grid;place-items:center;animation:hPop 500ms var(--ease-out)}
@@ -3021,83 +3022,82 @@ button.hd.tdy .dt i{background:#fff}
   .hanim .hrv{transform:none}.hanim.hin .hrv{transition:opacity 300ms ease}
   .htodo li{transition:opacity var(--dur-pop) ease}.hpr s i{transition:none}
   .hseg>i,.htabs .ul{transition:none}
+  .hanim:not(.hin) .hk .kpr i{transform:none}.hanim.hin .hk .kpr i{transition:none}
 }
-@media (max-width:1180px){.hrow{grid-template-columns:minmax(0,1fr)}.hks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1180px){.hrow{grid-template-columns:minmax(0,1fr)}.hks,.hks.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.hks.c5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){
-  .home .ph{flex-direction:column;align-items:stretch}.home .ph h1{font-size:var(--fs-22)}
-  .hks{gap:10px}.hk{grid-template-columns:1fr;padding:14px}.hk .hic{grid-row:auto;width:38px;height:38px;margin-bottom:6px}.hk .spk{display:none}.hk .v{font-size:var(--fs-22)}.hk .tr .x{display:none}
+  .v3 .ph{flex-direction:column;align-items:stretch}.v3 .ph h1{font-size:var(--fs-22)}
+  .hks{gap:10px}.hks.c5{grid-template-columns:repeat(2,minmax(0,1fr))}.hk{grid-template-columns:1fr;padding:14px}.hk .kpr{display:none}.hk .hic{grid-row:auto;width:38px;height:38px;margin-bottom:6px}.hk .spk{display:none}.hk .v{font-size:var(--fs-22)}.hk .tr .x{display:none}
   .htable .hm{display:none}.hwho small{max-width:150px}
   .hfl li{grid-template-columns:40px minmax(0,1fr) 64px}.hpr{display:none}
 }
 
 /* ---- Übersicht: Flat Design mit Pastell (keine Schatten, Fläche statt Tiefe) ---- */
-.home .card{box-shadow:none;border-color:var(--hline)}
-.home .hk.hi{background:var(--brandS);border-color:transparent}
-.home .hcheer{border-color:transparent}
-.home .hic,.home .hth{border-radius:12px}
-.home .hk.hi .hic,.home .hcheer .hic{background:var(--brandP);color:var(--brandT)}
-:root[data-theme="dark"] .home .hk.hi .hic,:root[data-theme="dark"] .home .hcheer .hic{color:#fff}
-.home .hk .spk .l{stroke:var(--tp,var(--t));stroke-width:2.2}
+.v3 .card{box-shadow:none;border-color:var(--hline)}
+.v3 .hk.hi{background:var(--brandS);border-color:transparent}
+.v3 .hcheer{border-color:transparent}
+.v3 .hic:not(.fp-btn),.v3 .hth{border-radius:12px}
+.v3 .hk.hi .hic,.v3 .hcheer .hic{background:var(--brandP);color:var(--brandT)}
+:root[data-theme="dark"] .v3 .hk.hi .hic,:root[data-theme="dark"] .v3 .hcheer .hic{color:#fff}
+.v3 .hk .spk .l{stroke:var(--tp,var(--t));stroke-width:2.2}
 .t-brand{--tp:var(--brandP)}.t-rose{--tp:var(--roseP)}.t-apri{--tp:var(--apriP)}.t-mint{--tp:var(--mintP)}.t-sky{--tp:var(--skyP)}
-.home .hk .spk .l{stroke:color-mix(in srgb,var(--t) 55%,var(--tp))}
-.home .btn.pri{background:var(--brandS);color:var(--brandT);border-color:transparent;box-shadow:none}
-@media (hover:hover) and (pointer:fine){.home .btn.pri:hover{background:var(--brandP);color:var(--brandT)}}
-:root[data-theme="dark"] .home .btn.pri{color:#fff}
-.home .hseg>i{background:var(--brandS);box-shadow:none}
-.home .hseg button.on{color:var(--brandT)}
-.home .htabs .ul{background:var(--brandP);height:3px;border-radius:3px}
-.home .htd{border-color:var(--hline);background:var(--hbg)}
-:root[data-theme="dark"] .home .htd{background:var(--n100)}
-.home .hchart .ln{stroke:color-mix(in srgb,var(--brand) 60%,var(--brandP));stroke-width:2.5}
-.home .hchart .bar{fill:var(--roseP);opacity:1}
-.home .hchart .hp{stroke:var(--brand)}
-.home .htip{box-shadow:none;border-color:var(--hline)}
-.home .hdonut circle{stroke-linecap:butt}
-.home .hdonut .sg{stroke:var(--tp)}
-.home .hleg2 li i,.home .hleg i,.home .htip i{background:var(--tp)}
-.home .hpr s i{background:var(--brandP)}
-.home button.hd.tdy{background:var(--brandP);color:var(--brandT)}
-:root[data-theme="dark"] .home button.hd.tdy{color:#fff}
-.home button.hd.tdy .dt i{background:var(--brandT)}
-.home button.hd .dt i,.home .hev i{background:var(--tp)}
-.home .htable th{background:var(--hbg)}
-:root[data-theme="dark"] .home .htable th{background:var(--n100)}
-.home .htable tr.nw td:first-child b::after{background:var(--brandP)}
-.home .hdone .ok{background:var(--mintS)}
-.home .hic,.home .hth{background:color-mix(in srgb,var(--tp) 45%,var(--card));color:var(--tt)}
-.home a.btn{text-decoration:none}
+.v3 .hk .spk .l{stroke:color-mix(in srgb,var(--t) 55%,var(--tp))}
+.v3 .hseg>i{background:var(--brandS);box-shadow:none}
+.v3 .hseg button.on{color:var(--brandT)}
+.v3 .htabs .ul{background:var(--brandP);height:3px;border-radius:3px}
+.v3 .htd{border-color:var(--hline);background:var(--hbg)}
+:root[data-theme="dark"] .v3 .htd{background:var(--n100)}
+.v3 .hchart .ln{stroke:color-mix(in srgb,var(--brand) 60%,var(--brandP));stroke-width:2.5}
+.v3 .hchart .bar{fill:var(--roseP);opacity:1}
+.v3 .hchart .hp{stroke:var(--brand)}
+.v3 .htip{box-shadow:none;border-color:var(--hline)}
+.v3 .hdonut circle{stroke-linecap:butt}
+.v3 .hdonut .sg{stroke:var(--tp)}
+.v3 .hleg2 li i,.v3 .hleg i,.v3 .htip i{background:var(--tp)}
+.v3 .hpr s i{background:var(--brandP)}
+.v3 button.hd.tdy{background:var(--brandP);color:var(--brandT)}
+:root[data-theme="dark"] .v3 button.hd.tdy{color:#fff}
+.v3 button.hd.tdy .dt i{background:var(--brandT)}
+.v3 button.hd .dt i,.v3 .hev i{background:var(--tp)}
+.v3 .htable th{background:var(--hbg)}
+:root[data-theme="dark"] .v3 .htable th{background:var(--n100)}
+.v3 .htable tr.nw td:first-child b::after{background:var(--brandP)}
+.v3 .hdone .ok{background:var(--mintS)}
+.v3 .hic:not(.fp-btn),.v3 .hth{background:color-mix(in srgb,var(--tp) 45%,var(--card));color:var(--tt)}
+.v3 a.btn{text-decoration:none}
 
-/* ===================== Dashboard im Flat-Pastell-Stil (alle Seiten außer Editor) =====================
-   Gleiche Sprache wie die Übersicht: keine Schatten, feine Linien, Pastellflächen, Markenviolett als Akzent. */
-.shell{--acc:var(--brand);--accS:var(--brandS);--accL:var(--brandL);--aS:var(--brandS);--aL:var(--brandL);--ring:0 0 0 3px var(--brandS)}
+/* ===================== Flat-Pastell-Stil überall: Seiten, Editor, Fenster, Anmeldung =====================
+   Gleiche Sprache wie die Übersicht: keine Schatten, feine Linien, Pastellflächen, Markenfarbe als Akzent.
+   Global statt nur in .shell, damit Editor und Fenster (hängen direkt am body) gleich aussehen. Funnel-Vorschauen nutzen eigene fp-Klassen. */
+:root,:root[data-theme="dark"]{--acc:var(--brand);--accS:var(--brandS);--accL:var(--brandL);--aS:var(--brandS);--aL:var(--brandL);--ring:0 0 0 3px var(--brandL)}
 .shell .main{background:var(--hbg)}
 .shell .side{background:var(--card);border-right-color:var(--hline)}
 .shell .nav.on{background:var(--brandS);color:var(--brandT);box-shadow:none}
 .shell .nav.on svg.i{color:var(--brandT)}
 .shell .nav.on .ct{color:var(--brandT);font-weight:600}
-.shell .card,.shell .kpis,.shell .fcard,.shell .lcard{box-shadow:none;border-color:var(--hline)}
-.shell .card,.shell .kpis{border-radius:var(--r-xl)}
-.shell .btn{box-shadow:none}
-.shell .btn.pri{background:var(--brandS);border-color:transparent;color:var(--brandT);box-shadow:none}
-@media (hover:hover) and (pointer:fine){.shell .btn.pri:hover{background:var(--brandP);color:var(--brandT)}}
-:root[data-theme="dark"] .shell .btn.pri{color:#fff}
-.shell .seg{background:var(--card);box-shadow:0 0 0 1px var(--hline)}
-.shell .seg button.on{background:var(--brandS);color:var(--brandT);box-shadow:none}
-.shell .seg button.on span{color:var(--brandT)!important}
-.shell .t th{background:var(--hbg)}
-:root[data-theme="dark"] .shell .t th{background:var(--n100)}
-@media (hover:hover) and (pointer:fine){.shell .fcard:hover{box-shadow:none;border-color:var(--brandL)}}
-.shell .fcard .thumb{background:linear-gradient(160deg,color-mix(in srgb,var(--brandP) 18%,var(--card)),color-mix(in srgb,var(--skyP) 22%,var(--card)))}
+.card,.fcard,.lcard,.tcard{box-shadow:none;border-color:var(--hline)}
+.card,.tcard{border-radius:var(--r-xl)}
+.btn{box-shadow:none}
+.btn.pri{background:var(--brandS);border-color:transparent;color:var(--brandT);box-shadow:none}
+@media (hover:hover) and (pointer:fine){.btn.pri:hover{background:var(--brandP);color:var(--brandT)}}
+:root[data-theme="dark"] .btn.pri{color:#fff}
+.seg{background:var(--card);box-shadow:0 0 0 1px var(--hline)}
+.seg button.on{background:var(--brandS);color:var(--brandT);box-shadow:none}
+.seg button.on span{color:var(--brandT)!important}
+.chip.on{background:var(--brandS);border-color:transparent;color:var(--brandT)}
+.t th{background:var(--hbg)}
+:root[data-theme="dark"] .t th{background:var(--n100)}
+@media (hover:hover) and (pointer:fine){.fcard:hover,.tcard:hover{box-shadow:none;border-color:var(--brandL)}}
+.fcard .thumb,.tcard .thumb{background:linear-gradient(160deg,color-mix(in srgb,var(--brandP) 18%,var(--card)),color-mix(in srgb,var(--skyP) 22%,var(--card)))}
 /* Übersichtsfarbe des Funnels hat Vorrang vor dem Standard-Verlauf */
-.shell .fcard .thumb[data-mark]{background:linear-gradient(160deg,color-mix(in srgb,var(--mark) 12%,var(--card)),color-mix(in srgb,var(--mark) 22%,var(--card)))}
-.shell .chart .cv{fill:color-mix(in srgb,var(--brandP) 55%,var(--card))}
-.shell .chart .cl{fill:color-mix(in srgb,var(--brand) 70%,var(--brandP))}
-.shell .legend .lv{background:color-mix(in srgb,var(--brandP) 55%,var(--card))!important}.shell .legend .ll{background:color-mix(in srgb,var(--brand) 70%,var(--brandP))!important}
-.shell .kbar i{background:var(--brandP)}
-.shell .dist .dr .tr i,.shell .xq.n i,.shell .mbar i,.shell .bars .tr i{background:var(--brandP);opacity:1}
-.shell .hrs i{background:var(--brandP)}
-.shell .search,.shell .inp{box-shadow:none}
-.shell .callout{box-shadow:none}
+.fcard .thumb[data-mark]{background:linear-gradient(160deg,color-mix(in srgb,var(--mark) 12%,var(--card)),color-mix(in srgb,var(--mark) 22%,var(--card)))}
+.chart .cv{fill:color-mix(in srgb,var(--brandP) 60%,var(--card))}
+:root[data-theme="dark"] .chart .cv{fill:color-mix(in srgb,var(--brandP) 38%,var(--card))}
+.chart .cl{fill:color-mix(in srgb,var(--brand) 70%,var(--brandP))}
+.legend .lv{background:color-mix(in srgb,var(--brandP) 60%,var(--card))!important}:root[data-theme="dark"] .legend .lv{background:color-mix(in srgb,var(--brandP) 38%,var(--card))!important}.legend .ll{background:color-mix(in srgb,var(--brand) 70%,var(--brandP))!important}
+.dist .dr .tr i,.xq.n i,.mbar i,.bars .tr i{background:var(--brandP);opacity:1}
+.hrs i{background:var(--brandP)}
+.search,.inp,.callout{box-shadow:none}
 
 /* ================= Dashboard-Farbe (Admin wählt, gilt für alle Logins) =================
    Ohne data-accent bleiben die Lila-Tokens oben unverändert. Mit data-accent leiten sich alle
@@ -7578,12 +7578,12 @@ function render(){
   var m = $('#main');
   var banner = S.as ? '<div class="asbar">'+I('eye',15)+'<span>Du siehst das Portal so, wie <b>'+esc((clientById(S.as)||{}).name||'der Kunde')+'</b> es sieht.</span><span style="flex:1"></span><button class="btn sm" data-a="endAs">Zurück zur Admin-Ansicht</button></div>' : '';
   if(S.view === 'home'){ m.innerHTML = banner + viewHome(); homeMount(m.querySelector('.home')); pushHint(m.querySelector('.home')); }
-  else if(S.view === 'funnels') m.innerHTML = banner + (isAdmin() ? viewFunnels() : viewPortal());
-  else if(S.view === 'customers') m.innerHTML = viewCustomers();
+  else if(S.view === 'funnels'){ m.innerHTML = banner + (isAdmin() ? viewFunnels() : viewPortal()); pageMount(m.querySelector('.v3'), isAdmin() ? 'funnels' : 'portal'); }
+  else if(S.view === 'customers'){ m.innerHTML = viewCustomers(); pageMount(m.querySelector('.v3'), 'customers'); }
   else if(S.view === 'contacts'){ m.innerHTML = banner + viewContacts(); contactsMount(m.querySelector('.cts')); }
-  else if(S.view === 'analytics') m.innerHTML = banner + viewAnalytics();
-  else if(S.view === 'templates') m.innerHTML = '<div class="page"><div class="ph"><div><h1>Vorlagen</h1><p>Starte mit einer bewährten Struktur und passe alles individuell an.</p></div></div>'+templateGallery()+'</div>';
-  else if(S.view === 'settings') m.innerHTML = viewSettings();
+  else if(S.view === 'analytics'){ m.innerHTML = banner + viewAnalytics(); pageMount(m.querySelector('.v3'), 'analytics'); }
+  else if(S.view === 'templates'){ m.innerHTML = '<div class="page v3 tpl"><div class="ph"><div><h1>Vorlagen</h1><p>Starte mit einer bewährten Struktur und passe alles individuell an.</p></div></div>'+templateGallery()+'</div>'; pageMount(m.querySelector('.v3'), 'templates'); }
+  else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
 }
 
 /* ================= ÜBERSICHT (Startseite) =================
@@ -7650,7 +7650,7 @@ function viewHome(){
   var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage'}, unit = S.hp === 'm' ? 'zum Vormonat' : S.hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
   var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
-  var h = '<div class="page home">';
+  var h = '<div class="page home v3">';
   h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? ' – '+wait.length+' davon warten länger als einen Tag.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m'].map(function(k){ return '<button role="tab" class="'+((S.hp||'heute')===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   /* Kennzahlen */
@@ -7794,12 +7794,8 @@ function viewFunnels(){
   var views = 0, leads = SL.length, comp = 0; SF.forEach(function(f){ views += f.stats.views; comp += f.stats.completes; });
   var week = SL.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
   var live = SF.filter(function(f){ return f.status === 'live'; }).length;
-  var h = '<div class="page"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div><button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
-  h += '<div class="kpis">'
-    + kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0)
-    + kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye', series14(SF, 'v'))
-    + kpi('Leads', fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen', 'inbox', series14(SF, 'l'))
-    + kpi('Ø Conversion', (views ? (comp/views*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(SF, 'v'), l = series14(SF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })()) + '</div>';
+  var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div><button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
+  h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye', series14(SF, 'v')), kpi('Leads', fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen', 'inbox', series14(SF, 'l')), kpi('Ø Conversion', (views ? (comp/views*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(SF, 'v'), l = series14(SF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
   h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label></div>';
   h += '<div class="grid">';
   fs.forEach(function(f){
@@ -7813,8 +7809,28 @@ function viewFunnels(){
   if(!fs.length && S.q) h += '<div class="empty" style="margin-top:16px">Keine Funnels gefunden.</div>';
   return h + '</div>';
 }
-/* Kennzahl: Label, Wert, Hinweis, optional Verlaufskurve (Zahlenreihe) */
-function kpi(l, v, d, ic, series){ var vis = typeof series === 'number' ? '<div class="kbar"><i style="width:'+Math.max(0, Math.min(100, series))+'%"></i></div>' : (series && series.length > 1 ? spark(series) : ''); return '<div class="kpi"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d">'+d+'</div>'+vis+'</div>'; }
+/* Kennzahl als Karte im Stil der Übersicht: Icon-Kachel, Label, Wert, Hinweis, optional Mini-Kurve (Zahlenreihe) oder Anteil (Zahl 0–100).
+   Reine Zahlen („682“, „6,5 %“, „5.529 €“) zählen beim ersten Öffnen der Seite hoch (pageMount). Die erste Karte einer Reihe ist hervorgehoben. */
+var KPI_TONE = {inbox:'rose', funnel:'sky', folder:'brand', eye:'sky', play:'brand', percent:'mint', check:'sky', euro:'apri', star:'apri', users:'sky'};
+function kpi(l, v, d, ic, series){
+  var tone = KPI_TONE[ic] || 'brand', m = String(v).match(/^(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))?( %| €)?$/), attrs = '';
+  if(m){ var num = +(m[1].replace(/\./g, '') + (m[2] ? '.' + m[2] : '')); attrs = ' data-to="'+num+'"'+(m[2] ? ' data-dec="'+m[2].length+'"' : '')+(m[3] ? ' data-suf="'+m[3]+'"' : ''); }
+  var vis = typeof series === 'number' ? '<span class="kpr" role="img" aria-label="'+Math.round(series)+' %"><i style="transform:scaleX('+(Math.max(0, Math.min(100, series)) / 100).toFixed(3)+')"></i></span>'
+    : (series && series.length > 1 ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(series)+'"/></svg>' : '');
+  return '<div class="card hk hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+l+'</span><span class="v"'+attrs+'>'+v+'</span><span class="tr">'+d+'</span>'+vis+'</div>';
+}
+function kpiRow(cards){ var n = cards.length; if(n) cards[0] = cards[0].replace('card hk ', 'card hk hi '); return '<section class="hks'+(n === 5 ? ' c5' : n === 3 ? ' c3' : '')+'">' + cards.join('') + '</section>'; }
+/* Einmalige Einblendung und hochzählende Kennzahlen beim ersten Öffnen einer Seite (wie Übersicht und Kontakte); danach sofort fertig. */
+function pageMount(root, key){
+  if(!root) return;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  S.pgSeen = S.pgSeen || {}; var first = !S.pgSeen[key]; S.pgSeen[key] = true;
+  var cards = root.querySelectorAll('.hk .v[data-to]');
+  if(first && !reduce) cards.forEach(function(el){ var to = +el.getAttribute('data-to'), dec = +el.getAttribute('data-dec') || 0, suf = el.getAttribute('data-suf') || '', t0 = performance.now();
+    (function st(t){ var p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 4), v = to * e; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + suf; if(p < 1) requestAnimationFrame(st); })(t0); });
+  if(first){ var els = []; Array.prototype.forEach.call(root.children, function(c){ if(c.classList.contains('hks')) els.push.apply(els, c.children); else els.push(c); });
+    root.classList.add('hanim'); els.forEach(function(el, i){ el.classList.add('hrv'); el.style.setProperty('--d', Math.min(i, 6) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); }
+}
 function spark(vals){
   var w = 200, h = 30, mn = Math.min.apply(0, vals), mx = Math.max.apply(0, vals), rg = (mx - mn) || 1;
   var d = vals.map(function(x, i){ return (i ? 'L' : 'M') + (i / (vals.length - 1) * w).toFixed(1) + ' ' + (h - 3 - (x - mn) / rg * (h - 6)).toFixed(1); }).join(' ');
@@ -8011,7 +8027,7 @@ function viewContacts(){
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
   var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
-  var h = '<div class="page home cts"><div class="ph hrv"><div><h1>Kontakte</h1><p>Alle Eingänge aus deinen Funnels – mit Antworten, Bewertung und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
+  var h = '<div class="page v3 cts"><div class="ph hrv"><div><h1>Kontakte</h1><p>Alle Eingänge aus deinen Funnels – mit Antworten, Bewertung und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'inbox', 'Neu', '0', 'data-to="'+counts.neu+'"', wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht bearbeitet</span>', null)
     + card('', 'sky', 'users', 'In Bearbeitung', '0', 'data-to="'+(counts.kontaktiert + counts.angebot)+'"', '<span class="x">kontaktiert oder Angebot</span>', null)
@@ -8052,7 +8068,8 @@ function contactsMount(root){
   var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE'); };
   var first = !S.ctSeen; S.ctSeen = true;
   root.querySelectorAll('.hk .v[data-to]').forEach(function(el){ var to = +el.getAttribute('data-to'); if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
-  if(first){ root.classList.add('hanim'); root.querySelectorAll('.hrv').forEach(function(el, i){ el.style.setProperty('--d', Math.min(i, 6) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); setTimeout(function(){ root.classList.add('hin'); }, 150); }
+  if(first){ var els = []; Array.prototype.forEach.call(root.children, function(c){ if(c.classList.contains('hks')) els.push.apply(els, c.children); else els.push(c); });
+    root.classList.add('hanim'); els.forEach(function(el, i){ el.classList.add('hrv'); el.style.setProperty('--d', Math.min(i, 6) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); setTimeout(function(){ root.classList.add('hin'); }, 150); }
 }
 /* Bewertung aus einem Antwortfeld lesen: „2 / 5 (Schlecht)“ → {v:2, max:5, txt:'Schlecht'} */
 function rateOf(x){
@@ -8296,13 +8313,14 @@ function leadsCsv(){
 
 /* ---------- views: analytics ---------- */
 /* 14-Tage-Balkendiagramm (Aufrufe hell, Leads kräftig) */
-function chart14(days){
+/* W: Breite der Zeichenfläche – breitere Karten bekommen eine breitere Fläche, damit das Diagramm nicht übermäßig hoch wird */
+function chart14(days, W0){
   var mx = Math.max.apply(null, days.map(function(d){ return d.v; }).concat([5]));
-  var W = 640, H = 220, pad = 28, bw = (W - pad) / days.length;
+  var W = W0 || 640, H = 220, pad = 28, bw = (W - pad) / days.length;
   var svg = '<svg class="chart" viewBox="0 0 '+W+' '+(H+24)+'" style="width:100%;height:auto;display:block">';
   [0,.5,1].forEach(function(g){ var y = 10 + (H-20)*(1-g); svg += '<line x1="'+pad+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" class="cg"/><text class="ctx" x="'+(pad-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="10">'+Math.round(mx*g)+'</text>'; });
   days.forEach(function(d, ix){
-    var x = pad + ix*bw + bw*0.18, w = bw*0.64, vh = (H-20) * d.v / mx, lh = (H-20) * d.l / mx;
+    var x = pad + ix*bw + bw*0.24, w = bw*0.52, vh = (H-20) * d.v / mx, lh = (H-20) * d.l / mx;
     svg += '<rect x="'+x+'" y="'+(H-10-vh)+'" width="'+w+'" height="'+Math.max(vh,0)+'" rx="4" class="cv"><title>'+d.k+': '+d.v+' Aufrufe</title></rect>';
     svg += '<rect x="'+(x+w*0.2)+'" y="'+(H-10-lh)+'" width="'+(w*0.6)+'" height="'+Math.max(lh,0)+'" rx="3" class="cl"><title>'+d.k+': '+d.l+' Leads</title></rect>';
     if(ix % 2 === 0) svg += '<text x="'+(x+w/2)+'" y="'+(H+12)+'" text-anchor="middle" font-size="10" class="ctx">'+d.k.slice(8)+'.'+d.k.slice(5,7)+'.</text>';
@@ -8314,9 +8332,9 @@ function analyticsAll(VF, h){
   var t = {v:0, s:0, c:0}, rows = [], allLeads = [];
   VF.forEach(function(f){ var ls = leadsOf(f.id); t.v += f.stats.views; t.s += f.stats.starts; t.c += f.stats.completes; allLeads = allLeads.concat(ls); rows.push({f:f, ls:ls, val:ls.reduce(function(a,l){ return a + (l.total||0); }, 0)}); });
   var avg = allLeads.length ? allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0) / allLeads.length : 0;
-  h += '<div class="kpis" style="grid-template-columns:repeat(5,minmax(0,1fr))">'+kpi('Aufrufe', fmtNum(t.v), VF.length+' Funnels zusammen', 'eye', series14(VF,'v'))+kpi('Starts', fmtNum(t.s), (t.v?Math.round(t.s/t.v*100):0)+' % Start-Rate', 'play')+kpi('Leads', fmtNum(allLeads.length), 'alle Funnels', 'inbox', series14(VF,'l'))+kpi('Conversion', (t.v?(t.c/t.v*100):0).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent')+kpi('Ø Anfragewert', fmtMoney(avg), fmtMoney(allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0))+' gesamt', 'receipt')+'</div>';
+  h += kpiRow([kpi('Aufrufe', fmtNum(t.v), VF.length+' Funnels zusammen', 'eye', series14(VF,'v')), kpi('Starts', fmtNum(t.s), (t.v?Math.round(t.s/t.v*100):0)+' % Start-Rate', 'play'), kpi('Leads', fmtNum(allLeads.length), 'alle Funnels', 'inbox', series14(VF,'l')), kpi('Conversion', (t.v?(t.c/t.v*100):0).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent'), kpi('Ø Anfragewert', fmtMoney(avg), fmtMoney(allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0))+' gesamt', 'receipt')]);
   var days = []; for(var i=13;i>=0;i--){ var k = dayKey(Date.now()-i*864e5), dv = 0, dl = 0; VF.forEach(function(f){ var x = (f.stats.daily||{})[k] || {}; dv += x.v || 0; dl += x.l || 0; }); days.push({k:k, v:dv, l:dl}); }
-  h += '<div class="card" style="margin-bottom:16px"><div class="ch"><h3>Letzte 14 Tage</h3><p>alle Funnels</p><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>Leads</span></div></div><div class="cb">'+chart14(days)+'</div></div>';
+  h += '<div class="card" style="margin-bottom:16px"><div class="ch"><h3>Letzte 14 Tage</h3><p>alle Funnels</p><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>Leads</span></div></div><div class="cb">'+chart14(days, 1040)+'</div></div>';
   rows.sort(function(a, b){ return b.ls.length - a.ls.length || b.f.stats.views - a.f.stats.views; });
   h += '<div class="card" style="overflow:auto"><div class="ch"><h3>Funnels im Vergleich</h3><p>Klick öffnet die Details</p></div><table class="t"><thead><tr><th>Funnel</th><th>Aufrufe</th><th>Starts</th><th>Leads</th><th>Conversion</th><th>Ø Wert</th><th style="width:140px">Trend (14 T.)</th></tr></thead><tbody>'
     + rows.map(function(r){ var f = r.f, cv = f.stats.views ? f.stats.completes / f.stats.views * 100 : 0; return '<tr data-a="afid" data-id="'+f.id+'"><td><div class="nm">'+esc(f.name)+'</div><div class="sub">'+(f.status==='live'?'<span class="pill live" style="background:none;padding:0">Live</span>':'Entwurf')+(f.clientId && isAdmin() && !scopeId() && clientById(f.clientId) ? ' · '+esc(clientById(f.clientId).name) : '')+'</div></td><td>'+fmtNum(f.stats.views)+'</td><td>'+fmtNum(f.stats.starts)+'</td><td><b>'+r.ls.length+'</b></td><td>'+cv.toFixed(1).replace('.',',')+' %</td><td>'+(r.ls.length ? fmtMoney(r.val / r.ls.length) : '–')+'</td><td class="trend">'+spark(series14([f],'v'))+'</td></tr>'; }).join('')
@@ -8329,14 +8347,14 @@ function viewAnalytics(){
   if(S.afid !== 'all' && (!S.afid || VF.map(function(x){ return x.id; }).indexOf(S.afid) < 0)) S.afid = multi ? 'all' : (VF[0] || {}).id;
   var f = S.afid === 'all' ? null : getF(S.afid);
   var who = isAdmin() && scopeId() ? scopeLabel() : '';
-  var h = '<div class="page"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div><select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button></div>';
+  var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div><select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button></div>';
   if(!VF.length) return h + '<div class="empty">Noch keine Funnels vorhanden.</div></div>';
   if(S.afid === 'all') return analyticsAll(VF, h);
   loadInsights(f);
   var ls = leadsOf(f.id), st = f.stats;
   var avg = ls.length ? ls.reduce(function(a,l){ return a + (l.total||0); }, 0) / ls.length : 0;
   if(f.demo) h += '<div style="margin:-8px 0 16px"><span class="demo-note">'+I('info',13)+'Dieser Funnel enthält Demo-Daten zur Veranschaulichung.</span></div>';
-  h += '<div class="kpis" style="grid-template-columns:repeat(5,1fr)">'+kpi('Aufrufe', fmtNum(st.views), 'Funnel geöffnet', 'eye')+kpi('Starts', fmtNum(st.starts), (st.views?Math.round(st.starts/st.views*100):0)+' % Start-Rate', 'play')+kpi('Abschlüsse', fmtNum(st.completes), 'Formular abgesendet', 'check')+kpi('Conversion', conv(f).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent')+kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro')+'</div>';
+  h += kpiRow([kpi('Aufrufe', fmtNum(st.views), 'Funnel geöffnet', 'eye'), kpi('Starts', fmtNum(st.starts), (st.views?Math.round(st.starts/st.views*100):0)+' % Start-Rate', 'play'), kpi('Abschlüsse', fmtNum(st.completes), 'Formular abgesendet', 'check'), kpi('Conversion', conv(f).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent'), kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro')]);
   // daily chart
   var days = []; for(var i=13;i>=0;i--){ var k = dayKey(Date.now()-i*864e5); days.push({k:k, v:(st.daily[k]||{}).v||0, l:(st.daily[k]||{}).l||0}); }
   var svg = chart14(days);
@@ -8476,7 +8494,7 @@ function landingCard(){
 }
 function viewSettings(){
   var b = db.brand;
-  var h = '<div class="page" style="max-width:980px"><div class="ph"><div><h1>Einstellungen</h1><p>Brand-Kit, Integrationen und Datenverwaltung.</p></div></div><div class="setgrid">';
+  var h = '<div class="page v3 set"><div class="ph"><div><h1>Einstellungen</h1><p>Brand-Kit, Integrationen und Datenverwaltung.</p></div></div><div class="setgrid">';
   h += '<div class="card"><div class="ch">'+I('palette')+'<h3>Brand-Kit</h3></div><div class="cb"><p class="hint" style="margin:0 0 14px">Standard-Design für neue Funnels. Mit einem Klick auf bestehende Funnels übertragbar.</p>'
     + '<div class="row2"><div class="fld"><label>Primärfarbe</label>'+colorField('brand','primary',b.primary)+'</div><div class="fld"><label>Hintergrund</label>'+colorField('brand','bg',b.bg)+'</div></div>'
     + '<div class="row2"><div class="fld"><label>Schrift</label>'+fontSelect('brand','font',b.font)+'</div><div class="fld"><label>Überschriften</label>'+fontSelect('brand','headingFont',b.headingFont)+'</div></div>'
@@ -10998,15 +11016,15 @@ function viewPortal(){
   var fs = visibleFunnels(), ls = visibleLeads(), c = clientById(myClientId()) || {};
   var views = 0, comp = 0; fs.forEach(function(f){ views += f.stats.views || 0; comp += f.stats.completes || 0; });
   var week = ls.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
-  var h = '<div class="page"><div class="ph"><div><h1>Hallo'+(S.user && S.user.name && !S.as ? ', '+esc(S.user.name.split(' ')[0]) : '')+'</h1><p>Deine Funnels, Anfragen und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
-  h += '<div class="kpis">' + kpi('Aktive Funnels', fs.filter(function(f){ return f.status==='live'; }).length + ' / ' + fs.length, 'freigeschaltet', 'funnel') + kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye') + kpi('Anfragen', fmtNum(ls.length), '<b>+'+week+'</b> in den letzten 7 Tagen', 'inbox') + kpi('Ø Conversion', (views ? comp/views*100 : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Anfrage', 'percent') + '</div>';
+  var h = '<div class="page v3 portal"><div class="ph"><div><h1>Hallo'+(S.user && S.user.name && !S.as ? ', '+esc(S.user.name.split(' ')[0]) : '')+'</h1><p>Deine Funnels, Anfragen und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
+  h += kpiRow([kpi('Aktive Funnels', fs.filter(function(f){ return f.status==='live'; }).length + ' / ' + fs.length, 'freigeschaltet', 'funnel'), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye'), kpi('Anfragen', fmtNum(ls.length), '<b>+'+week+'</b> in den letzten 7 Tagen', 'inbox'), kpi('Ø Conversion', (views ? comp/views*100 : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Anfrage', 'percent')]);
   if(!fs.length) return h + '<div class="empty">Für dich wurden noch keine Funnels freigeschaltet.</div></div>';
   h += '<div class="grid">';
   fs.forEach(function(f){
     var lc = leadsOf(f.id).length, nNew = leadsOf(f.id).filter(function(l){ return l.status==='neu'; }).length;
     h += '<div class="fcard" data-a="portalPreview" data-id="'+f.id+'"><div class="thumb">'+mini(f)+'</div><div class="meta"><div class="nm"><span>'+esc(f.name)+'</span><span class="pill '+(f.status==='live'?'live':'draft')+'" style="flex:none">'+(f.status==='live'?'Live':'Pausiert')+'</span></div>'
-      + '<div class="st"><span><b>'+fmtNum(f.stats.views)+'</b>Aufrufe</span><span><b>'+lc+'</b>Anfragen</span><span><b>'+conv(f).toFixed(1).replace('.',',')+'%</b>CR</span></div>'
-      + '<div style="display:flex;gap:6px;margin-top:12px"><button class="btn sm" data-a="portalLeads" data-id="'+f.id+'">'+I('inbox',13)+'Anfragen'+(nNew?' <span class="pill live nos" style="padding:0 6px">'+nNew+' neu</span>':'')+'</button><button class="btn sm" data-a="portalStats" data-id="'+f.id+'">'+I('chart',13)+'Analytics</button>'+(REMOTE && f.status==='live'?'<button class="btn sm ic" data-a="portalLink" data-id="'+f.id+'" title="Link kopieren">'+I('link',13)+'</button><button class="btn sm ic" data-a="portalQR" data-id="'+f.id+'" title="QR-Code">'+I('grid',13)+'</button>':'')+'</div></div></div>';
+      + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>Anfragen</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><button class="btn sm" data-a="portalLeads" data-id="'+f.id+'">'+I('inbox',13)+'Anfragen'+(nNew?' <span class="pill live nos" style="padding:0 6px">'+nNew+' neu</span>':'')+'</button><button class="btn sm" data-a="portalStats" data-id="'+f.id+'">'+I('chart',13)+'Analytics</button>'+(REMOTE && f.status==='live'?'<button class="btn sm ic" data-a="portalLink" data-id="'+f.id+'" title="Link kopieren">'+I('link',13)+'</button><button class="btn sm ic" data-a="portalQR" data-id="'+f.id+'" title="QR-Code">'+I('grid',13)+'</button>':'')+'</div></div></div>';
   });
   return h + '</div></div>';
 }
@@ -11014,14 +11032,11 @@ function viewPortal(){
 /* ---------- customers (admin) ---------- */
 function viewCustomers(){
   var cs = db.clients || [];
-  var h = '<div class="page"><div class="ph"><div><h1>Kunden</h1><p>Lege Kunden an, vergib Logins und schalte Funnels inkl. aller Daten frei.</p></div><div class="sp"></div><button class="btn pri" data-a="newClient">'+I('plus')+'Neuer Kunde</button></div>';
+  var h = '<div class="page v3 cus"><div class="ph"><div><h1>Kunden</h1><p>Lege Kunden an, vergib Logins und schalte Funnels inkl. aller Daten frei.</p></div><div class="sp"></div><button class="btn pri" data-a="newClient">'+I('plus')+'Neuer Kunde</button></div>';
   if(!cs.length) return h + '<div class="empty">Noch keine Kunden. Lege deinen ersten Kunden an, um Funnels für ihn freizuschalten.</div></div>';
   var since30 = Date.now() - 30*864e5, mrr = 0, liveC = 0, leads30 = 0;
   cs.forEach(function(c){ mrr += +((c.data||{}).price) || 0; db.funnels.forEach(function(f){ if(f.clientId === c.id && f.status === 'live') liveC++; }); db.leads.forEach(function(l){ var f = getF(l.funnelId); if(f && f.clientId === c.id && l.createdAt > since30) leads30++; }); });
-  h += '<div class="kpis">' + kpi('Kunden', cs.length, cs.filter(function(c){ return (db.users||[]).some(function(u){ return u.clientId === c.id; }); }).length + ' mit eigenem Login', 'folder')
-    + kpi('Live-Funnels', liveC, 'für Kunden veröffentlicht', 'funnel')
-    + kpi('Anfragen', fmtNum(leads30), 'letzte 30 Tage', 'inbox')
-    + kpi('Umsatz / Monat', fmtNum(mrr) + ' €', 'aus hinterlegten Paketen', 'percent') + '</div>';
+  h += kpiRow([kpi('Kunden', cs.length, cs.filter(function(c){ return (db.users||[]).some(function(u){ return u.clientId === c.id; }); }).length + ' mit eigenem Login', 'folder'), kpi('Live-Funnels', liveC, 'für Kunden veröffentlicht', 'funnel'), kpi('Anfragen', fmtNum(leads30), 'letzte 30 Tage', 'inbox'), kpi('Umsatz / Monat', fmtNum(mrr) + ' €', 'aus hinterlegten Paketen', 'euro')]);
   h += '<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>Kunde</th><th>Paket</th><th>Funnels</th><th>Logins</th><th>Anfragen (30 T.)</th><th>Seit</th><th></th></tr></thead><tbody>';
   cs.forEach(function(c){
     var fs = db.funnels.filter(function(f){ return f.clientId === c.id; }), sh = fs.filter(function(f){ return f.shared; });
