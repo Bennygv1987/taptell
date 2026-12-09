@@ -108,11 +108,15 @@
       "destination": "/landing/datenschutz.html"
     },
     {
+      "source": "/fuer/:branche([a-z0-9-]+)",
+      "destination": "/landing/fuer/:branche.html"
+    },
+    {
       "source": "/f/:slug",
       "destination": "/api/f?slug=:slug"
     },
     {
-      "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|use-cases|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public)$)[a-z0-9][a-z0-9-]*)",
+      "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|use-cases|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public|fuer|branchen)$)[a-z0-9][a-z0-9-]*)",
       "destination": "/api/f?slug=:slug"
     }
   ],

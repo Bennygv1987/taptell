@@ -143,3 +143,9 @@ _lb = _lb.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="
 _lb = _lb.replace('<html lang="de">', '<!-- automatisch erzeugt aus landing/index.html + src/landing-b.css (python3 src/build.py) – nicht von Hand bearbeiten -->\n<html lang="de">', 1)
 (d.parent/'landing'/'index-b.html').write_text(_lb)
 print('landing/index-b.html erzeugt')
+
+# ---- Branchenseiten taptell.de/fuer/<branche> aus src/branchen.json erzeugen ----
+import sys as _sys
+_sys.path.insert(0, str(d))
+import branchen as _branchen
+print('landing/fuer erzeugt:', ', '.join(_branchen.build()))

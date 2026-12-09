@@ -509,7 +509,7 @@ function tFeedbackOp(c){
   var pDankeJa = P('Finish', [img(c.img.finish, c.heroRatio, c.pos.finish), heart(),
     h(t.jaHead, {size:24})].concat(t.jaText ? [B('text', {text:t.jaText, align:'center'})] : []), {opStep:7, allowBack:false, submitOnEnter:true, autoButton:false});
   var pKontakt = P('Kontakt ja', [
-    img(c.img.kontakt, '3:2', c.pos.kontakt, {mb:32}),
+    img(c.img.kontakt, c.kontaktRatio || '3:2', c.pos.kontakt, {mb:32}),
     h(t.kontaktHead),
     B('text', {text:'🔒 Deine Daten werden ***ausschließlich*** zur Kontaktaufnahme bezüglich deines Feedbacks verwendet.', align:'center', mb:32}),
     B('input', {label:'', placeholder:'Vorname', key:'name.firstName', required:true, errorText:REQ, half:true, mb:12}),
@@ -520,9 +520,13 @@ function tFeedbackOp(c){
   var pWunsch = P('Kontakt gewünscht', [badge(t.wunschBadge),
     h('Wir würden das gerne wieder gut machen.'),
     B('text', {text:t.wunschText, align:'center', mb:32}),
-    B('choice', {question:'', key:'Kontaktwunsch', layout:'image', ratio:'4:3', required:false, autoNext:true, options:[
+    /* ohne Bilder für Ja/Nein (Branchen-Beispiele): schlichte Liste */
+    B('choice', c.img.ja ? {question:'', key:'Kontaktwunsch', layout:'image', ratio:'4:3', required:false, autoNext:true, options:[
       O('Ja, gerne!', '', {oid:c.ids.ja, odesc:'Du kannst Auswählen in welcher Form wir Dich kontaktieren dürfen.', img:A+c.img.ja, pos:c.pos.ja, sub:'Du kannst Auswählen in welcher Form wir Dich kontaktieren dürfen.', goto:pKontakt.id}),
-      O('Nein, das passt schon...', '', {oid:c.ids.nein, img:A+c.img.nein2, pos:c.pos.nein2, goto:pDankeNein.id})]})], {opStep:4});
+      O('Nein, das passt schon...', '', {oid:c.ids.nein, img:A+c.img.nein2, pos:c.pos.nein2, goto:pDankeNein.id})]}
+      : {question:'', key:'Kontaktwunsch', layout:'list', required:false, autoNext:true, options:[
+      O('Ja, gerne!', '', {sub:'Wir melden uns persönlich per E-Mail.', goto:pKontakt.id}),
+      O('Nein, das passt schon', '', {goto:pDankeNein.id})]})], {opStep:4});
   var pGut = P('Was hat gut gefallen', [
     h(t.gutHead, {mb:32}),
     B('choice', {question:'', key:'lob', layout:'checklist', multi:true, autoNext:false, required:true, errorText:MUST, mb:16, options:opts(c.lob)}),
@@ -568,8 +572,8 @@ function tFeedbackOp(c){
 
   return {name:c.name, desc:c.desc, cats:['Feedback'],
     theme:theme('clean', {primary:PRI, primaryText:'#ffffff', bg:'#ffffff', surface:'#f4f4f4', text:'#2b2a2b', muted:'#6f6e6f', font:'Inter Tight', headingFont:'Onest', radius:6, btnRadius:4,
-      headingWeight:700, headingLs:0, lineHeight:1.5, logoImg:A+'logo.png', logoH:c.logoH, progress:'bar', progressTop:true, backButton:false, animation:'slide', pad:24, btnPad:7, btnWeight:600, customCss:css}),
-    settings:{currency:'EUR', basePrice:0, address:'du', webhookFormat:'onepage', onepageForm:c.form, onepageFormId:c.formId, onepageSiteId:'7e7ce4b6-1606-4c36-9ae6-58d3b6f1b8e2'},
+      headingWeight:700, headingLs:0, lineHeight:1.5, logoImg:c.logoText ? '' : A+'logo.png', logoText:c.logoText || '', logoH:c.logoH, progress:'bar', progressTop:true, backButton:false, animation:'slide', pad:24, btnPad:7, btnWeight:600, customCss:css}),
+    settings:c.form ? {currency:'EUR', basePrice:0, address:'du', webhookFormat:'onepage', onepageForm:c.form, onepageFormId:c.formId, onepageSiteId:'7e7ce4b6-1606-4c36-9ae6-58d3b6f1b8e2'} : {currency:'EUR', basePrice:0, address:'du'},
     pages:[pStart, pProblem, pGut, pWunsch, pKontakt, pDankeJa, pDankeNein, pGoogle]};
 }
 /* Google-Link des Kölner Zoos aus dem Onepage-Original. Beim Schwimmbad: echten Bewertungslink im Editor eintragen (Button auf der Seite „Finish Bewertung“). */
@@ -616,6 +620,50 @@ function tExtrablatt(){
       googleHead:'Vielen Dank für Dein tolles Feedback.'},
     problem:[['Zu lange gewartet',''],['Bestellung war falsch oder unvollständig',''],['Essen / Getränke nicht gut',''],['Service unfreundlich oder unaufmerksam',''],['Tisch/Laden nicht sauber',''],['Zu laut/ungemütlich',''],['Preis-Leistung passt nicht',''],['Produkt war nicht verfügbar',''],['Sonstiges','']],
     lob:[['Essen',''],['Service',''],['Atmosphäre',''],['Freundlichkeit',''],['Schnelligkeit',''],['Ambiente',''],['Sonstiges','']]});
+}
+
+/* ---------- Feedback-Funnels für die Branchenseiten taptell.de/fuer/… ----------
+   Gleicher Aufbau wie der Kölner Zoo (Smiley → Problem/Lob → Kontakt oder Google), eigene Texte und Gründe je Branche.
+   Betriebsnamen sind Beispiele. Startbild: freigestelltes Motiv auf Weiß mit leichtem Schatten (assets/branchen/). */
+var BRANCH_FB = {
+  friseur:{name:'Salon Nova', color:'#9a5a36', emo:'✂️', head:'Wie zufrieden bist du mit __deinem Besuch__ bei uns?', sub:'Dein Feedback hilft uns, jeden Termin noch besser zu machen.',
+    problem:['Wartezeit trotz Termin','Ergebnis passt nicht','Beratung','Freundlichkeit','Sauberkeit','Preis-Leistung','Terminbuchung','Sonstiges'],
+    lob:['Ergebnis','Beratung','Freundlichkeit','Atmosphäre','Pünktlichkeit','Sauberkeit','Preis-Leistung','Sonstiges'],
+    google:'Das hilft anderen bei der Suche nach einem guten Salon – und uns als kleinem Team sehr.'},
+  kosmetik:{name:'Studio Lumi', color:'#94566a', emo:'✨', head:'Wie hat dir __deine Behandlung__ heute gefallen?', sub:'Dein Feedback hilft uns, dich beim nächsten Mal noch besser zu verwöhnen.',
+    problem:['Ergebnis der Behandlung','Beratung','Wartezeit','Hygiene','Atmosphäre','Preis-Leistung','Terminvereinbarung','Sonstiges'],
+    lob:['Ergebnis','Beratung','Entspannte Atmosphäre','Hygiene','Freundlichkeit','Produkte','Pünktlichkeit','Sonstiges'],
+    google:'Das hilft anderen, ein Studio zu finden, dem sie vertrauen können.'},
+  freizeitpark:{name:'Erlebnispark Sonnental', color:'#c2410c', emo:'🎢', head:'Wie hat Dir __Dein Tag__ im Park gefallen?', sub:'Dein Feedback hilft uns, den Park für alle Besucher noch schöner zu machen.',
+    problem:['Wartezeiten','Preise','Gastronomie','Sauberkeit','Attraktion geschlossen','Orientierung im Park','Freundlichkeit','Parken & Anreise','Sonstiges'],
+    lob:['Attraktionen','Shows','Gastronomie','Sauberkeit','Freundlichkeit','Familienfreundlich','Organisation','Sonstiges'],
+    google:'Das hilft anderen Familien bei der Planung ihres nächsten Ausflugs.'},
+  gastro:{name:'Trattoria Bella', color:'#a82c24', emo:'🍝', head:'Wie war __Dein Besuch__ heute bei uns?', sub:'Dein Feedback hilft uns, jeden Abend ein bisschen besser zu werden.',
+    problem:['Wartezeit','Essen','Bestellung falsch','Service','Sauberkeit','Lautstärke','Preis-Leistung','Sonstiges'],
+    lob:['Essen','Service','Ambiente','Freundlichkeit','Schnelligkeit','Getränke','Preis-Leistung','Sonstiges'],
+    google:'Das hilft anderen Gästen bei der Wahl ihres Restaurants – und uns als Familienbetrieb sehr.'},
+  hotel:{name:'Hotel Rheinblick', color:'#1f3a5f', emo:'🛎️', head:'Wie zufrieden bist du mit __deinem Aufenthalt__?', sub:'Dein Feedback hilft uns, jeden Aufenthalt noch angenehmer zu machen.',
+    problem:['Check-in','Sauberkeit im Zimmer','Lärm','Bett & Schlaf','Frühstück','WLAN','Freundlichkeit','Preis-Leistung','Sonstiges'],
+    lob:['Zimmer','Sauberkeit','Frühstück','Lage','Freundlichkeit','Ruhe','Ausstattung','Sonstiges'],
+    google:'Das hilft anderen Reisenden bei der Wahl ihres Hotels.'},
+  fitness:{name:'FitWerk', color:'#1d4ed8', emo:'💪', head:'Wie zufrieden bist du mit __deinem Training__ bei uns?', sub:'Dein Feedback hilft uns, das Studio für alle Mitglieder besser zu machen.',
+    problem:['Zu voll','Geräte defekt','Sauberkeit','Duschen & Umkleiden','Betreuung','Kursangebot','Freundlichkeit','Vertrag & Preise','Sonstiges'],
+    lob:['Geräte','Trainer','Kurse','Sauberkeit','Atmosphäre','Öffnungszeiten','Community','Sonstiges'],
+    google:'Das hilft anderen, ein Studio zu finden, in dem sie sich wohlfühlen.'},
+  wellness:{name:'Spa Auszeit', color:'#4f6f60', emo:'🌿', head:'Wie entspannt war __Deine Auszeit__ bei uns?', sub:'Dein Feedback hilft uns, jeden Besuch noch erholsamer zu machen.',
+    problem:['Wartezeit','Massage & Behandlung','Ruhe','Sauberkeit','Saunabereich','Temperatur','Freundlichkeit','Preis-Leistung','Sonstiges'],
+    lob:['Massage & Behandlung','Ruhe & Entspannung','Saunen','Sauberkeit','Freundlichkeit','Ambiente','Preis-Leistung','Sonstiges'],
+    google:'Das hilft anderen, ihren Ort zum Abschalten zu finden.'}
+};
+function tBranchFb(k){
+  var b = BRANCH_FB[k], im = k + '.jpg', l = function(a){ return a.map(function(x){ return [x, '']; }); };
+  return tFeedbackOp({name:'Feedback-Funnel ' + b.name, desc:'Beispiel für die Branchenseite: Smiley-Bewertung, Zufriedene zu Google, Kritik geht zuerst an den Betrieb.',
+    assets:'/assets/branchen/', primary:b.color, logoText:b.name, logoH:24, form:'', formId:'', startRatio:'2:1', heroRatio:'2:1', kontaktRatio:'2:1',
+    googleUrl:'https://www.google.com/maps', googleText:b.google,
+    consent:'Ich stimme zu, dass ' + b.name + ' mich zu meinem Feedback per E-Mail kontaktieren darf.',
+    start:{head:b.emo + '\n' + b.head, sub:b.sub},
+    img:{start:im, finish:im, nein:im, google:im, kontakt:im},
+    pos:{}, ids:{ja:'', nein:'', consent:''}, problem:l(b.problem), lob:l(b.lob)});
 }
 
 /* Montagebericht Holz Gehlen – nach Onepage /gehlen-montagebericht (dort noch nicht im Einsatz).
@@ -1182,7 +1230,7 @@ function tGlueckslos(){
 }
 
 var TEMPLATES = [
-  {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
+  {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'fb-friseur', make:function(){ return tBranchFb('friseur'); }}, {id:'fb-kosmetik', make:function(){ return tBranchFb('kosmetik'); }}, {id:'fb-freizeitpark', make:function(){ return tBranchFb('freizeitpark'); }}, {id:'fb-gastro', make:function(){ return tBranchFb('gastro'); }}, {id:'fb-hotel', make:function(){ return tBranchFb('hotel'); }}, {id:'fb-fitness', make:function(){ return tBranchFb('fitness'); }}, {id:'fb-wellness', make:function(){ return tBranchFb('wellness'); }}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
   {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank}
 ];
