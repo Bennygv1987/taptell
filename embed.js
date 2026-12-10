@@ -1486,6 +1486,17 @@ FP.footer = function(f, edit){
 FP.consentOn = function(f){ return !!(f && f.settings && f.settings.ccOn); };
 FP.getConsent = function(f){ try{ return JSON.parse(localStorage.getItem('tt-consent-' + (f.id || 'f'))); }catch(e){ return null; } };
 FP.allowed = function(f, cat){ if(!FP.consentOn(f)) return true; var c = FP.getConsent(f); return !!(c && c[cat]); };
+/* Meta Conversions API: Event-ID (gleich im Pixel und auf dem Server, damit Meta nur einmal zählt) und
+   Browser-Kennungen für den Server-Versand. Nur mit Pixel und Einwilligung in Marketing, sonst bleibt der Lead ohne. */
+FP.metaLead = function(f, lead, q){
+  if(!(f && f.settings && f.settings.pixel) || !FP.allowed(f, 'mkt')) return '';
+  var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a);
+  var eid = Array.prototype.map.call(a, function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  var ck = function(n){ var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };
+  lead.meta = {eid:eid, fbp:ck('_fbp'), fbc:ck('_fbc') || (q && q.fbclid ? 'fb.1.' + Date.now() + '.' + q.fbclid : ''), ua:navigator.userAgent.slice(0, 400)};
+  return eid;
+};
+FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('track', 'Lead', data, {eventID:eid}); else window.fbq('track', 'Lead', data); };
 FP.showConsent = function(f, opts, done){
   opts = opts || {};
   var s = f.settings || {}, t = f.theme || {}, prev = FP.getConsent(f) || {};
@@ -2366,12 +2377,14 @@ window.FP = FP;
       },
       onSubmit:function(lead){
         lead.utm = Q; lead.page = location.href; lead.embed = true; lead.userAgent = navigator.userAgent.slice(0, 160);
+        /* Einwilligung und Meta-Kennungen vor dem Absenden anhängen, sonst fehlen sie im gespeicherten Lead */
+        if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
+        var eid = FP.metaLead(F, lead, Q);
         var ob = getOutbox(C), sent = ob ? ob.submit(slug, lead) : rpc(C, 'submit_lead', {p_slug:slug, p_lead:lead});
         if(lead.onepage) lead.onepage.data.source.page.slug = '/' + slug;
         if(S.webhook){ try{ fetch(S.webhook, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(lead.onepage || {type:'lead', funnelId:F.id, funnel:F.name, ts:new Date().toISOString(), lead:lead})}).catch(function(){}); }catch(e){} }
-        if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
         /* Tracking der Website nur mit Einwilligung (wenn das Cookie-Banner des Funnels aktiv ist) */
-        if(window.fbq && FP.allowed(F, 'mkt')) window.fbq('track', 'Lead', {value:lead.total || 0, currency:S.currency || 'EUR'});
+        if(FP.allowed(F, 'mkt')) FP.fbLead(eid, {value:lead.total || 0, currency:S.currency || 'EUR'});
         if(window.dataLayer && FP.allowed(F, 'perf')) window.dataLayer.push({event:'taptell_lead', funnel:F.name, value:lead.total || 0});
         if(S.redirect){ var t0 = Date.now(), left = false, leave = function(){ if(left) return; left = true; location.href = S.redirect; };
           setTimeout(leave, 5000); sent.then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }

@@ -13,8 +13,11 @@
 //   VAPID_PUBLIC_KEY      – Push-Mitteilungen (npx web-push generate-vapid-keys), siehe supabase/push.sql
 //   VAPID_PRIVATE_KEY     – dazu der private Schlüssel
 //   VAPID_SUBJECT         – z. B. mailto:anfragen@taptell.de
+// Meta Conversions API braucht keine Secrets hier: Pixel-ID und Zugriffsschlüssel stehen pro Funnel
+// in settings.pixel bzw. settings.automation.meta (siehe _shared/meta-capi.mjs).
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
 import { automationMessage, sampleLead, varsFor, renderText } from '../_shared/automation-mail.mjs';
+import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -40,6 +43,7 @@ type Automation = {
   confirm?: MailOptions & { replyTo?: string; delay?: number | string };
   rules?: Rule[];
   webhooks?: Hook[];
+  meta?: { token?: string; testCode?: string };
 };
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -246,7 +250,19 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     }
   }
 
-  // 4) Push-Mitteilungen an die Geräte von Admins und Kunde
+  // 4) Meta Conversions API: dasselbe „Lead“-Event wie das Pixel, vom Server aus (Event-ID verhindert Doppelzählung).
+  //    Ohne Pixel-ID oder Schlüssel still überspringen; ohne Einwilligung protokollieren, aber nichts senden.
+  if (!only || only.kind === 'meta') {
+    const skip = capiSkip(lead, funnel);
+    const target = 'Meta Conversions API';
+    if (skip === 'keine Einwilligung in Marketing') await log('webhook', target, { status: 'skipped', error: skip });
+    else if (!skip) {
+      const event = await buildLeadEvent(lead, funnel, { origin: env('APP_URL') || 'https://taptell.de' });
+      await log('webhook', target, await sendLeadEvent(event, funnel, { testCode: only ? a.meta?.testCode : '' }));
+    } else if (only) results.push({ kind: 'webhook', target, status: 'skipped', error: skip });
+  }
+
+  // 5) Push-Mitteilungen an die Geräte von Admins und Kunde
   if (!only) {
     try {
       const p = await pushLead(admin, lead, funnel);
@@ -295,8 +311,12 @@ Deno.serve(async (req) => {
     const { data: funnel } = await admin.from('funnels').select('*').eq('id', body.funnel_id).single();
     if (!funnel) return json({ error: 'Funnel nicht gefunden – erst speichern' }, 404);
     if (body.automation) funnel.settings = { ...(funnel.settings ?? {}), automation: body.automation }; // ungespeicherte Änderungen testen
+    if (typeof body.pixel === 'string') funnel.settings = { ...(funnel.settings ?? {}), pixel: body.pixel };
     const to = splitMails(body.to || me.email);
-    const results = await processLead(admin, sampleLead(funnel), funnel, { kind: body.test, hookId: body.webhook_id, to });
+    const sample: any = sampleLead(funnel);
+    // Meta-Test: wie eine echte Anfrage mit Einwilligung, Browser-Kennung vom Dashboard
+    if (body.test === 'meta') sample.data = { ...sample.data, meta: { eid: 'test-' + crypto.randomUUID(), ua: req.headers.get('user-agent') ?? '' }, consent: { mkt: true } };
+    const results = await processLead(admin, sample, funnel, { kind: body.test, hookId: body.webhook_id, to });
     return json({ ok: true, results });
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 500);

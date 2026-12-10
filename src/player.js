@@ -1484,6 +1484,17 @@ FP.footer = function(f, edit){
 FP.consentOn = function(f){ return !!(f && f.settings && f.settings.ccOn); };
 FP.getConsent = function(f){ try{ return JSON.parse(localStorage.getItem('tt-consent-' + (f.id || 'f'))); }catch(e){ return null; } };
 FP.allowed = function(f, cat){ if(!FP.consentOn(f)) return true; var c = FP.getConsent(f); return !!(c && c[cat]); };
+/* Meta Conversions API: Event-ID (gleich im Pixel und auf dem Server, damit Meta nur einmal zählt) und
+   Browser-Kennungen für den Server-Versand. Nur mit Pixel und Einwilligung in Marketing, sonst bleibt der Lead ohne. */
+FP.metaLead = function(f, lead, q){
+  if(!(f && f.settings && f.settings.pixel) || !FP.allowed(f, 'mkt')) return '';
+  var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a);
+  var eid = Array.prototype.map.call(a, function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  var ck = function(n){ var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };
+  lead.meta = {eid:eid, fbp:ck('_fbp'), fbc:ck('_fbc') || (q && q.fbclid ? 'fb.1.' + Date.now() + '.' + q.fbclid : ''), ua:navigator.userAgent.slice(0, 400)};
+  return eid;
+};
+FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('track', 'Lead', data, {eventID:eid}); else window.fbq('track', 'Lead', data); };
 FP.showConsent = function(f, opts, done){
   opts = opts || {};
   var s = f.settings || {}, t = f.theme || {}, prev = FP.getConsent(f) || {};

@@ -2438,6 +2438,8 @@ function panelSettings(){
     + (s.webhookFormat === 'onepage' ? '<div class="fld"><label>Formularname (wie in Onepage)</label><input class="inp" data-s="onepageForm" value="'+esc(s.onepageForm||'')+'" placeholder="'+esc(f.name)+'"><div class="hint">Erscheint in data.leadInfo und data.source.page.title.</div></div>' : '')
     + '<div class="fld"><label>Weiterleitung nach Absenden (optional)</label><input class="inp" data-s="redirect" value="'+esc(s.redirect||'')+'" placeholder="https://deine-seite.de/danke"></div>'
     + '<div class="fld"><label>Meta Pixel ID (optional)</label><input class="inp" data-s="pixel" value="'+esc(s.pixel||'')+'" placeholder="123456789012345"><div class="hint">Feuert PageView, FunnelStart, FunnelStep (jede Seite), FunnelClick (Links und WhatsApp) und Lead. Mit Cookie-Banner erst nach Einwilligung in Marketing.</div></div>'
+    + (function(){ var cm = (s.automation && s.automation.meta) || {}; return '<div id="capi"'+(s.pixel ? '' : ' hidden')+'><div class="fld"><label>Conversions API: Zugriffsschlüssel (optional)</label><input class="inp" type="password" autocomplete="off" spellcheck="false" data-capi="token" value="'+esc(cm.token||'')+'" placeholder="EAAB…"><div class="hint">Meldet jede Anfrage zusätzlich vom Server an Meta, auch wenn der Browser das Pixel blockiert. Meta zählt sie trotzdem nur einmal. Den Schlüssel erzeugst du im Events Manager unter Einstellungen des Pixels. Er wird nie öffentlich ausgeliefert.</div></div>'
+      + '<div class="fld" id="capi-test"'+(cm.token ? '' : ' hidden')+'><label>Test-Code</label><input class="inp" data-capi="testCode" value="'+esc(cm.testCode||'')+'" placeholder="TEST12345" spellcheck="false"><button class="btn sm" style="width:100%;justify-content:center;margin-top:8px" data-a="capiTest">'+I('send',13)+'Test-Event senden</button><div class="hint">Aus dem Events Manager unter Ereignisse testen. Gilt nur für diesen Knopf, echte Anfragen gehen ohne Test-Code an Meta.</div></div></div>'; })()
     + '<div class="fld"><label>Anrede in Hinweisen</label><div class="segf">'+[['du','Du'],['sie','Sie']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="address" data-v="'+x[0]+'" data-t="string" class="'+((s.address||'du')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div><div class="hint">Gilt für Fehlermeldungen wie „Bitte wähle eine Option“.</div></div></div>';
   /* Cookie-Banner (DSGVO): ein-/ausschaltbar, Texte, Farben, Kategorien */
   var ccT = f.theme || {}, ccTg = function(k, label){ return '<label class="tgl"><span>'+label+'</span><input type="checkbox" data-s="'+k+'" data-bool data-inv'+(s[k] !== false ? ' checked' : '')+'><span class="sw"></span></label>'; };
@@ -3921,6 +3923,19 @@ function autoModal(f, tab){
   return m;
 }
 function autoTest(f, kind, hook){
+  if(kind === 'meta'){
+    var cm = (f.settings.automation && f.settings.automation.meta) || {};
+    if(!REMOTE) return toast('Demo-Modus: Der Test an Meta geht erst mit Supabase.');
+    if(!cm.testCode) return toast('Trag erst den Test-Code aus dem Events Manager ein.');
+    toast('Sende Test-Event an Meta …');
+    sb.functions.invoke('lead-notify', {body:{test:'meta', funnel_id:f.id, pixel:String(f.settings.pixel || ''), automation:auto(f)}}).then(function(r){
+      var err = r.error || (r.data && r.data.error); if(err) return toast('Test fehlgeschlagen: ' + (err.message || err));
+      var x = ((r.data && r.data.results) || [])[0];
+      if(!x) return toast('Nichts gesendet. Prüfe Pixel-ID und Zugriffsschlüssel.');
+      toast(x.status === 'ok' || x.status === 'test' ? 'Meta hat das Test-Event angenommen. Es erscheint gleich unter Ereignisse testen.' : 'Meta meldet: ' + (x.error || x.status));
+    });
+    return;
+  }
   if(!REMOTE){
     if(kind === 'webhook'){ toast('Demo-Modus: Webhook-Test geht erst mit Supabase. Beispiel-Daten stehen unter Veröffentlichen → Erweitert.'); return; }
     var pv = emailPreview(f, kind === 'confirm' ? 'confirm' : 'notify');
@@ -3936,7 +3951,7 @@ function autoTest(f, kind, hook){
   });
 }
 function deliveryLog(f){
-  var draw = function(rows){ return rows.length ? '<table class="t"><thead><tr><th>Zeit</th><th>Art</th><th>Ziel</th><th>Status</th></tr></thead><tbody>'+rows.map(function(r){ return '<tr><td>'+fmtDT(new Date(r.created_at).getTime())+'</td><td>'+(r.kind==='email'?'E-Mail':'Webhook')+'</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.target)+'</td><td><span class="pill '+(r.status==='ok'||r.status==='test'?'live':'draft')+'">'+(r.status==='ok'?'zugestellt':r.status==='test'?'Test':r.status==='skipped'?'übersprungen':'fehlgeschlagen')+(r.http_status?' · '+r.http_status:'')+'</span>'+(r.error?'<div class="sub">'+esc(r.error.slice(0,120))+'</div>':'')+(r.attempts>1?'<div class="sub">'+r.attempts+' Versuche</div>':'')+'</td></tr>'; }).join('')+'</tbody></table>' : '<div class="emptyp">'+I('list',18)+'<div>Noch keine Zustellungen.</div></div>'; };
+  var draw = function(rows){ return rows.length ? '<table class="t"><thead><tr><th>Zeit</th><th>Art</th><th>Ziel</th><th>Status</th></tr></thead><tbody>'+rows.map(function(r){ return '<tr><td>'+fmtDT(new Date(r.created_at).getTime())+'</td><td>'+(r.kind==='email'?'E-Mail':r.kind==='push'?'Push':/^Meta/.test(r.target)?'Meta':'Webhook')+'</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.target)+'</td><td><span class="pill '+(r.status==='ok'||r.status==='test'?'live':'draft')+'">'+(r.status==='ok'?'zugestellt':r.status==='test'?'Test':r.status==='skipped'?'übersprungen':'fehlgeschlagen')+(r.http_status?' · '+r.http_status:'')+'</span>'+(r.error?'<div class="sub">'+esc(r.error.slice(0,120))+'</div>':'')+(r.attempts>1?'<div class="sub">'+r.attempts+' Versuche</div>':'')+'</td></tr>'; }).join('')+'</tbody></table>' : '<div class="emptyp">'+I('list',18)+'<div>Noch keine Zustellungen.</div></div>'; };
   var m = modal({title:'Zustell-Protokoll', sub:'Die letzten 50 E-Mails und Webhooks von „'+f.name+'“.', size:'mid', body:'<div id="dlog">'+(REMOTE?'<div class="emptyp">Lädt …</div>':'<div class="emptyp">'+I('info',18)+'<div>Das Protokoll füllt sich, sobald TapTell mit Supabase verbunden ist.</div></div>')+'</div>', foot:'<button class="btn pri" data-close>Schließen</button>'});
   if(REMOTE) sb.from('deliveries').select('*').eq('funnel_id', f.id).order('created_at', {ascending:false}).limit(50).then(function(r){ var box = m.el.querySelector('#dlog'); if(box) box.innerHTML = r.error ? '<div class="emptyp">'+esc(r.error.message)+'</div>' : draw(r.data || []); });
 }
@@ -4387,6 +4402,7 @@ window.addEventListener('beforeunload', function(e){ if(REMOTE && (syncing || sa
 var ACT = {
   logout:function(){ logout(); },
   ccPreview:function(){ FP.showConsent(F(), {preview:true}); },
+  capiTest:function(){ autoTest(F(), 'meta'); },
   shrinkImages:async function(el){
     var f = F(), list = heavyImages(f); if(!f || !list.length || el.disabled) return;
     el.disabled = true; el.innerHTML = I('images',13)+'Wird verkleinert …';
@@ -4657,6 +4673,8 @@ document.addEventListener('input', function(e){
   if(el.id === 'fname' || el.hasAttribute('data-fn')){ var f = F(); snap(); f.name = el.value || 'Unbenannt'; touch(); if(el.id === 'fname') el.size = Math.max(8, el.value.length); else { var fn = $('#fname'); if(fn) fn.value = f.name; } return; }
   if(el.hasAttribute('data-brand')){ var k0 = el.getAttribute('data-brand'), v0 = readVal(el); db.brand[k0] = v0; syncColor(el, 'brand', k0, v0); rangeLabel(el); save(); return; }
   if(el.hasAttribute('data-def')){ db.defaults[el.getAttribute('data-def')] = el.value; save(); return; }
+  /* Meta Conversions API: liegt unter settings.automation, damit es nie an Besucher ausgeliefert wird */
+  if(el.hasAttribute('data-capi')){ var cf = F(), ck = el.getAttribute('data-capi'); snap(); cf.settings.automation = cf.settings.automation || {}; cf.settings.automation.meta = cf.settings.automation.meta || {}; cf.settings.automation.meta[ck] = el.value.trim(); touch(); if(ck === 'token' && $('#capi-test')) $('#capi-test').hidden = !el.value.trim(); return; }
   var scope = ['p','pp','t','s'].filter(function(s){ return el.hasAttribute('data-'+s); })[0];
   if(scope){
     var k = el.getAttribute('data-'+scope), v = readVal(el);
@@ -4665,6 +4683,7 @@ document.addEventListener('input', function(e){
     if(v === undefined){ var tgt = scope==='p'?selBlock().props:scope==='pp'?curPage():scope==='t'?F().theme:F().settings; delete tgt[k]; touch(); }
     else setScoped(scope, k, v);
     rangeLabel(el);
+    if(scope === 's' && k === 'pixel' && $('#capi')) $('#capi').hidden = !String(v || '').trim(); /* Conversions API erst mit Pixel zeigen, ohne neu zu zeichnen (Fokus bleibt) */
     if(el.classList.contains('fontsel')){ el.style.fontFamily = FP.fontStack(v || 'Inter'); if(scope === 't' && (FP.FONT_ALIAS[v] || $('.psec .callout'))) setTimeout(renderRight, 0); } /* Lizenz-Hinweis sofort zeigen */
     renderCanvas(true);
     if(scope === 'pp' && k === 'name'){ renderLeft(); }

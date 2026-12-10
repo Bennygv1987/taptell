@@ -79,11 +79,12 @@
       onSubmit:function(lead){
         lead.utm = Q; lead.page = location.href; lead.userAgent = navigator.userAgent.slice(0, 160);
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
+        var eid = FP.metaLead(F, lead, Q);
         var sent = outbox ? outbox.submit(slug, lead) : sb.rpc('submit_lead', {p_slug:slug, p_lead:lead});
         if(lead.onepage) lead.onepage.data.source.page.slug = '/' + slug;
         /* text/plain: einfacher Request ohne CORS-Vorabprüfung, der Inhalt ist trotzdem JSON */
         if(S.webhook){ try{ fetch(S.webhook, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(lead.onepage || {type:'lead', funnelId:F.id, funnel:F.name, ts:new Date().toISOString(), lead:lead})}).catch(function(){}); }catch(e){} }
-        if(window.fbq) fbq('track', 'Lead', {value:lead.total || 0, currency:S.currency || 'EUR'});
+        FP.fbLead(eid, {value:lead.total || 0, currency:S.currency || 'EUR'});
         /* Weiterleitung erst, wenn die Anfrage angekommen ist (höchstens 5 s warten, sie bleibt sonst im Speicher) */
         if(S.redirect){ var t0 = Date.now(), left = false, leave = function(){ if(left) return; left = true; location.href = S.redirect; };
           setTimeout(leave, 5000); sent.then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }
