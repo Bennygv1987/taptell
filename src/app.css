@@ -1299,6 +1299,16 @@ table.t.ex td:nth-child(4){min-width:160px}
 .xq i{display:block;height:100%;border-radius:inherit;background:var(--bad);opacity:.75}
 .xqv{display:inline-block;width:44px;text-align:right;font-weight:600}
 .xq.n i{background:var(--acc);opacity:1}
+/* Quellen im Vergleich: Zeile wählt die Quelle für die ganze Auswertung */
+table.t.ex tr.pick{cursor:pointer;transition:background-color var(--dur-fast) ease}
+table.t.ex tr.pick:active{background:var(--hover)}
+table.t.ex tr.pick.on{background:var(--accS)}
+table.t.ex tr.pick.on .nm{color:var(--acc)}
+@media (hover:hover) and (pointer:fine){table.t.ex tr.pick:hover{background:var(--hover)}table.t.ex tr.pick.on:hover{background:var(--accS)}}
+table.srct td:nth-child(4){min-width:0}
+table.srct td:nth-child(5){min-width:160px}
+.callout.srcf{align-items:center}
+.callout.srcf>div{flex:1}
 .xtag{display:inline-flex;margin-left:6px;padding:1px 7px;border-radius:var(--r-pill);background:var(--badS);color:var(--badT);font-size:var(--fs-11);font-weight:600}
 .insg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:10px;align-items:center;font-size:var(--fs-13);margin-bottom:9px}

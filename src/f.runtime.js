@@ -77,7 +77,7 @@
         track(type === 'complete' ? 'lead' : type, d);
       },
       onSubmit:function(lead){
-        lead.utm = Q; lead.page = location.href; lead.userAgent = navigator.userAgent.slice(0, 160);
+        lead.utm = Q; lead.src = String(src).slice(0, 60); lead.page = location.href; lead.userAgent = navigator.userAgent.slice(0, 160);
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
         var eid = FP.metaLead(F, lead, Q);
         var sent = outbox ? outbox.submit(slug, lead) : sb.rpc('submit_lead', {p_slug:slug, p_lead:lead});

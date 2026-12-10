@@ -2808,6 +2808,16 @@ table.t.ex td:nth-child(4){min-width:160px}
 .xq i{display:block;height:100%;border-radius:inherit;background:var(--bad);opacity:.75}
 .xqv{display:inline-block;width:44px;text-align:right;font-weight:600}
 .xq.n i{background:var(--acc);opacity:1}
+/* Quellen im Vergleich: Zeile wählt die Quelle für die ganze Auswertung */
+table.t.ex tr.pick{cursor:pointer;transition:background-color var(--dur-fast) ease}
+table.t.ex tr.pick:active{background:var(--hover)}
+table.t.ex tr.pick.on{background:var(--accS)}
+table.t.ex tr.pick.on .nm{color:var(--acc)}
+@media (hover:hover) and (pointer:fine){table.t.ex tr.pick:hover{background:var(--hover)}table.t.ex tr.pick.on:hover{background:var(--accS)}}
+table.srct td:nth-child(4){min-width:0}
+table.srct td:nth-child(5){min-width:160px}
+.callout.srcf{align-items:center}
+.callout.srcf>div{flex:1}
 .xtag{display:inline-flex;margin-left:6px;padding:1px 7px;border-radius:var(--r-pill);background:var(--badS);color:var(--badT);font-size:var(--fs-11);font-weight:600}
 .insg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:10px;align-items:center;font-size:var(--fs-13);margin-bottom:9px}
@@ -7971,7 +7981,7 @@ function resetData(fids, label){
   if(!fids.length){ toast('Keine Funnels zum Zurücksetzen'); return; }
   confirmBox('Daten zurücksetzen?', 'Für ' + label + ' werden ' + ls.length + (ls.length === 1 ? ' Eintrag' : ' Einträge') + ' und ' + fmtNum(views) + ' Aufrufe samt Statistik dauerhaft gelöscht. Funnels, Design, Codes und Einstellungen bleiben erhalten.', 'Zurücksetzen', function(){
     db.leads = db.leads.filter(function(l){ return fids.indexOf(l.funnelId) < 0; });
-    db.funnels.forEach(function(f){ if(fids.indexOf(f.id) < 0) return; f.stats = {views:0, starts:0, completes:0, pages:{}, daily:{}, clicks:{}}; delete f._ins; });
+    db.funnels.forEach(function(f){ if(fids.indexOf(f.id) < 0) return; f.stats = {views:0, starts:0, completes:0, pages:{}, daily:{}, clicks:{}}; delete f._ins; delete f._insS; });
     save(true);
     if(REMOTE && sb) sb.from('events').delete().in('funnel_id', fids).then(function(r){ if(r.error) toast('Aufrufe konnten nicht gelöscht werden: ' + r.error.message); });
     render(); toast(label.charAt(0).toUpperCase() + label.slice(1) + ' zurückgesetzt: ' + ls.length + (ls.length === 1 ? ' Eintrag' : ' Einträge') + ' und alle Aufrufe gelöscht');
@@ -8466,22 +8476,40 @@ function viewAnalytics(){
   var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div><select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button></div>';
   if(!VF.length) return h + '<div class="empty">Noch keine Funnels vorhanden.</div></div>';
   if(S.afid === 'all') return analyticsAll(VF, h);
-  loadInsights(f);
+  loadInsights(f, '');
+  var bySrc = (f._ins && f._ins.data && f._ins.data.bySource) || null;
+  if(S.asrc && (!bySrc || !bySrc.length) && !(f._ins && f._ins.loading)) S.asrc = ''; /* Quelle ohne Daten (z. B. anderer Funnel): zurück auf alle */
+  if(S.asrc) loadInsights(f, S.asrc);
+  var fsrc = S.asrc ? insSrc(f) : null, fd = fsrc && fsrc.data;
+  if(bySrc && bySrc.length){
+    var sopts = bySrc.map(function(x){ return x.g; }); if(S.asrc && sopts.indexOf(S.asrc) < 0) sopts.push(S.asrc);
+    h = h.replace('<button class="btn sm noprint" data-a="printReport"', '<select class="inp" style="width:200px;height:36px" id="asrc" aria-label="Quelle"><option value="">Alle Quellen</option>'+sopts.map(function(g){ return '<option value="'+esc(g)+'"'+(g===S.asrc?' selected':'')+'>'+esc(srcName(g))+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport"');
+  }
   var ls = leadsOf(f.id), st = f.stats;
+  if(S.asrc) ls = ls.filter(function(l){ return leadSrcG(l) === S.asrc; });
   var avg = ls.length ? ls.reduce(function(a,l){ return a + (l.total||0); }, 0) / ls.length : 0;
   if(f.demo) h += '<div style="margin:-8px 0 16px"><span class="demo-note">'+I('info',13)+'Dieser Funnel enthält Demo-Daten zur Veranschaulichung.</span></div>';
-  h += kpiRow([kpi('Aufrufe', fmtNum(st.views), 'Funnel geöffnet', 'eye'), kpi('Starts', fmtNum(st.starts), (st.views?Math.round(st.starts/st.views*100):0)+' % Start-Rate', 'play'), kpi('Abschlüsse', fmtNum(st.completes), 'Formular abgesendet', 'check'), kpi('Conversion', conv(f).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent'), kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro')]);
+  if(S.asrc){
+    h += '<div class="callout srcf">'+I('sliders',15)+'<div><b>Nur '+esc(srcName(S.asrc))+'.</b> Alle Zahlen zählen Besuche aus dieser Quelle in den letzten 90 Tagen.</div><button class="btn sm" data-a="asrc" data-v="">Alle Quellen</button></div>';
+    if(!fd) return h + (fsrc && fsrc.missing ? '<div class="callout">'+I('info')+'<div>Für die Auswertung nach Quelle einmal <b>supabase/quellen.sql</b> in Supabase ausführen.</div></div>' : '<div class="empty">Auswertung wird geladen …</div>') + '</div>';
+    var fv = +fd.sessions || 0, fs_ = +fd.starts || 0, fl = +fd.leads || 0;
+    h += kpiRow([kpi('Besuche', fmtNum(fv), 'Funnel geöffnet', 'eye'), kpi('Starts', fmtNum(fs_), (fv?Math.round(fs_/fv*100):0)+' % Start-Rate', 'play'), kpi('Abschlüsse', fmtNum(fl), 'Formular abgesendet', 'check'), kpi('Conversion', (fv ? fl/fv*100 : 0).toFixed(1).replace('.',',')+' %', 'Besuch → Abschluss', 'percent'), kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro')]);
+  }
+  else h += kpiRow([kpi('Aufrufe', fmtNum(st.views), 'Funnel geöffnet', 'eye'), kpi('Starts', fmtNum(st.starts), (st.views?Math.round(st.starts/st.views*100):0)+' % Start-Rate', 'play'), kpi('Abschlüsse', fmtNum(st.completes), 'Formular abgesendet', 'check'), kpi('Conversion', conv(f).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent'), kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro')]);
   // daily chart
-  var days = []; for(var i=13;i>=0;i--){ var k = dayKey(Date.now()-i*864e5); days.push({k:k, v:(st.daily[k]||{}).v||0, l:(st.daily[k]||{}).l||0}); }
+  var dsrc = fd ? (fd.daily || {}) : st.daily;
+  var days = []; for(var i=13;i>=0;i--){ var k = dayKey(Date.now()-i*864e5); days.push({k:k, v:(dsrc[k]||{}).v||0, l:(dsrc[k]||{}).l||0}); }
   var svg = chart14(days);
   h += '<div class="charts"><div class="card"><div class="ch"><h3>Letzte 14 Tage</h3><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>Leads</span></div></div><div class="cb">'+svg+'</div></div>';
   // dropoff
-  var first = st.pages[f.pages[0].id] || st.views || 0;
+  var spg = fd ? (fd.reach || {}) : st.pages;
+  var first = spg[f.pages[0].id] || (fd ? fd.sessions : st.views) || 0;
   h += '<div class="card"><div class="ch"><h3>Funnel-Verlauf</h3><p>Besucher pro Seite</p></div><div class="cb bars">';
-  if(!first) h += '<p style="color:var(--mut);margin:0">Noch keine Daten. Öffne die Vorschau, um Testdaten zu erzeugen.</p>';
-  else f.pages.forEach(function(p, ix){ var c = st.pages[p.id] || 0, pc = first ? Math.round(c/first*100) : 0; h += '<div class="br"><span class="lb">'+(ix+1)+'. '+esc(p.name)+'</span><div class="tr"><i style="width:'+pc+'%"></i>'+(pc>12?'<span>'+pc+' %</span>':'')+'</div><span class="vv"><b>'+fmtNum(c)+'</b></span></div>'; });
+  if(!first) h += '<p style="color:var(--mut);margin:0">'+(fd ? 'Aus dieser Quelle gab es noch keine Besuche.' : 'Noch keine Daten. Öffne die Vorschau, um Testdaten zu erzeugen.')+'</p>';
+  else f.pages.forEach(function(p, ix){ var c = spg[p.id] || 0, pc = first ? Math.round(c/first*100) : 0; h += '<div class="br"><span class="lb">'+(ix+1)+'. '+esc(p.name)+'</span><div class="tr"><i style="width:'+pc+'%"></i>'+(pc>12?'<span>'+pc+' %</span>':'')+'</div><span class="vv"><b>'+fmtNum(c)+'</b></span></div>'; });
   h += '</div></div></div>';
-  h += abCardsHtml(f);
+  if(!S.asrc) h += abCardsHtml(f); /* A/B-Zahlen gibt es nur über alle Quellen */
+  if(bySrc && bySrc.length) h += srcCompareHtml(f, bySrc);
   h += insightsHtml(f);
   h += originHtml(f, ls);
   // answer distribution
@@ -8542,8 +8570,19 @@ function abCardsHtml(f){
   });
   return h;
 }
-function loadInsights(f){
+function loadInsights(f, src){
   if(!REMOTE || !sb || f.demo) return;
+  src = src == null ? (S.asrc || '') : src;
+  if(src){ /* gefiltert nach Quelle: eigener Zwischenspeicher je Quelle (supabase/quellen.sql) */
+    f._insS = f._insS || {}; var c = f._insS[src];
+    if(c && (c.loading || Date.now() - c.at < 60000)) return;
+    f._insS[src] = {loading:true, at:Date.now(), data:c && c.data};
+    sb.rpc('funnel_insights', {p_funnel:f.id, p_days:90, p_source:src}).then(function(r){
+      f._insS[src] = r.error ? {missing:true, at:Date.now()} : {data:r.data || {}, at:Date.now()};
+      if(S.view === 'analytics' && S.afid === f.id) render();
+    });
+    return;
+  }
   if(f._ins && (f._ins.loading || Date.now() - f._ins.at < 60000)) return;
   f._ins = {loading:true, at:Date.now()};
   sb.rpc('funnel_insights', {p_funnel:f.id, p_days:90}).then(function(r){
@@ -8551,8 +8590,22 @@ function loadInsights(f){
     if(S.view === 'analytics' && S.afid === f.id) render();
   });
 }
+/* Quellen: gleiche Gruppen wie tt_src_group in supabase/quellen.sql */
+var SRC_N = {meta:'Meta-Anzeigen', facebook:'Facebook & Instagram', google:'Google', direkt:'Direkt'};
+function srcGroup(s){ s = String(s || '').toLowerCase();
+  if(!s || s === 'direkt') return 'direkt';
+  if(/^meta/.test(s)) return 'meta';
+  if(/(facebook|instagram|^fb$|^ig$)/.test(s)) return 'facebook';
+  if(/google/.test(s)) return 'google';
+  return s.slice(0, 60); }
+function srcName(g){ return SRC_N[g] || g; }
+/* Quelle einer Anfrage: ab jetzt im Lead gespeichert (lead.src), bei älteren aus den URL-Parametern */
+function leadSrcG(l){ var u = l.utm || {}; return srcGroup(l.src || u.utm_source || (u.fbclid ? 'facebook' : u.gclid ? 'google' : '')); }
+/* Gefilterte Auswertung, solange eine Quelle gewählt ist: null = noch nicht geladen */
+function insSrc(f){ var c = S.asrc && f._insS && f._insS[S.asrc]; return c ? c : null; }
 function insightsOf(f){
-  var st = f.stats || {}, real = f._ins && f._ins.data && f._ins.data.sessions > 0 ? f._ins.data : null;
+  var fs = insSrc(f), base = S.asrc && S.view === 'analytics' ? (fs || {}) : f._ins;
+  var st = f.stats || {}, real = base && base.data && (base.data.sessions > 0 || S.asrc) ? base.data : null;
   var vis = f.pages.filter(function(p){ return !p.hidden; }), reach = {}, exits = {};
   if(real){ reach = real.reach || {}; exits = real.exits || {}; }
   else {
@@ -8563,8 +8616,20 @@ function insightsOf(f){
   return {real:!!real, sessions:real ? real.sessions : 0, pages:vis, reach:reach, exits:exits, secs:(real && real.secs) || {}, clicks:clicks, devices:(real && real.devices) || {}, sources:(real && real.sources) || {}, hours:(real && real.hours) || {}, codes:(real && real.codes) || null};
 }
 function fmtSecs(s){ s = Math.round(+s || 0); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; }
+/* Quellen im Vergleich: Besuche, Starts, Anfragen und Abschlussquote je Quelle (letzte 90 Tage).
+   Klick auf eine Zeile filtert die ganze Auswertung auf diese Quelle. */
+function srcCompareHtml(f, rows){
+  var val = {}, cnt = {}; leadsOf(f.id).forEach(function(l){ var g = leadSrcG(l); cnt[g] = (cnt[g] || 0) + 1; val[g] = (val[g] || 0) + (l.total || 0); });
+  var best = 0; rows.forEach(function(x){ if(x.n >= 20) best = Math.max(best, x.l / x.n); });
+  return '<div class="card ins"><div class="ch"><h3>Quellen im Vergleich</h3><p>Letzte 90 Tage · Zeile anklicken, um nur diese Quelle auszuwerten</p></div><div class="cb" style="padding:0">'
+    + '<table class="t ex srct"><thead><tr><th>Quelle</th><th class="r">Besuche</th><th class="r">Gestartet</th><th class="r">Anfragen</th><th>Abschlussquote</th><th class="r">Ø Wert</th></tr></thead><tbody>'
+    + rows.map(function(x){ var q = x.n ? x.l / x.n * 100 : 0, on = x.g === S.asrc, top = best && x.n >= 20 && x.l / x.n === best;
+        return '<tr class="pick'+(on ? ' on' : '')+'" data-a="asrc" data-v="'+esc(on ? '' : x.g)+'"><td><span class="nm">'+esc(srcName(x.g))+'</span>'+(top ? ' <span class="tag">Beste Quote</span>' : '')+'</td><td class="r">'+fmtNum(x.n)+'</td><td class="r">'+fmtNum(x.s)+'</td><td class="r">'+fmtNum(x.l)+'</td><td><div class="xq n"><i style="width:'+Math.min(100, Math.round(q * 4))+'%"></i></div><span class="xqv">'+q.toFixed(1).replace('.', ',')+' %</span></td><td class="r">'+(cnt[x.g] ? FP.money(val[x.g] / cnt[x.g]) : '–')+'</td></tr>';
+      }).join('')
+    + '</tbody></table></div></div>';
+}
 function insightsHtml(f){
-  var ins = insightsOf(f), st = f.stats || {}, views = st.views || 0, h = '';
+  var ins = insightsOf(f), st = f.stats || {}, views = S.asrc ? ins.sessions : (st.views || 0), h = '';
   if(f._ins && f._ins.missing) h += '<div class="callout" style="margin-bottom:16px">'+I('info')+'<div>Für Klicks, Absprünge pro Besuch, Verweildauer, Geräte und Quellen einmal <b>supabase/tracking.sql</b> in Supabase ausführen. Bis dahin sind die Absprünge aus den Seitenaufrufen geschätzt.</div></div>';
   /* Absprünge pro Seite */
   var maxEx = 0, maxId = null; ins.pages.forEach(function(p){ var e = ins.exits[p.id] || 0; if(e > maxEx){ maxEx = e; maxId = p.id; } });
@@ -11633,6 +11698,7 @@ var ACT = {
   insAnim:function(el){ animMenu(el); },
   btnIconPick:function(el){ btnIconMenu(el); },
   printReport:function(){ window.print(); },
+  asrc:function(el){ S.asrc = el.getAttribute('data-v') || ''; render(); },
   fontAdobe:function(){
     var cur = ((db.fonts.uploaded || []).filter(function(x){ return x.kit; })[0] || {}).kit || '';
     promptBox('Adobe Fonts verbinden', 'Projekt-ID deines Web-Projekts (fonts.adobe.com → Web-Projekte, z. B. „abc1def“). Leer lassen zum Trennen.', cur, function(v){
@@ -11781,6 +11847,7 @@ document.addEventListener('change', function(e){
   if(el.id === 'cfun'){ S.cf.funnel = el.value; S.cf.code = 'all'; S.csel = {}; render(); return; }
   if(el.id === 'ccode'){ S.cf.code = el.value; S.csel = {}; render(); return; }
   if(el.id === 'afun'){ S.afid = el.value; render(); return; }
+  if(el.id === 'asrc'){ S.asrc = el.value; render(); return; }
   if(el.id === 'fcl'){ S.fclient = el.value; render(); return; }
   if(el.hasAttribute && el.hasAttribute('data-fclient')){ var f0 = F(); snap(true); f0.clientId = el.value || null; if(!f0.clientId) f0.shared = false; touch(); renderRight(); toast(f0.clientId ? 'Kunde zugeordnet' : 'Zuordnung entfernt'); return; }
   if(el.hasAttribute && el.hasAttribute('data-ab')){ var abp = curPage(); if(!abp || !abp.ab) return; snap(true); var abk = el.getAttribute('data-ab'); abp.ab[abk] = abk === 'split' ? +el.value : el.value; touch(); return; }

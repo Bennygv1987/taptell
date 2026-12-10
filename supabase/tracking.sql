@@ -2,6 +2,7 @@
 -- Einmal im Supabase SQL-Editor ausführen. Bestehende Zählungen bleiben unverändert.
 -- Ohne diese Datei funktioniert alles weiter wie bisher, nur ohne die neuen Auswertungen.
 -- Wird schema.sql später noch einmal ausgeführt, danach auch diese Datei erneut ausführen.
+-- Danach quellen.sql ausführen: Sie ersetzt funnel_insights durch die Fassung mit Quellen-Filter.
 
 -- 1) Ereignisse: Besuchs-ID (nur pro Seitenaufruf, kein Cookie) und Zusatzinfo
 alter table public.events add column if not exists sid text;
@@ -27,6 +28,7 @@ revoke all on function public.track_event(text, text, text, text, text) from pub
 grant execute on function public.track_event(text, text, text, text, text) to anon, authenticated;
 
 -- 3) Auswertung pro Funnel (respektiert RLS: Kunden sehen nur ihre eigenen Funnels)
+drop function if exists public.funnel_insights(text, int, text); -- sonst zwei Fassungen nebeneinander
 create or replace function public.funnel_insights(p_funnel text, p_days int default 90)
 returns jsonb language sql stable security invoker set search_path = public as $$
 with ev as (

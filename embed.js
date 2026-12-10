@@ -2376,7 +2376,7 @@ window.FP = FP;
         track(type === 'complete' ? 'lead' : type, d);
       },
       onSubmit:function(lead){
-        lead.utm = Q; lead.page = location.href; lead.embed = true; lead.userAgent = navigator.userAgent.slice(0, 160);
+        lead.utm = Q; lead.src = String(src).slice(0, 60); lead.page = location.href; lead.embed = true; lead.userAgent = navigator.userAgent.slice(0, 160);
         /* Einwilligung und Meta-Kennungen vor dem Absenden anhängen, sonst fehlen sie im gespeicherten Lead */
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
         var eid = FP.metaLead(F, lead, Q);
