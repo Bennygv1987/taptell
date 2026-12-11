@@ -35,12 +35,14 @@ test('Lead-Event: gehashte Daten, gleiche Event-ID wie das Pixel, fbc aus fbclid
 });
 
 test('Senden nur mit Pixel, Schlüssel und Einwilligung', () => {
-  assert.equal(capiSkip(lead, funnel), '');
-  assert.equal(capiSkip({...lead, data:{...lead.data, meta:undefined}}, funnel), 'keine Einwilligung in Marketing');
-  assert.equal(capiSkip(lead, {...funnel, settings:{...funnel.settings, ccOn:true}}), 'keine Einwilligung in Marketing');
-  assert.equal(capiSkip({...lead, data:{...lead.data, consent:{mkt:true}}}, {...funnel, settings:{...funnel.settings, ccOn:true}}), '');
-  assert.equal(capiSkip(lead, {...funnel, settings:{...funnel.settings, automation:{}}}), 'kein Zugriffsschlüssel');
-  assert.equal(capiSkip(lead, {...funnel, settings:{...funnel.settings, pixel:''}}), 'keine Pixel-ID');
+  const ok = {...lead, data:{...lead.data, consent:{mkt:true}}};
+  assert.equal(capiSkip(ok, funnel), '');
+  assert.equal(capiSkip({...ok, data:{...ok.data, meta:undefined}}, funnel), 'keine Einwilligung in Marketing');
+  /* Mit Pixel ist das Banner immer aktiv: ohne gespeicherte Einwilligung nichts senden, auch wenn ccOn aus ist */
+  assert.equal(capiSkip({...lead, data:{...lead.data, consent:undefined}}, funnel), 'keine Einwilligung in Marketing');
+  assert.equal(capiSkip({...lead, data:{...lead.data, consent:{mkt:false}}}, {...funnel, settings:{...funnel.settings, ccOn:true}}), 'keine Einwilligung in Marketing');
+  assert.equal(capiSkip(ok, {...funnel, settings:{...funnel.settings, automation:{}}}), 'kein Zugriffsschlüssel');
+  assert.equal(capiSkip(ok, {...funnel, settings:{...funnel.settings, pixel:''}}), 'keine Pixel-ID');
 });
 
 test('Versand: Schlüssel im Body, Test-Code nur auf Wunsch, 4xx ohne Wiederholung', async () => {

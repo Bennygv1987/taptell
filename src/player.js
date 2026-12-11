@@ -885,7 +885,10 @@ FP.renderBlock = function(b, ctx){
       break;
     case 'video':
       var id = ytId(p.url), vid = vimeoId(p.url), src = id ? 'https://www.youtube-nocookie.com/embed/'+id+'?rel=0&modestbranding=1' : vid ? 'https://player.vimeo.com/video/'+vid : '';
-      h = '<div class="fp-vid" style="border-radius:'+(p.radius!=null?p.radius:14)+'px">' + (ctx.live && src ? '<iframe src="'+src+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
+      /* Zwei-Klick-Lösung: YouTube/Vimeo laden erst mit Einwilligung (Funktionale) oder nach Klick auf „Abspielen“ */
+      var vOk = ctx.live && src && FP.consentOn(ctx.f) && FP.allowed(ctx.f, 'fun');
+      h = '<div class="fp-vid" style="border-radius:'+(p.radius!=null?p.radius:14)+'px">' + (vOk ? '<iframe src="'+src+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
+        : ctx.live && src ? '<button type="button" class="play vld" data-act="vidload" data-src="'+esc(src + (id ? '&' : '?') + 'autoplay=1')+'" aria-label="Video abspielen"><span>'+IC.play+'</span></button><div class="cap vnote">Beim Abspielen werden Daten an '+(id ? 'YouTube (Google)' : 'Vimeo')+' übertragen.</div>'
         : '<div class="play"><span>'+IC.play+'</span></div><div class="cap">'+esc(src ? (id?'YouTube':'Vimeo')+' · wird im Live-Funnel abgespielt' : 'YouTube- oder Vimeo-Link einfügen')+'</div>') + '</div>';
       break;
     case 'button':
@@ -1459,11 +1462,26 @@ FP.renderPage = function(f, idx, ctx){
    Entscheidung je Funnel im localStorage: {ess:true, fun, perf, mkt, ts}. Marketing (z. B. Meta-Pixel) und
    Performance (Analyse-Skripte) laufen erst nach Einwilligung. */
 FP.CC_CATS = [
-  {k:'ess', l:'Essentielle', d:'Nötig, damit der Funnel funktioniert, z. B. das Speichern deiner Auswahl. Immer aktiv.'},
-  {k:'fun', l:'Funktionale', s:'ccFun', d:'Komfort-Funktionen wie eingebettete Inhalte und Schriften externer Anbieter.'},
-  {k:'perf', l:'Performance', s:'ccPerf', d:'Anonyme Auswertung, wie der Funnel genutzt wird, um ihn zu verbessern.'},
-  {k:'mkt', l:'Marketing', s:'ccMkt', d:'Messung von Werbekampagnen, z. B. Meta-Pixel oder Google Ads.'}
+  {k:'ess', l:'Essenziell', d:'Nötig, damit der Funnel funktioniert, z. B. das Speichern deiner Auswahl. Immer aktiv.'},
+  {k:'fun', l:'Funktional', s:'ccFun', d:'Eingebettete Inhalte externer Anbieter, z. B. Videos.'},
+  {k:'perf', l:'Statistik', s:'ccPerf', d:'Auswertung, wie der Funnel genutzt wird, um ihn zu verbessern.'},
+  {k:'mkt', l:'Marketing', s:'ccMkt', d:'Messung von Werbeanzeigen, damit sie passenden Personen gezeigt werden.'}
 ];
+/* Dienste, die eine Einwilligung brauchen. Sie ergeben sich aus dem Funnel selbst: Pixel-ID gesetzt → Meta,
+   Video-Block → YouTube/Vimeo. Mit Dienst schaltet sich das Banner automatisch ein, damit nichts ohne Einwilligung lädt. */
+FP.CC_SVC = {
+  meta:{cat:'mkt', n:'Meta-Pixel und Conversions API', p:'Meta Platforms Ireland Ltd., Dublin', d:'Misst, ob Besucher aus Werbeanzeigen auf Facebook und Instagram eine Anfrage senden. Beim Absenden gehen E-Mail, Telefon und Name verschlüsselt (gehasht) an Meta, damit die Anfrage der Anzeige zugeordnet werden kann.', c:'Cookies _fbp und _fbc, bis zu 90 Tage', t:'Daten können in die USA übertragen werden (EU-US Data Privacy Framework).', u:'https://www.facebook.com/privacy/policy/'},
+  yt:{cat:'fun', n:'YouTube', p:'Google Ireland Ltd., Dublin', d:'Spielt eingebettete Videos ab. Ohne Einwilligung lädt ein Video erst, wenn du auf Abspielen tippst.', c:'Erweiterter Datenschutzmodus, Cookies erst beim Abspielen', t:'Daten können in die USA übertragen werden (EU-US Data Privacy Framework).', u:'https://policies.google.com/privacy'},
+  vimeo:{cat:'fun', n:'Vimeo', p:'Vimeo.com, Inc., New York', d:'Spielt eingebettete Videos ab. Ohne Einwilligung lädt ein Video erst, wenn du auf Abspielen tippst.', c:'Cookies erst beim Abspielen', t:'Daten werden in die USA übertragen (EU-US Data Privacy Framework).', u:'https://vimeo.com/privacy'}
+};
+FP.ccServices = function(f){
+  if(!f) return [];
+  var s = f.settings || {}, out = [];
+  if(String(s.pixel || '').replace(/\D/g, '')) out.push('meta');
+  FP.allBlocks(f).forEach(function(b){ if(b.type !== 'video' || !b.props) return; var k = ytId(b.props.url) ? 'yt' : vimeoId(b.props.url) ? 'vimeo' : ''; if(k && out.indexOf(k) < 0) out.push(k); });
+  return out;
+};
+FP.ccKey = function(f){ return FP.ccServices(f).join(','); };
 /* Fußzeile: Impressum · Datenschutz · Cookies verwalten, darunter das TapTell-Abzeichen (ausblendbar).
    Im Editor nur Text, damit ein Klick nichts öffnet. */
 FP.TT_MARK = '<img class="fp-ttl" alt="" width="26" height="26" src="data:image/jpeg;base64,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">';
@@ -1472,7 +1490,7 @@ FP.footLinks = function(f, edit){
   var a = function(href, label){ return edit ? '<span class="fp-fl">'+label+'</span>' : '<a class="fp-fl" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+'</a>'; };
   if(/^(https?:|mailto:)/.test(t.footImp || '')) out.push(a(t.footImp, 'Impressum'));
   var priv = t.footPriv || s.ccPrivacy; if(/^(https?:|mailto:)/.test(priv || '')) out.push(a(priv, 'Datenschutz'));
-  if(FP.consentOn(f) && t.footCc !== false) out.push(edit ? '<span class="fp-fl">Cookies verwalten</span>' : '<button type="button" class="fp-fl fp-ccre" data-act="consent">Cookies verwalten</button>');
+  if(FP.consentOn(f) && (t.footCc !== false || FP.ccServices(f).length)) out.push(edit ? '<span class="fp-fl">Cookies verwalten</span>' : '<button type="button" class="fp-fl fp-ccre" data-act="consent">Cookies verwalten</button>');
   return out;
 };
 FP.footer = function(f, edit){
@@ -1481,8 +1499,12 @@ FP.footer = function(f, edit){
   if(!t.footer && !links.length && !badge) return '';
   return '<div class="fp-foot">' + (t.footer ? '<div class="fp-ft">'+md(t.footer)+'</div>' : '') + (links.length ? '<nav class="fp-fls" aria-label="Rechtliches">'+links.join('<span class="fp-fsep" aria-hidden="true">·</span>')+'</nav>' : '') + badge + '</div>';
 };
-FP.consentOn = function(f){ return !!(f && f.settings && f.settings.ccOn); };
-FP.getConsent = function(f){ try{ return JSON.parse(localStorage.getItem('tt-consent-' + (f.id || 'f'))); }catch(e){ return null; } };
+/* Banner aktiv: von Hand eingeschaltet oder automatisch, sobald ein Dienst mit Einwilligungspflicht eingebunden ist */
+FP.consentOn = function(f){ return !!(f && f.settings && (f.settings.ccOn || FP.ccServices(f).length)); };
+/* Gespeicherte Wahl gilt nur für dieselben Dienste und höchstens 12 Monate, danach wird neu gefragt */
+FP.getConsent = function(f){ try{ var c = JSON.parse(localStorage.getItem('tt-consent-' + (f.id || 'f'))); if(!c || c.svc !== FP.ccKey(f) || !(Date.now() - (c.ts || 0) < 365 * 864e5)) return null; return c; }catch(e){ return null; } };
+/* Widerruf: Meta-Cookies auf dieser Domain löschen */
+FP.dropFb = function(){ var h = location.hostname.split('.'), ds = ['', location.hostname]; for(var i = 1; i < h.length - 1; i++) ds.push('.' + h.slice(i).join('.')); ['_fbp', '_fbc'].forEach(function(n){ ds.forEach(function(d){ document.cookie = n + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : ''); }); }); };
 FP.allowed = function(f, cat){ if(!FP.consentOn(f)) return true; var c = FP.getConsent(f); return !!(c && c[cat]); };
 /* Meta Conversions API: Event-ID (gleich im Pixel und auf dem Server, damit Meta nur einmal zählt) und
    Browser-Kennungen für den Server-Versand. Nur mit Pixel und Einwilligung in Marketing, sonst bleibt der Lead ohne. */
@@ -1498,40 +1520,57 @@ FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('tra
 FP.showConsent = function(f, opts, done){
   opts = opts || {};
   var s = f.settings || {}, t = f.theme || {}, prev = FP.getConsent(f) || {};
-  var cats = FP.CC_CATS.filter(function(c){ return !c.s || s[c.s] !== false; });
+  var svc = FP.ccServices(f), auto = !s.ccOn;
+  var svcIn = function(k){ return svc.filter(function(x){ return FP.CC_SVC[x].cat === k; }); };
+  /* Kategorien mit Diensten sind immer dabei; leere nur, wenn das Banner von Hand an ist und sie nicht abgewählt wurden */
+  var cats = FP.CC_CATS.filter(function(c){ return c.k === 'ess' || svcIn(c.k).length || (!auto && s[c.s] !== false); });
   var val = {ess:true}; cats.forEach(function(c){ if(c.k !== 'ess') val[c.k] = !!prev[c.k]; });
-  var old = document.querySelector('.fp-cc[data-fid="' + (f.id || 'f') + '"]'); if(old) old.remove();
+  var fid = f.id || 'f', old = document.querySelector('.fp-cc[data-fid="' + fid + '"]'); if(old) old.remove();
+  var cmp = s.ccStyle === 'compact', edit = false;
   var host = document.createElement('div');
-  host.className = 'fp-cc' + (opts.container ? ' inl' : ''); host.setAttribute('data-fid', f.id || 'f');
+  var narrow = opts.container && opts.container.clientWidth < 640;
+  host.className = 'fp-cc' + (opts.container ? ' inl' : '') + (narrow ? ' sheet' : '') + (cmp ? ' cmp' : ''); host.setAttribute('data-fid', fid);
   host.style.cssText = '--cc-bg:' + (s.ccBg || '#ffffff') + ';--cc-ink:' + (s.ccInk || '#1d1d1f') + ';--cc-btn:' + (s.ccBtnBg || t.primary || '#111') + ';--cc-btnt:' + (s.ccBtnText || t.primaryText || '#fff') + ';--cc-r:' + (t.btnRadius != null ? t.btnRadius : 10) + 'px;--cc-ff:' + FP.fontStack(t.font || 'Inter');
-  var edit = false;
+  var names = svc.map(function(k){ return FP.CC_SVC[k].n.replace(' und Conversions API', ''); });
+  var list = function(a){ return a.length > 1 ? a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1] : a[0] || ''; };
+  var usa = svc.length ? ' Dabei können Daten in die USA übertragen werden.' : '';
+  var purp = list([svcIn('mkt').length ? 'Werbung zu messen' : '', svcIn('fun').length ? 'Videos abzuspielen' : ''].filter(Boolean));
+  var defText = svc.length
+    ? (cmp ? 'Mit deiner Einwilligung nutzen wir ' + list(names) + ', um ' + purp + '.' + usa
+      : 'Einige Cookies sind nötig, damit der Funnel funktioniert. Mit deiner Einwilligung nutzen wir außerdem ' + list(names) + ', um ' + purp + '.' + usa + ' Du kannst deine Wahl jederzeit unter „Cookies verwalten“ ändern.')
+    : 'Wir setzen Cookies ein, wie in unserer Datenschutzerklärung beschrieben. Einige sind technisch erforderlich, andere helfen uns, den Funnel zu verbessern oder Werbung zu messen. Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.';
+  var links = function(){ var imp = t.footImp, priv = s.ccPrivacy || t.footPriv, l = []; if(/^(https?:|mailto:)/.test(priv || '')) l.push('<a class="cc-link" href="' + esc(priv) + '" target="_blank" rel="noopener">Datenschutzerklärung</a>'); if(/^(https?:|mailto:)/.test(imp || '')) l.push('<a class="cc-link" href="' + esc(imp) + '" target="_blank" rel="noopener">Impressum</a>'); return l.length ? '<div class="cc-links">' + l.join('') + '</div>' : ''; };
+  var svcHtml = function(k){ var d = FP.CC_SVC[k]; return '<details class="cc-svc"><summary>' + d.n + '</summary><dl><dt>Anbieter</dt><dd>' + d.p + '</dd><dt>Zweck</dt><dd>' + d.d + '</dd><dt>Speicherung</dt><dd>' + d.c + '</dd><dt>Drittland</dt><dd>' + d.t + '</dd></dl><a class="cc-link" href="' + d.u + '" target="_blank" rel="noopener">Datenschutz des Anbieters</a></details>'; };
+  var sw = function(c){ var on = c.k === 'ess' || val[c.k]; return '<button type="button" class="cc-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + c.l + '" data-cc-cat="' + c.k + '"' + (c.k === 'ess' ? ' disabled' : '') + '><i></i></button>'; };
   var paint = function(){
-    host.innerHTML = '<div class="cc-bd"></div><div class="cc-card" role="dialog" aria-modal="true" aria-labelledby="cc-t-' + (f.id||'f') + '">'
-      + '<div class="cc-in"><h3 id="cc-t-' + (f.id||'f') + '">' + esc(s.ccTitle || 'Wir verwenden Cookies') + '</h3>'
-      + '<p class="cc-tx">' + md(s.ccText || 'Wir setzen Cookies ein, wie in unserer Datenschutzerklärung beschrieben. Einige sind technisch erforderlich, andere helfen uns, den Funnel zu verbessern oder Werbung zu messen. Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.') + '</p></div>'
-      + '<div class="cc-cats' + (edit ? ' ed' : '') + '">' + cats.map(function(c){ var on = c.k === 'ess' || val[c.k]; return '<div class="cc-cat"><button type="button" class="cc-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-cc-cat="' + c.k + '"' + (c.k === 'ess' ? ' disabled' : '') + '><i></i></button><span><b>' + c.l + '</b>' + (edit ? '<small>' + c.d + '</small>' : '') + '</span></div>'; }).join('') + '</div>'
-      + '<div class="cc-acts"><button type="button" class="cc-b pri" data-cc="all">' + esc(s.ccAccept || 'Alle akzeptieren') + '</button><button type="button" class="cc-b" data-cc="none">' + esc(s.ccDecline || 'Ablehnen') + '</button>'
-      + (edit ? '<button type="button" class="cc-b" data-cc="save">' + esc(s.ccSave || 'Auswahl speichern') + '</button>' : '<button type="button" class="cc-b" data-cc="edit">' + esc(s.ccEdit || 'Bearbeiten') + '</button>') + '</div>'
-      + (function(){ var imp = t.footImp, priv = s.ccPrivacy || t.footPriv, l = []; if(/^(https?:|mailto:)/.test(imp || '')) l.push('<a class="cc-link" href="' + esc(imp) + '" target="_blank" rel="noopener">Impressum</a>'); if(/^(https?:|mailto:)/.test(priv || '')) l.push('<a class="cc-link" href="' + esc(priv) + '" target="_blank" rel="noopener">Datenschutzerklärung</a>'); return l.length ? '<div class="cc-links">' + l.join('') + '</div>' : ''; })() + '</div>';
+    var small = cmp && !edit;
+    host.classList.toggle('cmp', small);
+    var both = '<div class="cc-row"><button type="button" class="cc-b" data-cc="none">' + esc(s.ccDecline || 'Ablehnen') + '</button><button type="button" class="cc-b" data-cc="all">' + esc(s.ccAccept || 'Alle akzeptieren') + '</button></div>';
+    host.innerHTML = (small ? '' : '<div class="cc-bd"></div>') + '<div class="cc-card" role="dialog" aria-modal="' + !small + '" aria-labelledby="cc-t-' + fid + '">'
+      + '<div class="cc-in">' + (small ? '<p class="cc-tx" id="cc-t-' + fid + '">' : '<h3 id="cc-t-' + fid + '">' + esc(s.ccTitle || (edit ? 'Cookie-Einstellungen' : 'Wir verwenden Cookies')) + '</h3><p class="cc-tx">') + md(s.ccText || defText) + '</p></div>'
+      + (small ? '' : '<div class="cc-cats' + (edit ? ' ed' : '') + '">' + cats.map(function(c){ var sv = svcIn(c.k); return '<div class="cc-cat">' + sw(c) + '<span><b>' + c.l + '</b>' + (edit ? '<small>' + c.d + '</small>' + sv.map(svcHtml).join('') : (sv.length ? '<small>' + sv.map(function(k){ return FP.CC_SVC[k].n.replace(' und Conversions API', ''); }).join(', ') + '</small>' : '')) + '</span></div>'; }).join('') + '</div>')
+      + '<div class="cc-acts">' + both
+      + (edit ? '<button type="button" class="cc-b" data-cc="save">' + esc(s.ccSave || 'Auswahl speichern') + '</button>' : '<button type="button" class="cc-more" data-cc="edit">' + esc(s.ccEdit || 'Einstellungen') + '</button>') + '</div>'
+      + links() + '</div>';
   };
   var finish = function(v){
-    v.ts = Date.now();
-    if(!opts.preview){ try{ localStorage.setItem('tt-consent-' + (f.id || 'f'), JSON.stringify(v)); }catch(e){} }
+    v.ts = Date.now(); v.svc = FP.ccKey(f);
+    if(!opts.preview){ try{ localStorage.setItem('tt-consent-' + fid, JSON.stringify(v)); }catch(e){} }
     host.classList.add('out'); setTimeout(function(){ host.remove(); }, 220);
     if(done) done(v);
   };
   host.addEventListener('click', function(e){
-    var sw = e.target.closest('[data-cc-cat]'); if(sw && !sw.disabled){ var k = sw.getAttribute('data-cc-cat'); val[k] = !val[k]; sw.classList.toggle('on', val[k]); sw.setAttribute('aria-checked', val[k]); return; }
+    var swb = e.target.closest('[data-cc-cat]'); if(swb && !swb.disabled){ var k = swb.getAttribute('data-cc-cat'); val[k] = !val[k]; swb.classList.toggle('on', val[k]); swb.setAttribute('aria-checked', val[k]); return; }
     var b = e.target.closest('[data-cc]'); if(!b) return;
     var a = b.getAttribute('data-cc');
-    if(a === 'edit'){ edit = true; paint(); return; }
+    if(a === 'edit'){ edit = true; paint(); var c = host.querySelector('.cc-card'); if(c) c.scrollTop = 0; return; }
     if(a === 'all'){ var v = {ess:true}; cats.forEach(function(c){ v[c.k] = true; }); return finish(v); }
     if(a === 'none'){ var n = {ess:true}; cats.forEach(function(c){ if(c.k !== 'ess') n[c.k] = false; }); return finish(n); }
     if(a === 'save') return finish(val);
   });
   paint();
   (opts.container || document.body).appendChild(host);
-  var first = host.querySelector('.cc-b.pri'); if(first && !opts.noFocus) try{ first.focus({preventScroll:true}); }catch(e){}
+  var first = host.querySelector('.cc-b'); if(first && !opts.noFocus && !cmp) try{ first.focus({preventScroll:true}); }catch(e){}
   return host;
 };
 
@@ -1914,6 +1953,7 @@ FP.mount = function(root, f, opts){
     var el = elx || e.target.closest('[data-act]'); if(!el || !root.contains(el)) return;
     var act = el.getAttribute('data-act'), b = blockById(el.getAttribute('data-bid'));
     if(act === 'consent') return; /* eigener Handler unten */
+    if(act === 'vidload'){ e.preventDefault(); var vf = document.createElement('iframe'); vf.src = el.getAttribute('data-src'); vf.allow = 'autoplay; fullscreen; picture-in-picture'; vf.allowFullscreen = true; var vb = el.parentNode; vb.innerHTML = ''; vb.appendChild(vf); return; }
     if(act === 'cb' && e.target.closest('a')) return; /* Link in der Einwilligung öffnet sich, ohne das Häkchen zu setzen */
     if(!b && ['next','back','logo','fab','resume','fresh'].indexOf(act) < 0) return; /* Element gehört nicht (mehr) zu diesem Funnel */
     if(act !== 'sigclr') e.preventDefault();
@@ -2226,11 +2266,14 @@ FP.mount = function(root, f, opts){
 
   render(); firstPaint = false;
   /* Cookie-Banner: im Live-Funnel bis zur Entscheidung, in der Vorschau auf Wunsch */
-  var ccContainer = opts.inline ? root.parentNode : null;
+  var ccContainer = opts.ccContainer || (opts.inline ? root.parentNode : null);
   if(ccContainer && getComputedStyle(ccContainer).position === 'static') ccContainer.style.position = 'relative';
-  var ccDone = function(v){ if(opts.onConsent) try{ opts.onConsent(v); }catch(e){} };
+  var ccDone = function(v){
+    if(opts.onConsent) try{ opts.onConsent(v); }catch(e){}
+    if(opts.live && v && v.fun && FP.ccServices(f).some(function(k){ return FP.CC_SVC[k].cat === 'fun'; })) render(); /* Videos direkt einbetten */
+  };
   if(FP.consentOn(f) && (opts.consentPreview || (opts.live && !FP.getConsent(f)))) FP.showConsent(f, {container:ccContainer, preview:!!opts.consentPreview}, ccDone);
-  else if(FP.consentOn(f) && opts.live) ccDone(FP.getConsent(f));
+  else if(FP.consentOn(f) && opts.live && opts.onConsent) try{ opts.onConsent(FP.getConsent(f)); }catch(e){}
   root.addEventListener('click', function(e){ var r = e.target.closest('[data-act="consent"]'); if(r){ e.preventDefault(); FP.showConsent(f, {container:ccContainer, preview:!opts.live}, ccDone); } });
   return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
 };

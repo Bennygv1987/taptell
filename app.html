@@ -106,6 +106,10 @@
 .fp-vid .play span{width:62px;height:62px;border-radius:50%;background:var(--p);display:grid;place-items:center;box-shadow:0 10px 30px -6px var(--p)}
 .fp-vid .play svg{width:24px;height:24px;fill:var(--pt);margin-left:3px}
 .fp-vid .cap{position:absolute;left:12px;bottom:10px;color:#fff;font-size:12px;opacity:.8}
+.fp-vid .play.vld{all:unset;position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#1f2433,#0b0d12);cursor:pointer;touch-action:manipulation}
+.fp-vid .play.vld span{transition:transform 160ms cubic-bezier(.23,1,.32,1)}.fp-vid .play.vld:active span{transform:scale(.94)}
+.fp-vid .play.vld:focus-visible span{outline:2px solid #fff;outline-offset:3px}
+.fp-vid .cap.vnote{right:12px;pointer-events:none;line-height:1.35}
 .fp-btn{appearance:none;border:0;width:100%;padding:var(--bpy,16px) var(--bpx,22px);border-radius:var(--br);background:var(--p);color:var(--pt);font:var(--bw,600) calc(16px*var(--sc,1))/1.2 var(--ff);text-transform:var(--btt,none);letter-spacing:var(--bls,normal);cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;transition:transform 160ms var(--ease-out),filter 150ms ease,box-shadow 200ms ease;text-decoration:none}
 @media (hover:hover) and (pointer:fine){.fp-btn:hover{filter:brightness(1.06)}}
 .fp-btn:active{transform:scale(.97)}
@@ -465,39 +469,59 @@ a.fp-tt:active{transform:scale(.97)}
 
 /* ---- Cookie-Banner (wie Onepage/Perspective: Karte, 4 Kategorien, 3 Buttons) ----
    Handy: von unten (Sheet, 320 ms Schubladen-Kurve) · Desktop: mittig · Raus schneller (200 ms) */
-.fp-cc{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));font-family:var(--cc-ff);-webkit-tap-highlight-color:transparent}
+.fp-cc{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));font-family:var(--cc-ff);-webkit-tap-highlight-color:transparent}
 .fp-cc.inl{position:absolute}
 .fp-cc .cc-bd{position:absolute;inset:0;background:rgba(0,0,0,.38);animation:ccFade 200ms ease both}
 .fp-cc .cc-card{position:relative;width:min(520px,100%);max-height:calc(100% - 8px);overflow:auto;overscroll-behavior:contain;background:var(--cc-bg);color:var(--cc-ink);border-radius:20px;box-shadow:0 24px 60px -18px rgba(0,0,0,.45);animation:ccUp 320ms cubic-bezier(.32,.72,0,1) both}
 .fp-cc.out .cc-bd{animation:ccFadeOut 200ms ease both}.fp-cc.out .cc-card{animation:ccDown 200ms cubic-bezier(.23,1,.32,1) both}
 .fp-cc .cc-in{padding:24px 24px 18px}
-.fp-cc h3{margin:0 0 12px;font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--cc-ink)}
+.fp-cc h3{margin:0 0 10px;font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--cc-ink)}
 .fp-cc .cc-tx{margin:0;font-size:14.5px;line-height:1.55;color:color-mix(in srgb,var(--cc-ink) 68%,transparent)}
 .fp-cc .cc-tx a{color:inherit}
-.fp-cc .cc-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;padding:18px 24px;border-top:1px solid color-mix(in srgb,var(--cc-ink) 9%,transparent);border-bottom:1px solid color-mix(in srgb,var(--cc-ink) 9%,transparent)}
-.fp-cc .cc-cats.ed{grid-template-columns:minmax(0,1fr)}
-.fp-cc .cc-cat{display:flex;align-items:flex-start;gap:12px;font-size:15px}
-.fp-cc .cc-cat span{display:flex;flex-direction:column;gap:2px;padding-top:2px}
-.fp-cc .cc-cat b{font-weight:500}
+.fp-cc .cc-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;padding:16px 24px;border-top:1px solid color-mix(in srgb,var(--cc-ink) 9%,transparent)}
+.fp-cc .cc-cats.ed{display:flex;flex-direction:column;gap:18px}
+.fp-cc .cc-cat{display:flex;align-items:flex-start;gap:12px;font-size:15px;min-width:0}
+.fp-cc .cc-cat>span{display:flex;flex-direction:column;gap:3px;padding-top:2px;min-width:0}
+.fp-cc .cc-cat b{font-weight:600}
 .fp-cc .cc-cat small{font-size:12.5px;line-height:1.45;color:color-mix(in srgb,var(--cc-ink) 60%,transparent)}
 .fp-cc .cc-sw{all:unset;box-sizing:border-box;flex:none;position:relative;width:44px;height:26px;border-radius:99px;background:color-mix(in srgb,var(--cc-ink) 12%,transparent);cursor:pointer;transition:background-color 200ms ease;touch-action:manipulation}
 .fp-cc .cc-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform 200ms cubic-bezier(.23,1,.32,1)}
 .fp-cc .cc-sw.on{background:var(--cc-btn)}.fp-cc .cc-sw.on i{transform:translateX(18px)}
 .fp-cc .cc-sw[disabled]{cursor:default;opacity:.55}
 .fp-cc .cc-sw:focus-visible{outline:2px solid var(--cc-btn);outline-offset:2px}
-.fp-cc .cc-acts{display:flex;flex-direction:column;gap:10px;padding:20px 24px 8px}
-.fp-cc .cc-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:50px;padding:10px 16px;border-radius:var(--cc-r);background:color-mix(in srgb,var(--cc-ink) 6%,transparent);color:var(--cc-ink);font-weight:600;font-size:15.5px;text-align:center;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform 160ms cubic-bezier(.23,1,.32,1),filter 150ms ease}
-.fp-cc .cc-b.pri{background:var(--cc-btn);color:var(--cc-btnt)}
-.fp-cc .cc-b:active{transform:scale(.97)}
-.fp-cc .cc-b:focus-visible{outline:2px solid var(--cc-btn);outline-offset:2px}
-@media (hover:hover) and (pointer:fine){.fp-cc .cc-b:hover{filter:brightness(.96)}}
-.fp-cc .cc-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 24px 22px}.fp-cc .cc-links .cc-link{margin:0}
-.fp-cc .cc-link{display:inline-block;margin:6px 24px 22px;font-size:14px;color:color-mix(in srgb,var(--cc-ink) 60%,transparent);text-decoration:underline;text-underline-offset:3px}
-@media (min-width:640px){.fp-cc{align-items:center}.fp-cc .cc-card{animation-name:ccPop}.fp-cc.out .cc-card{animation-name:ccPopOut}}
+.fp-cc .cc-svc{margin-top:6px;border-radius:12px;background:color-mix(in srgb,var(--cc-ink) 4%,transparent);font-size:13px;line-height:1.45}
+.fp-cc .cc-svc summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;font-weight:500;color:var(--cc-ink);-webkit-user-select:none;user-select:none}
+.fp-cc .cc-svc summary::-webkit-details-marker{display:none}
+.fp-cc .cc-svc summary:after{content:"";flex:none;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);opacity:.5;transition:transform 200ms cubic-bezier(.23,1,.32,1)}
+.fp-cc .cc-svc[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.fp-cc .cc-svc dl{margin:0;padding:0 12px 2px;color:color-mix(in srgb,var(--cc-ink) 72%,transparent)}
+.fp-cc .cc-svc dt{font-size:11.5px;font-weight:600;letter-spacing:.02em;color:color-mix(in srgb,var(--cc-ink) 55%,transparent)}.fp-cc .cc-svc dd{margin:1px 0 9px}
+.fp-cc .cc-svc .cc-link{margin:6px 12px 12px;font-size:13px}
+.fp-cc .cc-acts{display:flex;flex-direction:column;gap:10px;padding:16px 24px 6px}
+.fp-cc .cc-card{container-type:inline-size}
+.fp-cc .cc-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@container (max-width:420px){.fp-cc .cc-row{grid-template-columns:minmax(0,1fr)}}
+.fp-cc .cc-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:50px;padding:10px 14px;border-radius:var(--cc-r);background:color-mix(in srgb,var(--cc-ink) 6%,transparent);color:var(--cc-ink);font-weight:600;font-size:15.5px;line-height:1.2;text-align:center;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform 160ms cubic-bezier(.23,1,.32,1),filter 150ms ease}
+.fp-cc .cc-row .cc-b{background:var(--cc-btn);color:var(--cc-btnt)}
+.fp-cc .cc-b:active,.fp-cc .cc-more:active{transform:scale(.97)}
+.fp-cc .cc-b:focus-visible,.fp-cc .cc-more:focus-visible{outline:2px solid var(--cc-btn);outline-offset:2px}
+.fp-cc .cc-more{all:unset;box-sizing:border-box;cursor:pointer;align-self:center;min-height:40px;padding:8px 14px;border-radius:var(--cc-r);font-size:14.5px;font-weight:500;color:color-mix(in srgb,var(--cc-ink) 72%,transparent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--cc-ink) 30%,transparent);text-underline-offset:3px;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform 160ms cubic-bezier(.23,1,.32,1),color 150ms ease}
+@media (hover:hover) and (pointer:fine){.fp-cc .cc-b:hover{filter:brightness(.96)}.fp-cc .cc-more:hover{color:var(--cc-ink)}}
+.fp-cc .cc-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:4px 24px 20px}
+.fp-cc .cc-link{display:inline-block;font-size:13.5px;color:color-mix(in srgb,var(--cc-ink) 60%,transparent);text-decoration:underline;text-underline-offset:3px}
+/* Kompakt: schmale Karte unten, ohne Abdunkeln, der Funnel bleibt sichtbar. Geladen wird trotzdem erst nach Einwilligung. */
+.fp-cc.cmp{pointer-events:none}
+.fp-cc.cmp .cc-card{pointer-events:auto;width:min(440px,100%);border-radius:18px;box-shadow:0 18px 48px -14px rgba(0,0,0,.4),0 0 0 1px color-mix(in srgb,var(--cc-ink) 8%,transparent)}
+.fp-cc.cmp .cc-in{padding:18px 18px 4px}
+.fp-cc.cmp .cc-tx{font-size:14px}
+.fp-cc.cmp .cc-acts{padding:12px 18px 4px;gap:4px}
+.fp-cc.cmp .cc-b{min-height:46px;font-size:15px}
+.fp-cc.cmp .cc-links{margin:0 18px 14px}
+@media (min-width:640px){.fp-cc:not(.sheet):not(.cmp){align-items:center}.fp-cc:not(.sheet):not(.cmp) .cc-card{animation-name:ccPop}.fp-cc.out:not(.sheet):not(.cmp) .cc-card{animation-name:ccPopOut}}
 @keyframes ccFade{from{opacity:0}}@keyframes ccFadeOut{to{opacity:0}}
 @keyframes ccUp{from{transform:translateY(100%)}}@keyframes ccDown{to{transform:translateY(100%)}}
 @keyframes ccPop{from{opacity:0;transform:scale(.97)}}@keyframes ccPopOut{to{opacity:0;transform:scale(.98)}}
-@media (prefers-reduced-motion:reduce){.fp-cc .cc-card,.fp-cc.out .cc-card{animation-name:ccFade}.fp-cc.out .cc-card{animation-name:ccFadeOut}}
+@media (prefers-reduced-motion:reduce){.fp-cc .cc-card,.fp-cc.out .cc-card{animation-name:ccFade}.fp-cc.out .cc-card{animation-name:ccFadeOut}.fp-cc .cc-svc summary:after{transition:none}}
 
 
 /* ---- Vorher/Nachher-Regler ---- */
@@ -1965,6 +1989,9 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .phone.desk{width:min(1280px,100%);height:min(800px,calc(100vh - 150px));border-radius:var(--r-lg);padding:0;background:#fff;box-shadow:var(--sh2),0 0 0 1px var(--line)}
 .phone.desk .scr{border-radius:var(--r-lg)}
 .phone.desk .notch,.phone.desk .sbar{display:none}
+/* Cookie-Banner in der Vorschau: liegt im Bildschirm des Handys, nicht über dem Dashboard */
+.phone>.fp-cc.inl{inset:11px;z-index:15;border-radius:38px;overflow:hidden;padding-top:calc(var(--sbh,44px) + 8px)}
+.phone.desk>.fp-cc.inl{inset:0;border-radius:var(--r-lg)}
 /* Titelbild (Beta): Bild reicht im Editor-Handy bis unter die Statusleiste, wie in einer App */
 .phone .scr:has(.fp.has-cv) .sbar{position:absolute;left:0;right:0;background:transparent !important;color:white !important}
 .phone .scr:has(.fp.has-cv)>.fp-host{min-height:100%}
@@ -4124,7 +4151,10 @@ FP.renderBlock = function(b, ctx){
       break;
     case 'video':
       var id = ytId(p.url), vid = vimeoId(p.url), src = id ? 'https://www.youtube-nocookie.com/embed/'+id+'?rel=0&modestbranding=1' : vid ? 'https://player.vimeo.com/video/'+vid : '';
-      h = '<div class="fp-vid" style="border-radius:'+(p.radius!=null?p.radius:14)+'px">' + (ctx.live && src ? '<iframe src="'+src+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
+      /* Zwei-Klick-Lösung: YouTube/Vimeo laden erst mit Einwilligung (Funktionale) oder nach Klick auf „Abspielen“ */
+      var vOk = ctx.live && src && FP.consentOn(ctx.f) && FP.allowed(ctx.f, 'fun');
+      h = '<div class="fp-vid" style="border-radius:'+(p.radius!=null?p.radius:14)+'px">' + (vOk ? '<iframe src="'+src+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
+        : ctx.live && src ? '<button type="button" class="play vld" data-act="vidload" data-src="'+esc(src + (id ? '&' : '?') + 'autoplay=1')+'" aria-label="Video abspielen"><span>'+IC.play+'</span></button><div class="cap vnote">Beim Abspielen werden Daten an '+(id ? 'YouTube (Google)' : 'Vimeo')+' übertragen.</div>'
         : '<div class="play"><span>'+IC.play+'</span></div><div class="cap">'+esc(src ? (id?'YouTube':'Vimeo')+' · wird im Live-Funnel abgespielt' : 'YouTube- oder Vimeo-Link einfügen')+'</div>') + '</div>';
       break;
     case 'button':
@@ -4698,11 +4728,26 @@ FP.renderPage = function(f, idx, ctx){
    Entscheidung je Funnel im localStorage: {ess:true, fun, perf, mkt, ts}. Marketing (z. B. Meta-Pixel) und
    Performance (Analyse-Skripte) laufen erst nach Einwilligung. */
 FP.CC_CATS = [
-  {k:'ess', l:'Essentielle', d:'Nötig, damit der Funnel funktioniert, z. B. das Speichern deiner Auswahl. Immer aktiv.'},
-  {k:'fun', l:'Funktionale', s:'ccFun', d:'Komfort-Funktionen wie eingebettete Inhalte und Schriften externer Anbieter.'},
-  {k:'perf', l:'Performance', s:'ccPerf', d:'Anonyme Auswertung, wie der Funnel genutzt wird, um ihn zu verbessern.'},
-  {k:'mkt', l:'Marketing', s:'ccMkt', d:'Messung von Werbekampagnen, z. B. Meta-Pixel oder Google Ads.'}
+  {k:'ess', l:'Essenziell', d:'Nötig, damit der Funnel funktioniert, z. B. das Speichern deiner Auswahl. Immer aktiv.'},
+  {k:'fun', l:'Funktional', s:'ccFun', d:'Eingebettete Inhalte externer Anbieter, z. B. Videos.'},
+  {k:'perf', l:'Statistik', s:'ccPerf', d:'Auswertung, wie der Funnel genutzt wird, um ihn zu verbessern.'},
+  {k:'mkt', l:'Marketing', s:'ccMkt', d:'Messung von Werbeanzeigen, damit sie passenden Personen gezeigt werden.'}
 ];
+/* Dienste, die eine Einwilligung brauchen. Sie ergeben sich aus dem Funnel selbst: Pixel-ID gesetzt → Meta,
+   Video-Block → YouTube/Vimeo. Mit Dienst schaltet sich das Banner automatisch ein, damit nichts ohne Einwilligung lädt. */
+FP.CC_SVC = {
+  meta:{cat:'mkt', n:'Meta-Pixel und Conversions API', p:'Meta Platforms Ireland Ltd., Dublin', d:'Misst, ob Besucher aus Werbeanzeigen auf Facebook und Instagram eine Anfrage senden. Beim Absenden gehen E-Mail, Telefon und Name verschlüsselt (gehasht) an Meta, damit die Anfrage der Anzeige zugeordnet werden kann.', c:'Cookies _fbp und _fbc, bis zu 90 Tage', t:'Daten können in die USA übertragen werden (EU-US Data Privacy Framework).', u:'https://www.facebook.com/privacy/policy/'},
+  yt:{cat:'fun', n:'YouTube', p:'Google Ireland Ltd., Dublin', d:'Spielt eingebettete Videos ab. Ohne Einwilligung lädt ein Video erst, wenn du auf Abspielen tippst.', c:'Erweiterter Datenschutzmodus, Cookies erst beim Abspielen', t:'Daten können in die USA übertragen werden (EU-US Data Privacy Framework).', u:'https://policies.google.com/privacy'},
+  vimeo:{cat:'fun', n:'Vimeo', p:'Vimeo.com, Inc., New York', d:'Spielt eingebettete Videos ab. Ohne Einwilligung lädt ein Video erst, wenn du auf Abspielen tippst.', c:'Cookies erst beim Abspielen', t:'Daten werden in die USA übertragen (EU-US Data Privacy Framework).', u:'https://vimeo.com/privacy'}
+};
+FP.ccServices = function(f){
+  if(!f) return [];
+  var s = f.settings || {}, out = [];
+  if(String(s.pixel || '').replace(/\D/g, '')) out.push('meta');
+  FP.allBlocks(f).forEach(function(b){ if(b.type !== 'video' || !b.props) return; var k = ytId(b.props.url) ? 'yt' : vimeoId(b.props.url) ? 'vimeo' : ''; if(k && out.indexOf(k) < 0) out.push(k); });
+  return out;
+};
+FP.ccKey = function(f){ return FP.ccServices(f).join(','); };
 /* Fußzeile: Impressum · Datenschutz · Cookies verwalten, darunter das TapTell-Abzeichen (ausblendbar).
    Im Editor nur Text, damit ein Klick nichts öffnet. */
 FP.TT_MARK = '<img class="fp-ttl" alt="" width="26" height="26" src="data:image/jpeg;base64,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">';
@@ -4711,7 +4756,7 @@ FP.footLinks = function(f, edit){
   var a = function(href, label){ return edit ? '<span class="fp-fl">'+label+'</span>' : '<a class="fp-fl" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+'</a>'; };
   if(/^(https?:|mailto:)/.test(t.footImp || '')) out.push(a(t.footImp, 'Impressum'));
   var priv = t.footPriv || s.ccPrivacy; if(/^(https?:|mailto:)/.test(priv || '')) out.push(a(priv, 'Datenschutz'));
-  if(FP.consentOn(f) && t.footCc !== false) out.push(edit ? '<span class="fp-fl">Cookies verwalten</span>' : '<button type="button" class="fp-fl fp-ccre" data-act="consent">Cookies verwalten</button>');
+  if(FP.consentOn(f) && (t.footCc !== false || FP.ccServices(f).length)) out.push(edit ? '<span class="fp-fl">Cookies verwalten</span>' : '<button type="button" class="fp-fl fp-ccre" data-act="consent">Cookies verwalten</button>');
   return out;
 };
 FP.footer = function(f, edit){
@@ -4720,8 +4765,12 @@ FP.footer = function(f, edit){
   if(!t.footer && !links.length && !badge) return '';
   return '<div class="fp-foot">' + (t.footer ? '<div class="fp-ft">'+md(t.footer)+'</div>' : '') + (links.length ? '<nav class="fp-fls" aria-label="Rechtliches">'+links.join('<span class="fp-fsep" aria-hidden="true">·</span>')+'</nav>' : '') + badge + '</div>';
 };
-FP.consentOn = function(f){ return !!(f && f.settings && f.settings.ccOn); };
-FP.getConsent = function(f){ try{ return JSON.parse(localStorage.getItem('tt-consent-' + (f.id || 'f'))); }catch(e){ return null; } };
+/* Banner aktiv: von Hand eingeschaltet oder automatisch, sobald ein Dienst mit Einwilligungspflicht eingebunden ist */
+FP.consentOn = function(f){ return !!(f && f.settings && (f.settings.ccOn || FP.ccServices(f).length)); };
+/* Gespeicherte Wahl gilt nur für dieselben Dienste und höchstens 12 Monate, danach wird neu gefragt */
+FP.getConsent = function(f){ try{ var c = JSON.parse(localStorage.getItem('tt-consent-' + (f.id || 'f'))); if(!c || c.svc !== FP.ccKey(f) || !(Date.now() - (c.ts || 0) < 365 * 864e5)) return null; return c; }catch(e){ return null; } };
+/* Widerruf: Meta-Cookies auf dieser Domain löschen */
+FP.dropFb = function(){ var h = location.hostname.split('.'), ds = ['', location.hostname]; for(var i = 1; i < h.length - 1; i++) ds.push('.' + h.slice(i).join('.')); ['_fbp', '_fbc'].forEach(function(n){ ds.forEach(function(d){ document.cookie = n + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : ''); }); }); };
 FP.allowed = function(f, cat){ if(!FP.consentOn(f)) return true; var c = FP.getConsent(f); return !!(c && c[cat]); };
 /* Meta Conversions API: Event-ID (gleich im Pixel und auf dem Server, damit Meta nur einmal zählt) und
    Browser-Kennungen für den Server-Versand. Nur mit Pixel und Einwilligung in Marketing, sonst bleibt der Lead ohne. */
@@ -4737,40 +4786,57 @@ FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('tra
 FP.showConsent = function(f, opts, done){
   opts = opts || {};
   var s = f.settings || {}, t = f.theme || {}, prev = FP.getConsent(f) || {};
-  var cats = FP.CC_CATS.filter(function(c){ return !c.s || s[c.s] !== false; });
+  var svc = FP.ccServices(f), auto = !s.ccOn;
+  var svcIn = function(k){ return svc.filter(function(x){ return FP.CC_SVC[x].cat === k; }); };
+  /* Kategorien mit Diensten sind immer dabei; leere nur, wenn das Banner von Hand an ist und sie nicht abgewählt wurden */
+  var cats = FP.CC_CATS.filter(function(c){ return c.k === 'ess' || svcIn(c.k).length || (!auto && s[c.s] !== false); });
   var val = {ess:true}; cats.forEach(function(c){ if(c.k !== 'ess') val[c.k] = !!prev[c.k]; });
-  var old = document.querySelector('.fp-cc[data-fid="' + (f.id || 'f') + '"]'); if(old) old.remove();
+  var fid = f.id || 'f', old = document.querySelector('.fp-cc[data-fid="' + fid + '"]'); if(old) old.remove();
+  var cmp = s.ccStyle === 'compact', edit = false;
   var host = document.createElement('div');
-  host.className = 'fp-cc' + (opts.container ? ' inl' : ''); host.setAttribute('data-fid', f.id || 'f');
+  var narrow = opts.container && opts.container.clientWidth < 640;
+  host.className = 'fp-cc' + (opts.container ? ' inl' : '') + (narrow ? ' sheet' : '') + (cmp ? ' cmp' : ''); host.setAttribute('data-fid', fid);
   host.style.cssText = '--cc-bg:' + (s.ccBg || '#ffffff') + ';--cc-ink:' + (s.ccInk || '#1d1d1f') + ';--cc-btn:' + (s.ccBtnBg || t.primary || '#111') + ';--cc-btnt:' + (s.ccBtnText || t.primaryText || '#fff') + ';--cc-r:' + (t.btnRadius != null ? t.btnRadius : 10) + 'px;--cc-ff:' + FP.fontStack(t.font || 'Inter');
-  var edit = false;
+  var names = svc.map(function(k){ return FP.CC_SVC[k].n.replace(' und Conversions API', ''); });
+  var list = function(a){ return a.length > 1 ? a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1] : a[0] || ''; };
+  var usa = svc.length ? ' Dabei können Daten in die USA übertragen werden.' : '';
+  var purp = list([svcIn('mkt').length ? 'Werbung zu messen' : '', svcIn('fun').length ? 'Videos abzuspielen' : ''].filter(Boolean));
+  var defText = svc.length
+    ? (cmp ? 'Mit deiner Einwilligung nutzen wir ' + list(names) + ', um ' + purp + '.' + usa
+      : 'Einige Cookies sind nötig, damit der Funnel funktioniert. Mit deiner Einwilligung nutzen wir außerdem ' + list(names) + ', um ' + purp + '.' + usa + ' Du kannst deine Wahl jederzeit unter „Cookies verwalten“ ändern.')
+    : 'Wir setzen Cookies ein, wie in unserer Datenschutzerklärung beschrieben. Einige sind technisch erforderlich, andere helfen uns, den Funnel zu verbessern oder Werbung zu messen. Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.';
+  var links = function(){ var imp = t.footImp, priv = s.ccPrivacy || t.footPriv, l = []; if(/^(https?:|mailto:)/.test(priv || '')) l.push('<a class="cc-link" href="' + esc(priv) + '" target="_blank" rel="noopener">Datenschutzerklärung</a>'); if(/^(https?:|mailto:)/.test(imp || '')) l.push('<a class="cc-link" href="' + esc(imp) + '" target="_blank" rel="noopener">Impressum</a>'); return l.length ? '<div class="cc-links">' + l.join('') + '</div>' : ''; };
+  var svcHtml = function(k){ var d = FP.CC_SVC[k]; return '<details class="cc-svc"><summary>' + d.n + '</summary><dl><dt>Anbieter</dt><dd>' + d.p + '</dd><dt>Zweck</dt><dd>' + d.d + '</dd><dt>Speicherung</dt><dd>' + d.c + '</dd><dt>Drittland</dt><dd>' + d.t + '</dd></dl><a class="cc-link" href="' + d.u + '" target="_blank" rel="noopener">Datenschutz des Anbieters</a></details>'; };
+  var sw = function(c){ var on = c.k === 'ess' || val[c.k]; return '<button type="button" class="cc-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + c.l + '" data-cc-cat="' + c.k + '"' + (c.k === 'ess' ? ' disabled' : '') + '><i></i></button>'; };
   var paint = function(){
-    host.innerHTML = '<div class="cc-bd"></div><div class="cc-card" role="dialog" aria-modal="true" aria-labelledby="cc-t-' + (f.id||'f') + '">'
-      + '<div class="cc-in"><h3 id="cc-t-' + (f.id||'f') + '">' + esc(s.ccTitle || 'Wir verwenden Cookies') + '</h3>'
-      + '<p class="cc-tx">' + md(s.ccText || 'Wir setzen Cookies ein, wie in unserer Datenschutzerklärung beschrieben. Einige sind technisch erforderlich, andere helfen uns, den Funnel zu verbessern oder Werbung zu messen. Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.') + '</p></div>'
-      + '<div class="cc-cats' + (edit ? ' ed' : '') + '">' + cats.map(function(c){ var on = c.k === 'ess' || val[c.k]; return '<div class="cc-cat"><button type="button" class="cc-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-cc-cat="' + c.k + '"' + (c.k === 'ess' ? ' disabled' : '') + '><i></i></button><span><b>' + c.l + '</b>' + (edit ? '<small>' + c.d + '</small>' : '') + '</span></div>'; }).join('') + '</div>'
-      + '<div class="cc-acts"><button type="button" class="cc-b pri" data-cc="all">' + esc(s.ccAccept || 'Alle akzeptieren') + '</button><button type="button" class="cc-b" data-cc="none">' + esc(s.ccDecline || 'Ablehnen') + '</button>'
-      + (edit ? '<button type="button" class="cc-b" data-cc="save">' + esc(s.ccSave || 'Auswahl speichern') + '</button>' : '<button type="button" class="cc-b" data-cc="edit">' + esc(s.ccEdit || 'Bearbeiten') + '</button>') + '</div>'
-      + (function(){ var imp = t.footImp, priv = s.ccPrivacy || t.footPriv, l = []; if(/^(https?:|mailto:)/.test(imp || '')) l.push('<a class="cc-link" href="' + esc(imp) + '" target="_blank" rel="noopener">Impressum</a>'); if(/^(https?:|mailto:)/.test(priv || '')) l.push('<a class="cc-link" href="' + esc(priv) + '" target="_blank" rel="noopener">Datenschutzerklärung</a>'); return l.length ? '<div class="cc-links">' + l.join('') + '</div>' : ''; })() + '</div>';
+    var small = cmp && !edit;
+    host.classList.toggle('cmp', small);
+    var both = '<div class="cc-row"><button type="button" class="cc-b" data-cc="none">' + esc(s.ccDecline || 'Ablehnen') + '</button><button type="button" class="cc-b" data-cc="all">' + esc(s.ccAccept || 'Alle akzeptieren') + '</button></div>';
+    host.innerHTML = (small ? '' : '<div class="cc-bd"></div>') + '<div class="cc-card" role="dialog" aria-modal="' + !small + '" aria-labelledby="cc-t-' + fid + '">'
+      + '<div class="cc-in">' + (small ? '<p class="cc-tx" id="cc-t-' + fid + '">' : '<h3 id="cc-t-' + fid + '">' + esc(s.ccTitle || (edit ? 'Cookie-Einstellungen' : 'Wir verwenden Cookies')) + '</h3><p class="cc-tx">') + md(s.ccText || defText) + '</p></div>'
+      + (small ? '' : '<div class="cc-cats' + (edit ? ' ed' : '') + '">' + cats.map(function(c){ var sv = svcIn(c.k); return '<div class="cc-cat">' + sw(c) + '<span><b>' + c.l + '</b>' + (edit ? '<small>' + c.d + '</small>' + sv.map(svcHtml).join('') : (sv.length ? '<small>' + sv.map(function(k){ return FP.CC_SVC[k].n.replace(' und Conversions API', ''); }).join(', ') + '</small>' : '')) + '</span></div>'; }).join('') + '</div>')
+      + '<div class="cc-acts">' + both
+      + (edit ? '<button type="button" class="cc-b" data-cc="save">' + esc(s.ccSave || 'Auswahl speichern') + '</button>' : '<button type="button" class="cc-more" data-cc="edit">' + esc(s.ccEdit || 'Einstellungen') + '</button>') + '</div>'
+      + links() + '</div>';
   };
   var finish = function(v){
-    v.ts = Date.now();
-    if(!opts.preview){ try{ localStorage.setItem('tt-consent-' + (f.id || 'f'), JSON.stringify(v)); }catch(e){} }
+    v.ts = Date.now(); v.svc = FP.ccKey(f);
+    if(!opts.preview){ try{ localStorage.setItem('tt-consent-' + fid, JSON.stringify(v)); }catch(e){} }
     host.classList.add('out'); setTimeout(function(){ host.remove(); }, 220);
     if(done) done(v);
   };
   host.addEventListener('click', function(e){
-    var sw = e.target.closest('[data-cc-cat]'); if(sw && !sw.disabled){ var k = sw.getAttribute('data-cc-cat'); val[k] = !val[k]; sw.classList.toggle('on', val[k]); sw.setAttribute('aria-checked', val[k]); return; }
+    var swb = e.target.closest('[data-cc-cat]'); if(swb && !swb.disabled){ var k = swb.getAttribute('data-cc-cat'); val[k] = !val[k]; swb.classList.toggle('on', val[k]); swb.setAttribute('aria-checked', val[k]); return; }
     var b = e.target.closest('[data-cc]'); if(!b) return;
     var a = b.getAttribute('data-cc');
-    if(a === 'edit'){ edit = true; paint(); return; }
+    if(a === 'edit'){ edit = true; paint(); var c = host.querySelector('.cc-card'); if(c) c.scrollTop = 0; return; }
     if(a === 'all'){ var v = {ess:true}; cats.forEach(function(c){ v[c.k] = true; }); return finish(v); }
     if(a === 'none'){ var n = {ess:true}; cats.forEach(function(c){ if(c.k !== 'ess') n[c.k] = false; }); return finish(n); }
     if(a === 'save') return finish(val);
   });
   paint();
   (opts.container || document.body).appendChild(host);
-  var first = host.querySelector('.cc-b.pri'); if(first && !opts.noFocus) try{ first.focus({preventScroll:true}); }catch(e){}
+  var first = host.querySelector('.cc-b'); if(first && !opts.noFocus && !cmp) try{ first.focus({preventScroll:true}); }catch(e){}
   return host;
 };
 
@@ -5153,6 +5219,7 @@ FP.mount = function(root, f, opts){
     var el = elx || e.target.closest('[data-act]'); if(!el || !root.contains(el)) return;
     var act = el.getAttribute('data-act'), b = blockById(el.getAttribute('data-bid'));
     if(act === 'consent') return; /* eigener Handler unten */
+    if(act === 'vidload'){ e.preventDefault(); var vf = document.createElement('iframe'); vf.src = el.getAttribute('data-src'); vf.allow = 'autoplay; fullscreen; picture-in-picture'; vf.allowFullscreen = true; var vb = el.parentNode; vb.innerHTML = ''; vb.appendChild(vf); return; }
     if(act === 'cb' && e.target.closest('a')) return; /* Link in der Einwilligung öffnet sich, ohne das Häkchen zu setzen */
     if(!b && ['next','back','logo','fab','resume','fresh'].indexOf(act) < 0) return; /* Element gehört nicht (mehr) zu diesem Funnel */
     if(act !== 'sigclr') e.preventDefault();
@@ -5465,11 +5532,14 @@ FP.mount = function(root, f, opts){
 
   render(); firstPaint = false;
   /* Cookie-Banner: im Live-Funnel bis zur Entscheidung, in der Vorschau auf Wunsch */
-  var ccContainer = opts.inline ? root.parentNode : null;
+  var ccContainer = opts.ccContainer || (opts.inline ? root.parentNode : null);
   if(ccContainer && getComputedStyle(ccContainer).position === 'static') ccContainer.style.position = 'relative';
-  var ccDone = function(v){ if(opts.onConsent) try{ opts.onConsent(v); }catch(e){} };
+  var ccDone = function(v){
+    if(opts.onConsent) try{ opts.onConsent(v); }catch(e){}
+    if(opts.live && v && v.fun && FP.ccServices(f).some(function(k){ return FP.CC_SVC[k].cat === 'fun'; })) render(); /* Videos direkt einbetten */
+  };
   if(FP.consentOn(f) && (opts.consentPreview || (opts.live && !FP.getConsent(f)))) FP.showConsent(f, {container:ccContainer, preview:!!opts.consentPreview}, ccDone);
-  else if(FP.consentOn(f) && opts.live) ccDone(FP.getConsent(f));
+  else if(FP.consentOn(f) && opts.live && opts.onConsent) try{ opts.onConsent(FP.getConsent(f)); }catch(e){}
   root.addEventListener('click', function(e){ var r = e.target.closest('[data-act="consent"]'); if(r){ e.preventDefault(); FP.showConsent(f, {container:ccContainer, preview:!opts.live}, ccDone); } });
   return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
 };
@@ -9545,7 +9615,7 @@ function panelDesign(){
   h += '<div class="psec"><h5>Fußzeile</h5>'
     + '<div class="fld"><label>Impressum (Link)</label><input class="inp" data-t="footImp" value="'+esc(t.footImp||'')+'" placeholder="https://kunde.de/impressum" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"></div>'
     + '<div class="fld"><label>Datenschutz (Link)</label><input class="inp" data-t="footPriv" value="'+esc(t.footPriv||'')+'" placeholder="'+esc((F().settings||{}).ccPrivacy || 'https://kunde.de/datenschutz')+'" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false">'+((F().settings||{}).ccPrivacy && !t.footPriv ? '<div class="hint">Leer = Link aus dem Cookie-Banner.</div>' : '')+'</div>'
-    + field(['footCc','toggle','„Cookies verwalten“ zeigen', ccOn ? 'Öffnet die Cookie-Einstellungen erneut, damit Besucher ihre Wahl ändern können.' : 'Erscheint, sobald der Cookie-Banner unter Einstellungen aktiv ist.', null, true], t, 't')
+    + (FP.ccServices(F()).length ? '<div class="hint" style="margin:0 0 12px">„Cookies verwalten“ steht immer in der Fußzeile, weil der Funnel Dienste mit Einwilligung nutzt. So kann jeder seine Wahl widerrufen.</div>' : field(['footCc','toggle','„Cookies verwalten“ zeigen', ccOn ? 'Öffnet die Cookie-Einstellungen erneut, damit Besucher ihre Wahl ändern können.' : 'Erscheint, sobald der Cookie-Banner unter Einstellungen aktiv ist.', null, true], t, 't'))
     + field(['footBadge','toggle','TapTell-Abzeichen zeigen','„Erstellt mit TapTell“ unter den Links. Führt zu taptell.de.'], t, 't')
     + '<div class="fld"><label>Eigener Text (optional)</label><input class="inp" data-t="footer" value="'+esc(t.footer||'')+'" placeholder="© 2026 Muster GmbH"></div></div>';
   h += '<div class="psec"><h5>'+I('code',13)+'Eigenes CSS</h5><textarea class="inp" data-t="customCss" rows="5" style="font-family:ui-monospace,monospace;font-size:var(--fs-12)" placeholder=".fp-btn{letter-spacing:.02em}\n.fp-h1{font-size:32px}">'+esc(t.customCss||'')+'</textarea><div class="hint">Klassen: .fp-h1/.fp-h2 (Überschriften), .fp-txt, .fp-btn, .fp-opt, .fp-in, .fp-badge, .fp-prog</div></div>';
@@ -9575,23 +9645,29 @@ function panelSettings(){
     + '<div class="fld"><label>Webhook-Format</label><div class="segf">'+[['taptell','TapTell'],['onepage','Onepage-kompatibel']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="webhookFormat" data-v="'+x[0]+'" data-t="string" class="'+((s.webhookFormat||'taptell')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div><div class="hint">Onepage-kompatibel sendet dieselbe Struktur wie ein Onepage-Webhook („lead.created“ mit data.fields und data.fieldsMap). Empfänger, die bisher Onepage auswerten, funktionieren ohne Umbau. Die Feld-Schlüssel müssen den Onepage-Slugs entsprechen.</div></div>'
     + (s.webhookFormat === 'onepage' ? '<div class="fld"><label>Formularname (wie in Onepage)</label><input class="inp" data-s="onepageForm" value="'+esc(s.onepageForm||'')+'" placeholder="'+esc(f.name)+'"><div class="hint">Erscheint in data.leadInfo und data.source.page.title.</div></div>' : '')
     + '<div class="fld"><label>Weiterleitung nach Absenden (optional)</label><input class="inp" data-s="redirect" value="'+esc(s.redirect||'')+'" placeholder="https://deine-seite.de/danke"></div>'
-    + '<div class="fld"><label>Meta Pixel ID (optional)</label><input class="inp" data-s="pixel" value="'+esc(s.pixel||'')+'" placeholder="123456789012345"><div class="hint">Feuert PageView, FunnelStart, FunnelStep (jede Seite), FunnelClick (Links und WhatsApp) und Lead. Mit Cookie-Banner erst nach Einwilligung in Marketing.</div></div>'
+    + '<div class="fld"><label>Meta Pixel ID (optional)</label><input class="inp" data-s="pixel" value="'+esc(s.pixel||'')+'" placeholder="123456789012345"><div class="hint">Feuert PageView, FunnelStart, FunnelStep (jede Seite), FunnelClick (Links und WhatsApp) und Lead. Mit Pixel-ID schaltet sich der Cookie-Banner automatisch ein, der Pixel startet erst nach Einwilligung in Marketing.</div></div>'
     + (function(){ var cm = (s.automation && s.automation.meta) || {}; return '<div id="capi"'+(s.pixel ? '' : ' hidden')+'><div class="fld"><label>Conversions API: Zugriffsschlüssel (optional)</label><input class="inp" type="password" autocomplete="off" spellcheck="false" data-capi="token" value="'+esc(cm.token||'')+'" placeholder="EAAB…"><div class="hint">Meldet jede Anfrage zusätzlich vom Server an Meta, auch wenn der Browser das Pixel blockiert. Meta zählt sie trotzdem nur einmal. Den Schlüssel erzeugst du im Events Manager unter Einstellungen des Pixels. Er wird nie öffentlich ausgeliefert.</div></div>'
       + '<div class="fld" id="capi-test"'+(cm.token ? '' : ' hidden')+'><label>Test-Code</label><input class="inp" data-capi="testCode" value="'+esc(cm.testCode||'')+'" placeholder="TEST12345" spellcheck="false"><button class="btn sm" style="width:100%;justify-content:center;margin-top:8px" data-a="capiTest">'+I('send',13)+'Test-Event senden</button><div class="hint">Aus dem Events Manager unter Ereignisse testen. Gilt nur für diesen Knopf, echte Anfragen gehen ohne Test-Code an Meta.</div></div></div>'; })()
     + '<div class="fld"><label>Anrede in Hinweisen</label><div class="segf">'+[['du','Du'],['sie','Sie']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="address" data-v="'+x[0]+'" data-t="string" class="'+((s.address||'du')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div><div class="hint">Gilt für Fehlermeldungen wie „Bitte wähle eine Option“.</div></div></div>';
-  /* Cookie-Banner (DSGVO): ein-/ausschaltbar, Texte, Farben, Kategorien */
-  var ccT = f.theme || {}, ccTg = function(k, label){ return '<label class="tgl"><span>'+label+'</span><input type="checkbox" data-s="'+k+'" data-bool data-inv'+(s[k] !== false ? ' checked' : '')+'><span class="sw"></span></label>'; };
-  h += '<div class="psec"><h5>'+I('shield',13)+'Cookie-Banner</h5><label class="tgl"><span>Banner beim Öffnen anzeigen</span><input type="checkbox" data-s="ccOn" data-bool data-rp'+(s.ccOn?' checked':'')+'><span class="sw"></span></label>'
-    + (s.ccOn ? '<div class="fld"><label>Überschrift</label><input class="inp" data-s="ccTitle" value="'+esc(s.ccTitle||'')+'" placeholder="Wir verwenden Cookies"></div>'
-      + '<div class="fld"><label>Text</label><textarea class="inp" rows="4" data-s="ccText" placeholder="Wir setzen Cookies ein, wie in unserer Datenschutzerklärung beschrieben …">'+esc(s.ccText||'')+'</textarea><div class="hint">Leer lassen für den Standardtext. **fett** und [Link](https://…) sind möglich.</div></div>'
+  /* Cookie-Banner (DSGVO): schaltet sich mit Pixel oder Videos automatisch ein; Texte, Farben, Darstellung, Kategorien */
+  var ccT = f.theme || {}, ccSvc = FP.ccServices(f), ccOnNow = FP.consentOn(f), ccNames = ccSvc.map(function(k){ return FP.CC_SVC[k].n; });
+  var ccTg = function(k, label, cat){ var forced = ccSvc.some(function(x){ return FP.CC_SVC[x].cat === cat; }); return '<label class="tgl"><span>'+label+(forced ? ' <span class="tag">wird genutzt</span>' : '')+'</span><input type="checkbox" data-s="'+k+'" data-bool data-inv'+(forced || s[k] !== false ? ' checked' : '')+(forced ? ' disabled' : '')+'><span class="sw"></span></label>'; };
+  var ccPriv = s.ccPrivacy || (ccT.footPriv || '');
+  h += '<div class="psec"><h5>'+I('shield',13)+'Cookie-Banner</h5><label class="tgl"><span>Banner beim Öffnen anzeigen</span><input type="checkbox" data-s="ccOn" data-bool data-rp'+(ccOnNow?' checked':'')+(ccSvc.length?' disabled':'')+'><span class="sw"></span></label>'
+    + (ccSvc.length ? '<div class="hint" style="margin:-6px 0 12px">Automatisch an, weil der Funnel '+esc(ccNames.join(' und '))+' nutzt. Davon lädt nichts, bevor der Besucher zustimmt.</div>' : '')
+    + (ccOnNow ? (!/^(https?:|mailto:)/.test(ccPriv) ? '<div class="callout warn">'+I('info',15)+'<div>Ohne Link zur Datenschutzerklärung ist der Banner nicht vollständig. Trag ihn unten ein.</div></div>' : '')
+      + (ccSvc.length ? '<div class="hint" style="margin:0 0 12px">Die Datenschutzerklärung des Kunden muss diese Dienste nennen: '+esc(ccNames.join(', '))+'.</div>' : '')
+      + '<div class="fld"><label>Darstellung</label><div class="segf">'+[['','Standard'],['compact','Kompakt']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="ccStyle" data-v="'+x[0]+'" data-t="string" class="'+((s.ccStyle||'')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div><div class="hint">'+(s.ccStyle === 'compact' ? 'Schmale Karte unten, der Funnel bleibt sichtbar und bedienbar.' : 'Karte mit Kategorien, der Funnel wird kurz abgedunkelt.')+' Zustimmen und Ablehnen sind immer gleich groß.</div></div>'
+      + '<div class="fld"><label>Überschrift</label><input class="inp" data-s="ccTitle" value="'+esc(s.ccTitle||'')+'" placeholder="Wir verwenden Cookies"></div>'
+      + '<div class="fld"><label>Text</label><textarea class="inp" rows="4" data-s="ccText" placeholder="'+(ccSvc.length ? 'Leer lassen: nennt die Dienste und den Zweck automatisch' : 'Wir setzen Cookies ein, wie in unserer Datenschutzerklärung beschrieben …')+'">'+esc(s.ccText||'')+'</textarea><div class="hint">Leer lassen für den Standardtext'+(ccSvc.length ? ', der die genutzten Dienste nennt' : '')+'. **fett** und [Link](https://…) sind möglich.</div></div>'
       + '<div class="row2"><div class="fld"><label>Button Zustimmen</label><input class="inp" data-s="ccAccept" value="'+esc(s.ccAccept||'')+'" placeholder="Alle akzeptieren"></div><div class="fld"><label>Button Ablehnen</label><input class="inp" data-s="ccDecline" value="'+esc(s.ccDecline||'')+'" placeholder="Ablehnen"></div></div>'
-      + '<div class="row2"><div class="fld"><label>Button Bearbeiten</label><input class="inp" data-s="ccEdit" value="'+esc(s.ccEdit||'')+'" placeholder="Bearbeiten"></div><div class="fld"><label>Button Speichern</label><input class="inp" data-s="ccSave" value="'+esc(s.ccSave||'')+'" placeholder="Auswahl speichern"></div></div>'
-      + '<div class="fld"><label>Link zur Datenschutzerklärung</label><input class="inp" data-s="ccPrivacy" value="'+esc(s.ccPrivacy||'')+'" placeholder="https://kunde.de/datenschutz"></div>'
+      + '<div class="row2"><div class="fld"><label>Link Einstellungen</label><input class="inp" data-s="ccEdit" value="'+esc(s.ccEdit||'')+'" placeholder="Einstellungen"></div><div class="fld"><label>Button Speichern</label><input class="inp" data-s="ccSave" value="'+esc(s.ccSave||'')+'" placeholder="Auswahl speichern"></div></div>'
+      + '<div class="fld"><label>Link zur Datenschutzerklärung</label><input class="inp" data-s="ccPrivacy" value="'+esc(s.ccPrivacy||'')+'" placeholder="'+esc(ccT.footPriv || 'https://kunde.de/datenschutz')+'" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false">'+(!s.ccPrivacy && ccT.footPriv ? '<div class="hint">Leer = Link aus der Fußzeile.</div>' : '')+'</div>'
       + '<div class="row2"><div class="fld"><label>Button-Farbe</label>'+colorField('s','ccBtnBg', s.ccBtnBg || ccT.primary || '#111111')+'</div><div class="fld"><label>Button-Schrift</label>'+colorField('s','ccBtnText', s.ccBtnText || ccT.primaryText || '#ffffff')+'</div></div>'
       + '<div class="row2"><div class="fld"><label>Hintergrund</label>'+colorField('s','ccBg', s.ccBg || '#ffffff')+'</div><div class="fld"><label>Schrift</label>'+colorField('s','ccInk', s.ccInk || '#1d1d1f')+'</div></div>'
-      + '<div class="flab" style="margin-top:4px">Kategorien (Essentielle ist immer dabei)</div>' + ccTg('ccFun','Funktionale') + ccTg('ccPerf','Performance') + ccTg('ccMkt','Marketing')
-      + '<button class="btn sm" style="width:100%;justify-content:center" data-a="ccPreview">'+I('eye',13)+'Banner-Vorschau</button><div class="hint">Meta-Pixel und Analyse-Skripte starten erst nach Einwilligung. Die Entscheidung wird mit jeder Anfrage gespeichert. Unten im Funnel erscheint „Cookie-Einstellungen“ zum Widerrufen.</div>'
-      : '<div class="hint" style="margin-top:-4px">Nötig, sobald der Funnel Meta-Pixel, Google Analytics oder andere Dienste nutzt, die Cookies setzen.</div>') + '</div>';
+      + (s.ccOn ? '<div class="flab" style="margin-top:4px">Weitere Kategorien zeigen</div>' + ccTg('ccFun','Funktional','fun') + ccTg('ccPerf','Statistik','perf') + ccTg('ccMkt','Marketing','mkt') : '')
+      + '<button class="btn sm" style="width:100%;justify-content:center" data-a="ccPreview">'+I('eye',13)+'Banner-Vorschau</button><div class="hint">Die Wahl wird 12 Monate gespeichert und mit jeder Anfrage festgehalten. Kommt ein neuer Dienst dazu, fragt der Banner neu. Unten im Funnel steht „Cookies verwalten“ zum Widerrufen.</div>'
+      : '<div class="hint" style="margin-top:-4px">Schaltet sich automatisch ein, sobald der Funnel den Meta-Pixel oder Videos von YouTube oder Vimeo nutzt.</div>') + '</div>';
   h += '<div class="psec"><h5>'+I('user',13)+'Personalisierung</h5><p class="hint" style="margin:0 0 10px">Wiederhole Eingaben des Besuchers in späteren Texten, z. B. „Danke, {{vorname}}!“. In jedem Textfeld fügst du sie über <b>Variable</b> ein. Mit <code>{{vorname|du}}</code> legst du fest, was erscheint, wenn das Feld leer bleibt.</p><div class="varrows">' + FP.vars(f).map(function(v){ return '<button class="varrow" data-a="copyVar" data-v="{{'+esc(v.key)+'}}" title="Kopieren"><span>'+esc(v.label)+'</span><code>{{'+esc(v.key)+'}}</code></button>'; }).join('') + '</div></div>';
   return h;
 }
@@ -10138,7 +10214,7 @@ function openPreview(f, startIdx){
       + '<div '+phoneAttrs(dev==='desk')+'><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(f.theme.bg)+'"><div class="sbar" style="color:'+esc(f.theme.text)+';background:'+esc(f.theme.bg)+'"><span>9:41</span><i></i></div><div class="fp-host" id="pvhost"></div></div></div>'
       + '<div class="note">Testmodus · Eingaben landen als „Test“ in deinen Kontakten · Videos werden nur im veröffentlichten Funnel abgespielt</div>';
     var host = w.querySelector('#pvhost');
-    var inst = FP.mount(host, f, {scrollEl: w.querySelector('.scr'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
+    var inst = FP.mount(host, f, {scrollEl: w.querySelector('.scr'), consentPreview:FP.consentOn(f), ccContainer:w.querySelector('.phone'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
       onSubmit:function(lead){ if(!isAdmin()){ toast('Vorschau – es wurde nichts gespeichert'); return; } db.leads.unshift(Object.assign({id:uid(), funnelId:f.id, funnelName:f.name, createdAt:Date.now(), status:'neu', notes:'', test:true}, lead)); save(); toast('Test-Lead gespeichert'); },
       onUrl:function(u){ toast('Link: ' + u); }});
     if(startIdx) inst.goTo(startIdx);
@@ -10162,15 +10238,15 @@ function exportHtml(f){
   var fontLinks = used.filter(function(n){ return !up.some(function(x){ return x.name === n; }); }).map(function(n){ var u = FP.fontLink(n); return u ? '<link rel="stylesheet" href="'+u+'">' : ''; }).join('\n');
   css = FP.fontFaceCss(up.filter(function(x){ return x.css || used.indexOf(x.name) >= 0; })) + '\n' + css;
   FP.FONT_BASE = fb;
-  /* Meta-Pixel: mit aktivem Cookie-Banner erst nach Einwilligung in Marketing */
-  var pixel = s.pixel ? '<script>window.__ttPixel=function(){if(window.fbq)return;!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");fbq("init","'+String(s.pixel).replace(/[^0-9]/g,'')+'");fbq("track","PageView");};'+(s.ccOn?'':'window.__ttPixel();')+'<\/script>' : '';
+  /* Meta-Pixel: immer erst nach Einwilligung in Marketing (mit Pixel-ID ist das Cookie-Banner automatisch aktiv) */
+  var pixel = s.pixel ? '<script>window.__ttPixel=function(){if(window.fbq)return;!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");fbq("init","'+String(s.pixel).replace(/[^0-9]/g,'')+'");fbq("track","PageView");};'+'<\/script>' : '';
   var init = 'var F=' + data + ';\n'
     + 'var W=F.settings.webhook||"";\n'
     + 'var Q={};try{new URLSearchParams(location.search).forEach(function(v,k){Q[k]=v;});}catch(e){}\n'
     + 'function send(type,payload){if(!W)return;try{fetch(W,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(Object.assign({type:type,funnelId:F.id,funnel:F.name,ts:new Date().toISOString(),url:location.href,utm:Q},payload||{}))}).catch(function(){});}catch(e){}}\n'
     + 'FP.mount(document.getElementById("funnel"),F,{live:true,history:true,\n'
-    + ' onConsent:function(v){if(v&&v.mkt&&window.__ttPixel)window.__ttPixel();},\n'
-    + ' onSubmit:function(lead){if(FP.consentOn(F))lead.consent=FP.getConsent(F);if(lead.onepage){if(W){try{fetch(W,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(lead.onepage)}).catch(function(){});}catch(e){}}}else send("lead",{lead:lead});if(window.fbq)fbq("track","Lead",{value:lead.total||0,currency:F.settings.currency||"EUR"});if(F.settings.redirect)setTimeout(function(){location.href=F.settings.redirect;},1200);},\n'
+    + ' onConsent:function(v){if(v&&v.mkt){if(window.fbq)fbq("consent","grant");else if(window.__ttPixel)window.__ttPixel();}else if(window.fbq){fbq("consent","revoke");FP.dropFb();}},\n'
+    + ' onSubmit:function(lead){if(FP.consentOn(F))lead.consent=FP.getConsent(F);if(lead.onepage){if(W){try{fetch(W,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(lead.onepage)}).catch(function(){});}catch(e){}}}else send("lead",{lead:lead});if(window.fbq&&FP.allowed(F,"mkt"))fbq("track","Lead",{value:lead.total||0,currency:F.settings.currency||"EUR"});if(F.settings.redirect)setTimeout(function(){location.href=F.settings.redirect;},1200);},\n'
     + ' onEvent:function(t,d){if(F.settings.trackEvents)send("event",{event:t,data:d});}\n'
     + '});';
   return '<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<title>' + esc(f.name) + '</title>\n<meta name="theme-color" content="' + esc(f.theme.bg) + '">\n' + fontLinks + '\n'
@@ -11539,7 +11615,7 @@ window.addEventListener('beforeunload', function(e){ if(REMOTE && (syncing || sa
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },
-  ccPreview:function(){ FP.showConsent(F(), {preview:true}); },
+  ccPreview:function(){ var ph = $('#canvas .phone'); FP.showConsent(F(), {preview:true, container:ph || null}); },
   capiTest:function(){ autoTest(F(), 'meta'); },
   shrinkImages:async function(el){
     var f = F(), list = heavyImages(f); if(!f || !list.length || el.disabled) return;

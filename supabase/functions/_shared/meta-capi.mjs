@@ -36,7 +36,8 @@ export function capiSkip(lead, funnel) {
   if (!a.token) return 'kein Zugriffsschlüssel';
   const meta = lead?.data?.meta;
   if (!meta?.eid) return 'keine Einwilligung in Marketing';
-  if (funnel?.settings?.ccOn && !lead?.data?.consent?.mkt) return 'keine Einwilligung in Marketing';
+  // Mit Pixel-ID ist das Cookie-Banner immer aktiv: ohne gespeicherte Einwilligung in Marketing geht nichts an Meta
+  if (!lead?.data?.consent?.mkt) return 'keine Einwilligung in Marketing';
   return '';
 }
 

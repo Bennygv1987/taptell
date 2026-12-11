@@ -456,6 +456,9 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .phone.desk{width:min(1280px,100%);height:min(800px,calc(100vh - 150px));border-radius:var(--r-lg);padding:0;background:#fff;box-shadow:var(--sh2),0 0 0 1px var(--line)}
 .phone.desk .scr{border-radius:var(--r-lg)}
 .phone.desk .notch,.phone.desk .sbar{display:none}
+/* Cookie-Banner in der Vorschau: liegt im Bildschirm des Handys, nicht über dem Dashboard */
+.phone>.fp-cc.inl{inset:11px;z-index:15;border-radius:38px;overflow:hidden;padding-top:calc(var(--sbh,44px) + 8px)}
+.phone.desk>.fp-cc.inl{inset:0;border-radius:var(--r-lg)}
 /* Titelbild (Beta): Bild reicht im Editor-Handy bis unter die Statusleiste, wie in einer App */
 .phone .scr:has(.fp.has-cv) .sbar{position:absolute;left:0;right:0;background:transparent !important;color:white !important}
 .phone .scr:has(.fp.has-cv)>.fp-host{min-height:100%}

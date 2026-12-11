@@ -47,7 +47,7 @@
     var mt = document.querySelector('meta[name=theme-color]'); if(mt) mt.content = t.bg || '#fff';
     FP.usedFonts(F).forEach(function(n){ var u = FP.fontLink(n); if(u && !(F.fonts || []).some(function(x){ return x.name === n; })){ var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); } });
     if((F.fonts || []).length){ var st = document.createElement('style'); st.textContent = FP.fontFaceCss(F.fonts); document.head.appendChild(st); }
-    /* Meta-Pixel erst nach Einwilligung in Marketing (wenn das Cookie-Banner aktiv ist) */
+    /* Meta-Pixel erst nach Einwilligung in Marketing. Mit Pixel-ID ist das Cookie-Banner immer aktiv (FP.consentOn). */
     var initPixel = function(){ if(!S.pixel || window.fbq) return; !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js'); fbq('init', String(S.pixel).replace(/\D/g,'')); fbq('track','PageView'); };
     if(!FP.consentOn(F)) initPixel();
     /* Auswertung: zufällige Besuchs-ID nur für diesen Seitenaufruf (kein Cookie, nichts gespeichert),
@@ -66,11 +66,11 @@
     var idle = function(){ (window.requestIdleCallback || function(cb){ setTimeout(cb, 1200); })(warm, {timeout:3000}); };
     if(document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
     FP.mount(el, F, {live:true, history:true,
-      onConsent:function(v){ if(v && v.mkt) initPixel(); },
+      onConsent:function(v){ if(v && v.mkt){ if(window.fbq) fbq('consent', 'grant'); else initPixel(); } else if(window.fbq){ fbq('consent', 'revoke'); FP.dropFb(); } },
       onEvent:function(type, d){
         d = d || {};
         /* Meta Pixel: Start, jeder Schritt und Klicks als eigene Events (Lead kommt beim Absenden) */
-        if(window.fbq){ var pg = (F.pages || []).filter(function(p){ return p.id === d.pageId; })[0];
+        if(window.fbq && FP.allowed(F, 'mkt')){ var pg = (F.pages || []).filter(function(p){ return p.id === d.pageId; })[0];
           if(type === 'start') fbq('trackCustom', 'FunnelStart', {funnel:F.name});
           else if(type === 'page' && d.index > 0) fbq('trackCustom', 'FunnelStep', {funnel:F.name, step:d.index + 1, page:pg ? pg.name : ''});
           else if(type === 'click') fbq('trackCustom', 'FunnelClick', {funnel:F.name, label:d.label || '', url:d.url || ''}); }
