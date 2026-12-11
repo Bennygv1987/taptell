@@ -1527,6 +1527,8 @@ FP.showConsent = function(f, opts, done){
   var val = {ess:true}; cats.forEach(function(c){ if(c.k !== 'ess') val[c.k] = !!prev[c.k]; });
   var fid = f.id || 'f', old = document.querySelector('.fp-cc[data-fid="' + fid + '"]'); if(old) old.remove();
   var cmp = s.ccStyle === 'compact', edit = false;
+  /* Abdunkeln: Funnel erst nach der Entscheidung bedienbar. Standard: an bei „Standard“, aus bei „Kompakt“ */
+  var dim = s.ccDim != null ? !!s.ccDim : !cmp;
   var host = document.createElement('div');
   var narrow = opts.container && opts.container.clientWidth < 640;
   host.className = 'fp-cc' + (opts.container ? ' inl' : '') + (narrow ? ' sheet' : '') + (cmp ? ' cmp' : ''); host.setAttribute('data-fid', fid);
@@ -1552,8 +1554,8 @@ FP.showConsent = function(f, opts, done){
   var painted = false;
   var paint = function(){
     var small = cmp && !edit;
-    host.classList.toggle('cmp', small);
-    host.innerHTML = (small ? '' : '<div class="cc-bd"></div>') + '<div class="cc-card" role="dialog" aria-modal="' + !small + '" aria-labelledby="cc-t-' + fid + '">' + cookie
+    host.classList.toggle('cmp', small); host.classList.toggle('nodim', !dim);
+    host.innerHTML = (dim ? '<div class="cc-bd"></div>' : '') + '<div class="cc-card" role="dialog" aria-modal="' + dim + '" aria-labelledby="cc-t-' + fid + '">' + cookie
       + '<div class="cc-in"><h3 id="cc-t-' + fid + '">' + esc(s.ccTitle || 'Wir verwenden Cookies') + '</h3><p class="cc-tx">' + md(s.ccText || defText) + '</p>' + links() + '</div>'
       + (small ? '' : '<div class="cc-cats">' + cats.map(catRow).join('') + '</div>')
       + '<div class="cc-acts"><button type="button" class="cc-b pri" data-cc="all">' + esc(s.ccAccept || 'Alle akzeptieren') + '</button><div class="cc-row">'
@@ -1579,7 +1581,7 @@ FP.showConsent = function(f, opts, done){
   });
   paint();
   (opts.container || document.body).appendChild(host);
-  var first = host.querySelector('.cc-b.pri'); if(first && !opts.noFocus && !cmp) try{ first.focus({preventScroll:true}); }catch(e){}
+  var first = host.querySelector('.cc-b.pri'); if(first && !opts.noFocus && dim) try{ first.focus({preventScroll:true}); }catch(e){}
   return host;
 };
 

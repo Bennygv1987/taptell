@@ -471,7 +471,7 @@ a.fp-tt:active{transform:scale(.97)}
    Handy: von unten (Sheet, 320 ms Schubladen-Kurve) · Desktop: mittig · Raus schneller (200 ms) */
 .fp-cc{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));font-family:var(--cc-ff);-webkit-tap-highlight-color:transparent}
 .fp-cc.inl{position:absolute}
-.fp-cc .cc-bd{position:absolute;inset:0;background:rgba(0,0,0,.28);animation:ccFade 360ms cubic-bezier(.65,0,.35,1) both}
+.fp-cc .cc-bd{position:absolute;inset:0;background:rgba(0,0,0,.24);animation:ccFade 360ms cubic-bezier(.65,0,.35,1) both}
 /* Einblendung: weich von unten mit kurzem Nachfedern; Abgang schnell und ohne Federn */
 .fp-cc .cc-card{position:relative;container-type:inline-size;width:min(520px,100%);max-height:calc(100% - 8px);overflow:auto;overscroll-behavior:contain;background:var(--cc-bg);color:var(--cc-ink);border-radius:22px;box-shadow:0 24px 60px -18px rgba(0,0,0,.4),0 0 0 1px color-mix(in srgb,var(--cc-ink) 6%,transparent);animation:ccSpring 620ms cubic-bezier(.65,0,.35,1) both}
 .fp-cc.still .cc-card,.fp-cc.still .cc-bd{animation:none}
@@ -519,12 +519,12 @@ a.fp-tt:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){.fp-cc .cc-b:hover{filter:brightness(.96)}.fp-cc .cc-link:hover{color:var(--cc-ink)}}
 @container (max-width:330px){.fp-cc .cc-row{grid-template-columns:minmax(0,1fr)}}
 /* Kompakt: schmale Karte unten, ohne Abdunkeln, der Funnel bleibt sichtbar. Geladen wird trotzdem erst nach Einwilligung. */
-.fp-cc.cmp{pointer-events:none}
-.fp-cc.cmp .cc-card{pointer-events:auto;width:min(440px,100%);border-radius:20px;box-shadow:0 18px 48px -14px rgba(0,0,0,.4),0 0 0 1px color-mix(in srgb,var(--cc-ink) 8%,transparent)}
+.fp-cc.nodim{pointer-events:none}.fp-cc.nodim .cc-card{pointer-events:auto}
+.fp-cc.cmp .cc-card{width:min(440px,100%);border-radius:20px;box-shadow:0 18px 48px -14px rgba(0,0,0,.4),0 0 0 1px color-mix(in srgb,var(--cc-ink) 8%,transparent)}
 .fp-cc.cmp .cc-in{padding:20px 18px 2px}
 .fp-cc.cmp h3{font-size:17px;margin-bottom:8px}
 .fp-cc.cmp .cc-tx{font-size:14px}
-.fp-cc.cmp .cc-ck{width:78px;height:78px;top:-18px;right:-16px}
+.fp-cc.cmp .cc-ck{width:66px;height:66px;top:-20px;right:-16px}
 .fp-cc.cmp .cc-cr{display:none}
 .fp-cc.cmp .cc-acts{padding:12px 18px 16px;gap:8px}
 .fp-cc.cmp .cc-b{min-height:46px}
@@ -4807,6 +4807,8 @@ FP.showConsent = function(f, opts, done){
   var val = {ess:true}; cats.forEach(function(c){ if(c.k !== 'ess') val[c.k] = !!prev[c.k]; });
   var fid = f.id || 'f', old = document.querySelector('.fp-cc[data-fid="' + fid + '"]'); if(old) old.remove();
   var cmp = s.ccStyle === 'compact', edit = false;
+  /* Abdunkeln: Funnel erst nach der Entscheidung bedienbar. Standard: an bei „Standard“, aus bei „Kompakt“ */
+  var dim = s.ccDim != null ? !!s.ccDim : !cmp;
   var host = document.createElement('div');
   var narrow = opts.container && opts.container.clientWidth < 640;
   host.className = 'fp-cc' + (opts.container ? ' inl' : '') + (narrow ? ' sheet' : '') + (cmp ? ' cmp' : ''); host.setAttribute('data-fid', fid);
@@ -4832,8 +4834,8 @@ FP.showConsent = function(f, opts, done){
   var painted = false;
   var paint = function(){
     var small = cmp && !edit;
-    host.classList.toggle('cmp', small);
-    host.innerHTML = (small ? '' : '<div class="cc-bd"></div>') + '<div class="cc-card" role="dialog" aria-modal="' + !small + '" aria-labelledby="cc-t-' + fid + '">' + cookie
+    host.classList.toggle('cmp', small); host.classList.toggle('nodim', !dim);
+    host.innerHTML = (dim ? '<div class="cc-bd"></div>' : '') + '<div class="cc-card" role="dialog" aria-modal="' + dim + '" aria-labelledby="cc-t-' + fid + '">' + cookie
       + '<div class="cc-in"><h3 id="cc-t-' + fid + '">' + esc(s.ccTitle || 'Wir verwenden Cookies') + '</h3><p class="cc-tx">' + md(s.ccText || defText) + '</p>' + links() + '</div>'
       + (small ? '' : '<div class="cc-cats">' + cats.map(catRow).join('') + '</div>')
       + '<div class="cc-acts"><button type="button" class="cc-b pri" data-cc="all">' + esc(s.ccAccept || 'Alle akzeptieren') + '</button><div class="cc-row">'
@@ -4859,7 +4861,7 @@ FP.showConsent = function(f, opts, done){
   });
   paint();
   (opts.container || document.body).appendChild(host);
-  var first = host.querySelector('.cc-b.pri'); if(first && !opts.noFocus && !cmp) try{ first.focus({preventScroll:true}); }catch(e){}
+  var first = host.querySelector('.cc-b.pri'); if(first && !opts.noFocus && dim) try{ first.focus({preventScroll:true}); }catch(e){}
   return host;
 };
 
@@ -9681,7 +9683,8 @@ function panelSettings(){
     + (ccSvc.length ? '<div class="hint" style="margin:-6px 0 12px">Automatisch an, weil der Funnel '+esc(ccNames.join(' und '))+' nutzt. Davon lädt nichts, bevor der Besucher zustimmt.</div>' : '')
     + (ccOnNow ? (!/^(https?:|mailto:)/.test(ccPriv) ? '<div class="callout warn">'+I('info',15)+'<div>Ohne Link zur Datenschutzerklärung ist der Banner nicht vollständig. Trag ihn unten ein.</div></div>' : '')
       + (ccSvc.length ? '<div class="hint" style="margin:0 0 12px">Die Datenschutzerklärung des Kunden muss diese Dienste nennen: '+esc(ccNames.join(', '))+'.</div>' : '')
-      + '<div class="fld"><label>Darstellung</label><div class="segf">'+[['','Standard'],['compact','Kompakt']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="ccStyle" data-v="'+x[0]+'" data-t="string" class="'+((s.ccStyle||'')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div><div class="hint">'+(s.ccStyle === 'compact' ? 'Schmale Karte unten, der Funnel bleibt sichtbar und bedienbar.' : 'Karte mit aufklappbaren Kategorien, der Funnel wird leicht abgedunkelt.')+' Ablehnen ist immer direkt auf der ersten Ebene, mit einem Klick.</div></div>'
+      + '<div class="fld"><label>Darstellung</label><div class="segf">'+[['','Standard'],['compact','Kompakt']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="ccStyle" data-v="'+x[0]+'" data-t="string" class="'+((s.ccStyle||'')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div><div class="hint">'+(s.ccStyle === 'compact' ? 'Schmale Karte unten, Kategorien erst unter „Einstellungen“.' : 'Karte mit aufklappbaren Kategorien.')+' Ablehnen ist immer direkt auf der ersten Ebene, mit einem Klick.</div></div>'
+      + (function(){ var dimOn = s.ccDim != null ? !!s.ccDim : s.ccStyle !== 'compact'; return '<label class="tgl"><span>Funnel abdunkeln, bis entschieden</span><input type="checkbox" data-s="ccDim" data-bool data-rp'+(dimOn?' checked':'')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 12px">'+(dimOn ? 'Der Funnel ist leicht abgedunkelt und erst nach Zustimmen, Ablehnen oder Speichern bedienbar. Mehr Besucher entscheiden sich.' : 'Der Funnel bleibt bedienbar, das Banner wartet unten. Pixel und Videos laden trotzdem erst nach Zustimmung.')+'</div>'; })()
       + '<div class="fld"><label>Überschrift</label><input class="inp" data-s="ccTitle" value="'+esc(s.ccTitle||'')+'" placeholder="Wir verwenden Cookies"></div>'
       + '<div class="fld"><label>Text</label><textarea class="inp" rows="4" data-s="ccText" placeholder="'+(ccSvc.length ? 'Leer lassen: nennt die Dienste und den Zweck automatisch' : 'Wir setzen Cookies ein, wie in unserer Datenschutzerklärung beschrieben …')+'">'+esc(s.ccText||'')+'</textarea><div class="hint">Leer lassen für den Standardtext'+(ccSvc.length ? ', der die genutzten Dienste nennt' : '')+'. **fett** und [Link](https://…) sind möglich.</div></div>'
       + '<div class="row2"><div class="fld"><label>Button Zustimmen</label><input class="inp" data-s="ccAccept" value="'+esc(s.ccAccept||'')+'" placeholder="Alle akzeptieren"></div><div class="fld"><label>Button Ablehnen</label><input class="inp" data-s="ccDecline" value="'+esc(s.ccDecline||'')+'" placeholder="Alle ablehnen"></div></div>'
