@@ -1533,44 +1533,53 @@ FP.showConsent = function(f, opts, done){
   host.style.cssText = '--cc-bg:' + (s.ccBg || '#ffffff') + ';--cc-ink:' + (s.ccInk || '#1d1d1f') + ';--cc-btn:' + (s.ccBtnBg || t.primary || '#111') + ';--cc-btnt:' + (s.ccBtnText || t.primaryText || '#fff') + ';--cc-r:' + (t.btnRadius != null ? t.btnRadius : 10) + 'px;--cc-ff:' + FP.fontStack(t.font || 'Inter');
   var names = svc.map(function(k){ return FP.CC_SVC[k].n.replace(' und Conversions API', ''); });
   var list = function(a){ return a.length > 1 ? a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1] : a[0] || ''; };
-  var usa = svc.length ? ' Dabei können Daten in die USA übertragen werden.' : '';
+  var usa = svc.length ? ' Dabei können Daten in die USA gehen.' : '';
   var purp = list([svcIn('mkt').length ? 'Werbung zu messen' : '', svcIn('fun').length ? 'Videos abzuspielen' : ''].filter(Boolean));
   var defText = svc.length
-    ? (cmp ? 'Mit deiner Einwilligung nutzen wir ' + list(names) + ', um ' + purp + '.' + usa
-      : 'Einige Cookies sind nötig, damit der Funnel funktioniert. Mit deiner Einwilligung nutzen wir außerdem ' + list(names) + ', um ' + purp + '.' + usa + ' Du kannst deine Wahl jederzeit unter „Cookies verwalten“ ändern.')
+    ? 'Mit deiner Einwilligung nutzen wir ' + list(names) + ', um ' + purp + '.' + usa + ' Widerruf jederzeit unter „Cookies verwalten“.'
     : 'Wir setzen Cookies ein, wie in unserer Datenschutzerklärung beschrieben. Einige sind technisch erforderlich, andere helfen uns, den Funnel zu verbessern oder Werbung zu messen. Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.';
-  var links = function(){ var imp = t.footImp, priv = s.ccPrivacy || t.footPriv, l = []; if(/^(https?:|mailto:)/.test(priv || '')) l.push('<a class="cc-link" href="' + esc(priv) + '" target="_blank" rel="noopener">Datenschutzerklärung</a>'); if(/^(https?:|mailto:)/.test(imp || '')) l.push('<a class="cc-link" href="' + esc(imp) + '" target="_blank" rel="noopener">Impressum</a>'); return l.length ? '<div class="cc-links">' + l.join('') + '</div>' : ''; };
+  var links = function(){ var imp = t.footImp, priv = s.ccPrivacy || t.footPriv, l = []; if(/^(https?:|mailto:)/.test(imp || '')) l.push('<a class="cc-link" href="' + esc(imp) + '" target="_blank" rel="noopener">Impressum</a>'); if(/^(https?:|mailto:)/.test(priv || '')) l.push('<a class="cc-link" href="' + esc(priv) + '" target="_blank" rel="noopener">Datenschutz</a>'); return l.length ? '<div class="cc-links">' + l.join('') + '</div>' : ''; };
   var svcHtml = function(k){ var d = FP.CC_SVC[k]; return '<details class="cc-svc"><summary>' + d.n + '</summary><dl><dt>Anbieter</dt><dd>' + d.p + '</dd><dt>Zweck</dt><dd>' + d.d + '</dd><dt>Speicherung</dt><dd>' + d.c + '</dd><dt>Drittland</dt><dd>' + d.t + '</dd></dl><a class="cc-link" href="' + d.u + '" target="_blank" rel="noopener">Datenschutz des Anbieters</a></details>'; };
   var sw = function(c){ var on = c.k === 'ess' || val[c.k]; return '<button type="button" class="cc-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + c.l + '" data-cc-cat="' + c.k + '"' + (c.k === 'ess' ? ' disabled' : '') + '><i></i></button>'; };
+  /* Keks oben rechts: dekorativ, angeschnitten wie ein Aufkleber */
+  var cookie = '<svg class="cc-ck" viewBox="0 0 100 100" aria-hidden="true"><path fill="#d9a06b" d="M50 6a44 44 0 1 0 43.6 38.2 10 10 0 0 1-11.4-9.6 10 10 0 0 1-12.6-12.4A10 10 0 0 1 58 7 44 44 0 0 0 50 6z"/><path fill="#c4864f" d="M22 70a44 44 0 0 0 55 13 40 40 0 0 1-55-13z" opacity=".6"/><g fill="#6b3f22"><ellipse cx="32" cy="38" rx="6" ry="5" transform="rotate(-20 32 38)"/><ellipse cx="55" cy="58" rx="5.5" ry="4.5" transform="rotate(25 55 58)"/><ellipse cx="30" cy="66" rx="4.5" ry="4"/><ellipse cx="73" cy="72" rx="4" ry="3.5" transform="rotate(-15 73 72)"/><ellipse cx="46" cy="25" rx="3.5" ry="3"/></g></svg><i class="cc-cr" aria-hidden="true"></i><i class="cc-cr b" aria-hidden="true"></i>';
+  var open = {};
+  var catRow = function(c){
+    var sv = svcIn(c.k), o = !!open[c.k];
+    return '<div class="cc-cat' + (o ? ' open' : '') + '"><button type="button" class="cc-tg" data-cc-open="' + c.k + '" aria-expanded="' + o + '"><i aria-hidden="true"></i><span>' + c.l + (sv.length ? '<small>' + sv.map(function(k){ return FP.CC_SVC[k].n.replace(' und Conversions API', ''); }).join(', ') + '</small>' : '') + '</span></button>' + sw(c)
+      + '<div class="cc-det"' + (o ? '' : ' hidden') + '><p>' + c.d + '</p>' + sv.map(svcHtml).join('') + '</div></div>';
+  };
+  var painted = false;
   var paint = function(){
     var small = cmp && !edit;
     host.classList.toggle('cmp', small);
-    var both = '<div class="cc-row"><button type="button" class="cc-b" data-cc="none">' + esc(s.ccDecline || 'Ablehnen') + '</button><button type="button" class="cc-b" data-cc="all">' + esc(s.ccAccept || 'Alle akzeptieren') + '</button></div>';
-    host.innerHTML = (small ? '' : '<div class="cc-bd"></div>') + '<div class="cc-card" role="dialog" aria-modal="' + !small + '" aria-labelledby="cc-t-' + fid + '">'
-      + '<div class="cc-in">' + (small ? '<p class="cc-tx" id="cc-t-' + fid + '">' : '<h3 id="cc-t-' + fid + '">' + esc(s.ccTitle || (edit ? 'Cookie-Einstellungen' : 'Wir verwenden Cookies')) + '</h3><p class="cc-tx">') + md(s.ccText || defText) + '</p></div>'
-      + (small ? '' : '<div class="cc-cats' + (edit ? ' ed' : '') + '">' + cats.map(function(c){ var sv = svcIn(c.k); return '<div class="cc-cat">' + sw(c) + '<span><b>' + c.l + '</b>' + (edit ? '<small>' + c.d + '</small>' + sv.map(svcHtml).join('') : (sv.length ? '<small>' + sv.map(function(k){ return FP.CC_SVC[k].n.replace(' und Conversions API', ''); }).join(', ') + '</small>' : '')) + '</span></div>'; }).join('') + '</div>')
-      + '<div class="cc-acts">' + both
-      + (edit ? '<button type="button" class="cc-b" data-cc="save">' + esc(s.ccSave || 'Auswahl speichern') + '</button>' : '<button type="button" class="cc-more" data-cc="edit">' + esc(s.ccEdit || 'Einstellungen') + '</button>') + '</div>'
-      + links() + '</div>';
+    host.innerHTML = (small ? '' : '<div class="cc-bd"></div>') + '<div class="cc-card" role="dialog" aria-modal="' + !small + '" aria-labelledby="cc-t-' + fid + '">' + cookie
+      + '<div class="cc-in"><h3 id="cc-t-' + fid + '">' + esc(s.ccTitle || 'Wir verwenden Cookies') + '</h3><p class="cc-tx">' + md(s.ccText || defText) + '</p>' + links() + '</div>'
+      + (small ? '' : '<div class="cc-cats">' + cats.map(catRow).join('') + '</div>')
+      + '<div class="cc-acts"><button type="button" class="cc-b pri" data-cc="all">' + esc(s.ccAccept || 'Alle akzeptieren') + '</button><div class="cc-row">'
+      + (small ? '<button type="button" class="cc-b sec" data-cc="edit">' + esc(s.ccEdit || 'Einstellungen') + '</button>' : '<button type="button" class="cc-b sec" data-cc="save">' + esc(s.ccSave || 'Auswahl speichern') + '</button>')
+      + '<button type="button" class="cc-b sec" data-cc="none">' + esc(s.ccDecline || 'Alle ablehnen') + '</button></div></div></div>';
+    if(painted) host.classList.add('still'); painted = true;
   };
   var finish = function(v){
     v.ts = Date.now(); v.svc = FP.ccKey(f);
     if(!opts.preview){ try{ localStorage.setItem('tt-consent-' + fid, JSON.stringify(v)); }catch(e){} }
-    host.classList.add('out'); setTimeout(function(){ host.remove(); }, 220);
+    host.classList.remove('still'); host.classList.add('out'); setTimeout(function(){ host.remove(); }, 260);
     if(done) done(v);
   };
   host.addEventListener('click', function(e){
     var swb = e.target.closest('[data-cc-cat]'); if(swb && !swb.disabled){ var k = swb.getAttribute('data-cc-cat'); val[k] = !val[k]; swb.classList.toggle('on', val[k]); swb.setAttribute('aria-checked', val[k]); return; }
+    var tg = e.target.closest('[data-cc-open]'); if(tg){ var ok = tg.getAttribute('data-cc-open'), row = tg.parentNode, det = row.querySelector('.cc-det'); open[ok] = !open[ok]; row.classList.toggle('open', open[ok]); tg.setAttribute('aria-expanded', open[ok]); det.hidden = !open[ok]; return; }
     var b = e.target.closest('[data-cc]'); if(!b) return;
     var a = b.getAttribute('data-cc');
-    if(a === 'edit'){ edit = true; paint(); var c = host.querySelector('.cc-card'); if(c) c.scrollTop = 0; return; }
+    if(a === 'edit'){ edit = true; paint(); return; }
     if(a === 'all'){ var v = {ess:true}; cats.forEach(function(c){ v[c.k] = true; }); return finish(v); }
     if(a === 'none'){ var n = {ess:true}; cats.forEach(function(c){ if(c.k !== 'ess') n[c.k] = false; }); return finish(n); }
     if(a === 'save') return finish(val);
   });
   paint();
   (opts.container || document.body).appendChild(host);
-  var first = host.querySelector('.cc-b'); if(first && !opts.noFocus && !cmp) try{ first.focus({preventScroll:true}); }catch(e){}
+  var first = host.querySelector('.cc-b.pri'); if(first && !opts.noFocus && !cmp) try{ first.focus({preventScroll:true}); }catch(e){}
   return host;
 };
 
@@ -2272,7 +2281,8 @@ FP.mount = function(root, f, opts){
     if(opts.onConsent) try{ opts.onConsent(v); }catch(e){}
     if(opts.live && v && v.fun && FP.ccServices(f).some(function(k){ return FP.CC_SVC[k].cat === 'fun'; })) render(); /* Videos direkt einbetten */
   };
-  if(FP.consentOn(f) && (opts.consentPreview || (opts.live && !FP.getConsent(f)))) FP.showConsent(f, {container:ccContainer, preview:!!opts.consentPreview}, ccDone);
+  /* Erst den Funnel zeigen, dann das Banner: wirkt beim Klick aus einer Anzeige weniger wie eine Wand */
+  if(FP.consentOn(f) && (opts.consentPreview || (opts.live && !FP.getConsent(f)))) setTimeout(function(){ if(root.isConnected) FP.showConsent(f, {container:ccContainer, preview:!!opts.consentPreview}, ccDone); }, opts.live ? 700 : 250);
   else if(FP.consentOn(f) && opts.live && opts.onConsent) try{ opts.onConsent(FP.getConsent(f)); }catch(e){}
   root.addEventListener('click', function(e){ var r = e.target.closest('[data-act="consent"]'); if(r){ e.preventDefault(); FP.showConsent(f, {container:ccContainer, preview:!opts.live}, ccDone); } });
   return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
