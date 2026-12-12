@@ -64,8 +64,9 @@ const CANON = 'https://taptell.de';
 const ioPath = (src, origin) => {
   let x = String(src || '');
   if (/^https:\/\/[^/]+\/i\/[a-z0-9-]+\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i.test(x)) return CANON + x.replace(/^https:\/\/[^/]+/, '');
+  if (/^https:\/\/[^/]+\/m\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i.test(x)) return CANON + x.replace(/^https:\/\/[^/]+/, '');
   if (x.indexOf(origin + '/') === 0) x = x.slice(origin.length);
-  if (/^\/i\/[a-z0-9-]+\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i.test(x)) return CANON + x;
+  if (/^\/(i\/[a-z0-9-]+|m)\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i.test(x)) return CANON + x;
   return /^\/assets\/[^?#]+\.(jpe?g|png|webp|avif)$/i.test(x) ? x : '';
 };
 const ioUrl = (p, w) => '/_vercel/image?url=' + encodeURIComponent(p) + '&w=' + w + '&q=75';
@@ -133,6 +134,15 @@ async function serveImage(url) {
     const m = d.match(/^data:([^;]+);base64,(.*)$/), bin = atob(m[2]), bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new Response(bytes, {headers: {'Content-Type': m[1], 'Cache-Control': IMG_CACHE, 'Access-Control-Allow-Origin': '*'}});
+  }
+  /* Nach dem Umzug in den Bildspeicher steht das Bild nicht mehr eingebettet im Funnel, liegt aber unter
+     demselben Namen dort: ältere Seiten (Cache, Lesezeichen) zeigen es so weiter. */
+  const fm = url.pathname.match(/^\/i\/[a-z0-9-]+\/([0-9a-f]{16}(?:-a)?\.(?:jpg|png|webp|gif|avif))$/);
+  if (fm) {
+    try {
+      const r = await fetch(CFG.supabaseUrl + '/storage/v1/object/public/media/' + fm[1]);
+      if (r.ok && /^image\//.test(r.headers.get('content-type') || '')) return new Response(r.body, {headers: {'Content-Type': r.headers.get('content-type'), 'Cache-Control': IMG_CACHE, 'Access-Control-Allow-Origin': '*'}});
+    } catch (e) {}
   }
   /* Bild gibt es (noch) nicht: kurz cachen, damit ein späteres Veröffentlichen greift */
   return new Response('Nicht gefunden', {status: 404, headers: {'Cache-Control': 'public, max-age=0, s-maxage=30'}});

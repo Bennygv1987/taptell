@@ -429,6 +429,8 @@ function shrinkImage(src, maxW){
   });
 }
 function mediaServer(){ return REMOTE ? sb : null; }
+/* Mediathek: neue Bilder als Datei ablegen statt eingebettet (siehe liftSrc) */
+(function(){ var store = TTMedia.storeImage; TTMedia.storeImage = async function(server, name, src){ return store(server, name, server ? await liftSrc(src) : src); }; })();
 function libraryButton(){
   return '<button type="button" class="btn sm" data-media-pick>'+I('images',13)+'Mediathek</button>';
 }
@@ -574,7 +576,8 @@ document.addEventListener('mouseover', function(e){
     th.appendChild(nx); setTimeout(function(){ [].slice.call(th.querySelectorAll('.mini')).slice(0, -1).forEach(function(m){ m.remove(); }); nx.classList.remove('nx'); }, 320);
   }, 1100);
 });
-function mini(f, idx){ return '<div class="mini">'+FP.renderPage(f, idx||0, {noAnim:true, scope:true})+'</div>'; }
+/* Vorschau-Kachel: Bilder in Kachelgröße (Bild-CDN) und erst beim Hinscrollen laden */
+function mini(f, idx){ return '<div class="mini">'+FP.renderPage(f, idx||0, {noAnim:true, scope:true}).replace(/ sizes="[^"]*"/g, ' sizes="280px"').replace(/ fetchpriority="high"/g, '').replace(/<img (?![^>]*\bloading=)/g, '<img loading="lazy" ').replace(/(images\.unsplash\.com\/[^"&]*\?[^"]*?\bw=)\d+/g, '$1560')+'</div>'; }
 
 /* ---------- routing ---------- */
 function go(view, fid){
@@ -4132,7 +4135,7 @@ function renderSetPassword(){
 function logout(){
   S.user = null; S.as = null; S.view = 'home'; S.lastSeen = null; S.homeSeen = false;
   try{ sessionStorage.removeItem('fs.session'); }catch(e){}
-  if(REMOTE && sb){ sb.auth.signOut().then(function(){ db = emptyDb(); render(); }); } else render();
+  if(REMOTE && sb){ STALE = false; CACHE_R = null; clearTimeout(cacheT); BOOTC.clear(); sb.auth.signOut().then(function(){ db = emptyDb(); render(); }); } else render();
 }
 
 /* ---------- client portal ---------- */
@@ -4272,6 +4275,7 @@ async function refreshStats(){
   var have = {}; db.leads.forEach(function(l){ have[l.id] = 1; });
   var fresh = (q[1].data || []).filter(function(r){ return !have[r.id]; }).map(rowToLead);
   if(fresh.length){ fresh.forEach(function(l){ SNAP.leads[l.id] = JSON.stringify(leadToRow(l)); }); db.leads = fresh.concat(db.leads).sort(function(a, b){ return b.createdAt - a.createdAt; }); }
+  if(CACHE_R){ var fr = (q[1].data || []).filter(function(r){ return !CACHE_R.leads.some(function(x){ return x.id === r.id; }); }); if(fr.length) CACHE_R.leads = fr.concat(CACHE_R.leads); cacheSoon(); }
 }
 async function loadPublished(){
   if(!PUB_PENDING) return;
@@ -4301,39 +4305,119 @@ function clientToRow(c){ return {id:c.id, name:c.name, logo:c.logo || null, cont
 function rowToClient(r){ return {id:r.id, name:r.name, logo:r.logo || '', contact:r.contact || '', data:r.data || {}, createdAt:Date.parse(r.created_at)}; }
 function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
 
-async function afterLogin(u){
+/* ---- Sofortstart: letzter Stand aus dem Browser (IndexedDB), danach im Hintergrund frisch laden ----
+   Nur für das angemeldete Konto, beim Abmelden gelöscht. Während der frische Stand lädt, wird nichts gespeichert;
+   Änderungen in dieser Zeit werden danach übernommen (außer das Gleiche wurde inzwischen woanders geändert). */
+var BOOTC = {
+  open:function(){ return this.p || (this.p = new Promise(function(res, rej){ var r = indexedDB.open('taptell-boot', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('c'); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; }).catch(function(e){ BOOTC.p = null; throw e; })); },
+  get:async function(k){ try{ var d = await this.open(); return await new Promise(function(res){ var g = d.transaction('c').objectStore('c').get(k); g.onsuccess = function(){ res(g.result || null); }; g.onerror = function(){ res(null); }; }); }catch(e){ return null; } },
+  put:async function(k, v){ try{ var d = await this.open(); d.transaction('c', 'readwrite').objectStore('c').put(v, k); }catch(e){} },
+  clear:async function(){ try{ var d = await this.open(); d.transaction('c', 'readwrite').objectStore('c').clear(); }catch(e){} }
+};
+var CACHE_R = null, STALE = false, STALE_SAVE = false, cacheT = null;
+function cacheKey(){ return S.user ? 'u:' + S.user.id : ''; }
+/* Zwischenspeicher auf den aktuellen Stand bringen: gelesene Zeilen + eigene Änderungen (wie sie gespeichert wurden) */
+function cacheSoon(){
+  if(!REMOTE || !CACHE_R || !S.user || STALE) return;
+  clearTimeout(cacheT);
+  cacheT = setTimeout(function(){
+    if(!CACHE_R || !S.user || STALE) return;
+    var merge = function(rows, items, toRow){ var by = {}; rows.forEach(function(r){ by[r.id] = r; }); return items.map(function(x){ return Object.assign({}, by[x.id] || {}, toRow(x)); }); };
+    var R = Object.assign({}, CACHE_R, {
+      funnels:merge(CACHE_R.funnels, db.funnels, function(f){ var r = funnelToRow(f); delete r.published; r.overview_color = f.overviewColor || null; if(HAS_VT) delete r.versions; return r; }),
+      leads:merge(CACHE_R.leads, db.leads, leadToRow), clients:merge(CACHE_R.clients, db.clients || [], clientToRow), lists:merge(CACHE_R.lists, db.lists || [], listToRow),
+      stats:db.funnels.map(function(f){ var st = f.stats || {}; return {funnel_id:f.id, views:st.views || 0, starts:st.starts || 0, completes:st.completes || 0, pages:st.pages || {}, daily:st.daily || {}}; }),
+      settings:Object.assign({}, CACHE_R.settings, settingsPayload())
+    });
+    CACHE_R = R; BOOTC.put(cacheKey(), {v:1, at:Date.now(), user:S.user, R:R});
+  }, 1500);
+}
+/* Änderungen aus der Wartezeit auf den frischen Stand legen */
+function mergeStale(prev, prevSnap, settingsChanged, oldR, R){
+  var lost = [];
+  var same = function(a, b){ return JSON.stringify(a) === JSON.stringify(b); };
+  var rowsBy = function(rows){ var m = {}; (rows || []).forEach(function(r){ m[r.id] = r; }); return m; };
+  [['funnels', funnelToRow, 'funnels'], ['leads', leadToRow, 'leads'], ['clients', clientToRow, 'clients'], ['lists', listToRow, 'recipient_lists']].forEach(function(c){
+    var key = c[0], toRow = c[1], snap = prevSnap[c[2]] || {}, mine = prev[key] || [], o = rowsBy(oldR[key]), n = rowsBy(R[key]);
+    var changed = mine.filter(function(x){ return JSON.stringify(toRow(x)) !== snap[x.id]; });
+    var gone = Object.keys(snap).filter(function(id){ return !mine.some(function(x){ return x.id === id; }); });
+    changed.forEach(function(x){
+      if(o[x.id] && !same(o[x.id], n[x.id])){ lost.push(x.name || 'Eintrag'); return; } /* woanders geändert: der neuere Stand gewinnt */
+      var list = db[key] || (db[key] = []), i = list.findIndex(function(y){ return y.id === x.id; });
+      if(key === 'funnels' && i >= 0){ x.stats = list[i].stats; if(!x.published) x.published = list[i].published; }
+      if(i >= 0) list[i] = x; else list.unshift(x);
+    });
+    gone.forEach(function(id){ if(o[id] && !same(o[id], n[id])) return; db[key] = (db[key] || []).filter(function(y){ return y.id !== id; }); });
+  });
+  if(settingsChanged && same(oldR.settings, R.settings)) ['brand', 'defaults', 'fonts', 'accent', 'landing', 'funnelOrder'].forEach(function(k){ if(prev[k] !== undefined) db[k] = prev[k]; });
+  if(lost.length) toast('Inzwischen woanders geändert, darum nicht übernommen: ' + lost.slice(0, 3).join(', '));
+}
+async function afterLogin(u, fromCache){
   clearTimeout(timeoutRetry); timeoutRetry = null; lastSaveError = ''; setSaved(true);
-  var pr = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
-  if(pr.error || !pr.data){ await sb.auth.signOut(); toast('Für dieses Konto ist kein Zugang eingerichtet.'); S.user = null; return render(); }
-  S.user = {id:u.id, email:u.email, name:pr.data.name || '', role:pr.data.role, clientId:pr.data.client_id, avatar:pr.data.avatar || '', pushPrefs:pr.data.push_prefs || {}};
-  /* Laden mit bis zu 3 neuen Versuchen. Scheitert es ganz, keine leere Oberfläche zeigen (dort würde man versehentlich arbeiten), sondern einen klaren Hinweis. */
-  var loadErr = null;
-  for(var attempt = 0; attempt < 4; attempt++){
-    try{ await loadRemote(); loadErr = null; break; }
-    catch(e){ loadErr = e; if(attempt === 3) break; $('#app').innerHTML = '<div class="login"><div style="color:var(--mut);text-align:center">Supabase antwortet gerade nicht zuverlässig.<br>Neuer Versuch '+(attempt + 1)+' von 3 …</div></div>'; await new Promise(function(r){ setTimeout(r, [1500, 4000, 8000][attempt]); }); }
+  var C = fromCache ? await BOOTC.get('u:' + u.id) : null;
+  if(C && (C.v !== 1 || !C.R || !C.user || Date.now() - C.at > 7 * 864e5)) C = null;
+  if(C){
+    /* Sofort anzeigen; Speichern wartet, bis der frische Stand da ist */
+    S.user = C.user; CACHE_R = C.R; STALE = true;
+    try{ applyRemote(C.R); fromHash(); if(S.view === 'editor' && !getF(S.fid)) S.view = 'funnels'; render(); }catch(e){ console.warn('Zwischenspeicher übersprungen:', e); C = null; STALE = false; }
   }
-  if(loadErr){ $('#app').innerHTML = '<div class="login"><div class="lcard" style="text-align:center"><h2 style="margin:0 0 8px">Daten konnten nicht geladen werden</h2><p class="hint" style="margin:0 0 16px">Die Datenbank (Supabase) antwortet gerade nicht. Deine Daten sind sicher – bitte gleich noch einmal versuchen.<br><small>'+esc(String(loadErr.message || loadErr).slice(0, 160))+'</small></p><button class="btn pri" onclick="location.reload()">Erneut versuchen</button></div></div>'; return; }
-  fromHash(); /* erst jetzt sind die Funnels da: Editor- und Analytics-Adressen wieder öffnen */
+  var pr = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+  if(!pr.error && !pr.data || pr.error && !C){ STALE = false; BOOTC.clear(); await sb.auth.signOut(); toast('Für dieses Konto ist kein Zugang eingerichtet.'); S.user = null; db = emptyDb(); return render(); }
+  if(pr.data){
+    var nu = {id:u.id, email:u.email, name:pr.data.name || '', role:pr.data.role, clientId:pr.data.client_id, avatar:pr.data.avatar || '', pushPrefs:pr.data.push_prefs || {}};
+    var roleChanged = C && (C.user.role !== nu.role || C.user.clientId !== nu.clientId);
+    if(C){ Object.keys(nu).forEach(function(k){ S.user[k] = nu[k]; }); } else S.user = nu;
+    if(roleChanged) S.as = null;
+  }
+  return finishFresh(u, C);
+}
+async function finishFresh(u, C){
+  /* Laden mit bis zu 3 neuen Versuchen. Scheitert es ganz, keine leere Oberfläche zeigen (dort würde man versehentlich arbeiten), sondern einen klaren Hinweis. */
+  var loadErr = null, R = null;
+  for(var attempt = 0; attempt < 4; attempt++){
+    try{ R = await fetchRemote(); loadErr = null; break; }
+    catch(e){ loadErr = e; if(attempt === 3) break; if(!C) $('#app').innerHTML = '<div class="login"><div style="color:var(--mut);text-align:center">Supabase antwortet gerade nicht zuverlässig.<br>Neuer Versuch '+(attempt + 1)+' von 3 …</div></div>'; await new Promise(function(r){ setTimeout(r, [1500, 4000, 8000][attempt]); }); }
+  }
+  if(loadErr){
+    if(C){ if(!C.warned){ C.warned = 1; toast('Keine Verbindung zur Datenbank. Du siehst den letzten Stand, Änderungen werden noch nicht gespeichert.'); } setTimeout(function(){ if(STALE && S.user && S.user.id === u.id) finishFresh(u, C); }, 15000); return; }
+    $('#app').innerHTML = '<div class="login"><div class="lcard" style="text-align:center"><h2 style="margin:0 0 8px">Daten konnten nicht geladen werden</h2><p class="hint" style="margin:0 0 16px">Die Datenbank (Supabase) antwortet gerade nicht. Deine Daten sind sicher – bitte gleich noch einmal versuchen.<br><small>'+esc(String(loadErr.message || loadErr).slice(0, 160))+'</small></p><button class="btn pri" onclick="location.reload()">Erneut versuchen</button></div></div>'; return;
+  }
+  if(STALE && C){
+    var prev = db, prevSnap = SNAP, settingsChanged = JSON.stringify(settingsPayload()) !== SNAP.settings;
+    applyRemote(R);
+    mergeStale(prev, prevSnap, settingsChanged, C.R, R);
+  } else applyRemote(R);
+  STALE = false; CACHE_R = R;
+  BOOTC.put('u:' + u.id, {v:1, at:Date.now(), user:S.user, R:R});
+  if(!C){ fromHash(); } /* erst jetzt sind die Funnels da: Editor- und Analytics-Adressen wieder öffnen */
   if(S.view === 'editor' && !getF(S.fid)) S.view = 'funnels';
-  render();
+  /* Im Editor nicht neu aufbauen, wenn sich am offenen Funnel nichts geändert hat (Eingabefeld behält den Fokus) */
+  var keepEd = C && S.view === 'editor' && (function(){ var a = (C.R.funnels || []).filter(function(r){ return r.id === S.fid; })[0], b = (R.funnels || []).filter(function(r){ return r.id === S.fid; })[0]; return a && b && JSON.stringify(a) === JSON.stringify(b); })();
+  if(keepEd) pubUi(); else render();
+  if(STALE_SAVE){ STALE_SAVE = false; save(true); }
   loadPublished();
 }
-async function loadRemote(){
+async function fetchRemote(){
   /* Ohne Live-Stand (published): der ist so groß wie der Entwurf und wird erst nach dem ersten Anzeigen nachgeladen (loadPublished) */
   var q = await Promise.all([sb.from('clients').select('*'), sb.from('funnels').select(FUNNEL_COLS), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]}), sb.from('funnels').select('published').limit(0), sb.from('funnel_versions').select('id').limit(0)]);
   if(q[6].error){ console.warn('recipient_lists:', q[6].error.message); q[6] = {data:[]}; } /* Tabelle erst nach automation.sql vorhanden */
   q.slice(0, 7).forEach(function(r){ if(r.error) throw r.error; });
-  var stats = {}; (q[3].data || []).forEach(function(r){ stats[r.funnel_id] = {views:+r.views || 0, starts:+r.starts || 0, completes:+r.completes || 0, pages:r.pages || {}, daily:r.daily || {}}; });
-  var set = (q[4].data && q[4].data.data) || {};
+  return {clients:q[0].data || [], funnels:q[1].data || [], leads:q[2].data || [], stats:q[3].data || [], settings:(q[4].data && q[4].data.data) || {}, profiles:q[5].data || [], lists:q[6].data || [], hasPub:!q[7].error, hasVt:!q[8].error};
+}
+async function loadRemote(){ var R = await fetchRemote(); applyRemote(R); return R; }
+/* Gelesene Zeilen in den Arbeitsstand übernehmen – gleich ob frisch geladen oder aus dem Zwischenspeicher */
+function applyRemote(R){
+  var stats = {}; R.stats.forEach(function(r){ stats[r.funnel_id] = {views:+r.views || 0, starts:+r.starts || 0, completes:+r.completes || 0, pages:r.pages || {}, daily:r.daily || {}}; });
+  var set = R.settings || {};
   db = emptyDb();
-  HAS_PUB = !q[7].error; HAS_VT = !q[8].error; PUB_PENDING = HAS_PUB; /* Tabelle aus versionen-2.sql */ /* Spalten aus versionen.sql vorhanden? */
-  db.clients = (q[0].data || []).map(rowToClient);
+  HAS_PUB = R.hasPub; HAS_VT = R.hasVt; PUB_PENDING = HAS_PUB;
+  db.clients = R.clients.map(rowToClient);
   savedOverviewColors.clear();
-  (q[1].data || []).forEach(function(r){ if(r.overview_color) savedOverviewColors.set(r.id, r.overview_color); });
-  db.funnels = (q[1].data || []).map(function(r){ return rowToFunnel(r, stats[r.id]); }).sort(function(a, b){ return b.updatedAt - a.updatedAt; });
-  db.leads = (q[2].data || []).map(rowToLead);
-  db.lists = (q[6].data || []).map(rowToList);
-  db.users = (q[5].data || []).map(function(p){ return {id:p.id, email:p.email, name:p.name, role:p.role, clientId:p.client_id, avatar:p.avatar || ''}; });
+  R.funnels.forEach(function(r){ if(r.overview_color) savedOverviewColors.set(r.id, r.overview_color); });
+  db.funnels = R.funnels.map(function(r){ return rowToFunnel(r, stats[r.id]); }).sort(function(a, b){ return b.updatedAt - a.updatedAt; });
+  db.leads = R.leads.map(rowToLead);
+  db.lists = R.lists.map(rowToList);
+  db.users = R.profiles.map(function(p){ return {id:p.id, email:p.email, name:p.name, role:p.role, clientId:p.client_id, avatar:p.avatar || ''}; });
   if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = set.landing === 'b' ? 'b' : 'a'; db.accent = accentOk(set.accent || ''); applyAccent(db.accent);
   /* Eigene Reihenfolge aus der Übersicht; neue Funnels (noch nicht einsortiert) stehen vorne */
   if(Array.isArray(set.funnelOrder)){ db.funnelOrder = set.funnelOrder; var fo = {}; set.funnelOrder.forEach(function(id, i){ fo[id] = i + 1; }); db.funnels = db.funnels.map(function(f, i){ return [f, fo[f.id] || 0, i]; }).sort(function(a, b){ return a[1] - b[1] || a[2] - b[2]; }).map(function(x){ return x[0]; }); }
@@ -4347,11 +4431,57 @@ async function loadRemote(){
 /* Bestehende Datensätze gezielt aktualisieren: Live-Stand und eingebettete Bilder
    gehören nur in den Request, wenn sich die jeweilige Spalte geändert hat. */
 var BIGWARN = {};
+/* ---- Bilder als eigene Dateien (Bildspeicher „media“, ausgeliefert unter taptell.de/m/…) ----
+   Vor dem Speichern werden eingebettete Bilder hochgeladen und durch ihre Adresse ersetzt. Der Name ist die
+   Prüfsumme des Bildes (wie bei api/f.js), gleiche Bilder liegen also nur einmal da. Klappt etwas nicht,
+   bleibt das Bild eingebettet – der Funnel funktioniert dann genau wie bisher. */
+var MEDIA_BASE = 'https://taptell.de/m/', LIFT_MIN = 4096, LIFTED = new Map(), LIFT_OK = null;
+var LIFT_RX = /^data:image\/(png|jpe?g|webp|gif|avif);base64,/i;
+async function liftName(d){
+  var b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(d));
+  var h = Array.from(new Uint8Array(b)).slice(0, 8).map(function(x){ return x.toString(16).padStart(2, '0'); }).join('');
+  var t = LIFT_RX.exec(d)[1].toLowerCase(), ext = t === 'jpeg' ? 'jpg' : t;
+  return h + (t === 'webp' && FP.animData(d) ? '-a' : '') + '.' + ext;
+}
+function liftBlob(d){ var m = /^data:([^;]+);base64,(.*)$/.exec(d), bin = atob(m[2]), u = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], {type:m[1]}); }
+function imgLoads(url){ return new Promise(function(res){ var im = new Image(), t = setTimeout(function(){ res(false); }, 15000); im.onload = function(){ clearTimeout(t); res(im.naturalWidth > 0); }; im.onerror = function(){ clearTimeout(t); res(false); }; im.src = url; }); }
+async function liftOne(d){
+  if(LIFTED.has(d)) return LIFTED.get(d);
+  var name = await liftName(d);
+  var up = await sb.storage.from('media').upload(name, liftBlob(d), {contentType:/^data:([^;]+)/.exec(d)[1], cacheControl:'31536000', upsert:false});
+  if(up.error && !/exist|duplicate|409/i.test((up.error.message || '') + ' ' + (up.error.statusCode || ''))) throw up.error;
+  var url = MEDIA_BASE + name;
+  /* Beim ersten Bild einmal prüfen, ob die Adresse wirklich ausgeliefert wird – sonst bleibt alles eingebettet */
+  if(LIFT_OK === null){ LIFT_OK = await imgLoads(url); if(!LIFT_OK) throw new Error('Bildadresse nicht erreichbar'); }
+  LIFTED.set(d, url);
+  return url;
+}
+async function liftImages(f){
+  if(!REMOTE || !sb || !isAdmin() || LIFT_OK === false) return 0;
+  var hits = [];
+  (function walk(o){
+    if(!o || typeof o !== 'object') return;
+    Object.keys(o).forEach(function(k){ var v = o[k]; if(typeof v === 'string'){ if(v.length >= LIFT_MIN && LIFT_RX.test(v)) hits.push([o, k, v]); } else walk(v); });
+  })([f.theme, f.settings, f.pages, f.published]);
+  var n = 0;
+  for(var i = 0; i < hits.length; i++){
+    try{ var url = await liftOne(hits[i][2]); if(hits[i][0][hits[i][1]] === hits[i][2]){ hits[i][0][hits[i][1]] = url; n++; } }
+    catch(e){ console.warn('Bild bleibt eingebettet:', e && e.message || e); if(LIFT_OK === false) break; }
+  }
+  if(n){ f._dirty = null; }
+  return n;
+}
+/* Neues Bild sofort als Datei ablegen (Upload, Mediathek). Ohne Verbindung: eingebettet wie bisher. */
+async function liftSrc(d){
+  if(!REMOTE || !sb || !isAdmin() || LIFT_OK === false || typeof d !== 'string' || d.length < LIFT_MIN || !LIFT_RX.test(d)) return d;
+  try{ return await liftOne(d); }catch(e){ return d; }
+}
 async function syncFunnels(){
   var snapshots = SNAP.funnels;
   for(var f of db.funnels){
     var row = funnelToRow(f), id = row.id, next = JSON.stringify(row);
     if(next === snapshots[id]) continue;
+    if(await liftImages(f)){ row = funnelToRow(f); next = JSON.stringify(row); if(f.id === S.fid && S.view === 'editor') pubUi(); }
     var result;
     if(snapshots[id]){
       var previous = JSON.parse(snapshots[id]), patch = {};
@@ -4436,6 +4566,7 @@ var lastSaveError = '', timeoutRetry = null, netTries = 0;
 window.addEventListener('online', function(){ if(sb && S.user && lastSaveError) syncRemote(); });
 async function syncRemote(){
   if(!sb || !S.user) return;
+  if(STALE){ STALE_SAVE = true; return; } /* frischer Stand lädt noch – danach wird gespeichert */
   if(syncing){ syncAgain = true; return; }
   syncing = true; setSaved(null);
   var stage = 'Kontakte';
@@ -4455,6 +4586,7 @@ async function syncRemote(){
     }
     if(!syncAgain && !saveT) setSaved(true);
     lastSaveError = ''; clearTimeout(timeoutRetry); timeoutRetry = null; netTries = 0;
+    cacheSoon();
   }catch(e){
     setSaved(stage === 'Versionsbackup' ? 'backup' : false);
     var message = stage + ': ' + (e.message || e);
@@ -4493,7 +4625,7 @@ async function bootRemote(){
   sb.auth.onAuthStateChange(function(ev){ if(ev === 'PASSWORD_RECOVERY'){ S.needPw = true; render(); } });
   var r = await sb.auth.getSession(), session = r.data && r.data.session;
   if(/access_token|type=/.test(location.hash)){ try{ history.replaceState(null, '', location.pathname + '#funnels'); }catch(e){} }
-  if(session){ if(invite) S.needPw = true; await afterLogin(session.user); } else render();
+  if(session){ if(invite) S.needPw = true; await afterLogin(session.user, !invite); } else render();
 }
 window.addEventListener('beforeunload', function(e){ if(REMOTE && (syncing || saveT)){ e.preventDefault(); e.returnValue = ''; } });
 

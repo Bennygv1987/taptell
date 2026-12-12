@@ -109,6 +109,23 @@ _app = (dep/'index.html').read_text()
 for _a, _b in (('<link rel="preconnect" href="https://fonts.googleapis.com">\n', ''), ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n', ''), ('href="https://fonts.googleapis.com/css2?', 'href="/gf/css2?')):
     assert _a in _app, _a
     _app = _app.replace(_a, _b)
+# Gehostet: Vorlagen und Dashboard-Code als eigene Datei mit Prüfsumme im Namen. Sie bleibt dauerhaft im
+# Browser-Cache (samt fertig übersetztem Code), beim Neuladen kommt nur noch das kleine HTML neu.
+# Der Player bleibt eingebettet (HTML-Export liest ihn aus #player-js).
+import hashlib as _hl
+_blk = f"<script>\n{r('templates.js')}\n</script>\n<script>\n{r('media.js')}\n{mail_script}\n{app}\n</script>"
+assert _blk in _app, 'App-Skriptblock nicht gefunden'
+_js = r('templates.js') + '\n;\n' + r('media.js') + '\n' + mail_script + '\n' + app + '\n'
+_name = 'a-' + _hl.sha256(_js.encode()).hexdigest()[:12] + '.js'
+_ad = d.parent/'assets/app'
+for _old in _ad.glob('a-*.js'):
+    if _old.name != _name: _old.unlink()
+(_ad/_name).write_text(_js)
+_app = _app.replace(_blk, f'<script src="/assets/app/{_name}"></script>')
+_app = _app.replace('<link rel="manifest" href="/manifest.webmanifest">\n', f'<link rel="manifest" href="/manifest.webmanifest">\n<link rel="preload" as="script" href="/assets/app/{_name}">\n', 1)
+# Gehostet gibt es das Vercel-Bild-CDN: Vorschauen und Editor laden Bilder in passender Größe (FP.ioImg)
+_app = _app.replace('</title>\n', '</title>\n<script>window.__TT_IO=1</script>\n', 1)
+assert '__TT_IO=1' in _app
 (d.parent/'app.html').write_text(_app)
 for n in ('index.html', 'f.html'): shutil.copyfile(dep/n, d.parent/n)
 

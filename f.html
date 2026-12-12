@@ -2277,9 +2277,9 @@ FP.animData = function(d){
 };
 FP.ioPath = function(src){
   if(typeof window === 'undefined' || !window.__TT_IO || !src) return '';
-  var s = String(src), o = location.origin, I = /^\/i\/[a-z0-9-]+\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i;
+  var s = String(src), o = location.origin, I = /^\/(i\/[a-z0-9-]+|m)\/[0-9a-f]{16}\.(jpe?g|png|webp|avif)$/i;
   /* /i/… erzeugt api/f.js beim Aufruf: das Bild-CDN verkleinert es nur als entfernte Quelle unter https://taptell.de */
-  if(/^https:\/\/[^\/]+\/i\//i.test(s) && I.test(s.replace(/^https:\/\/[^\/]+/, ''))) return 'https://taptell.de' + s.replace(/^https:\/\/[^\/]+/, '');
+  if(/^https:\/\/[^\/]+\/(i|m)\//i.test(s) && I.test(s.replace(/^https:\/\/[^\/]+/, ''))) return 'https://taptell.de' + s.replace(/^https:\/\/[^\/]+/, '');
   if(s.indexOf(o + '/') === 0) s = s.slice(o.length);
   if(I.test(s)) return 'https://taptell.de' + s;
   if(!/^\/assets\/[^?#]+\.(jpe?g|png|webp|avif)$/i.test(s)) return '';
