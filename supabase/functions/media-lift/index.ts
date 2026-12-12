@@ -54,16 +54,19 @@ Deno.serve(async req => {
   }
   if (url.searchParams.get('media') === '1') {
     /* Mediathek: Einträge mit eingebettetem Bild auf die Datei-Adresse umstellen */
-    const r = await sb.from('media_images').select('id,src').like('src', 'data:image/%');
+    const r = await sb.from('media_images').select('id').like('src', 'data:image/%').limit(+(url.searchParams.get('n') || 5));
     if (r.error) return json({error: r.error.message}, 500);
     let done = 0; const errors: string[] = [];
-    for (const row of r.data || []) {
+    for (const one of r.data || []) {
+      const g = await sb.from('media_images').select('id,src').eq('id', one.id).single();
+      if (g.error) { errors.push(g.error.message); continue; }
+      const row = g.data;
       if (!new RegExp('^' + DATA_IMG.source + '$').test(row.src) || row.src.length < MIN) continue;
       if (dry) { done++; continue; }
-      try { const u = await lift(row.src); const w = await sb.from('media_images').update({src: u}).eq('id', row.id).eq('src', row.src); if (w.error) throw w.error; done++; }
+      try { const u = await lift(row.src); const w = await sb.from('media_images').update({src: u}).eq('id', row.id).like('src', 'data:image/%'); if (w.error) throw w.error; done++; }
       catch (e) { errors.push(String((e as Error).message || e)); }
     }
-    return json({media: done, errors});
+    return json({media: done, left: (r.data || []).length - done, errors});
   }
   if (!id) return json({error: 'id fehlt'}, 400);
 
