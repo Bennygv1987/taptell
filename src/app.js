@@ -587,6 +587,7 @@ function go(view, fid){
 }
 function fromHash(){
   var h = location.hash.slice(1);
+  if(/^analytics\//.test(h)){ S.view = 'analytics'; S.afid = h.slice(10) || null; return; }
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
   else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
   else if(['home','funnels','contacts','analytics','templates','settings','customers'].indexOf(h) >= 0) S.view = h;
@@ -598,6 +599,9 @@ function render(){
   if(!S.user) return renderLogin();
   if(S.needPw) return renderSetPassword();
   if(!isAdmin() && ['editor','templates','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
+  /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
+  var wantHash = S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid : S.view;
+  if(wantHash && location.hash.slice(1) !== wantHash && !/access_token|type=/.test(location.hash)){ try{ history.replaceState(null, '', '#' + wantHash); }catch(e){} }
   if(S.view === 'editor') return renderEditor();
   if(S.scope === undefined){ try{ S.scope = localStorage.getItem('tt.scope') || ''; }catch(e){ S.scope = ''; } }
   if(S.scope && S.scope !== '-' && !clientById(S.scope)) S.scope = '';
@@ -837,7 +841,7 @@ function viewFunnels(){
   var views = 0, leads = SL.length, comp = 0; SF.forEach(function(f){ views += f.stats.views; comp += f.stats.completes; });
   var week = SL.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
   var live = SF.filter(function(f){ return f.status === 'live'; }).length;
-  var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div><button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
+  var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div>'+'<button class="btn ic rfb" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
   h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye', series14(SF, 'v')), kpi('Leads', fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen', 'inbox', series14(SF, 'l')), kpi('Ø Conversion', (views ? (comp/views*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(SF, 'v'), l = series14(SF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
   h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label></div>';
   h += '<div class="grid">';
@@ -1390,7 +1394,7 @@ function viewAnalytics(){
   if(S.afid !== 'all' && (!S.afid || VF.map(function(x){ return x.id; }).indexOf(S.afid) < 0)) S.afid = multi ? 'all' : (VF[0] || {}).id;
   var f = S.afid === 'all' ? null : getF(S.afid);
   var who = isAdmin() && scopeId() ? scopeLabel() : '';
-  var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div><select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button></div>';
+  var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div>'+'<button class="btn ic rfb noprint" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button></div>';
   if(!VF.length) return h + '<div class="empty">Noch keine Funnels vorhanden.</div></div>';
   if(S.afid === 'all') return analyticsAll(VF, h);
   loadInsights(f, '');
@@ -1802,7 +1806,7 @@ function lpOff(){ try{ return localStorage.getItem('tt-lp') === '0'; }catch(e){ 
 function renderEditor(){
   var f = F(); if(!f){ go('funnels'); return; }
   /* Ältere Funnels aus Vorlagen: feste Werte aus dem eigenen CSS in die Einstellungen übernehmen (sieht gleich aus, ist aber einstellbar) */
-  if(f.status === 'live' && !f.published){ f.published = Object.assign({at:f.updatedAt || Date.now()}, fState(f)); save(); } /* bisheriger Stand bleibt online, bis neu veröffentlicht wird */
+  if(f.status === 'live' && !f.published && !PUB_PENDING){ f.published = Object.assign({at:f.updatedAt || Date.now()}, fState(f)); save(); } /* bisheriger Stand bleibt online, bis neu veröffentlicht wird */
   if(!OPENED[f.id]){
     OPENED[f.id] = 1;
     var latest = (f.versions || [])[0];
@@ -4254,6 +4258,38 @@ function viewAs(cid){ S.as = cid; S.view = 'home'; S.cf = {funnel:'all', status:
 function emptyDb(){ return {version:2, funnels:[], leads:[], clients:[], users:[], lists:[], brand:T.theme('clean'), defaults:{webhook:''}, fonts:{google:[], uploaded:[]}}; }
 /* supabase-js fest gepinnt: ein neues Release ändert nichts ungeprüft. Beim Aktualisieren URL und Hash gemeinsam tauschen (auch in src/build.py). */
 var SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js', SUPABASE_JS_SRI = 'sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O';
+var FUNNEL_COLS = 'id,name,slug,status,client_id,shared,theme,settings,pages,created_at,updated_at,versions,overview_color', PUB_PENDING = false;
+/* Live-Stände im Hintergrund nachladen. Lokal schon gesetzte (gerade veröffentlicht) bleiben; der Abgleich-Stand (SNAP) bekommt
+   denselben Wert, damit nur echte Änderungen gespeichert werden. */
+/* Nur Kennzahlen neu holen: Aufrufe, Starts, Abschlüsse je Funnel und neue Anfragen. Entwürfe bleiben unangetastet. */
+async function refreshStats(){
+  db.funnels.forEach(function(f){ delete f._ins; delete f._insS; delete f._ab; });
+  if(!REMOTE || !sb) return;
+  var q = await Promise.all([sb.rpc('funnel_stats'), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(500)]);
+  q.forEach(function(r){ if(r.error) throw r.error; });
+  var stats = {}; (q[0].data || []).forEach(function(r){ stats[r.funnel_id] = {views:+r.views || 0, starts:+r.starts || 0, completes:+r.completes || 0, pages:r.pages || {}, daily:r.daily || {}}; });
+  db.funnels.forEach(function(f){ var st = stats[f.id]; f.stats = st ? Object.assign({}, f.stats, st) : {views:0, starts:0, completes:0, pages:{}, daily:{}}; });
+  var have = {}; db.leads.forEach(function(l){ have[l.id] = 1; });
+  var fresh = (q[1].data || []).filter(function(r){ return !have[r.id]; }).map(rowToLead);
+  if(fresh.length){ fresh.forEach(function(l){ SNAP.leads[l.id] = JSON.stringify(leadToRow(l)); }); db.leads = fresh.concat(db.leads).sort(function(a, b){ return b.createdAt - a.createdAt; }); }
+}
+async function loadPublished(){
+  if(!PUB_PENDING) return;
+  for(var tries = 0; tries < 3; tries++){
+    var r = await sb.from('funnels').select('id,published').not('published', 'is', null);
+    if(!r.error){
+      (r.data || []).forEach(function(row){
+        var f = getF(row.id); if(!f || f.published) return;
+        f.published = row.published; f._dirty = null;
+        if(SNAP.funnels[f.id]){ var o = JSON.parse(SNAP.funnels[f.id]); o.published = row.published; SNAP.funnels[f.id] = JSON.stringify(o); }
+      });
+      PUB_PENDING = false;
+      if(S.view === 'editor') pubUi();
+      return;
+    }
+    await new Promise(function(res){ setTimeout(res, 1500 * (tries + 1)); });
+  }
+}
 function loadScript(src, sri){ return new Promise(function(res, rej){ var s = document.createElement('script'); s.src = src; if(sri){ s.integrity = sri; s.crossOrigin = 'anonymous'; } s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 var SNAP = {funnels:{}, leads:{}, clients:{}, settings:''}, syncing = false, syncAgain = false;
 function funnelToRow(f){ ensureSlug(f); var r = {id:f.id, name:f.name, slug:f.slug, status:f.status, client_id:f.clientId || null, shared:!!f.shared, theme:f.theme, settings:f.settings, pages:f.pages, created_at:new Date(f.createdAt||Date.now()).toISOString(), updated_at:new Date(f.updatedAt||Date.now()).toISOString()}; if(HAS_PUB) r.published = f.published || null; return r; }
@@ -4277,18 +4313,20 @@ async function afterLogin(u){
     catch(e){ loadErr = e; if(attempt === 3) break; $('#app').innerHTML = '<div class="login"><div style="color:var(--mut);text-align:center">Supabase antwortet gerade nicht zuverlässig.<br>Neuer Versuch '+(attempt + 1)+' von 3 …</div></div>'; await new Promise(function(r){ setTimeout(r, [1500, 4000, 8000][attempt]); }); }
   }
   if(loadErr){ $('#app').innerHTML = '<div class="login"><div class="lcard" style="text-align:center"><h2 style="margin:0 0 8px">Daten konnten nicht geladen werden</h2><p class="hint" style="margin:0 0 16px">Die Datenbank (Supabase) antwortet gerade nicht. Deine Daten sind sicher – bitte gleich noch einmal versuchen.<br><small>'+esc(String(loadErr.message || loadErr).slice(0, 160))+'</small></p><button class="btn pri" onclick="location.reload()">Erneut versuchen</button></div></div>'; return; }
+  fromHash(); /* erst jetzt sind die Funnels da: Editor- und Analytics-Adressen wieder öffnen */
   if(S.view === 'editor' && !getF(S.fid)) S.view = 'funnels';
   render();
+  loadPublished();
 }
 async function loadRemote(){
-  var q = await Promise.all([sb.from('clients').select('*'), sb.from('funnels').select('*'), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]})]);
+  /* Ohne Live-Stand (published): der ist so groß wie der Entwurf und wird erst nach dem ersten Anzeigen nachgeladen (loadPublished) */
+  var q = await Promise.all([sb.from('clients').select('*'), sb.from('funnels').select(FUNNEL_COLS), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]}), sb.from('funnels').select('published').limit(0), sb.from('funnel_versions').select('id').limit(0)]);
   if(q[6].error){ console.warn('recipient_lists:', q[6].error.message); q[6] = {data:[]}; } /* Tabelle erst nach automation.sql vorhanden */
-  q.forEach(function(r){ if(r.error) throw r.error; });
+  q.slice(0, 7).forEach(function(r){ if(r.error) throw r.error; });
   var stats = {}; (q[3].data || []).forEach(function(r){ stats[r.funnel_id] = {views:+r.views || 0, starts:+r.starts || 0, completes:+r.completes || 0, pages:r.pages || {}, daily:r.daily || {}}; });
   var set = (q[4].data && q[4].data.data) || {};
   db = emptyDb();
-  var pubProbe = await sb.from('funnels').select('published').limit(0); HAS_PUB = !pubProbe.error;
-  var vtProbe = await sb.from('funnel_versions').select('id').limit(0); HAS_VT = !vtProbe.error; /* Tabelle aus versionen-2.sql */ /* Spalten aus versionen.sql vorhanden? */
+  HAS_PUB = !q[7].error; HAS_VT = !q[8].error; PUB_PENDING = HAS_PUB; /* Tabelle aus versionen-2.sql */ /* Spalten aus versionen.sql vorhanden? */
   db.clients = (q[0].data || []).map(rowToClient);
   savedOverviewColors.clear();
   (q[1].data || []).forEach(function(r){ if(r.overview_color) savedOverviewColors.set(r.id, r.overview_color); });
@@ -4476,6 +4514,15 @@ var ACT = {
     toast(done ? (done > 1 ? done+' Bilder' : '1 Bild')+' verkleinert: '+fmtSize(before)+' → '+fmtSize(funnelBytes(f))+'. Mit „Veröffentlichen“ geht es live.' : 'Die Bilder sind schon so klein wie möglich.');
   },
   afid:function(el){ S.afid = el.getAttribute('data-id'); render(); },
+  refreshStats:async function(el){
+    if(el.classList.contains('busy')) return;
+    el.classList.add('busy'); el.setAttribute('aria-busy', 'true');
+    var t0 = Date.now(), err = null;
+    try{ await refreshStats(); }catch(e){ err = e; }
+    await new Promise(function(r){ setTimeout(r, Math.max(0, 450 - (Date.now() - t0))); }); /* eine Umdrehung, sonst flackert es */
+    if(err){ el.classList.remove('busy'); el.removeAttribute('aria-busy'); toast('Aktualisieren hat nicht geklappt: ' + (err.message || 'keine Verbindung')); return; }
+    render(); toast('Zahlen aktualisiert');
+  },
   pubcodes:function(el){ var f = getF(el.getAttribute('data-id')); if(f) publishModal(f, {share:'codes'}); },
   origin:function(el){ S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:el.getAttribute('data-ref')}; S.csel = {}; go('contacts'); },
   theme:function(){ var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); try{ localStorage.setItem('tt-theme', t); }catch(e){} render(); },
@@ -4582,7 +4629,7 @@ var ACT = {
   /* Schnell veröffentlichen: ein Klick, kein Fenster. Nur bei Fehlern (z. B. Sprungziel fehlt) öffnet sich die Prüfung. */
   quickPublish:function(el){
     var f = F(); if(!f || el.classList.contains('done')) return;
-    if(f.status === 'live' && !pubDirty(f)){ toast('Schon alles online'); return; }
+    if(f.status === 'live' && !PUB_PENDING && !pubDirty(f)){ toast('Schon alles online'); return; }
     if(funnelChecks(f).some(function(c){ return c.lvl === 'err'; })){ toast('Erst die markierten Probleme beheben'); publishModal(f); return; }
     var was = f.status; publishNow(f); pubUi();
     el.classList.add('done'); el.setAttribute('aria-label', 'Veröffentlicht');

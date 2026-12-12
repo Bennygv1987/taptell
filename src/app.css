@@ -157,6 +157,12 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 /* modal */
 .mbg{position:fixed;inset:0;background:rgba(15,17,23,.42);backdrop-filter:blur(3px);z-index:150;display:flex;align-items:center;justify-content:center;padding:24px;animation:fade var(--dur-pop) ease}
 @keyframes fade{from{opacity:0}}
+/* Aktualisieren: dreht sich, solange geladen wird */
+.rfb svg{transition:transform var(--dur-fast) var(--ease-out)}
+.rfb.busy svg{animation:rfSpin 700ms linear infinite}
+.rfb.busy{pointer-events:none}
+@keyframes rfSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rfb.busy svg{animation:none;opacity:.5}}
 .modal{background:var(--card);border-radius:var(--r-xl);box-shadow:0 30px 80px -20px rgba(0,0,0,.4);width:min(560px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;animation:modalIn var(--dur-modal) var(--ease-out)}
 @keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 .modal.wide{width:min(1100px,100%)}

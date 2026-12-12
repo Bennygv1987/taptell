@@ -24,6 +24,8 @@ def page(config_tag):
 <link rel="icon" href="{mark}">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="script" href="{SUPABASE_JS}" integrity="{SUPABASE_JS_SRI}" crossorigin="anonymous">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TapTell">
