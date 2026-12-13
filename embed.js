@@ -585,6 +585,7 @@ FP.abResolve = function(f, rnd){
 FP.eventMeta = function(type, d, viewMeta){
   d = d || {};
   if(type === 'view') return viewMeta;
+  if(type === 'ux') return String(d.k || '').slice(0, 120);
   var o = d.ab ? {ab:d.ab} : null;
   if(type === 'click'){ o = o || {}; o.l = d.label || ''; o.u = d.url || ''; }
   return o ? JSON.stringify(o) : null;
@@ -1612,6 +1613,11 @@ FP.mount = function(root, f, opts){
     if(EXP && t !== 'view') d = Object.assign({}, d, {ab:Object.assign({}, EXP)});
     if(opts.onEvent) try{ opts.onEvent(t, d); }catch(e){}
   };
+  /* Smart Analytics: welche Felder angetippt, welche abgelehnt und welche Antworten gewählt wurden.
+     Nur Block-IDs und Antwort-IDs, nie eingegebene Texte. Jeder Punkt höchstens einmal pro Besuch. */
+  var UXS = {};
+  var ux = function(k){ if(opts.edit || !opts.live || UXS[k]) return; UXS[k] = 1; emit('ux', {k:String(k).slice(0, 120)}); };
+  var uxPicks = function(pg){ (pg && pg.blocks || []).forEach(function(b){ var p = b.props || {}; if(!p.options || !p.options.length) return; var v = st.answers[keyOf(b)]; (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).slice(0, 4).forEach(function(x){ if(typeof x === 'string' || typeof x === 'number') ux('a:' + b.id + '=' + x); }); }); };
   var timer = null;
   emit('view'); emit('page', {pageId:pages[0] && pages[0].id, index:0});
 
@@ -1681,7 +1687,7 @@ FP.mount = function(root, f, opts){
     });
   }
 
-  function validate(){ st.errors = check(); return !Object.keys(st.errors).length; }
+  function validate(){ st.errors = check(); var ek = Object.keys(st.errors); ek.forEach(function(id){ ux('e:' + id); }); return !ek.length; }
   function check(){
     var page = pages[st.i], errs = {}, ok = true;
     var M = (f.settings||{}).address === 'sie'
@@ -1811,6 +1817,7 @@ FP.mount = function(root, f, opts){
   function go(target, skipValidate){
     if(!skipValidate && !validate()){ render(true); fxShake(); var e = root.querySelector('.fp-err'); if(e && e.scrollIntoView) e.scrollIntoView({block:'center',behavior:'smooth'}); return false; }
     st.errors = {};
+    uxPicks(pages[st.i]);
     if(!st.started){ st.started = true; emit('start'); }
     /* Ende-Seite ohne eigenes Ziel (z. B. Button „Weiter“): hier endet der Funnel, keine Folgeseite */
     if(!target && pages[st.i] && pages[st.i].end && st.i < pages.length - 1){ if(!st.done && !hasSubmit) submit(); return true; }
@@ -1875,6 +1882,7 @@ FP.mount = function(root, f, opts){
 
   function submit(silent){
     if(st.done) return;
+    uxPicks(pages[st.i]);
     st.done = true; clearTimeout(rsT); try{ localStorage.removeItem(resumeKey); }catch(e){}
     var path = st.hist.concat([st.i]).map(function(i){ return pages[i] && pages[i].id; }).filter(Boolean);
     var ans = FP.pathAnswers(f, st.answers, path);
@@ -2081,6 +2089,7 @@ FP.mount = function(root, f, opts){
     document.addEventListener('keydown', key, true);
     draw(); (root.querySelector('.fp') || root).appendChild(lb); /* innerhalb von .fp, damit Farben und Schriften des Funnels gelten */ var bx = lb.querySelector('.lbs'); if(bx) bx.focus({preventScroll:true});
   }
+  root.addEventListener('focusin', function(e){ var t3 = e.target; if(t3 && t3.classList && t3.classList.contains('fp-in') && t3.getAttribute('data-bid')) ux('f:' + t3.getAttribute('data-bid')); });
   root.addEventListener('keydown', function(e){ var t2 = e.target; if((e.key === 'Enter' || e.key === ' ') && t2.getAttribute && (t2.getAttribute('data-act') === 'cb' || t2.getAttribute('data-act') === 'zoom')){ e.preventDefault(); t2.click(); } });
   /* Klicks auf Links im Funnel (Text-Links, Social-Icons, Kontakt-Knopf) für die Auswertung */
   root.addEventListener('click', function(e){
