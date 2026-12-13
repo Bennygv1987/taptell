@@ -1722,6 +1722,59 @@ function seed(){
 var S = {view:'funnels', fid:null, pi:0, sel:null, rtab:'page', ltab:'elements', device:'mobile', filter:'all', q:'', cf:{funnel:'all', status:'all', q:'', code:'all', kind:'all', low:false}, csel:{}, afid:null, tcat:'Alle', hist:[], fut:[], lastSnap:0, libq:''};
 function F(){ return db.funnels.filter(function(f){ return f.id === S.fid; })[0]; }
 function getF(id){ return db.funnels.filter(function(f){ return f.id === id; })[0]; }
+/* ---- Papierkorb ----
+   Löschen schiebt den Funnel in den Papierkorb: sofort offline, aber mit Statistik, Versionen, Automationen und
+   Kontakten erhalten. Endgültig weg ist er erst, wenn er dort gelöscht oder der Papierkorb geleert wird. */
+function trashOk(){ return !REMOTE || HAS_TRASH === true; }
+function trashFunnel(f){
+  if(!f) return;
+  if(STALE) return toast('Einen Moment, die Daten werden gerade aktualisiert');
+  if(!trashOk()){ /* Datenbank ohne Papierkorb-Spalten: endgültig löschen wie bisher */
+    return confirmBox('Funnel löschen?','„'+f.name+'“ wird dauerhaft gelöscht. Bestehende Kontakte bleiben erhalten.','Löschen',function(){ db.funnels = db.funnels.filter(function(x){ return x.id !== f.id; }); save(); render(); toast('Funnel gelöscht'); }, true);
+  }
+  f.deletedStatus = f.status; f.status = 'draft'; f.deletedAt = Date.now(); f._dirty = null;
+  db.funnels = db.funnels.filter(function(x){ return x.id !== f.id; });
+  (db.trash || (db.trash = [])).unshift(f);
+  if(S.view === 'editor' && S.fid === f.id) S.view = 'funnels';
+  save(); render();
+  toast('„' + f.name + '“ ist im Papierkorb' + (f.deletedStatus === 'live' ? ' und offline' : ''), 'Rückgängig', function(){ restoreFunnel(f.id); });
+}
+function restoreFunnel(id){
+  var f = (db.trash || []).filter(function(x){ return x.id === id; })[0]; if(!f) return;
+  if(STALE) return toast('Einen Moment, die Daten werden gerade aktualisiert');
+  f.status = f.deletedStatus === 'live' ? 'live' : 'draft'; f.deletedAt = null; f.deletedStatus = null; f._dirty = null;
+  db.trash = db.trash.filter(function(x){ return x.id !== id; });
+  db.funnels.unshift(f);
+  save(); render();
+  toast('„' + f.name + '“ ist wiederhergestellt' + (f.status === 'live' ? ' und wieder live' : ''));
+}
+function purgeFunnels(ids){
+  db.trash = (db.trash || []).filter(function(x){ return ids.indexOf(x.id) < 0; });
+  save(); render();
+}
+function trashModal(){
+  if(!isAdmin()) return;
+  var body = function(){
+    var list = db.trash || [];
+    if(!list.length) return '<div class="empty trash-empty">'+I('trash',20)+'<b>Der Papierkorb ist leer</b><span>Gelöschte Funnels landen hier, bis du sie endgültig löschst.</span></div>';
+    return '<p class="hint" style="margin:0 0 12px">Funnels im Papierkorb sind offline. Statistik, Versionen und Kontakte bleiben erhalten, bis du sie endgültig löschst.</p><div class="trash-list">'
+      + list.map(function(f){ return '<div class="trash-row"><div class="tr-nm"><b>'+esc(f.name)+'</b><span>Gelöscht '+fmtRel(f.deletedAt)+(f.deletedStatus === 'live' ? ' · war live' : '')+'</span></div>'
+        + '<button class="btn sm" data-restore="'+f.id+'">'+I('undo',13)+'Wiederherstellen</button><button class="btn sm ghost danger" data-purge="'+f.id+'">Endgültig löschen</button></div>'; }).join('') + '</div>';
+  };
+  modal({title:'Papierkorb', sub:(db.trash || []).length + ' Funnel' + ((db.trash || []).length === 1 ? '' : 's'), body:body(),
+    foot:'<button class="btn danger" data-empty'+((db.trash || []).length ? '' : ' disabled')+'>'+I('trash',14)+'Papierkorb leeren</button><span style="flex:1"></span><button class="btn" data-close>Schließen</button>',
+    onOpen:function(el, close){
+      var redraw = function(){ var b = el.querySelector('.mb') || el.querySelector('.modal-body'); if(b) b.innerHTML = body(); var e = el.querySelector('[data-empty]'); if(e) e.disabled = !(db.trash || []).length; var sub = el.querySelector('.mh p'); if(sub) sub.textContent = (db.trash || []).length + ' Funnel' + ((db.trash || []).length === 1 ? '' : 's'); };
+      el.addEventListener('click', function(e){
+        var r = e.target.closest('[data-restore]'), p = e.target.closest('[data-purge]'), em = e.target.closest('[data-empty]');
+        if(r){ restoreFunnel(r.getAttribute('data-restore')); redraw(); if(!(db.trash || []).length) close(); }
+        else if(p){ var f = (db.trash || []).filter(function(x){ return x.id === p.getAttribute('data-purge'); })[0]; if(!f) return;
+          confirmBox('Endgültig löschen?', '„'+f.name+'“ wird mit Statistik, Versionen und Automationen gelöscht. Kontakte bleiben erhalten. Das lässt sich nicht rückgängig machen.', 'Endgültig löschen', function(){ purgeFunnels([f.id]); toast('Endgültig gelöscht'); redraw(); }, true); }
+        else if(em && !em.disabled){ var n = (db.trash || []).length;
+          confirmBox('Papierkorb leeren?', n + ' Funnel' + (n === 1 ? ' wird' : 's werden') + ' mit Statistik, Versionen und Automationen gelöscht. Kontakte bleiben erhalten. Das lässt sich nicht rückgängig machen.', 'Endgültig löschen', function(){ purgeFunnels((db.trash || []).map(function(x){ return x.id; })); toast('Papierkorb geleert'); redraw(); }, true); }
+      });
+    }});
+}
 function curPage(){ var f = F(); return f && f.pages[S.pi]; }
 function selBlock(){ var p = curPage(); if(!p || !S.sel) return null; return p.blocks.filter(function(b){ return b.id === S.sel; })[0] || null; }
 function findBlock(f, id){ var r = null; f.pages.forEach(function(p, pi){ p.blocks.forEach(function(b, bi){ if(b.id === id) r = {page:p, pi:pi, bi:bi, b:b}; }); }); return r; }
@@ -2396,9 +2449,9 @@ function viewFunnels(){
   var views = 0, leads = SL.length, comp = 0; SF.forEach(function(f){ views += f.stats.views; comp += f.stats.completes; });
   var week = SL.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
   var live = SF.filter(function(f){ return f.status === 'live'; }).length;
-  var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div>'+'<button class="btn ic rfb" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
+  var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div>'+(isAdmin() && trashOk() ? '<button class="btn ic trash-btn" data-a="trash" title="Papierkorb" aria-label="Papierkorb'+((db.trash || []).length ? ', '+(db.trash || []).length+' Funnel' : '')+'">'+I('trash',15)+((db.trash || []).length ? '<span class="cnt">'+(db.trash || []).length+'</span>' : '')+'</button>' : '')+'<button class="btn ic rfb" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
   h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye', series14(SF, 'v')), kpi('Leads', fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen', 'inbox', series14(SF, 'l')), kpi('Ø Conversion', (views ? (comp/views*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(SF, 'v'), l = series14(SF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
-  h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label></div>';
+  h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label>'+'</div>';
   h += '<div class="grid">';
   fs.forEach(function(f){
     var lc = leadsOf(f.id).length;
@@ -2478,7 +2531,7 @@ function funnelMenu(btn, id){
     {k:'a', l:'Analytics', ic:'chart', fn:function(){ S.afid = id; go('analytics'); }},
     {k:'reset', l:'Daten zurücksetzen', ic:'refresh', fn:function(){ resetData([id], '„' + f.name + '“'); }},
     '-',
-    {k:'del', l:'Löschen', ic:'trash', danger:true, fn:function(){ confirmBox('Funnel löschen?','„'+f.name+'“ wird dauerhaft gelöscht. Bestehende Kontakte bleiben erhalten.','Löschen',function(){ db.funnels = db.funnels.filter(function(x){ return x.id !== id; }); save(); render(); toast('Funnel gelöscht'); }, true); }}
+    {k:'del', l:'In den Papierkorb', ic:'trash', danger:true, fn:function(){ trashFunnel(f); }}
   ]);
 }
 /* ---------- Funnel-Übersicht: Reihenfolge per Ziehen ----------
@@ -5810,10 +5863,12 @@ function removeUser(id, cb){
 function viewAs(cid){ S.as = cid; S.view = 'home'; S.cf = {funnel:'all', status:'all', q:'', code:'all'}; S.afid = null; render(); }
 
 /* ---------- remote (Supabase) ---------- */
-function emptyDb(){ return {version:2, funnels:[], leads:[], clients:[], users:[], lists:[], brand:T.theme('clean'), defaults:{webhook:''}, fonts:{google:[], uploaded:[]}}; }
+function emptyDb(){ return {version:2, funnels:[], trash:[], leads:[], clients:[], users:[], lists:[], brand:T.theme('clean'), defaults:{webhook:''}, fonts:{google:[], uploaded:[]}}; }
 /* supabase-js fest gepinnt: ein neues Release ändert nichts ungeprüft. Beim Aktualisieren URL und Hash gemeinsam tauschen (auch in src/build.py). */
 var SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js', SUPABASE_JS_SRI = 'sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O';
-var FUNNEL_COLS = 'id,name,slug,status,client_id,shared,theme,settings,pages,created_at,updated_at,versions,overview_color', PUB_PENDING = false;
+var FUNNEL_COLS = 'id,name,slug,status,client_id,shared,theme,settings,pages,created_at,updated_at,versions,overview_color', PUB_PENDING = false, HAS_TRASH = null;
+/* Papierkorb (supabase/papierkorb.sql): gelöschte Funnels bleiben mit deleted_at erhalten, bis man sie endgültig löscht */
+function funnelQuery(){ return sb.from('funnels').select(FUNNEL_COLS + (HAS_TRASH === false ? '' : ',deleted_at,deleted_status')); }
 /* Live-Stände im Hintergrund nachladen. Lokal schon gesetzte (gerade veröffentlicht) bleiben; der Abgleich-Stand (SNAP) bekommt
    denselben Wert, damit nur echte Änderungen gespeichert werden. */
 /* Nur Kennzahlen neu holen: Aufrufe, Starts, Abschlüsse je Funnel und neue Anfragen. Entwürfe bleiben unangetastet. */
@@ -5835,7 +5890,7 @@ async function loadPublished(){
     var r = await sb.from('funnels').select('id,published').not('published', 'is', null);
     if(!r.error){
       (r.data || []).forEach(function(row){
-        var f = getF(row.id); if(!f || f.published) return;
+        var f = getF(row.id) || (db.trash || []).filter(function(x){ return x.id === row.id; })[0]; if(!f || f.published) return;
         f.published = row.published; f._dirty = null;
         if(SNAP.funnels[f.id]){ var o = JSON.parse(SNAP.funnels[f.id]); o.published = row.published; SNAP.funnels[f.id] = JSON.stringify(o); }
       });
@@ -5848,8 +5903,8 @@ async function loadPublished(){
 }
 function loadScript(src, sri){ return new Promise(function(res, rej){ var s = document.createElement('script'); s.src = src; if(sri){ s.integrity = sri; s.crossOrigin = 'anonymous'; } s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 var SNAP = {funnels:{}, leads:{}, clients:{}, settings:''}, syncing = false, syncAgain = false;
-function funnelToRow(f){ ensureSlug(f); var r = {id:f.id, name:f.name, slug:f.slug, status:f.status, client_id:f.clientId || null, shared:!!f.shared, theme:f.theme, settings:f.settings, pages:f.pages, created_at:new Date(f.createdAt||Date.now()).toISOString(), updated_at:new Date(f.updatedAt||Date.now()).toISOString()}; if(HAS_PUB) r.published = f.published || null; return r; }
-function rowToFunnel(r, st){ return {id:r.id, name:r.name, slug:r.slug, overviewColor:r.overview_color || '', status:r.status, clientId:r.client_id, shared:r.shared, published:r.published || null, versions:HAS_VT ? [] : (r.versions || []), theme:Object.assign({}, T.THEME_BASE, r.theme||{}), settings:r.settings||{}, pages:r.pages||[], createdAt:Date.parse(r.created_at), updatedAt:Date.parse(r.updated_at), stats:st || {views:0, starts:0, completes:0, pages:{}, daily:{}}}; }
+function funnelToRow(f){ ensureSlug(f); var r = {id:f.id, name:f.name, slug:f.slug, status:f.status, client_id:f.clientId || null, shared:!!f.shared, theme:f.theme, settings:f.settings, pages:f.pages, created_at:new Date(f.createdAt||Date.now()).toISOString(), updated_at:new Date(f.updatedAt||Date.now()).toISOString()}; if(HAS_PUB) r.published = f.published || null; if(HAS_TRASH){ r.deleted_at = f.deletedAt ? new Date(f.deletedAt).toISOString() : null; r.deleted_status = f.deletedStatus || null; } return r; }
+function rowToFunnel(r, st){ return {deletedAt:r.deleted_at ? Date.parse(r.deleted_at) : null, deletedStatus:r.deleted_status || null, id:r.id, name:r.name, slug:r.slug, overviewColor:r.overview_color || '', status:r.status, clientId:r.client_id, shared:r.shared, published:r.published || null, versions:HAS_VT ? [] : (r.versions || []), theme:Object.assign({}, T.THEME_BASE, r.theme||{}), settings:r.settings||{}, pages:r.pages||[], createdAt:Date.parse(r.created_at), updatedAt:Date.parse(r.updated_at), stats:st || {views:0, starts:0, completes:0, pages:{}, daily:{}}}; }
 var LEAD_COLS = ['id','funnelId','funnelName','name','email','phone','total','status','notes','createdAt'];
 function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEAD_COLS.indexOf(k) < 0) data[k] = l[k]; }); return {id:l.id, funnel_id:l.funnelId || null, funnel_name:l.funnelName || '', name:l.name || null, email:l.email || null, phone:l.phone || null, total:l.total || 0, status:l.status || 'neu', notes:l.notes || '', data:data, created_at:new Date(l.createdAt||Date.now()).toISOString()}; }
 function rowToLead(r){ return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at)}); }
@@ -5876,7 +5931,7 @@ function cacheSoon(){
     if(!CACHE_R || !S.user || STALE) return;
     var merge = function(rows, items, toRow){ var by = {}; rows.forEach(function(r){ by[r.id] = r; }); return items.map(function(x){ return Object.assign({}, by[x.id] || {}, toRow(x)); }); };
     var R = Object.assign({}, CACHE_R, {
-      funnels:merge(CACHE_R.funnels, db.funnels, function(f){ var r = funnelToRow(f); delete r.published; r.overview_color = f.overviewColor || null; if(HAS_VT) delete r.versions; return r; }),
+      funnels:merge(CACHE_R.funnels, db.funnels.concat(db.trash || []), function(f){ var r = funnelToRow(f); delete r.published; r.overview_color = f.overviewColor || null; if(HAS_VT) delete r.versions; return r; }),
       leads:merge(CACHE_R.leads, db.leads, leadToRow), clients:merge(CACHE_R.clients, db.clients || [], clientToRow), lists:merge(CACHE_R.lists, db.lists || [], listToRow),
       stats:db.funnels.map(function(f){ var st = f.stats || {}; return {funnel_id:f.id, views:st.views || 0, starts:st.starts || 0, completes:st.completes || 0, pages:st.pages || {}, daily:st.daily || {}}; }),
       settings:Object.assign({}, CACHE_R.settings, settingsPayload())
@@ -5951,10 +6006,12 @@ async function finishFresh(u, C){
 }
 async function fetchRemote(){
   /* Ohne Live-Stand (published): der ist so groß wie der Entwurf und wird erst nach dem ersten Anzeigen nachgeladen (loadPublished) */
-  var q = await Promise.all([sb.from('clients').select('*'), sb.from('funnels').select(FUNNEL_COLS), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]}), sb.from('funnels').select('published').limit(0), sb.from('funnel_versions').select('id').limit(0)]);
+  var q = await Promise.all([sb.from('clients').select('*'), funnelQuery(), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]}), sb.from('funnels').select('published').limit(0), sb.from('funnel_versions').select('id').limit(0)]);
   if(q[6].error){ console.warn('recipient_lists:', q[6].error.message); q[6] = {data:[]}; } /* Tabelle erst nach automation.sql vorhanden */
+  if(q[1].error && HAS_TRASH !== false && /deleted_/.test(q[1].error.message || '')){ HAS_TRASH = false; q[1] = await funnelQuery(); }
+  else if(!q[1].error && HAS_TRASH === null) HAS_TRASH = true;
   q.slice(0, 7).forEach(function(r){ if(r.error) throw r.error; });
-  return {clients:q[0].data || [], funnels:q[1].data || [], leads:q[2].data || [], stats:q[3].data || [], settings:(q[4].data && q[4].data.data) || {}, profiles:q[5].data || [], lists:q[6].data || [], hasPub:!q[7].error, hasVt:!q[8].error};
+  return {hasTrash:HAS_TRASH,clients:q[0].data || [], funnels:q[1].data || [], leads:q[2].data || [], stats:q[3].data || [], settings:(q[4].data && q[4].data.data) || {}, profiles:q[5].data || [], lists:q[6].data || [], hasPub:!q[7].error, hasVt:!q[8].error};
 }
 async function loadRemote(){ var R = await fetchRemote(); applyRemote(R); return R; }
 /* Gelesene Zeilen in den Arbeitsstand übernehmen – gleich ob frisch geladen oder aus dem Zwischenspeicher */
@@ -5966,7 +6023,9 @@ function applyRemote(R){
   db.clients = R.clients.map(rowToClient);
   savedOverviewColors.clear();
   R.funnels.forEach(function(r){ if(r.overview_color) savedOverviewColors.set(r.id, r.overview_color); });
-  db.funnels = R.funnels.map(function(r){ return rowToFunnel(r, stats[r.id]); }).sort(function(a, b){ return b.updatedAt - a.updatedAt; });
+  if(R.hasTrash != null) HAS_TRASH = R.hasTrash;
+  db.funnels = R.funnels.filter(function(r){ return !r.deleted_at; }).map(function(r){ return rowToFunnel(r, stats[r.id]); }).sort(function(a, b){ return b.updatedAt - a.updatedAt; });
+  db.trash = R.funnels.filter(function(r){ return r.deleted_at; }).map(function(r){ return rowToFunnel(r, stats[r.id]); }).sort(function(a, b){ return b.deletedAt - a.deletedAt; });
   db.leads = R.leads.map(rowToLead);
   db.lists = R.lists.map(rowToList);
   db.users = R.profiles.map(function(p){ return {id:p.id, email:p.email, name:p.name, role:p.role, clientId:p.client_id, avatar:p.avatar || ''}; });
@@ -5975,7 +6034,7 @@ function applyRemote(R){
   if(Array.isArray(set.funnelOrder)){ db.funnelOrder = set.funnelOrder; var fo = {}; set.funnelOrder.forEach(function(id, i){ fo[id] = i + 1; }); db.funnels = db.funnels.map(function(f, i){ return [f, fo[f.id] || 0, i]; }).sort(function(a, b){ return a[1] - b[1] || a[2] - b[2]; }).map(function(x){ return x[0]; }); }
   SNAP = {funnels:{}, leads:{}, clients:{}, recipient_lists:{}, settings:JSON.stringify(settingsPayload())};
   db.lists.forEach(function(l){ SNAP.recipient_lists[l.id] = JSON.stringify(listToRow(l)); });
-  db.funnels.forEach(function(f){ SNAP.funnels[f.id] = JSON.stringify(funnelToRow(f)); VSNAP[f.id] = JSON.stringify((f.versions || []).map(function(v){ return v.id; })); });
+  db.funnels.concat(db.trash || []).forEach(function(f){ SNAP.funnels[f.id] = JSON.stringify(funnelToRow(f)); VSNAP[f.id] = JSON.stringify((f.versions || []).map(function(v){ return v.id; })); });
   db.leads.forEach(function(l){ SNAP.leads[l.id] = JSON.stringify(leadToRow(l)); });
   db.clients.forEach(function(c){ SNAP.clients[c.id] = JSON.stringify(clientToRow(c)); });
   ensureFonts();
@@ -6030,7 +6089,7 @@ async function liftSrc(d){
 }
 async function syncFunnels(){
   var snapshots = SNAP.funnels;
-  for(var f of db.funnels){
+  for(var f of db.funnels.concat(db.trash || [])){
     var row = funnelToRow(f), id = row.id, next = JSON.stringify(row);
     if(next === snapshots[id]) continue;
     if(await liftImages(f)){ row = funnelToRow(f); next = JSON.stringify(row); if(f.id === S.fid && S.view === 'editor') pubUi(); }
@@ -6049,7 +6108,7 @@ async function syncFunnels(){
     if(result.error) throw result.error;
     snapshots[id] = next;
   }
-  var seen = new Set(db.funnels.map(function(f){ return f.id; }));
+  var seen = new Set(db.funnels.concat(db.trash || []).map(function(f){ return f.id; }));
   var removed = Object.keys(snapshots).filter(function(id){ return !seen.has(id); });
   if(removed.length){
     var deleted = await sb.from('funnels').delete().in('id', removed);
@@ -6198,6 +6257,7 @@ var ACT = {
     toast(done ? (done > 1 ? done+' Bilder' : '1 Bild')+' verkleinert: '+fmtSize(before)+' → '+fmtSize(funnelBytes(f))+'. Mit „Veröffentlichen“ geht es live.' : 'Die Bilder sind schon so klein wie möglich.');
   },
   afid:function(el){ S.afid = el.getAttribute('data-id'); render(); },
+  trash:function(){ trashModal(); },
   refreshStats:async function(el){
     if(el.classList.contains('busy')) return;
     el.classList.add('busy'); el.setAttribute('aria-busy', 'true');

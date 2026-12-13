@@ -1730,3 +1730,15 @@ button.hd.tdy .dt i{background:#fff}
   .ctab .hwho b{max-width:130px;overflow:hidden;text-overflow:ellipsis}.ctab .hwho small{max-width:130px}
   .ctab th:nth-child(2),.ctab td:nth-child(2){padding-left:14px}.ctab th:last-child,.ctab td:last-child{padding-right:14px}
 }
+
+/* ---- Papierkorb ---- */
+.trash-btn{position:relative;flex:none}
+.trash-btn .cnt{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;box-shadow:0 0 0 2px var(--bg);border-radius:var(--r-pill);background:var(--n100);color:var(--ink);font-size:var(--fs-12);font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.trash-list{display:flex;flex-direction:column}
+.trash-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.trash-row:last-child{border-bottom:0}
+.trash-row .tr-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.trash-row .tr-nm b{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trash-row .tr-nm span{color:var(--mut);font-size:var(--fs-12)}
+.trash-empty{padding:28px 0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--mut)}
+.trash-empty b{color:var(--ink)}
