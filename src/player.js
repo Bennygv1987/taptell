@@ -1516,6 +1516,9 @@ FP.metaLead = function(f, lead, q){
   lead.meta = {eid:eid, fbp:ck('_fbp'), fbc:ck('_fbc') || (q && q.fbclid ? 'fb.1.' + Date.now() + '.' + q.fbclid : ''), ua:navigator.userAgent.slice(0, 400)};
   return eid;
 };
+/* Testlink: taptell.de/<funnel>?test=<schlüssel>. Fester Schlüssel pro Funnel (Dashboard und Funnel rechnen ihn gleich),
+   damit niemand zufällig im Testmodus landet. Er schützt nichts Geheimes: Der Testmodus unterdrückt nur eigene Daten. */
+FP.testKey = function(id){ var h = 5381, s = String(id || '') + '|tt-test'; for(var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 't' + h.toString(36); };
 FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('track', 'Lead', data, {eventID:eid}); else window.fbq('track', 'Lead', data); };
 FP.showConsent = function(f, opts, done){
   opts = opts || {};

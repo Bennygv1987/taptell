@@ -1742,3 +1742,9 @@ button.hd.tdy .dt i{background:#fff}
 .trash-row .tr-nm span{color:var(--mut);font-size:var(--fs-12)}
 .trash-empty{padding:28px 0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--mut)}
 .trash-empty b{color:var(--ink)}
+
+/* Testlink im Freigabe-Fenster */
+.share.testl{margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:var(--r-lg);background:var(--n25)}
+.share.testl .sqt{flex:1;min-width:0}
+.share.testl .sqt b{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);font-weight:600}
+.share.testl .sqt span{display:block;color:var(--mut);font-size:var(--fs-12);margin-top:2px}

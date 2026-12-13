@@ -1524,3 +1524,11 @@ svg.dt .o{opacity:.35}
   .fp.has-cv .fp-top{animation-duration:300ms !important}
 }
 @media (prefers-reduced-transparency:reduce){.fp-tcv .cv-glass{background:rgba(12,12,16,.72);-webkit-backdrop-filter:none;backdrop-filter:none}.fp-tcv.bs-glass .cv-btn.b1{background:rgba(255,255,255,.3)}}
+
+/* Testmodus (Testlink aus dem Dashboard): schmaler Streifen oben, der Funnel rückt darunter */
+html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
+.tt-testbar{position:fixed;left:0;right:0;top:0;z-index:2147483000;pointer-events:none;height:calc(env(safe-area-inset-top, 0px) + 28px);padding:env(safe-area-inset-top, 0px) 12px 0;
+  display:flex;align-items:center;justify-content:center;background:#111827;color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  animation:ttTestIn .3s cubic-bezier(.23,1,.32,1) both}
+@keyframes ttTestIn{from{transform:translateY(-100%)}}
+@media (prefers-reduced-motion:reduce){.tt-testbar{animation:ttTestFade .2s ease both}@keyframes ttTestFade{from{opacity:0}}}

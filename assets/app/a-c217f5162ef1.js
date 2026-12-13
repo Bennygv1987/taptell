@@ -2521,6 +2521,7 @@ function funnelMenu(btn, id){
   dropdown(btn, [
     {k:'e', l:'Bearbeiten', ic:'edit', fn:function(){ go('editor', id); }},
     {k:'p', l:'Vorschau', ic:'eye', fn:function(){ openPreview(f); }},
+    {k:'t', l:'Testlink kopieren', ic:'link', fn:function(){ copyTestUrl(f); }},
     {k:'r', l:'Umbenennen', ic:'type', fn:function(){ promptBox('Funnel umbenennen','Name',f.name,function(v){ f.name = v; save(); render(); }); }},
     {k:'color', l:'Übersichtsfarbe', ic:'palette', fn:function(){ overviewColorPicker(f, btn); }},
     {k:'d', l:'Duplizieren', ic:'dup', fn:function(){ duplicateFunnel(f); }},
@@ -5092,6 +5093,7 @@ function publishModal(f, opts0){
     if(share === 'link'){
       t = '<div class="share"><div class="slugf ro"><span>'+esc(url)+'</span></div><button class="btn sm" data-copyurl>'+I('copy',13)+'Kopieren</button>'+(REMOTE?'<a class="btn sm" href="'+esc(url)+'" target="_blank" rel="noopener">'+I('ext',13)+'Öffnen</a>':'')+'</div>'
         + '<p class="hint">Kurzer Link für WhatsApp, E-Mail, Social Ads und QR-Codes. Die Adresse änderst du unter <b>Funnel → Link-Adresse</b>.'+(REMOTE?'':' Im Demo-Modus ist der Link noch nicht erreichbar.')+'</p>'
+        + (REMOTE ? '<div class="share testl"><div class="sqt"><b>'+I('link',13)+'Testlink</b><span>Den Live-Funnel durchklicken, ohne dass Aufrufe gezählt, Anfragen gespeichert oder E-Mails, Pixel und Webhooks ausgelöst werden.</span></div><button class="btn sm" data-copytest>'+I('copy',13)+'Kopieren</button><a class="btn sm" href="'+esc(testUrl(f))+'" target="_blank" rel="noopener">'+I('ext',13)+'Öffnen</a></div>' : '')
         + '<div class="shareqr"><div id="qrlink" class="qrbox sm" aria-label="QR-Code zum Funnel"></div><div class="sqt"><b>QR-Code zum Funnel</b><span>Für Flyer, Aufsteller, Rechnungen oder Visitenkarten. Führt direkt auf den Link oben.</span><div id="qrlinkdl"></div></div></div>';
     } else if(share === 'codes'){
       t = codesBody(f, ck);
@@ -5168,6 +5170,7 @@ function publishModal(f, opts0){
         if(e.target.closest('[data-embcopy]')){ copyText(embedCode(), 'Einbinde-Code kopiert'); return; }
         if(e.target.closest('[data-share-domain]')){ close(); autoModal(f, 'domain'); return; }
         if(e.target.closest('[data-copyurl]')) copyText(publicUrl(f), 'Link kopiert');
+        if(e.target.closest('[data-copytest]')) copyTestUrl(f);
         if(e.target.closest('[data-pcopy]')) copyText(el.querySelector('#pubcode').value, adv==='html'?'HTML kopiert – als index.html speichern':'Kopiert');
       });
     }});
@@ -5684,6 +5687,9 @@ function visibleLeads(){ if(isAdmin()) return db.leads; var ids = visibleFunnels
 function linkBase(){ return ((CONFIG && CONFIG.publicUrl) || (location.origin + location.pathname.replace(/[^/]*$/, ''))).replace(/\/$/, ''); }
 /* Öffentlicher Link: kurz (taptell.de/funnelname); mit publicUrl in config.js die eigene Basis-Domain */
 function publicUrl(f){ return linkBase() + '/' + (f.slug || ''); }
+/* Testlink: Funnel live durchklicken, ohne Aufrufe zu zählen, Anfragen zu speichern oder E-Mails, Pixel und Webhooks auszulösen */
+function testUrl(f){ return publicUrl(f) + '?test=' + FP.testKey(f.id); }
+function copyTestUrl(f){ copyText(testUrl(f), f.status === 'live' ? 'Testlink kopiert. Damit wird nichts gezählt, gespeichert oder versendet.' : 'Testlink kopiert. Er funktioniert, sobald der Funnel live ist.'); }
 function ensureSlug(f){ if(!f.slug) f.slug = slug(f.name).slice(0, 40) + '-' + f.id.slice(0, 5); return f.slug; }
 function fixSlugs(){
   var seen = {}, fixed = 0;
