@@ -1794,7 +1794,7 @@ function findBlock(f, id){ var r = null; f.pages.forEach(function(p, pi){ p.bloc
 var HAS_PUB = !REMOTE_CFG(), HAS_VT = false, OPENED = {}, VSNAP = {}, VSAVED = {}; /* im Demo-Modus immer; mit Supabase erst nach versionen.sql */
 function REMOTE_CFG(){ var c = window.FS_CONFIG || {}; return !!(c.supabaseUrl && c.supabaseAnonKey); }
 function fState(f){ return {name:f.name, theme:clone(f.theme), settings:clone(f.settings), pages:clone(f.pages)}; }
-function fSig(x){ var st = x.settings || {}; if(st.codes){ st = Object.assign({}, st); delete st.codes; } return JSON.stringify([x.theme, st, (x.pages || []).map(function(p){ if(!p.lg) return p; p = Object.assign({}, p); delete p.lg; return p; })]); } /* lg = Kartenposition im Logik-Builder, für den Live-Stand egal */
+function fSig(x){ var st = x.settings || {}; if(st.automation && st.automation.log){ st = Object.assign({}, st, {automation:Object.assign({}, st.automation)}); delete st.automation.log; if(!Object.keys(st.automation).length) delete st.automation; } if(st.codes){ st = Object.assign({}, st); delete st.codes; } return JSON.stringify([x.theme, st, (x.pages || []).map(function(p){ if(!p.lg) return p; p = Object.assign({}, p); delete p.lg; return p; })]); } /* lg = Kartenposition im Logik-Builder, für den Live-Stand egal */
 function pubDirty(f){ if(!f || f.status !== 'live' || !f.published) return false; if(f._dirty == null) f._dirty = fSig(f.published) !== fSig(f); return f._dirty; }
 function addVersion(f, kind, label){
   f.versions = f.versions || [];
@@ -1811,7 +1811,7 @@ function publishNow(f){
 function autoVersion(f){ if(!f) return; var now = Date.now(); if(f._av && now - f._av < 10 * 60000) return; f._av = now; addVersion(f, 'auto', 'Automatisch gesichert'); }
 function restoreVersion(f, v, msg){
   addVersion(f, 'auto', 'Vor dem Wiederherstellen');
-  f.theme = clone(v.theme); f.settings = clone(v.settings); f.pages = clone(v.pages); if(v.name) f.name = v.name;
+  var log = chLog(f); f.theme = clone(v.theme); f.settings = clone(v.settings); f.pages = clone(v.pages); chSet(f, log); /* Notizen gehören zur Zeitachse, nicht zur Version */ if(v.name) f.name = v.name;
   f._dirty = null; S.hist = []; S.fut = []; S.sel = null; S.pi = Math.min(S.pi, f.pages.length - 1); f.updatedAt = Date.now(); save(true);
   if(S.view === 'editor') renderEditor(); toast(msg || 'Version wiederhergestellt – noch nicht veröffentlicht');
 }
@@ -2666,7 +2666,7 @@ function moveFunnel(id, d){
   document.addEventListener('click', function(e){ if(blockClick){ e.preventDefault(); e.stopPropagation(); blockClick = false; } }, true);
 })();
 function duplicateFunnel(f){
-  var c = clone(f); c.id = uid()+uid().slice(0,4); c.name = f.name + ' (Kopie)'; c.slug = uniqueSlug(c.name, c.id); c.status = 'draft'; c.published = null; c.versions = []; delete c._dirty; delete c._av; c.createdAt = c.updatedAt = Date.now(); c.stats = {views:0,starts:0,completes:0,pages:{},daily:{}}; delete c.demo;
+  var c = clone(f); c.id = uid()+uid().slice(0,4); c.name = f.name + ' (Kopie)'; c.slug = uniqueSlug(c.name, c.id); c.status = 'draft'; c.published = null; c.versions = []; delete c._dirty; delete c._av; chSet(c, []); c.createdAt = c.updatedAt = Date.now(); c.stats = {views:0,starts:0,completes:0,pages:{},daily:{}}; delete c.demo;
   var map = {};
   c.pages.forEach(function(p){ var n = uid(); map[p.id] = n; p.id = n; p.blocks.forEach(function(b){ var nb = uid(); map[b.id] = nb; b.id = nb; }); });
   c.pages.forEach(function(p){ (p.logic||[]).forEach(function(r){ r.goto = map[r.goto] || ''; (r.cond||[]).forEach(function(cd){ cd.bid = map[cd.bid] || ''; }); }); });
@@ -2704,6 +2704,7 @@ function viewContacts(){
       : card('', 'mint', 'check', 'Gewonnen', '0', 'data-to="'+counts.gewonnen+'"', '<span class="x">'+counts.verloren+' verloren</span>', null))
     + card('', 'rose', 'trendUp', 'Letzte 7 Tage', '0', 'data-to="'+d7+'"', trendTxt(d7, d14, 'zur Vorwoche'), sp)
     + '</section>';
+  h += spellHtml(VL);
   h += '<div class="card ctl hrv"><div class="htabs" role="tablist" aria-label="Art"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || kc[t[0]] || kind === t[0]; }).map(function(t){ return '<button role="tab" aria-selected="'+(kind===t[0])+'" class="'+(kind===t[0]?'on':'')+'" data-a="ckind" data-v="'+t[0]+'">'+t[1]+'<span>'+kc[t[0]]+'</span></button>'; }).join('')+'</div>';
   h += '<div class="ctb"><div class="seg cseg"><button class="'+(S.cf.status==='all'?'on':'')+'" data-a="cstat" data-v="all">Alle <span>'+KL.length+'</span></button>'+STATUSES.map(function(s){ return '<button class="'+(S.cf.status===s[0]?'on':'')+'" data-a="cstat" data-v="'+s[0]+'">'+s[1]+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
     + (rates.length ? '<button class="chipb'+(S.cf.low?' on':'')+'" data-a="clow" aria-pressed="'+!!S.cf.low+'">'+I('star', 13)+'Nur Kritik</button>' : '')
@@ -3016,7 +3017,7 @@ function leadsCsv(){
 /* ---------- views: analytics ---------- */
 /* 14-Tage-Balkendiagramm (Aufrufe hell, Leads kräftig) */
 /* W: Breite der Zeichenfläche – breitere Karten bekommen eine breitere Fläche, damit das Diagramm nicht übermäßig hoch wird */
-function chart14(days, W0){
+function chart14(days, W0, marks){
   var mx = Math.max.apply(null, days.map(function(d){ return d.v; }).concat([5]));
   var W = W0 || 640, H = 220, pad = 28, bw = (W - pad) / days.length;
   var svg = '<svg class="chart" viewBox="0 0 '+W+' '+(H+24)+'" style="width:100%;height:auto;display:block">';
@@ -3026,8 +3027,77 @@ function chart14(days, W0){
     svg += '<rect x="'+x+'" y="'+(H-10-vh)+'" width="'+w+'" height="'+Math.max(vh,0)+'" rx="4" class="cv"><title>'+d.k+': '+d.v+' Aufrufe</title></rect>';
     svg += '<rect x="'+(x+w*0.2)+'" y="'+(H-10-lh)+'" width="'+(w*0.6)+'" height="'+Math.max(lh,0)+'" rx="3" class="cl"><title>'+d.k+': '+d.l+' Leads</title></rect>';
     if(ix % 2 === 0) svg += '<text x="'+(x+w/2)+'" y="'+(H+12)+'" text-anchor="middle" font-size="10" class="ctx">'+d.k.slice(8)+'.'+d.k.slice(5,7)+'.</text>';
+    var mk = marks && marks[d.k]; if(mk){ var cx = x + w/2; svg += '<g class="cm noprint"><title>'+esc(mk.join(' · '))+'</title><line x1="'+cx+'" x2="'+cx+'" y1="10" y2="'+(H-10)+'"/><circle cx="'+cx+'" cy="10" r="5"/></g>'; }
   });
   return svg + '</svg>';
+}
+/* ---------- Änderungs-Notizen: was wurde wann am Funnel geändert? ----------
+   Liegen unter settings.automation.log, damit sie nie an Besucher ausgeliefert werden. */
+function chLog(f){ var a = f && f.settings && f.settings.automation; return (a && a.log) || []; }
+function chSet(f, log){ var a = f.settings.automation; if(log.length){ a = f.settings.automation = a || {}; a.log = log.slice().sort(function(x, y){ return x.d < y.d ? 1 : x.d > y.d ? -1 : 0; }); } else if(a) delete a.log; }
+function chDay(k, n){ var p = k.split('-'); return dayKey(new Date(+p[0], p[1] - 1, +p[2] + n, 12)); }
+function chDate(k){ var p = k.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+/* Gleich viele volle Tage davor und danach (höchstens 7). Der Änderungstag selbst und heute zählen nicht, sie sind gemischt oder unvollständig. */
+function chEffect(daily, k, today){
+  var n = 0; while(n < 7 && chDay(k, n + 1) < today) n++;
+  if(!n) return {wait:chDay(k, 2)};
+  if(chDay(k, -n) < chDay(today, -88)) return null; /* Tageswerte gibt es nur für 90 Tage */
+  var sum = function(a, b){ var r = {v:0, l:0}; for(var i = a; i <= b; i++){ var x = daily[chDay(k, i)] || {}; r.v += x.v || 0; r.l += x.l || 0; } return r; };
+  return {n:n, a:sum(-n, -1), b:sum(1, n)};
+}
+function chHtml(f, daily){
+  if(!isAdmin()) return '';
+  var log = chLog(f), today = dayKey(Date.now()), pc = function(x){ return x.v ? (x.l / x.v * 100).toFixed(1).replace('.', ',')+' %' : '–'; };
+  var row = function(c){
+    var e = chEffect(daily || {}, c.d, today), s = '', t = function(n){ return n+(n === 1 ? ' Tag' : ' Tage'); };
+    if(e && e.wait) s = 'Vergleich ab '+chDate(e.wait);
+    else if(e && (!e.a.v || !e.b.v)) s = 'Kein Vergleich: zu wenig Besucher davor oder danach';
+    else if(e) s = t(e.n)+' davor: <b>'+pc(e.a)+'</b> ('+e.a.l+' von '+fmtNum(e.a.v)+') · '+t(e.n)+' danach: <b>'+pc(e.b)+'</b> ('+e.b.l+' von '+fmtNum(e.b.v)+')'+(Math.min(e.a.v, e.b.v) < 100 || e.a.l + e.b.l < 20 ? ' · noch wenig Daten' : '');
+    return '<div class="chr"><span class="chd">'+chDate(c.d)+'</span><div class="cht"><p>'+esc(c.t)+'</p>'+(s ? '<small>'+s+'</small>' : '')+'</div><button class="ibtn noprint" data-a="chEdit" data-id="'+esc(c.id)+'" aria-label="Notiz bearbeiten" title="Bearbeiten">'+I('edit', 14)+'</button><button class="ibtn noprint" data-a="chDel" data-id="'+esc(c.id)+'" aria-label="Notiz löschen" title="Löschen">'+I('trash', 14)+'</button></div>'; };
+  return '<div class="card chc noprint"><div class="ch">'+I('flag', 16)+'<h3>Änderungen am Funnel</h3><p>nur für dich sichtbar</p><span style="flex:1"></span><button class="btn sm noprint" data-a="chAdd">'+I('plus', 13)+'Änderung notieren</button></div><div class="cb">'
+    + (log.length ? log.slice(0, 5).map(row).join('') + (log.length > 5 ? '<details class="chm"><summary>'+(log.length - 5)+' ältere anzeigen</summary>'+log.slice(5).map(row).join('')+'</details>' : '')
+      : '<p class="sub" style="margin:0">Notiere größere Änderungen. Sie erscheinen im Diagramm, und du siehst die Conversion davor und danach.</p>')
+    + '</div></div>';
+}
+function chModal(f, c){
+  var today = dayKey(Date.now());
+  modal({title:c ? 'Notiz bearbeiten' : 'Änderung notieren', sub:'„'+f.name+'“', body:'<div class="fld"><label for="chd">Datum</label><input class="inp" type="date" id="chd" max="'+today+'" value="'+esc(c ? c.d : today)+'"></div><div class="fld"><label for="cht">Was hat sich geändert?</label><textarea class="inp" id="cht" rows="3" maxlength="400" placeholder="z. B. Auswahl der Ölung ergänzt">'+esc(c ? c.t : '')+'</textarea></div>',
+    foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
+    onOpen:function(el, close){
+      var t = el.querySelector('#cht'), d = el.querySelector('#chd'); setTimeout(function(){ t.focus(); }, 30);
+      el.querySelector('[data-ok]').onclick = function(){
+        var v = t.value.trim(), k = d.value; if(!v){ t.focus(); return; } if(!/^\d{4}-\d\d-\d\d$/.test(k) || k > today){ d.focus(); toast('Bitte ein Datum bis heute wählen'); return; }
+        var log = chLog(f).filter(function(x){ return !c || x.id !== c.id; }); log.unshift({id:c ? c.id : uid(), d:k, t:v}); chSet(f, log);
+        save(true); close(); render(); toast(c ? 'Notiz gespeichert' : 'Änderung notiert'); };
+    }});
+}
+/* ---------- Schreibweise angleichen ----------
+   Wird eine Antwort im Funnel nur anders geschrieben (Tippfehler), behalten ältere Kontakte den alten Text.
+   Erkannt über die ID der Antwort; echte Umbenennungen und andere Zahlen bleiben unberührt. */
+function nearText(a, b){
+  if(a === b || (a.match(/\d+/g) || []).join() !== (b.match(/\d+/g) || []).join()) return false;
+  var p = [], i, j; for(j = 0; j <= b.length; j++) p[j] = j;
+  for(i = 1; i <= a.length; i++){ var q = [i]; for(j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = q; }
+  return p[b.length] <= Math.min(2, Math.floor(Math.max(a.length, b.length) / 4));
+}
+function spellFixes(ls){
+  var out = {}, blk = {};
+  ls.forEach(function(l){
+    var f = getF(l.funnelId); if(!f || !l.answers) return;
+    (blk[f.id] = blk[f.id] || FP.allBlocks(f).filter(function(b){ return b.type === 'choice'; })).forEach(function(b){
+      var k = FP.keyOf(b), ids = l.answers[k]; if(ids == null) return; ids = [].concat(ids);
+      var os = ids.map(function(id){ return (b.props.options || []).filter(function(o){ return o.id === id; })[0]; }); if(!os.length || !os.every(Boolean)) return;
+      var now = os.map(function(o){ return o.label; }).filter(Boolean).join(', '), x = (l.fields || []).filter(function(y){ return y.key === k && y.type === 'choice'; })[0];
+      if(!x || !now || !nearText(String(x.value), now)) return;
+      var id = f.id+'|'+k+'|'+x.value+'|'+now; (out[id] = out[id] || {id:id, k:k, from:String(x.value), to:now, ls:[]}).ls.push(l);
+    });
+  });
+  return Object.keys(out).map(function(i){ return out[i]; });
+}
+function spellApply(x){ x.ls.forEach(function(l){ l.fields.forEach(function(y){ if(y.key === x.k && y.value === x.from) y.value = x.to; }); if(l.values && l.values[x.k] === x.from) l.values[x.k] = x.to; }); }
+function spellHtml(ls){
+  if(!isAdmin()) return '';
+  return spellFixes(ls).slice(0, 3).map(function(x){ var n = x.ls.length; return '<div class="callout spl">'+I('edit', 15)+'<div>'+(n === 1 ? '1 Kontakt hat' : n+' Kontakte haben')+' noch die Schreibweise <b>„'+esc(x.from)+'“</b>. Im Funnel heißt es jetzt <b>„'+esc(x.to)+'“</b>.</div><button class="btn sm" data-a="spell" data-id="'+esc(x.id)+'">Angleichen</button></div>'; }).join('');
 }
 /* Gesamtansicht: alle Funnels des Arbeitsbereichs bzw. des Kunden zusammen */
 function analyticsAll(VF, h){
@@ -3077,8 +3147,9 @@ function viewAnalytics(){
   // daily chart
   var dsrc = fd ? (fd.daily || {}) : st.daily;
   var days = []; for(var i=13;i>=0;i--){ var k = dayKey(Date.now()-i*864e5); days.push({k:k, v:(dsrc[k]||{}).v||0, l:(dsrc[k]||{}).l||0}); }
-  var svg = chart14(days);
-  h += '<div class="charts"><div class="card"><div class="ch"><h3>Letzte 14 Tage</h3><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>Leads</span></div></div><div class="cb">'+svg+'</div></div>';
+  var marks = {}; if(isAdmin()) chLog(f).forEach(function(c){ (marks[c.d] = marks[c.d] || []).push(c.t); });
+  var svg = chart14(days, 0, marks), hasM = days.some(function(d){ return marks[d.k]; });
+  h += '<div class="charts"><div class="card"><div class="ch"><h3>Letzte 14 Tage</h3><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>Leads</span>'+(hasM ? '<span class="noprint"><i class="lm"></i>Änderung</span>' : '')+'</div></div><div class="cb">'+svg+'</div></div>';
   // dropoff
   var spg = fd ? (fd.reach || {}) : st.pages;
   var first = spg[f.pages[0].id] || (fd ? fd.sessions : st.views) || 0;
@@ -3086,6 +3157,7 @@ function viewAnalytics(){
   if(!first) h += '<p style="color:var(--mut);margin:0">'+(fd ? 'Aus dieser Quelle gab es noch keine Besuche.' : 'Noch keine Daten. Öffne die Vorschau, um Testdaten zu erzeugen.')+'</p>';
   else f.pages.forEach(function(p, ix){ var c = spg[p.id] || 0, pc = first ? Math.round(c/first*100) : 0; h += '<div class="br"><span class="lb">'+(ix+1)+'. '+esc(p.name)+'</span><div class="tr"><i style="width:'+pc+'%"></i>'+(pc>12?'<span>'+pc+' %</span>':'')+'</div><span class="vv"><b>'+fmtNum(c)+'</b></span></div>'; });
   h += '</div></div></div>';
+  h += chHtml(f, dsrc);
   if(!S.asrc) h += abCardsHtml(f); /* A/B-Zahlen gibt es nur über alle Quellen */
   if(bySrc && bySrc.length) h += srcCompareHtml(f, bySrc);
   h += insightsHtml(f);
@@ -5021,7 +5093,9 @@ function openPreview(f, startIdx){
 
 /* ---- publish / export ---- */
 function exportHtml(f){
-  var data = JSON.stringify({id:f.id, name:f.name, theme:f.theme, settings:f.settings, pages:f.pages}).replace(/</g,'\\u003c').split(String.fromCharCode(8232)).join('\\u2028').split(String.fromCharCode(8233)).join('\\u2029');
+  /* Empfänger, Zugriffsschlüssel und interne Notizen (settings.automation) gehören nie in eine öffentliche Datei */
+  var xs = Object.assign({}, f.settings); delete xs.automation;
+  var data = JSON.stringify({id:f.id, name:f.name, theme:f.theme, settings:xs, pages:f.pages}).replace(/</g,'\\u003c').split(String.fromCharCode(8232)).join('\\u2028').split(String.fromCharCode(8233)).join('\\u2029');
   var css = $('#player-css').textContent, js = $('#player-js').textContent, s = f.settings || {};
   var up = (db.fonts && db.fonts.uploaded) || [], used = FP.usedFonts(f);
   /* Export läuft auf fremdem Hosting: Schriften über die volle Proxy-Adresse, nicht direkt bei Google */
@@ -7019,6 +7093,10 @@ var ACT = {
   printReport:function(){ window.print(); },
   asrc:function(el){ S.asrc = el.getAttribute('data-v') || ''; render(); },
   ownVisits:function(){ var f = getF(S.afid); if(f) ownVisitsModal(f); },
+  chAdd:function(){ var f = getF(S.afid); if(f && isAdmin()) chModal(f); },
+  chEdit:function(el){ var f = getF(S.afid), c = f && chLog(f).filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; if(c && isAdmin()) chModal(f, c); },
+  chDel:function(el){ var f = getF(S.afid); if(!f || !isAdmin()) return; var old = chLog(f).slice(); chSet(f, old.filter(function(x){ return x.id !== el.getAttribute('data-id'); })); save(true); render(); toast('Notiz gelöscht', 'Rückgängig', function(){ chSet(f, old); save(true); render(); }); },
+  spell:function(el){ if(!isAdmin()) return; var x = spellFixes(scopedLeads()).filter(function(y){ return y.id === el.getAttribute('data-id'); })[0]; if(!x) return; var n = x.ls.length; confirmBox('Schreibweise angleichen?', '„'+x.from+'“ wird bei '+(n === 1 ? '1 Kontakt' : n+' Kontakten')+' zu „'+x.to+'“. Status und Notizen bleiben unverändert.', 'Angleichen', function(){ spellApply(x); save(true); render(); toast('Schreibweise angeglichen'); }); },
   amode:function(el){ S.amode = el.getAttribute('data-v') || ''; render(); },
   saDays:function(el){ S.adays = +el.getAttribute('data-v') || 30; render(); },
   saDev:function(el){ S.adev = el.getAttribute('data-v') || ''; render(); },
