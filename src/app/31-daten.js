@@ -140,6 +140,7 @@ async function finishFresh(u, C){
   if(STALE_SAVE){ STALE_SAVE = false; save(true); }
   loadPublished(); liveStart(); errLoad();
 }
+function notesJoin(rows, priv){ var by = {}; priv.forEach(function(p){ by[p.client_id] = p.notes; }); rows.forEach(function(r){ if(by[r.id]) r.data = Object.assign({}, r.data, {notes:by[r.id]}); }); return rows; }
 async function fetchRemote(){
   /* Ohne Live-Stand (published): der ist so groß wie der Entwurf und wird erst nach dem ersten Anzeigen nachgeladen (loadPublished) */
   var q = await Promise.all([sb.from('clients').select('*'), funnelQuery(), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]}), sb.from('funnels').select('published').limit(0), sb.from('funnel_versions').select('id').limit(0)]);
@@ -147,6 +148,13 @@ async function fetchRemote(){
   if(q[1].error && HAS_TRASH !== false && /deleted_/.test(q[1].error.message || '')){ HAS_TRASH = false; q[1] = await funnelQuery(); }
   else if(!q[1].error && HAS_TRASH === null) HAS_TRASH = true;
   q.slice(0, 7).forEach(function(r){ if(r.error) throw r.error; });
+  if(realAdmin()){
+    /* Notizen „nur für dich“ liegen getrennt (supabase/kundennotizen.sql), Kunden können sie nicht lesen. Beim Speichern trennt die Datenbank sie wieder ab.
+       Schlägt nur dieses Laden fehl, nicht mit leeren Notizen weiterarbeiten; fehlt die Tabelle noch, stehen sie in der Kundenzeile. */
+    var pv = await sb.from('client_private').select('client_id,notes');
+    if(pv.error && !/client_private/.test(pv.error.message || '')) throw pv.error;
+    notesJoin(q[0].data || [], pv.data || []);
+  }
   return {hasTrash:HAS_TRASH,clients:q[0].data || [], funnels:q[1].data || [], leads:q[2].data || [], stats:q[3].data || [], settings:(q[4].data && q[4].data.data) || {}, profiles:q[5].data || [], lists:q[6].data || [], hasPub:!q[7].error, hasVt:!q[8].error};
 }
 /* Gelesene Zeilen in den Arbeitsstand übernehmen – gleich ob frisch geladen oder aus dem Zwischenspeicher */
