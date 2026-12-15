@@ -600,6 +600,8 @@ function applyEditorImage(input,src){
   snap(true);
   if(input.hasAttribute('data-arrimg')){
     var k=input.dataset.arrimg, props=selBlock().props; props[k]=(props[k] || []).concat([src]); touch();
+  } else if(input.hasAttribute('data-olimg')){
+    selBlock().props[input.dataset.olimg][+input.dataset.oi][input.dataset.ok]=src; touch();
   } else if(input.hasAttribute('data-optimg')){
     selBlock().props.options[+input.dataset.optimg].img=src; touch();
   } else setScoped(input.dataset.scope,input.dataset.img,src);
@@ -2023,9 +2025,16 @@ var FIELDS = {
   lottie:[['json','lottie','Lottie-Datei (.json)'],['src','text','Oder Link zur .json-Datei','z. B. von LottieFiles: bei der Animation „Lottie JSON“ wählen und den Link kopieren. .lottie-Dateien bitte als JSON herunterladen.',function(p){ return !p.json; }],['size','range','Größe',[24,640,4,'px',160]],['speed','range','Tempo',[0.25,3,0.25,'×',1]],['loop','toggle','Endlos wiederholen'],['alt','text','Beschreibung für Screenreader (optional)']],
   video:[['url','text','YouTube- oder Vimeo-Link','Wird im veröffentlichten Funnel eingebettet.'],['bleed','toggle','Volle Breite ohne Seitenrand'],['radius','range','Ecken',[0,40,1]]],
   list:[['items','strings','Punkte'],['icon','select','Symbol',[['check','Haken'],['number','Zahlen'],['star','Stern'],['heart','Herz'],['shield','Schild'],['bolt','Blitz'],['leaf','Blatt'],['clock','Uhr'],['euro','Euro'],['sparkle','Funkeln'],['thumb','Daumen']]]],
-  testimonial:[['quote','textarea','Zitat'],['name','text','Name'],['role','text','Untertitel'],['stars','range','Sterne',[0,5,1]],['img','image','Foto']],
+  testimonial:[['quote','textarea','Zitat'],['name','text','Name'],['row2','row',[['role','text','Untertitel'],['date','text','Datum (optional)']]],['stars','range','Sterne',[0,5,1,'']],['logo','seg','Logo',[['','Ohne'],['google','Google'],['facebook','Facebook']]],['img','image','Foto']],
+  voices:[['title','text','Überschrift'],['items','objs','Kundenstimmen',{add:'Kundenstimme hinzufügen', neu:{quote:'', name:'', role:'', stars:5, img:''}, f:[['quote','area','Text der Bewertung'],['name','text','Name'],['role','text','Ort oder Projekt'],['date','text','Datum (optional)'],['stars','sel','Sterne',[[5,'5 Sterne'],[4,'4 Sterne'],[3,'3 Sterne'],[0,'Ohne Sterne']]],['img','img','Foto']]}],['_n','note','Nimm nur echte Bewertungen und frag bei Fotos und vollen Namen um Erlaubnis. Erfundene Stimmen sind abmahnbar.'],['view','seg','Darstellung',[['swipe','Zum Wischen'],['stack','Untereinander']]],['logo','seg','Logo auf den Karten',[['','Ohne'],['google','Google'],['facebook','Facebook']]]],
+  seals:[['title','text','Überschrift (optional)'],['items','objs','Garantien & Siegel',{add:'Eintrag hinzufügen', neu:{icon:'check', t:'Neuer Vorteil', s:'', img:''}, f:[['t','text','Titel'],['s','text','Zusatz (optional)'],['icon','sel','Symbol',[['check','Haken'],['shield','Schild'],['star','Stern'],['heart','Herz'],['thumb','Daumen'],['user','Person'],['users','Team'],['clock','Uhr'],['calendar','Kalender'],['euro','Euro'],['truck','Lieferung'],['hammer','Handwerk'],['wrench','Werkzeug'],['tree','Baum'],['leaf','Blatt'],['home','Haus'],['map','Standort'],['phone','Telefon'],['key','Schlüssel'],['gift','Geschenk']]],['img','img','Eigenes Siegel (ersetzt das Symbol)']]}],['view','seg','Darstellung',[['grid','Kacheln'],['list','Liste']]]],
+  person:[['img','image','Foto'],['name','text','Name'],['role','text','Rolle'],['text','textarea','Persönlicher Satz'],['reply','text','Antwortzeit (optional)','z. B. Antwort meist innerhalb von 24 Stunden'],['phone','text','Telefon (zeigt „Anrufen“)'],['wa','text','WhatsApp-Nummer'],['mail','text','E-Mail-Adresse']],
+  facts:[['items','objs','Zahlen',{add:'Zahl hinzufügen', neu:{v:'10+', l:'Beschreibung'}, f:[['v','text','Zahl'],['l','text','Beschreibung']]}],['view','seg','Darstellung',[['','Schlicht'],['card','Als Karte']]]],
   trust:[['items','strings','Badges']],
-  reviews:[['row2','row',[['score','num','Note (z. B. 4.9)'],['count','num','Anzahl']]],['source','text','Quelle (z. B. Google)'],['variant','seg','Darstellung',[['','Schlicht'],['card','Als Karte']]],['text','text','Eigener Text (optional)']],
+  reviews:[['logo','seg','Logo',[['','Ohne'],['google','Google'],['facebook','Facebook'],['custom','Eigenes']]],['logoImg','image','Logo hochladen',null,function(p){ return p.logo === 'custom'; }],['logoGray','toggle','Logo dezent in Grau',null,function(p){ return !!p.logo; }],
+    ['score','num','Note (z. B. 4.9, steuert die Sterne)'],['_n','note','Trag die Note ein, die dein Profil wirklich hat.'],['showScore','toggle','Note als Zahl zeigen',null,null,true],
+    ['rcMode','seg','Text daneben',[['','Anzahl'],['src','Nur Quelle'],['none','Ohne']],function(p){ return !p.text; }],['count','num','Anzahl der Bewertungen',null,function(p){ return !p.rcMode && !p.text; }],['source','text','Quelle (z. B. Google)',null,function(p){ return p.rcMode !== 'none' && !p.text; }],['text','text','Eigener Text (optional)'],
+    ['variant','seg','Darstellung',[['','Schlicht'],['pill','Pille'],['card','Karte'],['stack','Gestapelt']]],['url','text','Link zum Bewertungsprofil (optional)','Muss mit https:// beginnen.']],
   avatars:[['names','strings','Namen (ergeben die Initialen)'],['photos','imgstrings','Fotos (ersetzen die Initialen)'],['text','text','Text'],['more','text','Zusatz im letzten Kreis (z. B. +200)'],['stars','toggle','Sterne anzeigen']],
   logos:[['title','text','Überschrift'],['items','imgstrings','Logos','Firmennamen als Text oder Logos hochladen.'],['speed','range','Tempo',[10,60,2,' s']],['gray','toggle','Logos in Grau']],
   recap:[['title','text','Titel'],['showImage','toggle','Bild der gewählten Antwort zeigen'],['showPrice','toggle','Preis anzeigen'],['totalLabel','text','Preis-Text',null,function(p){ return p.showPrice !== false; }],['max','range','Höchstens Antworten',[2,10,1,'']]],
@@ -2089,11 +2098,11 @@ var FIELDS = {
   divider:[],
   html:[['code','code','HTML-Code','Wird 1:1 eingefügt (z. B. Embeds, Tracking, eigenes Styling).']]
 };
-var TEXTY = {box:1,social:1,recap:1,steps:1,reviews:1,avatars:1,loader:1,heading:1,text:1,badge:1,list:1,button:1,choice:1,input:1,testimonial:1,faq:1,trust:1,summary:1,checkbox:1,rating:1,calendar:1,countdown:1,slider:1,upload:1,signature:1};
+var TEXTY = {voices:1,seals:1,person:1,facts:1,box:1,social:1,recap:1,steps:1,reviews:1,avatars:1,loader:1,heading:1,text:1,badge:1,list:1,button:1,choice:1,input:1,testimonial:1,faq:1,trust:1,summary:1,checkbox:1,rating:1,calendar:1,countdown:1,slider:1,upload:1,signature:1};
 var STYLE_KEYS = ['ff','fw','scale','lh','ls','tt','it','color','bgc','pad','padT','padR','padB','padL','brad','bwid','bc','shd','anim','delay','vis','iAcc','iAccText','iSurf','iMut','iRad','iLine','iBw','iShd','iShdC','iShdB','iShdS','iShdX','iShdY','iGap','inBg','inStyle','starColor','oCheck','oIcon','liStyle','oIconC','liColor','lblColor'];
 /* Innere Gestaltung: gilt für Antworten, Felder, Kacheln, Icons … innerhalb des Elements */
-var INNER_T = {choice:1, rating:1, slider:1, input:1, checkbox:1, calendar:1, upload:1, signature:1, list:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1, reviews:1, avatars:1, badge:1, trust:1, loader:1, compare:1};
-var SURF_T = {choice:1, rating:1, input:1, calendar:1, upload:1, signature:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1};
+var INNER_T = {voices:1, seals:1, person:1, facts:1, choice:1, rating:1, slider:1, input:1, checkbox:1, calendar:1, upload:1, signature:1, list:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1, reviews:1, avatars:1, badge:1, trust:1, loader:1, compare:1};
+var SURF_T = {voices:1, seals:1, person:1, facts:1, choice:1, rating:1, input:1, calendar:1, upload:1, signature:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1};
 var STYLE_INNER = [
   ['row2','row',[['iAcc','color','Akzentfarbe'],['iAccText','color','Text auf Akzent']]],
   ['row2','row',[['iSurf','color','Flächen'],['iMut','color','Nebentext']]],
@@ -2116,8 +2125,8 @@ var STYLE_BOX = [['bgc','color','Hintergrund'],['pad','pad4','Innenabstand',{key
 var STYLE_FX = [['anim','select','Einblenden',[['none','Keine'],['fade','Einblenden'],['up','Von unten'],['left','Von rechts'],['zoom','Zoom']]],['delay','range','Verzögerung',[0,1500,50,'ms']],['vis','seg','Sichtbar auf',[['all','Allen'],['mobile','Mobil'],['desktop','Desktop']]]];
 /* Verlauf-Regler nur zeigen, wenn der Button (selbst oder übers Theme) als Verlauf gestaltet ist */
 function isGradBtn(p){ var th = (typeof F === 'function' && F() && F().theme) || {}; return (p.variant || th.btnVariant) === 'gradient'; }
-var BNAME = {cover:'Titelbild',aicon:'Animiertes Icon',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl-Karte',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenstapel',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Badge',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Trust-Badges',faq:'FAQ',countdown:'Countdown',lottery:'Glückslos',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
-var BICON = {cover:'image',aicon:'sparkles',lottie:'sparkles',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
+var BNAME = {voices:'Kundenstimmen',seals:'Garantien & Siegel',person:'Ansprechpartner',facts:'Zahlen & Fakten',cover:'Titelbild',aicon:'Animiertes Icon',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl-Karte',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenstapel',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Badge',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Trust-Badges',faq:'FAQ',countdown:'Countdown',lottery:'Glückslos',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
+var BICON = {voices:'msg',seals:'shield',person:'user',facts:'gauge',cover:'image',aicon:'sparkles',lottie:'sparkles',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
 
 /* Vorschau-Geräte: echte Bildschirmbreiten in CSS-Pixeln, damit die Vorschau dem Handy entspricht */
 var DEVICES = [
@@ -2493,6 +2502,13 @@ function field(spec, p, scope){
     case 'key': return '<div class="fld"><label>'+esc(label)+'</label><input class="inp" '+a+' value="'+esc(v)+'" placeholder="automatisch" style="font-family:ui-monospace,monospace;font-size:var(--fs-12)"><div class="hint">Für Variablen ({{'+esc(v||'schluessel')+'}}), Webhook &amp; Export.</div></div>';
     case 'page': return w('<select class="inp" '+a+'>'+pageOptions(v, 'Nächste Seite (Standard)')+'</select>');
     case 'strings': return w((v||[]).map(function(s, i){ return '<div class="strl"><input class="inp" data-arr="'+k+'" data-ai="'+i+'" value="'+esc(s)+'"><button class="ibtn" data-a="arrDel" data-k="'+k+'" data-i="'+i+'">'+I('x')+'</button></div>'; }).join('') + '<button class="btn sm" data-a="arrAdd" data-k="'+k+'">'+I('plus',13)+'Hinzufügen</button>');
+    /* Liste aus Einträgen mit mehreren Feldern; welche Felder, steht in extra.f */
+    case 'objs': return w((v||[]).map(function(it, i){ return '<div class="oped open objs"><div class="oh"><b>'+(i + 1)+'</b><span></span><button class="ibtn" data-a="olUp" data-k="'+k+'" data-i="'+i+'" title="Nach oben" aria-label="Nach oben"'+(i ? '' : ' disabled')+'>'+I('chevUp',14)+'</button><button class="ibtn" data-a="arrDel" data-k="'+k+'" data-i="'+i+'" title="Entfernen" aria-label="Entfernen">'+I('trash',14)+'</button></div><div class="ob">'+extra.f.map(function(fd){
+        var at = 'class="inp" data-ol="'+k+'" data-oi="'+i+'" data-ok="'+fd[0]+'" aria-label="'+esc(fd[2])+'"', val = it[fd[0]];
+        if(fd[1] === 'area') return '<div class="fld"><textarea '+at+' rows="3" placeholder="'+esc(fd[2])+'">'+esc(val || '')+'</textarea></div>';
+        if(fd[1] === 'sel') return '<div class="fld"><select '+at+'>'+fd[3].map(function(o){ return '<option value="'+o[0]+'"'+(String(val) === String(o[0]) ? ' selected' : '')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></div>';
+        if(fd[1] === 'img') return '<div class="upl">'+(val ? '<div class="pv" style="background-image:url(&quot;'+esc(val)+'&quot;)"></div>' : '')+'<label class="btn sm">'+I('upload',13)+(val ? 'Ersetzen' : esc(fd[2]))+'<input type="file" accept="image/*" data-olimg="'+k+'" data-oi="'+i+'" data-ok="'+fd[0]+'"></label>'+libraryButton()+(val ? '<button class="ibtn" data-a="olImgDel" data-k="'+k+'" data-i="'+i+'" data-ok="'+fd[0]+'" title="Bild entfernen" aria-label="Bild entfernen">'+I('x')+'</button>' : '')+'</div>';
+        return '<div class="fld"><input '+at+' value="'+esc(val == null ? '' : val)+'" placeholder="'+esc(fd[2])+'"></div>'; }).join('')+'</div></div>'; }).join('') + '<button class="btn sm" data-a="olAdd" data-k="'+k+'">'+I('plus',13)+esc(extra.add)+'</button>');
     case 'faq': return w((v||[]).map(function(it, i){ return '<div class="oped open" style="padding:8px"><div style="display:flex;gap:6px;margin-bottom:6px"><input class="inp" data-faq="'+i+'" data-fk="q" value="'+esc(it.q)+'" placeholder="Frage"><button class="ibtn" data-a="faqDel" data-i="'+i+'">'+I('x')+'</button></div><textarea class="inp" data-faq="'+i+'" data-fk="a" rows="2" placeholder="Antwort">'+esc(it.a)+'</textarea></div>'; }).join('') + '<button class="btn sm" data-a="faqAdd">'+I('plus',13)+'Frage hinzufügen</button>');
     case 'days': var wd = [[1,'Mo'],[2,'Di'],[3,'Mi'],[4,'Do'],[5,'Fr'],[6,'Sa'],[0,'So']]; return w('<div class="segf">'+wd.map(function(d){ return '<button data-a="dayTgl" data-v="'+d[0]+'" class="'+((v||[]).indexOf(d[0])>=0?'on':'')+'">'+d[1]+'</button>'; }).join('')+'</div>');
     case 'options': return w(optionsEditor(p));
@@ -2897,7 +2913,7 @@ function makeFromLib(id){
 }
 function autoKey(b){ return uniqueKey(b.type === 'choice' ? 'frage' : b.type === 'slider' ? 'wert' : b.type); }
 function uniqueKey(base){ var f = F(), keys = FP.allBlocks(f).map(function(b){ return b.props.key; }); if(keys.indexOf(base) < 0) return base; var i = 2; while(keys.indexOf(base+i) >= 0) i++; return base + i; }
-var SECTION_PAGE = {'s-loader':{name:'Laden', extra:{hideProgress:true, vcenter:true, allowBack:false}}, 's-thanks':{name:'Danke', extra:{allowBack:false, autoButton:false, confetti:true}}, 's-hero':{name:'Start'}, 's-contact':{name:'Kontakt'}, 's-book':{name:'Termin'}};
+var SECTION_PAGE = {'s-loader':{name:'Laden', extra:{hideProgress:true, vcenter:true, allowBack:false}}, 's-thanks':{name:'Danke', extra:{allowBack:false, autoButton:false, confetti:true}}, 's-thanks-trust':{name:'Danke', extra:{allowBack:false, autoButton:false, confetti:true}}, 's-hero':{name:'Start'}, 's-contact':{name:'Kontakt'}, 's-book':{name:'Termin'}};
 function addSectionPage(id){
   var f = F(), sp = SECTION_PAGE[id] || {name:'Neue Seite'}; snap(true);
   var p = T.P(sp.name, makeFromLib(id), Object.assign({}, sp.extra||{}));
@@ -4081,6 +4097,11 @@ function funnelChecks(f){
   var noImg = [];
   f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ if((b.type === 'image' && !b.props.src) || (b.type === 'choice' && b.props.layout === 'image' && (b.props.options||[]).some(function(o){ return !o.img; }))) if(noImg.indexOf(i) < 0) noImg.push(i); }); });
   if(noImg.length) out.push({lvl:'warn', t:'Bilder fehlen', d:'Platzhalter ohne Bild auf: '+noImg.map(pname).join(', ')+'.', page:noImg[0]});
+  /* Beispieltexte der Vertrauens-Elemente dürfen nicht live gehen: erfundene Stimmen und Zahlen sind abmahnbar */
+  var smp = []; f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ var q = b.props || {}, d0 = /^(voices|facts|testimonial|person|seals|reviews)$/.test(b.type) && T.DEF[b.type](); if(!d0) return;
+    var hit = b.type === 'person' ? q.name === d0.name : b.type === 'testimonial' ? q.quote === d0.quote : b.type === 'reviews' ? +q.score === d0.score && +q.count === d0.count && !q.rcMode : b.type === 'seals' ? (q.items || []).some(function(x){ return x.t === 'Dein Vorteil'; }) : (q.items || []).some(function(x){ return d0.items.some(function(y){ return b.type === 'voices' ? x.quote === y.quote : x.v === y.v && x.l === y.l; }); });
+    if(hit && smp.indexOf(i) < 0) smp.push(i); }); });
+  if(smp.length) out.push({lvl:'warn', t:'Beispielinhalte bei Vertrauens-Elementen', d:'Ersetze die Platzhalter durch echte Angaben auf: '+smp.map(pname).join(', ')+'.', page:smp[0]});
   if(REMOTE) out.push({lvl:'ok', t:'Anfragen landen im Dashboard'+(f.settings.webhook?' und am Webhook':'')});
   else out.push(f.settings.webhook ? {lvl:'ok', t:'Webhook für Anfragen hinterlegt'} : {lvl:'warn', t:'Demo-Modus: kein Ziel für Anfragen', d:'Ohne Supabase oder Webhook gehen Anfragen aus dem HTML-Export verloren. Hinterlege einen Webhook unter Funnel → Integrationen.', tab:'set'});
   var c = f.clientId && clientById(f.clientId);
@@ -5486,6 +5507,9 @@ var ACT = {
   preset:function(el){ var f = F(), th = T.THEMES[el.getAttribute('data-v')]; snap(true); Object.keys(th).forEach(function(k){ if(k !== 'name') f.theme[k] = th[k]; }); if(!th.primaryText) f.theme.primaryText = '#ffffff'; f.theme.progress = th.progress || 'bar'; touch(); renderCanvas(true); renderRight(); },
   arrAdd:function(el){ var b = selBlock(), k = el.getAttribute('data-k'); snap(true); b.props[k] = (b.props[k]||[]).concat([k==='slots'?'18:00':'Neuer Eintrag']); touch(); renderCanvas(true); renderRight(); },
   arrDel:function(el){ var b = selBlock(), k = el.getAttribute('data-k'); snap(true); b.props[k].splice(+el.getAttribute('data-i'),1); touch(); renderCanvas(true); renderRight(); },
+  olAdd:function(el){ var b = selBlock(), k = el.getAttribute('data-k'), sp = FIELDS[b.type].filter(function(x){ return x[0] === k; })[0]; snap(true); b.props[k] = (b.props[k] || []).concat([T.clone(sp[3].neu)]); touch(); renderCanvas(true); renderRight(); },
+  olUp:function(el){ var a = selBlock().props[el.getAttribute('data-k')], i = +el.getAttribute('data-i'); if(i < 1) return; snap(true); a.splice(i - 1, 0, a.splice(i, 1)[0]); touch(); renderCanvas(true); renderRight(); },
+  olImgDel:function(el){ snap(true); selBlock().props[el.getAttribute('data-k')][+el.getAttribute('data-i')][el.getAttribute('data-ok')] = ''; touch(); renderCanvas(true); renderRight(); },
   faqAdd:function(){ var b = selBlock(); snap(true); b.props.items.push({q:'Neue Frage?', a:'Antwort'}); touch(); renderCanvas(true); renderRight(); },
   faqDel:function(el){ var b = selBlock(); snap(true); b.props.items.splice(+el.getAttribute('data-i'),1); touch(); renderCanvas(true); renderRight(); },
   dayTgl:function(el){ var b = selBlock(), d = +el.getAttribute('data-v'), ex = (b.props.excludeDays||[]).slice(), ix = ex.indexOf(d); snap(true); if(ix >= 0) ex.splice(ix,1); else ex.push(d); b.props.excludeDays = ex; touch(); renderCanvas(true); renderRight(); },
@@ -5580,6 +5604,7 @@ document.addEventListener('input', function(e){
   }
   if(el.hasAttribute('data-o')){ var b = selBlock(), i = +el.getAttribute('data-oi'), ok = el.getAttribute('data-o'); snap(el.tagName === 'SELECT'); b.props.options[i][ok] = readVal(el); touch(); renderCanvas(true); if(ok === 'goto'){ renderLeft(); renderRight(); } return; }
   if(el.hasAttribute('data-arr')){ var b2 = selBlock(); snap(); b2.props[el.getAttribute('data-arr')][+el.getAttribute('data-ai')] = el.value; touch(); renderCanvas(true); return; }
+  if(el.hasAttribute('data-ol')){ var bo = selBlock(), ov = el.value; snap(); if(el.tagName === 'SELECT' && /^\d+$/.test(ov)) ov = +ov; bo.props[el.getAttribute('data-ol')][+el.getAttribute('data-oi')][el.getAttribute('data-ok')] = ov; touch(); renderCanvas(true); return; }
   if(el.hasAttribute('data-faq')){ var b3 = selBlock(); snap(); b3.props.items[+el.getAttribute('data-faq')][el.getAttribute('data-fk')] = el.value; touch(); renderCanvas(true); return; }
   if(el.hasAttribute('data-rr')){ var rb = selBlock(), rr = rb && rb.props.routes[+el.getAttribute('data-rr')], rk = el.getAttribute('data-rk'); if(!rr) return; snap(el.tagName === 'SELECT'); rr[rk] = rk === 'goto' ? el.value : +el.value; touch(); renderLeft(); renderCanvas(true); return; }
   if(el.hasAttribute('data-sr')){ var pg = curPage(), r = pg.scoreRoutes[+el.getAttribute('data-sr')], sk = el.getAttribute('data-sk'); snap(el.tagName === 'SELECT'); r[sk] = sk === 'goto' ? el.value : +el.value; touch(); renderLeft(); return; }
@@ -5605,8 +5630,8 @@ document.addEventListener('change', function(e){
     var lr = new FileReader(); lr.onload = function(){ try{ var j = JSON.parse(lr.result); if(!j.layers) throw 0; snap(true); setScoped('p', el.getAttribute('data-lottie'), lr.result); renderCanvas(true); renderRight(); toast('Animation geladen'); }catch(x){ toast('Das ist keine gültige Lottie-Datei'); } };
     lr.readAsText(lf); return;
   }
-  if(el.matches && el.matches('input[data-arrimg],input[data-img],input[data-optimg]') && el.files[0]){
-    var size = el.hasAttribute('data-optimg') ? 900 : el.hasAttribute('data-arrimg') || el.dataset.img === 'logoImg' ? 600 : 1400;
+  if(el.matches && el.matches('input[data-arrimg],input[data-img],input[data-optimg],input[data-olimg]') && el.files[0]){
+    var size = el.hasAttribute('data-optimg') ? 900 : el.hasAttribute('data-olimg') || el.hasAttribute('data-arrimg') || el.dataset.img === 'logoImg' ? 600 : 1400;
     uploadAdminImage(el.files[0],size,function(src){ applyEditorImage(el,src); });
     return;
   }

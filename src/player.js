@@ -801,7 +801,11 @@ FP.renderBlock = function(b, ctx){
     case 'reviews':
       /* Bewertungs-Abzeichen: Sterne (anteilig gefüllt), Note, Anzahl und Quelle */
       var rsc = Math.max(0, Math.min(5, +String(p.score || 4.9).replace(',', '.'))), rstars = '<span class="sb">'+'<svg viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36 6.3 20.36l1.09-6.35-4.62-4.5 6.38-.93z"/></svg>'.repeat(5)+'</span>';
-      h = '<div class="fp-rev'+(p.variant === 'card' ? ' card' : '')+'"><span class="rs" aria-label="'+rsc.toLocaleString('de-DE')+' von 5 Sternen">'+rstars+'<span class="sf" style="width:'+(rsc/5*100)+'%">'+rstars+'</span></span><b>'+rsc.toLocaleString('de-DE', {minimumFractionDigits:1, maximumFractionDigits:1})+'</b><span class="rc">'+esc(p.text || ((p.count ? Number(p.count).toLocaleString('de-DE') + ' Bewertungen' : 'Bewertungen') + (p.source ? ' auf ' + p.source : '')))+'</span></div>';
+/* Logo (Google, Facebook, eigenes) und Text sind frei wählbar: Es geht auch nur Logo und Sterne, ohne Anzahl */
+      var rlogo = FP.revLogo(p.logo, p.logoImg), rmode = p.rcMode || '';
+      var rtxt = p.text ? T(p.text) : rmode === 'none' ? '' : rmode === 'src' ? esc(p.source ? p.source + '-Bewertungen' : 'Bewertungen') : esc((p.count ? Number(p.count).toLocaleString('de-DE') + ' Bewertungen' : 'Bewertungen') + (p.source ? ' auf ' + p.source : ''));
+      var rurl = /^https?:\/\//.test(String(p.url || '').trim()) ? String(p.url).trim() : '', rtag = rurl ? 'a' : 'div';
+      h = '<'+rtag+(rurl ? ' href="'+esc(rurl)+'" target="_blank" rel="noopener"' : '')+' class="fp-rev'+(p.variant === 'card' ? ' card' : p.variant ? ' rv-'+esc(p.variant) : '')+(p.logoGray ? ' lgray' : '')+'">'+(rlogo ? '<span class="rl">'+rlogo+'</span>' : '')+'<span class="rs" role="img" aria-label="'+rsc.toLocaleString('de-DE')+' von 5 Sternen">'+rstars+'<span class="sf" style="width:'+(rsc/5*100)+'%">'+rstars+'</span></span>'+(p.showScore === false ? '' : '<b>'+rsc.toLocaleString('de-DE', {minimumFractionDigits:1, maximumFractionDigits:1})+'</b>')+(rtxt ? '<span class="rc">'+rtxt+'</span>' : '')+'</'+rtag+'>';
       break;
     case 'avatars':
       /* Kundenstapel: Fotos oder Initialen, dazu Sterne und ein Satz */
@@ -1059,7 +1063,30 @@ FP.renderBlock = function(b, ctx){
       if(p.icon==='emoji') h = h.replace(/<span class="fp-li"><\/span>/g,'');
       break;
     case 'testimonial':
-      h = '<div class="fp-testi">'+(p.stars?'<div class="st">'+'★★★★★'.slice(0,p.stars)+'</div>':'')+(p.quote?'<p>'+T(p.quote)+'</p>':'')+'<div class="au"><div class="av" style="'+(p.img?'background-image:url(&quot;'+p.img+'&quot;)':'')+'">'+(p.img?'':esc(initials(p.name)))+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="ro">'+esc(p.role)+'</div></div></div></div>';
+      h = FP.voiceCard(p, p.logo, T);
+      break;
+    case 'voices':
+      /* Mehrere Kundenstimmen: zum Wischen (die nächste Karte schaut heraus) oder untereinander */
+      var vcs = (p.items || []).filter(function(x){ return x && (x.quote || x.name); }), vsw = p.view !== 'stack' && vcs.length > 1;
+      h = (p.title ? '<p class="fp-tlh">'+T(p.title)+'</p>' : '') + '<div class="fp-voices'+(vsw ? ' vo-sw' : '')+'"'+(vsw ? ' role="region" aria-label="Kundenstimmen" tabindex="0"' : '')+'>'+vcs.map(function(x){ return FP.voiceCard(x, p.logo, T); }).join('')+'</div>';
+      break;
+    case 'seals':
+      /* Garantien & Siegel: Symbol oder eigenes Siegel-Bild, Titel, kurzer Zusatz */
+      h = (p.title ? '<p class="fp-tlh">'+T(p.title)+'</p>' : '') + '<div class="fp-seals '+(p.view === 'list' ? 'se-li' : 'se-gr')+'">'+(p.items || []).filter(function(x){ return x && (x.t || x.img); }).map(function(x){
+        return '<div class="fp-seal"><span class="se-i'+(x.img ? ' se-im' : '')+'">'+(x.img ? '<img src="'+esc(FP.io(x.img, 256))+'" alt="" loading="lazy" decoding="async">' : FP.ICONS[x.icon] || FP.ICONS.shield)+'</span><span class="se-x">'+(x.t ? '<b>'+T(x.t)+'</b>' : '')+(x.s ? '<small>'+T(x.s)+'</small>' : '')+'</span></div>'; }).join('')+'</div>';
+      break;
+    case 'person':
+      /* Ansprechpartner: Gesicht, Name, persönlicher Satz und direkter Draht */
+      var ptel = String(p.phone || '').replace(/[^\d+]/g, ''), pbt = [];
+      if(ptel) pbt.push('<a class="pe-pb" href="tel:'+esc(ptel)+'">'+FP.ICONS.phone+'<span>'+esc(p.phoneLabel || 'Anrufen')+'</span></a>');
+      if(p.wa) pbt.push('<a class="pe-pb" href="'+esc(FP.waUrl(p.wa, p.waText))+'" target="_blank" rel="noopener">'+FP.ICONS.chat+'<span>WhatsApp</span></a>');
+      if(p.mail) pbt.push('<a class="pe-pb" href="mailto:'+esc(String(p.mail).trim())+'">'+FP.ICONS.mail+'<span>E-Mail</span></a>');
+      h = '<div class="fp-person"><div class="pe-pt"><span class="pe-pv"'+(p.img ? ' style="background-image:url(&quot;'+esc(FP.io(p.img, 256))+'&quot;)"' : '')+'>'+(p.img ? '' : esc(initials(p.name)))+'</span><div class="pe-pn"><b>'+T(p.name || '')+'</b>'+(p.role ? '<small>'+T(p.role)+'</small>' : '')+(p.reply ? '<span class="pe-pr">'+FP.ICONS.clock+T(p.reply)+'</span>' : '')+'</div></div>'+(p.text ? '<p>'+T(p.text)+'</p>' : '')+(pbt.length ? '<div class="pe-bs">'+pbt.join('')+'</div>' : '')+'</div>';
+      break;
+    case 'facts':
+      /* Zahlen & Fakten: große Zahl, kurze Erklärung */
+      var fct = (p.items || []).filter(function(x){ return x && x.v; });
+      h = '<div class="fp-facts'+(p.view === 'card' ? ' fa-card' : '')+'" style="--fc:'+Math.min(3, Math.max(1, fct.length === 4 ? 2 : fct.length))+'">'+fct.map(function(x){ return '<div><b>'+T(x.v)+'</b><span>'+T(x.l || '')+'</span></div>'; }).join('')+'</div>';
       break;
     case 'faq':
       h = '<div class="fp-faq">' + (p.items||[]).map(function(it){ return '<details><summary>'+esc(it.q)+'</summary><p>'+md(it.a)+'</p></details>'; }).join('') + '</div>';
@@ -1555,6 +1582,17 @@ FP.placeFor = function(f, base){
   return {ask:function(){ if(asked || !(f.settings || {}).geo) return; asked = true;
     try{ fetch((base || '/') + 'api/ort', {credentials:'omit'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ if(d && (d.city || d.region || d.country)) got = {city:d.city || '', region:d.region || '', country:d.country || ''}; }).catch(function(){}); }catch(e){} },
     get:function(){ return got; }};
+};
+/* Logo der Bewertungs-Plattform, klein neben den Sternen */
+FP.revLogo = function(k, img){
+  if(k === 'google') return FP.BTN_ICONS.google; if(k === 'facebook') return FP.BRANDS.facebook.svg;
+  return k === 'custom' && img ? '<img src="'+esc(FP.io(img, 128))+'" alt="" decoding="async">' : '';
+};
+/* Eine Kundenstimme: Sterne, Text, Person, optional Plattform-Logo und Datum */
+FP.voiceCard = function(x, logo, T){
+  var n = Math.max(0, Math.min(5, Math.round(+x.stars || 0))), lg = FP.revLogo(logo);
+  return '<div class="fp-testi">'+(n ? '<div class="st" role="img" aria-label="'+n+' von 5 Sternen">'+'★★★★★'.slice(0, n)+'</div>' : '')+(x.quote ? '<p>'+T(x.quote)+'</p>' : '')
+    + '<div class="au"><div class="av" style="'+(x.img ? 'background-image:url(&quot;'+esc(FP.io(x.img, 128))+'&quot;)' : '')+'">'+(x.img ? '' : esc(initials(x.name)))+'</div><div><div class="nm">'+esc(x.name)+'</div><div class="ro">'+esc([x.role, x.date].filter(Boolean).join(' · '))+'</div></div>'+(lg ? '<span class="vo-l">'+lg+'</span>' : '')+'</div></div>';
 };
 FP.testKey = function(id){ var h = 5381, s = String(id || '') + '|tt-test'; for(var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 't' + h.toString(36); };
 FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('track', 'Lead', data, {eventID:eid}); else window.fbq('track', 'Lead', data); };

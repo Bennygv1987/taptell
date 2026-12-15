@@ -36,6 +36,10 @@ var DEF = {
   testimonial: function(){ return {quote:'„Super Beratung, schnelle Umsetzung – absolut empfehlenswert!“', name:'Julia Schneider', role:'Kundin aus Düsseldorf', stars:5, img:''}; },
   trust:       function(){ return {items:['⭐ 4,9 bei Google','✓ 500+ Kunden','🔒 DSGVO-konform'], align:'center'}; },
   reviews:     function(){ return {score:4.9, count:127, source:'Google', variant:'', align:'center'}; },
+  voices:      function(){ return {title:'Das sagen unsere Kunden', view:'swipe', logo:'', items:[{quote:'Hier steht eine echte Kundenstimme. Kopiere sie zum Beispiel aus deinen Google-Bewertungen.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''},{quote:'Hier steht eine zweite echte Kundenstimme. Zwei bis drei Sätze reichen.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''},{quote:'Hier steht eine dritte echte Kundenstimme.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''}]}; },
+  seals:       function(){ return {title:'', view:'grid', items:[{icon:'check', t:'Unverbindlich', s:'Anfrage ohne Verpflichtung', img:''},{icon:'shield', t:'Daten geschützt', s:'Verschlüsselt übertragen', img:''},{icon:'user', t:'Persönliche Beratung', s:'Fester Ansprechpartner', img:''},{icon:'star', t:'Dein Vorteil', s:'Kurz erklärt', img:''}]}; },
+  person:      function(){ return {img:'', name:'Vorname Nachname', role:'Dein Ansprechpartner', text:'Ich schaue mir deine Anfrage persönlich an und melde mich bei dir.', reply:'', phone:'', wa:'', mail:''}; },
+  facts:       function(){ return {view:'', items:[{v:'25+', l:'Jahre Erfahrung'},{v:'500+', l:'Projekte'},{v:'100 %', l:'aus eigener Hand'}]}; },
   avatars:     function(){ return {names:['Anna K.','Markus T.','Sabine L.','Jonas W.'], photos:[], text:'Über **200** zufriedene Kunden', stars:true, more:'', align:'center'}; },
   logos:       function(){ return {title:'Wir verbauen Qualität von', items:['Kährs','Osmo','Bauhaus','Hornbach','Remmers'], speed:28, gray:true}; },
   recap:       function(){ return {title:'Deine Auswahl', showImage:true, showPrice:true, totalLabel:'Geschätzter Preis', prefix:'', max:6}; },
@@ -98,6 +102,11 @@ var LIB = [
   {id:'summary', type:'summary', n:'Preisübersicht', ic:'receipt', g:'Aktion & Preis'},
   {id:'liveprice', type:'summary', n:'Live-Preis', ic:'tag', g:'Aktion & Preis', over:{compact:true, title:'Geschätzter Preis', prefix:'ab', note:''}},
   {id:'testimonial', type:'testimonial', n:'Bewertung', ic:'quote', g:'Vertrauen'},
+  {id:'voices', type:'voices', n:'Kundenstimmen', ic:'msg', g:'Vertrauen'},
+  {id:'greviews', type:'reviews', n:'Google-Sterne', ic:'star', g:'Vertrauen', over:{logo:'google', rcMode:'none', count:'', score:5}},
+  {id:'seals', type:'seals', n:'Garantien & Siegel', ic:'shield', g:'Vertrauen'},
+  {id:'person', type:'person', n:'Ansprechpartner', ic:'user', g:'Vertrauen'},
+  {id:'facts', type:'facts', n:'Zahlen & Fakten', ic:'gauge', g:'Vertrauen'},
   {id:'trust', type:'trust', n:'Trust-Badges', ic:'shield', g:'Vertrauen'},
   {id:'reviews', type:'reviews', n:'Bewertungs-Abzeichen', ic:'star', g:'Vertrauen'},
   {id:'avatars', type:'avatars', n:'Kundenstapel', ic:'users', g:'Vertrauen'},
@@ -127,6 +136,7 @@ var SECTIONS = [
   {id:'s-contact', n:'Kontaktformular', ic:'user', make:function(){ return [B('heading',{text:'Fast geschafft! Wohin dürfen wir dein Angebot senden?', level:2}), B('input',{label:'Vor- und Nachname', placeholder:'Max Mustermann', key:'name', icon:'user'}), B('input',{label:'E-Mail-Adresse', placeholder:'max@beispiel.de', inputType:'email', key:'email'}), B('input',{label:'Telefonnummer', placeholder:'+49 170 1234567', inputType:'tel', key:'telefon'}), B('checkbox',{}), B('button',{label:'Jetzt anfragen', action:'submit'})]; }},
   {id:'s-hero', n:'Hero / Start', ic:'sparkles', make:function(){ return [B('badge',{}), B('heading',{text:'Finde in 60 Sekunden das ==perfekte Angebot==', align:'center'}), B('text',{text:'Beantworte ein paar kurze Fragen und erhalte sofort eine persönliche Einschätzung.', align:'center'}), B('button',{label:'Jetzt starten', sub:'Dauert nur 60 Sekunden'}), B('trust',{})]; }},
   {id:'s-thanks', n:'Danke-Seite', ic:'check', make:function(){ return [B('heading',{text:'Vielen Dank, {{vorname}}! 🎉', align:'center'}), B('text',{text:'Wir haben deine Anfrage erhalten und melden uns innerhalb von 24 Stunden.', align:'center'}), B('list',{items:['Wir prüfen deine Angaben','Du erhältst dein persönliches Angebot','Gemeinsam besprechen wir die Details'], icon:'number'})]; }},
+  {id:'s-thanks-trust', n:'Danke mit Vertrauen', ic:'shield', make:function(){ return [B('heading',{text:'Danke, deine Anfrage ist da!', align:'center'}), B('text',{text:'So geht es jetzt weiter:', align:'center'}), B('steps',{title:''}), B('person',{}), B('voices',{}), B('reviews',{logo:'google', rcMode:'none', count:'', score:5})]; }},
   {id:'s-loader', n:'Ladeseite', ic:'refresh', make:function(){ return [B('loader',{}), B('heading',{text:'Einen Moment …', level:2, align:'center', mb:6}), B('text',{text:'Der beste Preis wird gerade für dich gesucht.', align:'center'})]; }},
   {id:'s-book', n:'Terminbuchung', ic:'calendar', make:function(){ return [B('heading',{text:'Wann passt es dir am besten?', level:2}), B('calendar',{}), B('button',{label:'Termin auswählen'})]; }}
 ];
@@ -1316,7 +1326,7 @@ function liftCss(t){
 }
 /* Vorlagen einheitlich mittig: Überschriften, Texte, Badges, Fragen, Bewertungen, Vertrauens-Elemente und schmale Buttons.
    Listen, Eingabefelder und Antwort-Karten bleiben linksbündig (dort liest es sich besser). */
-var CENTER = {heading:1, text:1, badge:1, trust:1, reviews:1, avatars:1, logos:1, rating:1, countdown:1, choice:1, slider:1, button:1};
+var CENTER = {heading:1, text:1, badge:1, trust:1, reviews:1, avatars:1, logos:1, voices:1, seals:1, facts:1, rating:1, countdown:1, choice:1, slider:1, button:1};
 function centerPages(d){
   (d && d.pages || []).forEach(function(pg){ (pg.blocks || []).forEach(function(b){ if(CENTER[b.type] && b.props && b.props.align !== 'right') b.props.align = 'center'; }); });
   return d;

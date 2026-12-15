@@ -517,6 +517,9 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .oped .oh .ol:focus,.oped .oh .em:focus{border-color:var(--a)}
 .oped .ob{padding:8px 10px 10px;border-top:1px solid var(--line2);display:none;background:var(--n25);border-radius:0 0 10px 10px}
 .oped.open .ob{display:block}
+.objs .oh b{font-size:var(--fs-12);color:var(--mut);font-variant-numeric:tabular-nums}
+.objs .oh span{flex:1}
+.objs .upl{margin:0}
 .oped .ob .fld{margin-bottom:9px}
 .oped .ob .inp{height:30px;font-size:var(--fs-13)}
 .ibtn{width:26px;height:26px;border:0;background:none;border-radius:var(--r-sm);cursor:pointer;display:grid;place-items:center;color:var(--mut);flex:none}
