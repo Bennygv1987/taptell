@@ -1081,7 +1081,7 @@ a.fp-tt:active{transform:scale(.97)}
 
 /* Konfetti */
 .fp-conf{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
-.fp-conf.in{position:absolute;left:0;top:0}
+.fp-conf.in{position:absolute;inset:0 auto auto 0;z-index:19}
 
 /* Duotone-Icons */
 svg.dt .o{opacity:.35}
@@ -2846,7 +2846,7 @@ FP.confetti = function(host, f, opt){
   cv.className = 'fp-conf' + (opt.contained ? ' in' : ''); cv.setAttribute('aria-hidden', 'true');
   host.appendChild(cv); if(opt.contained) cv.style.top = (host.scrollTop || 0) + 'px'; /* im Editor: sichtbarer Bereich des Handys */
   var dpr = Math.min(2, window.devicePixelRatio || 1), W, H;
-  var size = function(){ var r = opt.contained ? host.getBoundingClientRect() : {width:innerWidth, height:innerHeight}; W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  var size = function(){ var r = opt.contained ? {width:host.clientWidth, height:host.clientHeight} : {width:innerWidth, height:innerHeight}; W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   size();
   var cannon = kind === 'cannons' && !reduce, n = reduce ? 36 : Math.round(Math.min(180, Math.max(90, W / 2.6))) * (emo.length || shp ? .6 : 1), ps = [];
   for(var i = 0; i < n; i++){
@@ -2860,6 +2860,7 @@ FP.confetti = function(host, f, opt){
   var start = performance.now(), dur = reduce ? 2200 : cannon ? 3800 : 4200, raf;
   var tick = function(now){
     var el = now - start, fade = el > dur - 700 ? Math.max(0, (dur - el) / 700) : 1;
+    if(opt.contained) cv.style.top = (host.scrollTop || 0) + 'px'; /* beim Scrollen im Handy mitgehen */
     ctx.clearRect(0, 0, W, H);
     ps.forEach(function(p){
       if(cannon){ if(el < p.dl) return; p.vy += .26; p.vx *= .985; p.vy = Math.min(p.vy, 4.6); p.x += p.vx + Math.sin(p.sw) * .6; p.y += p.vy; p.sw += .05; p.r += p.vr; }
@@ -3260,7 +3261,9 @@ FP.mount = function(root, f, opts){
     if(!stay && !opts.still) root.querySelectorAll('[data-tot]').forEach(function(el){ countTo(el, st.lastTot != null ? st.lastTot : 0); });
     var lt = root.querySelector('[data-tot]'); if(lt) st.lastTot = +lt.getAttribute('data-tot');
     /* Konfetti nur nach erfolgreich gesendeter Anfrage, einmal pro Seite */
-    if(!stay && page.confetti && st.done && !opts.still && !(st.confDone || {})[page.id]){ st.confDone = st.confDone || {}; st.confDone[page.id] = 1; setTimeout(function(){ if(root.isConnected) FP.confetti(root.querySelector('.fp') || root, f); }, 250); }
+    if(!stay && page.confetti && st.done && !opts.still && !(st.confDone || {})[page.id]){ st.confDone = st.confDone || {}; st.confDone[page.id] = 1; setTimeout(function(){ if(!root.isConnected) return; /* Vorschau im Dashboard: im Handy bleiben, im echten Funnel über den ganzen Bildschirm */
+      var pb = !opts.live && (opts.scrollEl || root.closest('[data-fp-scroll],.scr'));
+      if(pb) FP.confetti(pb, f, {contained:true}); else FP.confetti(root.querySelector('.fp') || root, f); }, 250); }
   }
   /* Auswahl direkt im DOM markieren – kein Neuaufbau, kein Flackern */
   function clearErr(b){ var w = root.querySelector('.fp-b[data-bid="'+b.id+'"]'); if(w && w.classList.contains('fp-err')){ w.classList.remove('fp-err'); var m = w.querySelector('.fp-errmsg'); if(m) m.remove(); } }

@@ -1071,7 +1071,7 @@ a.fp-tt:active{transform:scale(.97)}
 
 /* Konfetti */
 .fp-conf{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
-.fp-conf.in{position:absolute;left:0;top:0}
+.fp-conf.in{position:absolute;inset:0 auto auto 0;z-index:19}
 
 /* Duotone-Icons */
 svg.dt .o{opacity:.35}
