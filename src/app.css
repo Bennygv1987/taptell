@@ -2054,3 +2054,10 @@ tr[data-a]:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--acc)}
 .erri summary b{display:block;font-size:var(--fs-13);font-weight:550;overflow-wrap:anywhere}.erri summary small{font-size:var(--fs-12);color:var(--mut)}
 .erri pre{max-height:180px;overflow:auto;margin:8px 0;padding:10px;border-radius:var(--r-md);background:var(--hover);font:var(--fs-11)/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .erri div{display:flex;gap:8px}
+
+/* Marktplatz: Auswahl-Chips (Vorschau, starke Antworten, Branchen) */
+.mkch{display:flex;flex-wrap:wrap;gap:6px}
+.mkch button{border:1px solid var(--line);background:none;color:var(--ink2);border-radius:var(--r-pill);padding:6px 12px;font-size:var(--fs-13);font-weight:500;cursor:pointer;text-align:left;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-fast) ease,border-color var(--dur-fast) ease}
+.mkch button[aria-pressed=true]{background:var(--brandS);border-color:transparent;color:var(--brandT)}
+.mkch button:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.mkch button[aria-pressed=false]:hover{background:var(--n100)}}

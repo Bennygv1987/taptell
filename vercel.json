@@ -88,6 +88,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/leads",
+      "destination": "/leads.html"
+    },
+    {
       "source": "/gf/s/:path*",
       "destination": "/api/gf?p=s/:path*"
     },
@@ -120,7 +124,7 @@
       "destination": "/api/f?slug=:slug"
     },
     {
-      "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|use-cases|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public|fuer|branchen)$)[a-z0-9][a-z0-9-]*)",
+      "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|use-cases|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public|fuer|branchen|leads|leads-demo)$)[a-z0-9][a-z0-9-]*)",
       "destination": "/api/f?slug=:slug"
     }
   ],
@@ -334,6 +338,56 @@
           "value": "app.taptell.de"
         }
       ],
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        }
+      ]
+    },
+    {
+      "source": "/leads",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        }
+      ]
+    },
+    {
+      "source": "/leads.html",
       "headers": [
         {
           "key": "Content-Security-Policy",

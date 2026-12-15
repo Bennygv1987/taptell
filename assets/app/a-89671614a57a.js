@@ -2331,6 +2331,7 @@ function render(){
   closeDD();
   if(!S.user) return renderLogin();
   if(S.needPw) return renderSetPassword();
+  mkCheck();
   if(!isAdmin() && ['editor','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
   /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
   var wantHash = S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
@@ -2345,7 +2346,8 @@ function render(){
   /* „Eingänge“: alles, was über die Funnels hereinkommt. Kunden sehen nur die Arten, die sie haben */
   var nav = [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['analytics','Analytics','chart'],['§','Eingänge']]
     .concat(isAdmin() || hasLd || !hasFb ? [['contacts','Kontakte','users',nLeadsNew]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
-      isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]] : []);
+      mkNav() && !isAdmin() ? [['§','Neue Kunden'],['markt','Marktplatz','zap']] : [],
+      isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
   var brand = cl ? '<div class="brand">'+(cl.logo?'<div class="lg" style="background:#fff center/contain no-repeat url(&quot;'+esc(cl.logo)+'&quot;);box-shadow:0 0 0 1px var(--line)"></div>':'<img class="lg lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">')+'<div>'+esc(cl.name)+'<small>Kundenportal · TapTell</small></div></div>'
     : '<div class="brand tt"><div class="ttrow">'+'<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<span class="ttwm"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true"><small>'+(REMOTE?'Admin':'Admin · Demo-Modus')+'</small></span></div></div>';
   var html = '<div class="shell"><aside class="side">' + brand
@@ -4856,6 +4858,7 @@ function panelSettings(){
     + '<div class="row2">'+((s.priceMode||'exact')==='range'?'<div class="fld"><label>Spanne ± %</label><input class="inp" type="number" data-s="priceRange" data-num value="'+(s.priceRange!=null&&s.priceRange!==''?s.priceRange:10)+'"></div>':'')+'<div class="fld"><label>Runden auf (€)</label><input class="inp" type="number" data-s="priceRound" data-num value="'+(s.priceRound||'')+'" placeholder="z. B. 50"></div></div>'
     + '<div class="hint">Formel: Grundpreis + Festpreise + (Preise pro Einheit × Menge). Die Menge kommt aus Schiebereglern oder Zahlenfeldern mit „Als Menge für Preisberechnung“. Intern und in der Anfrage wird immer der exakte Preis gespeichert.</div></div>';
   h += '<div class="psec"><h5>'+I('send',13)+'Automationen</h5><div class="ausum">' + autoSummary(f).map(function(x){ return '<div class="aus'+(x[3]?' on':'')+'">'+I(x[0],13)+'<span>'+x[1]+'</span><b>'+esc(x[2])+'</b></div>'; }).join('') + '</div><button class="btn sm" style="width:100%;justify-content:center;margin-top:8px" data-a="autoOpen">'+I('settings',13)+'Automationen bearbeiten</button><div class="hint">E-Mails nach jeder Anfrage, Regeln wie Sofort-Alarm, Webhooks und eigene Domain.</div></div>';
+  h += mkSection(f);
   h += '<div class="psec"><h5>'+I('zap',13)+'Integrationen</h5><div class="fld"><label>Webhook-URL (aus dem Browser)</label><input class="inp" data-s="webhook" value="'+esc(s.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"><div class="hint">Leads werden beim Absenden als JSON gesendet (Make, Zapier, n8n, Supabase Edge Function).</div></div>'
     + '<div class="fld"><label>Webhook-Format</label><div class="segf">'+[['taptell','TapTell'],['onepage','Onepage-kompatibel']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="webhookFormat" data-v="'+x[0]+'" data-t="string" class="'+((s.webhookFormat||'taptell')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div><div class="hint">Onepage-kompatibel sendet dieselbe Struktur wie ein Onepage-Webhook („lead.created“ mit data.fields und data.fieldsMap). Empfänger, die bisher Onepage auswerten, funktionieren ohne Umbau. Die Feld-Schlüssel müssen den Onepage-Slugs entsprechen.</div></div>'
     + (s.webhookFormat === 'onepage' ? '<div class="fld"><label>Formularname (wie in Onepage)</label><input class="inp" data-s="onepageForm" value="'+esc(s.onepageForm||'')+'" placeholder="'+esc(f.name)+'"><div class="hint">Erscheint in data.leadInfo und data.source.page.title.</div></div>' : '')
@@ -5499,7 +5502,7 @@ function exportHtml(f){
 /* ---- Funnel anlegen: Assistent (Vorlage → Details) ---- */
 function uniqueName(n){ var names = db.funnels.map(function(f){ return f.name; }); if(names.indexOf(n) < 0) return n; for(var i = 2; ; i++){ var c = n + ' (' + i + ')'; if(names.indexOf(c) < 0) return c; } }
 /* Reservierte Adressen: kollidieren mit Seiten von TapTell selbst. Dieselbe Liste landet per build.py in vercel.json. */
-var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','hilfe','support','status','static','public','fuer','branchen'];
+var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','hilfe','support','status','static','public','fuer','branchen','leads','leads-demo'];
 function slugReserved(s){ return RESERVED_SLUGS.indexOf(s) >= 0; }
 function slugTaken(s, exceptId){ return slugReserved(s) || db.funnels.some(function(f){ return f.slug === s && f.id !== exceptId; }); }
 function slugError(s, exceptId){ return !s ? 'Bitte gib eine Adresse ein.' : slugReserved(s) ? 'Diese Adresse ist für TapTell reserviert.' : slugTaken(s, exceptId) ? 'Diese Adresse ist schon vergeben.' : ''; }
@@ -6862,8 +6865,9 @@ function clientModal(id, tab){
   var body = function(){
     var fs = db.funnels.filter(function(f){ return f.clientId === c.id; }), free = db.funnels.filter(function(f){ return !f.clientId; });
     var us = (db.users||[]).filter(function(u){ return u.clientId === c.id; });
-    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels & Freigabe</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Logins ('+us.length+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button></div>';
+    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels & Freigabe</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Logins ('+us.length+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
     if(tab === 'report') return t + reportTab(c);
+    if(tab === 'market') return t + mkTab();
     if(tab === 'funnels'){
       t += fs.length ? fs.map(function(f){ return '<div class="crow"><div style="flex:1;min-width:0"><b>'+esc(f.name)+'</b><div class="sub">'+f.pages.length+' Seiten · '+leadsOf(f.id).length+' Anfragen · '+(f.status==='live'?'Live':'Entwurf')+'</div></div><label class="tgl" style="margin:0;gap:10px"><span style="font-size:var(--fs-13);color:var(--ink2)">'+(f.shared?'Freigeschaltet':'Gesperrt')+'</span><input type="checkbox" data-cshare="'+f.id+'"'+(f.shared?' checked':'')+'><span class="sw"></span></label><button class="ibtn" data-cedit="'+f.id+'" title="Bearbeiten">'+I('edit')+'</button><button class="ibtn" data-cunassign="'+f.id+'" title="Zuordnung entfernen">'+I('x')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Diesem Kunden ist noch kein Funnel zugeordnet.</p>';
       t += '<div style="display:flex;gap:8px;margin-top:14px"><select class="inp" id="cassign"><option value="">Funnel zuordnen …</option>'+free.map(function(f){ return '<option value="'+f.id+'">'+esc(f.name)+'</option>'; }).join('')+'</select><button class="btn" data-cassign>'+I('plus',14)+'Zuordnen</button></div><p class="hint">Nur freigeschaltete Funnels samt Anfragen und Analytics sind im Kundenlogin sichtbar. Bearbeiten kannst nur du als Admin.</p>';
@@ -6885,7 +6889,7 @@ function clientModal(id, tab){
   modal({title:c.name, sub:'Kunde verwalten', size:'mid', body:'<div id="cmb">'+body()+'</div>', foot:'<button class="btn" data-viewas>'+I('eye',14)+'Portal ansehen</button><span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>',
     onClose:function(){ if(S.view === 'customers') render(); },
     onOpen:function(el, close){
-      var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); };
+      var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); if(tab === 'market') mkTabMount(el, c); };
       el.addEventListener('click', function(e){
         var x;
         if(e.target.closest('[data-media-pick]')){ mediaModal(function(src){ c.logo=src; save(); re(); }); return; }
@@ -7441,6 +7445,121 @@ async function reportTest(c, month, btn){
   var r = await sb.functions.invoke('lead-notify', {body:{action:'report-test', client_id:c.id, month:month}}), err = r.error || (r.data && r.data.error);
   btn.disabled = false; toast(err ? 'Testmail nicht gesendet: ' + (err.message || err) : 'Testmail ist unterwegs');
 }
+/* ================= Marktplatz „TapTell Leads“ (Beta) =================
+   Die Ansicht selbst ist eine eigene Seite (taptell.de/leads, src/markt/). Hier nur: Menüpunkt, Verkauf je Funnel, Zugang je Kunde.
+   Alles läuft über die Funktionen aus supabase/leadmarkt.sql. Solange es die nicht gibt, ist im Dashboard nichts davon zu sehen. */
+var MK = {on:false, buyer:false, key:null, mem:{f:{}, b:{}}};
+async function mkCall(fn, args){
+  if(REMOTE){ var r = await sb.rpc(fn, args || {}); if(r.error) throw new Error(r.error.message); return r.data; }
+  /* Demo-Modus: nur im Speicher */
+  var a = args || {}, m = MK.mem, b = function(id){ return m.b[id] = m.b[id] || {id:id, enabled:false, balance:0, branches:[], zips:[]}; };
+  if(fn === 'market_me') return {admin:realAdmin(), client:a.p_client || !realAdmin() ? Object.assign({}, b(a.p_client || S.user.clientId)) : null};
+  if(fn === 'market_funnel_get') return {config:m.f[a.p_funnel] || null, buyers:Object.keys(m.b).map(function(id){ return {id:id, name:(clientById(id) || {}).name}; })};
+  if(fn === 'market_funnel_save') m.f[a.p_funnel] = a.p;
+  if(fn === 'market_buyer_save') Object.assign(b(a.p_client), a.p);
+  if(fn === 'market_topup') return b(a.p_client).balance += a.p_amount;
+}
+/* einmal je Login bzw. Kundenansicht prüfen, ob es den Marktplatz gibt und ob der Kunde freigeschaltet ist */
+function mkCheck(){
+  var key = S.user.id + '|' + (S.as || ''); if(MK.key === key) return; MK.key = key; MK.buyer = false;
+  mkCall('market_me', S.as ? {p_client:S.as} : {}).then(function(r){
+    if(MK.key !== key) return;
+    MK.on = true; MK.buyer = !!(r.client && r.client.enabled);
+    if((realAdmin() && !S.as) || MK.buyer){ if(S.view === 'editor') renderRight(); else if(!$('.mbg')) render(); }
+  }, function(){ if(MK.key === key) MK.on = false; });
+}
+function mkNav(){ return isAdmin() ? MK.on : MK.buyer; }
+function mkOpen(){ location.href = (REMOTE ? 'leads' : 'leads-demo.html') + (S.as ? '#als=' + encodeURIComponent(S.as) : ''); }
+var mkCents = function(v){ var n = Math.round(parseFloat(String(v).replace(/\.(?=\d{3})/g, '').replace(',', '.')) * 100); return isFinite(n) ? n : 0; };
+var mkEur = function(c){ return (c / 100).toLocaleString('de-DE', {minimumFractionDigits:c % 100 ? 2 : 0, maximumFractionDigits:2}); };
+var mkPasses = function(t){ return /weiterge|weitergabe|weiterleit/i.test(t || ''); };
+var MK_TEXT = 'Ich bin einverstanden, dass meine Angaben an einen passenden Fachbetrieb aus meiner Region weitergegeben werden und dieser mich telefonisch oder per E-Mail zu meiner Anfrage kontaktiert. Die Einwilligung kann ich jederzeit widerrufen.';
+
+/* ---------- Funnel: Verkauf einrichten ---------- */
+function mkSection(f){
+  if(!isAdmin() || !MK.on) return '';
+  return '<div class="psec"><h5>'+I('folder',13)+'Marktplatz <span class="tag">Beta</span></h5>' + (f.clientId
+    ? '<div class="hint">Dieser Funnel gehört einem Kunden. Verkaufen lassen sich nur Anfragen aus internen Funnels.</div>'
+    : '<button class="btn sm" style="width:100%;justify-content:center" data-a="mkFunnel">'+I('settings',13)+'Verkauf einrichten</button><div class="hint">Neue Anfragen auf dem Marktplatz anbieten: Preis, Vorschau und Score.</div>') + '</div>';
+}
+/* Fragen des Funnels und sinnvolle Vorbelegung */
+function mkQuestions(f){
+  var out = [];
+  (f.pages || []).forEach(function(pg){ (pg.blocks || []).forEach(function(b){
+    var p = b.props || {}; if(['choice','input','slider','rating','calendar','checkbox'].indexOf(b.type) < 0) return;
+    var label = String(p.question || p.label || p.placeholder || pg.name || '').replace(/\*\*|==/g, '');
+    out.push({key:FP.keyOf(b), type:b.type, label:label, text:p.text || '', num:p.inputType === 'number', zip:b.type === 'input' && /plz|postleit/i.test([p.key, p.label, p.placeholder, p.question].join(' ')), opts:b.type === 'choice' ? (p.options || []).map(function(o){ return o.label; }).filter(Boolean) : []});
+  }); });
+  return out;
+}
+function mkDefaults(qs){
+  var zip = qs.filter(function(q){ return q.zip; })[0], cb = qs.filter(function(q){ return q.type === 'checkbox'; });
+  return {enabled:false, branch:'', price_cents:0, max_buyers:1, days:7, zip_key:zip ? zip.key : '', consent_key:((cb.filter(function(q){ return mkPasses(q.text); })[0] || cb[0]) || {}).key || '',
+    preview_keys:qs.filter(mkShowable).map(function(q){ return q.key; }), signals:{}, client_prices:{}};
+}
+function mkShowable(q){ return !q.zip && (q.type === 'choice' || q.type === 'slider' || q.type === 'rating' || q.type === 'calendar' || (q.type === 'input' && q.num)); }
+async function mkFunnelModal(f){
+  var d; try{ d = await mkCall('market_funnel_get', {p_funnel:f.id}); }catch(e){ return toast(e.message); }
+  var qs = mkQuestions(f), c = Object.assign(mkDefaults(qs), d.config || {}), sel = function(k, opts, empty){ return '<select class="inp" data-mk="'+k+'">'+(empty ? '<option value="">'+empty+'</option>' : '')+opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(c[k] || '') === String(o[0]) ? ' selected' : '')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'; };
+  /* gelöschte Fragen nicht weiterschleppen */
+  c.preview_keys = c.preview_keys.filter(function(k){ return qs.some(function(q){ return q.key === k; }); });
+  Object.keys(c.signals).forEach(function(k){ if(!qs.some(function(q){ return q.key === k; })) delete c.signals[k]; });
+  var body = function(){
+    var zips = qs.filter(function(q){ return q.type === 'input'; }), cbs = qs.filter(function(q){ return q.type === 'checkbox'; }), cq = cbs.filter(function(q){ return q.key === c.consent_key; })[0], show = qs.filter(mkShowable), ch = qs.filter(function(q){ return q.opts.length > 1; });
+    return '<label class="tgl"><span><b>Neue Anfragen verkaufen</b></span><input type="checkbox" data-mk="enabled"'+(c.enabled ? ' checked' : '')+'><span class="sw"></span></label>'
+      + '<div class="row2"><div class="fld"><label>Branche</label>'+sel('branch', INDUSTRIES.map(function(x){ return [x, x]; }), 'Bitte wählen')+'</div><div class="fld"><label>Preis pro Lead (€)</label><input class="inp" data-mk="price" inputmode="decimal" value="'+(c.price_cents ? mkEur(c.price_cents) : '')+'" placeholder="45"></div></div>'
+      + '<div class="row2"><div class="fld"><label>Käufer pro Lead</label>'+sel('max_buyers', [[1,'Exklusiv, ein Käufer'],[2,'Bis zu 2'],[3,'Bis zu 3']])+'</div><div class="fld"><label>Im Angebot für</label>'+sel('days', [[1,'1 Tag'],[3,'3 Tage'],[7,'7 Tage'],[14,'14 Tage'],[30,'30 Tage']])+'</div></div>'
+      + '<div class="dsec">Pflichtfelder</div><div class="row2"><div class="fld"><label>Postleitzahl</label>'+sel('zip_key', zips.map(function(q){ return [q.key, q.label]; }), 'Bitte wählen')+'</div><div class="fld"><label>Einwilligung zur Weitergabe</label>'+sel('consent_key', cbs.map(function(q){ return [q.key, q.text.replace(/\*\*|==|\[([^\]]+)\]\([^)]+\)/g, '$1').slice(0, 60)]; }), 'Bitte wählen')+'</div></div>'
+      + (!zips.length || !cbs.length ? '<div class="callout warn">'+I('info',15)+'<div>Im Funnel fehlt noch '+[!zips.length ? 'ein Eingabefeld für die PLZ' : '', !cbs.length ? 'eine Checkbox für die Einwilligung' : ''].filter(Boolean).join(' und ')+'.</div></div>' : '')
+      + (cq && mkPasses(cq.text) ? '' : '<div class="callout warn">'+I('info',15)+'<div>'+(cq ? 'Der gewählte Text nennt die Weitergabe an Betriebe nicht. ' : '')+'Erst mit einer Zustimmung zur Weitergabe lässt sich der Verkauf einschalten. Den Mustertext bitte rechtlich prüfen lassen.<br><button class="btn sm" style="margin-top:8px" data-mk-copy>Mustertext kopieren</button></div></div>')
+      + (show.length ? '<div class="dsec">Vor dem Kauf sichtbar</div><div class="mkch">'+show.map(function(q){ return '<button type="button" aria-pressed="'+(c.preview_keys.indexOf(q.key) >= 0)+'" data-mk-p="'+esc(q.key)+'">'+esc(q.label)+'</button>'; }).join('')+'</div><div class="hint">Name, Telefon, E-Mail und Freitext bleiben immer verborgen.</div>' : '')
+      + (ch.length ? '<div class="dsec">Starke Antworten</div><div class="hint" style="margin:0 0 10px">Was spricht für einen guten Auftrag? Das hebt den Score.</div>'+ch.map(function(q){ return '<div class="fld"><label>'+esc(q.label)+'</label><div class="mkch">'+q.opts.map(function(o){ return '<button type="button" aria-pressed="'+((c.signals[q.key] || []).indexOf(o) >= 0)+'" data-mk-s="'+esc(q.key)+'" data-v="'+esc(o)+'">'+esc(o)+'</button>'; }).join('')+'</div></div>'; }).join('') : '')
+      + (d.buyers.length ? '<div class="dsec">Eigener Preis je Kunde</div>'+d.buyers.map(function(b){ return '<div class="crow"><b style="flex:1;min-width:0">'+esc(b.name)+'</b><input class="inp" style="width:110px" aria-label="Preis für '+esc(b.name)+' in Euro" inputmode="decimal" data-mk-c="'+esc(b.id)+'" value="'+(c.client_prices[b.id] != null ? mkEur(c.client_prices[b.id]) : '')+'" placeholder="Standard"></div>'; }).join('') : '');
+  };
+  modal({title:'Marktplatz', sub:f.name, size:'mid', body:'<div id="mkb">'+body()+'</div>', foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-mk-ok>Speichern</button>', onOpen:function(el, close){
+    el.addEventListener('click', async function(e){
+      var x = e.target.closest('[data-mk-p],[data-mk-s],[data-mk-copy],[data-mk-ok]'), k, v, a, i; if(!x) return;
+      if(x.hasAttribute('data-mk-copy')) return copyText(MK_TEXT, 'Mustertext kopiert');
+      if(x.hasAttribute('data-mk-p') || x.hasAttribute('data-mk-s')){
+        k = x.getAttribute('data-mk-p'); if(k){ a = c.preview_keys; v = k; } else { k = x.getAttribute('data-mk-s'); a = c.signals[k] = c.signals[k] || []; v = x.getAttribute('data-v'); }
+        i = a.indexOf(v); if(i < 0) a.push(v); else a.splice(i, 1);
+        x.setAttribute('aria-pressed', i < 0); return;
+      }
+      /* Reihenfolge der Vorschau = Reihenfolge im Funnel */
+      c.preview_keys = qs.map(function(q){ return q.key; }).filter(function(q){ return c.preview_keys.indexOf(q) >= 0; });
+      x.disabled = true;
+      try{
+        if(c.enabled && (!c.branch || !c.price_cents || !c.zip_key || !c.consent_key)) throw new Error('Es fehlen noch Branche, Preis, PLZ-Feld oder Einwilligung.');
+        if(c.enabled && !mkPasses((qs.filter(function(q){ return q.key === c.consent_key; })[0] || {}).text)) throw new Error('Der Einwilligungstext muss die Weitergabe an Betriebe nennen.');
+        await mkCall('market_funnel_save', {p_funnel:f.id, p:c}); close(); toast(c.enabled ? 'Neue Anfragen kommen jetzt auf den Marktplatz' : 'Gespeichert');
+      }catch(err){ x.disabled = false; toast(err.message); }
+    });
+    el.addEventListener('input', function(e){ var x = e.target, k = x.getAttribute('data-mk'), b = x.getAttribute('data-mk-c'); if(k === 'price') c.price_cents = mkCents(x.value); if(b){ if(x.value.trim()) c.client_prices[b] = mkCents(x.value); else delete c.client_prices[b]; } });
+    el.addEventListener('change', function(e){ var x = e.target, k = x.getAttribute('data-mk'); if(!k || k === 'price') return; c[k] = k === 'enabled' ? x.checked : k === 'max_buyers' || k === 'days' ? +x.value : x.value; if(k === 'consent_key') el.querySelector('#mkb').innerHTML = body(); });
+  }});
+}
+
+/* ---------- Kunde: Zugang, Gebiet, Guthaben ---------- */
+function mkTab(){ return '<div id="mkt"><div class="hint">Wird geladen …</div></div>'; }
+async function mkTabMount(el, c){
+  var box = el.querySelector('#mkt'), b; if(!box) return;
+  try{ b = (await mkCall('market_me', {p_client:c.id})).client || {enabled:false, balance:0, branches:[], zips:[]}; }catch(e){ box.innerHTML = '<div class="hint">'+esc(e.message)+'</div>'; return; }
+  var store = async function(){ try{ await mkCall('market_buyer_save', {p_client:c.id, p:{enabled:b.enabled, branches:b.branches, zips:b.zips}}); }catch(e){ toast(e.message); } };
+  box.innerHTML = '<label class="tgl"><span><b>Zugang zum Marktplatz</b></span><input type="checkbox" data-mb-on'+(b.enabled ? ' checked' : '')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 4px">'+esc(c.name)+' sieht dann im Menü den Punkt „Marktplatz“ und kann dort Leads mit Guthaben freischalten.</div>'
+    + '<div class="dsec">Branchen</div><div class="mkch">'+INDUSTRIES.map(function(x){ return '<button type="button" data-mb-b="'+esc(x)+'" aria-pressed="'+(b.branches.indexOf(x) >= 0)+'">'+esc(x)+'</button>'; }).join('')+'</div><div class="hint">Ohne Auswahl: alle Branchen.</div>'
+    + '<div class="dsec">Gebiet</div><div class="fld"><label>PLZ oder Anfang davon</label><input class="inp" data-mb-z value="'+esc(b.zips.join(', '))+'" placeholder="90, 91, 9605" inputmode="text"><div class="hint">„90“ steht für alle PLZ, die mit 90 beginnen. Leer: ganz Deutschland.</div></div>'
+    + '<div class="dsec">Testguthaben</div><div class="crow"><div style="flex:1"><b data-mb-bal>'+mkEur(b.balance)+' €</b><div class="sub">Verfügbar</div></div><input class="inp" style="width:110px" data-mb-a inputmode="decimal" placeholder="500" aria-label="Betrag in Euro"><button class="btn" data-mb-top>Aufladen</button></div>';
+  box.addEventListener('click', async function(e){
+    var x = e.target.closest('[data-mb-b],[data-mb-top]'); if(!x) return;
+    if(x.hasAttribute('data-mb-b')){ var v = x.getAttribute('data-mb-b'), i = b.branches.indexOf(v); if(i < 0) b.branches.push(v); else b.branches.splice(i, 1); x.setAttribute('aria-pressed', i < 0); store(); return; }
+    var inp = box.querySelector('[data-mb-a]'), n = mkCents(inp.value); if(!n) return toast('Bitte einen Betrag eingeben');
+    x.disabled = true; try{ b.balance = await mkCall('market_topup', {p_client:c.id, p_amount:n, p_note:'Testguthaben'}); box.querySelector('[data-mb-bal]').textContent = mkEur(b.balance) + ' €'; inp.value = ''; toast('Guthaben gebucht'); }catch(err){ toast(err.message); } x.disabled = false;
+  });
+  box.addEventListener('change', function(e){
+    var x = e.target; if(x.hasAttribute('data-mb-on')){ b.enabled = x.checked; store(); toast(x.checked ? 'Marktplatz freigeschaltet' : 'Zugang entfernt'); }
+    if(x.hasAttribute('data-mb-z')){ var z = x.value.split(/[\s,;]+/).filter(Boolean); if(z.some(function(p){ return !/^\d{1,5}$/.test(p); })) return toast('Bitte nur PLZ oder ihren Anfang eingeben, z. B. 90, 9605'); b.zips = z; store(); toast('Gebiet gespeichert'); }
+  });
+}
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },
@@ -7459,6 +7578,7 @@ var ACT = {
   afid:function(el){ S.afid = el.getAttribute('data-id'); render(); },
   trash:function(){ trashModal(); },
   find:function(){ openFind(); },
+  mkFunnel:function(){ mkFunnelModal(F()); },
   errDone:function(el){ errDone(el.getAttribute('data-id')); },
   errCopy:function(el){ var x = ERR.list.filter(function(y){ return String(y.id) === el.getAttribute('data-id'); })[0]; if(x) copyText(JSON.stringify(x, null, 2), 'Fehler kopiert'); },
   refreshStats:async function(el){
@@ -7486,7 +7606,7 @@ var ACT = {
   portalStats:function(el){ S.afid = el.getAttribute('data-id'); go('analytics'); },
   portalQR:function(el){ var f = getF(el.getAttribute('data-id')); modal({title:'QR-Code', sub:f.name, body:'<div class="qrwrap"><div id="qrbox" class="qrbox"></div><div style="flex:1"><p class="hint" style="margin-top:0">Scannen öffnet den Funnel direkt. Für Flyer, Rechnungen oder Aufsteller.</p><div id="qrdl"></div></div></div>', onOpen:function(){ drawQR(publicUrl(f)); }}); },
   portalLink:function(el){ copyText(publicUrl(getF(el.getAttribute('data-id'))), 'Link kopiert'); },
-  nav:function(el){ go(el.getAttribute('data-v')); },
+  nav:function(el){ if(el.getAttribute('data-v') === 'markt') return mkOpen(); go(el.getAttribute('data-v')); },
   edit:function(el){ go('editor', el.getAttribute('data-id')); },
   newFunnel:function(){ newFunnelModal(); },
   scope:function(el){ scopeMenu(el); },

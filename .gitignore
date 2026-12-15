@@ -8,3 +8,6 @@ src/funnel-studio.html
 
 # lokale Kopie des Dashboards (das deploybare Dashboard ist app.html)
 /index.html
+
+# lokale Demo des Marktplatzes mit Beispieldaten
+/leads-demo.html

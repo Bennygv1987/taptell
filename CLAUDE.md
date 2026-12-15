@@ -13,6 +13,7 @@ TapTell ist ein SaaS für mobile Funnels (Konfiguratoren, Feedback, Leads) für 
 - Bilder liegen als eigene Dateien im Supabase-Speicher `media` (Name = Prüfsumme) und laufen über `taptell.de/m/<datei>` (Rewrite in `vercel.json`). Das Dashboard lädt eingebettete Bilder beim Speichern automatisch dorthin hoch (`liftImages` in `src/app/31-daten.js`); klappt das nicht, bleiben sie eingebettet.
 - Gehostet lädt das Dashboard seinen Code aus `assets/app/a-<prüfsumme>.js` (vom Build erzeugt, alte Dateien löscht er). Den letzten Datenstand zeigt es sofort aus dem Browser-Speicher (IndexedDB) und lädt im Hintergrund frisch nach.
 - Schriften nie direkt von Google laden: Google-Schriften laufen über den Proxy `api/gf.js` (`/gf/css2?…`), im Code immer über `FP.fontLink` / `FP.gf`. Nur auf localhost geht es direkt zu Google.
+- Marktplatz „TapTell Leads“ (Beta, taptell.de/leads): eigene Seite, Quelle `src/markt/` (`markt.js`, `markt.css`), vom Build zu `leads.html` erzeugt. Daten nur über die Funktionen aus `supabase/leadmarkt.sql`; Kontaktdaten dürfen vor dem Kauf nie den Server verlassen, der Verkauf braucht eine Einwilligung zur Weitergabe. Im Dashboard gehört nur `src/app/35-marktplatz.js` dazu (Menüpunkt, Verkauf je Funnel, Zugang je Kunde). Demo mit Beispieldaten: `leads-demo.html` (nur lokal).
 - Lokal testen: `python3 -m http.server 8080` im Root, dann `http://localhost:8080` (Demo-Modus, Login `admin@demo.de` / `demo`).
 
 ## Design

@@ -1,0 +1,32 @@
+/* Marktplatz: Vorbelegung je Funnel und die Regeln, die im Datenbank-Skript nie verloren gehen dürfen */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const root = new URL('..', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8');
+const src = read('src/app/35-marktplatz.js'), sql = read('supabase/leadmarkt.sql');
+const M = new Function('REMOTE', 'FP', src + ';return {mkCents, mkEur, mkPasses, mkQuestions, mkDefaults, mkShowable, MK_TEXT};')(false, {keyOf:b => b.props.key || b.id});
+
+test('Beträge: Komma, Punkt und Tausender', () => {
+  assert.equal(M.mkCents('45'), 4500); assert.equal(M.mkCents('12,50'), 1250); assert.equal(M.mkCents('1.500,5'), 150050); assert.equal(M.mkCents('x'), 0); assert.equal(M.mkCents('-20'), -2000);
+});
+test('Vorbelegung: PLZ und Einwilligung erkannt, Kontaktfelder nie in der Vorschau', () => {
+  const qs = M.mkQuestions({pages:[{name:'A', blocks:[
+    {id:'1', type:'choice', props:{key:'dach', question:'==Dach==?', options:[{label:'Satteldach'}, {label:'Flach'}]}},
+    {id:'2', type:'input', props:{key:'plz', label:'Postleitzahl', inputType:'number'}}, {id:'3', type:'input', props:{key:'name', label:'Name'}},
+    {id:'4', type:'checkbox', props:{text:'AGB gelesen'}}, {id:'5', type:'checkbox', props:{key:'ok', text:M.MK_TEXT}}]}]});
+  const d = M.mkDefaults(qs);
+  assert.equal(d.zip_key, 'plz'); assert.equal(d.consent_key, 'ok'); assert.deepEqual(d.preview_keys, ['dach']); assert.equal(d.enabled, false); assert.equal(qs[0].label, 'Dach?');
+});
+test('Datenbank: alles gesperrt, Angebot verrät keine Kontaktdaten, Kauf sperrt die Zeile', () => {
+  for(const t of ['market_funnels', 'market_buyers', 'market_offers', 'market_sales', 'market_ledger']) assert.ok(sql.includes(`create table if not exists public.${t}`) && sql.split("foreach t in array")[1].includes(`'${t}'`));
+  const body = n => sql.split(`function public.${n}(`)[1].split('end $$;')[0];
+  assert.ok(!/l\.name|l\.data|'lead_id'|'phone', l\.phone/.test(body('market_feed')));
+  assert.ok(/left\(o\.zip, 3\)/.test(body('market_feed')));
+  assert.ok(/where id = p_offer for update/.test(body('market_buy')));
+  assert.ok(/exception when others/.test(body('market_new_lead')));
+  for(const n of ['market_admin', 'market_withdraw', 'market_claim_decide', 'market_topup', 'market_buyer_save', 'market_funnel_get', 'market_funnel_save']) assert.ok(body(n).includes('market_need_admin()'), n);
+  const open = sql.split('if r.proname in (')[1].split(')')[0]; for(const n of ['market_intake', 'market_sale_json', 'market_cid']) assert.ok(!open.includes(n), n);
+});
+test('Demo mit Beispieldaten wird nie ausgeliefert', () => {
+  assert.match(read('.vercelignore'), /^\/leads-demo\.html$/m); assert.match(read('.gitignore'), /^\/leads-demo\.html$/m); assert.ok(!read('leads.html').includes('TTL_DEMO = ('));
+});

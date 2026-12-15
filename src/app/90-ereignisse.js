@@ -16,6 +16,7 @@ var ACT = {
   afid:function(el){ S.afid = el.getAttribute('data-id'); render(); },
   trash:function(){ trashModal(); },
   find:function(){ openFind(); },
+  mkFunnel:function(){ mkFunnelModal(F()); },
   errDone:function(el){ errDone(el.getAttribute('data-id')); },
   errCopy:function(el){ var x = ERR.list.filter(function(y){ return String(y.id) === el.getAttribute('data-id'); })[0]; if(x) copyText(JSON.stringify(x, null, 2), 'Fehler kopiert'); },
   refreshStats:async function(el){
@@ -43,7 +44,7 @@ var ACT = {
   portalStats:function(el){ S.afid = el.getAttribute('data-id'); go('analytics'); },
   portalQR:function(el){ var f = getF(el.getAttribute('data-id')); modal({title:'QR-Code', sub:f.name, body:'<div class="qrwrap"><div id="qrbox" class="qrbox"></div><div style="flex:1"><p class="hint" style="margin-top:0">Scannen öffnet den Funnel direkt. Für Flyer, Rechnungen oder Aufsteller.</p><div id="qrdl"></div></div></div>', onOpen:function(){ drawQR(publicUrl(f)); }}); },
   portalLink:function(el){ copyText(publicUrl(getF(el.getAttribute('data-id'))), 'Link kopiert'); },
-  nav:function(el){ go(el.getAttribute('data-v')); },
+  nav:function(el){ if(el.getAttribute('data-v') === 'markt') return mkOpen(); go(el.getAttribute('data-v')); },
   edit:function(el){ go('editor', el.getAttribute('data-id')); },
   newFunnel:function(){ newFunnelModal(); },
   scope:function(el){ scopeMenu(el); },
