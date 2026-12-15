@@ -29,3 +29,11 @@ test('Status und Verlauf in den Notizen', () => {
   assert.match(n[1].d, /^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$/);
   assert.deepEqual(['angebot', 'gewonnen', 'verloren', ''].map((s) => ctx.fbSt({ status: s })), ['kontaktiert', 'erledigt', 'erledigt', 'neu']);
 });
+test('Themen: Lob und Kritik, Antworten mit Komma bleiben ganz', () => {
+  vm.runInContext(['leadRate', 'rateOf', 'fbStars', 'fbCrit', 'pickVals', 'fbThemes'].map(pick).join('\n'), ctx);
+  ctx.FP.keyOf = (b) => b.props.key;
+  ctx.F.y = { name: 'Feedback', settings: {}, pages: [{ blocks: [{ type: 'choice', props: { key: 'lob', options: [{ label: 'Nett, schnell' }, { label: 'Preise' }] } }] }] };
+  const c = (key, label, value) => ({ type: 'choice', key, label, value });
+  const l = { funnelId: 'y', fields: [{ type: 'rating', value: '3 / 5 ★' }, c('lob', '', 'Nett, schnell, Preise'), c('Problemgrund', 'Problem', 'Zu teuer, Sonstiges'), c('Kontaktwunsch', 'Kontakt gewünscht', 'Nein, danke'), c('x', 'Auswahl', 'Parken')] };
+  assert.deepEqual([...ctx.fbThemes(l)].map((x) => `${x.k}:${x.t}`), ['lob:Nett, schnell', 'lob:Preise', 'kritik:Zu teuer', 'kritik:Sonstiges', 'kritik:Parken']);
+});
