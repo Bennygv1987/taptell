@@ -425,6 +425,11 @@ begin
     consent_key = excluded.consent_key, preview_keys = excluded.preview_keys, signals = excluded.signals, client_prices = excluded.client_prices, min_price_cents = excluded.min_price_cents, updated_at = now();
 end $$;
 
+-- Hat der Lead diesen Kontaktweg brauchbar angegeben? Ergebnis der Score-Prüfung, nie der Wert selbst
+create or replace function public.market_way(p_parts jsonb, p_label text) returns boolean language sql immutable as $$
+  select exists (select 1 from jsonb_array_elements(p_parts) x where x->>'label' = p_label and (x->>'p')::int > 0);
+$$;
+
 -- ---------- Vorschau-Links: Marktplatz ohne Anmeldung, ohne Kontaktdaten ----------
 -- Beispieldaten („demo-“) und nicht freigegebene Funnels nur für den Admin (p_test)
 create or replace function public.market_link_offers(k public.market_links, p_test boolean) returns setof public.market_offers
@@ -449,7 +454,7 @@ begin
     'month', (select count(*) from market_link_offers(k, adm)),
     'score', (select round(avg(o.score)) from market_link_offers(k, adm) o where o.status = 'open' and o.expires_at > now()),
     'from', (select min(o.price_cents) from market_link_offers(k, adm) o where o.status = 'open' and o.expires_at > now()),
-    'offers', coalesce((select jsonb_agg(jsonb_build_object('branch', o.branch, 'zip', left(o.zip, 2), 'score', o.score, 'price', o.price_cents, 'max', o.max_buyers, 'sold', o.sold,
+    'offers', coalesce((select jsonb_agg(jsonb_build_object('branch', o.branch, 'zip', left(o.zip, 2), 'score', o.score, 'price', o.price_cents, 'max', o.max_buyers, 'sold', o.sold, 'phone', market_way(o.score_parts, 'Telefon'), 'email', market_way(o.score_parts, 'E-Mail'),
         'day', (o.created_at at time zone 'Europe/Berlin')::date,
         'preview', (select coalesce(jsonb_agg(e.x order by e.n), '[]'::jsonb) from jsonb_array_elements(o.preview) with ordinality e(x, n) where e.n <= 3)) order by o.created_at desc)
       from (select * from market_link_offers(k, adm) m where m.status = 'open' and m.expires_at > now() order by m.created_at desc limit 8) o), '[]'::jsonb));

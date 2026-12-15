@@ -109,7 +109,7 @@ create policy "read own profile" on public.profiles for select using (id = auth.
 drop policy if exists "admin all" on public.funnels;
 create policy "admin all" on public.funnels for all using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "client reads shared" on public.funnels;
-create policy "client reads shared" on public.funnels for select using (shared and client_id is not null and client_id = public.my_client());
+-- Kunden lesen freigegebene Funnels nur über die Sicht client_funnels (kunden-sicht.sql), nie direkt: settings enthält Empfänger und Zugriffsschlüssel
 
 drop policy if exists "admin all" on public.leads;
 create policy "admin all" on public.leads for all using (public.is_admin()) with check (public.is_admin());

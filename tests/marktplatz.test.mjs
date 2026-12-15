@@ -35,6 +35,6 @@ test('Preis nach Score: Mindestpreis bis 40, Höchstpreis bei 100, ohne Spanne f
 });
 test('Öffentliche Vorschau: einzige Funktion ohne Anmeldung, ohne Kontaktdaten, Kennungen und Beispieldaten', () => {
   const b = sql.split('function public.market_preview(')[1].split('end $$;')[0];
-  assert.ok(!/l\.name|l\.phone|l\.email|lead_id|o\.id|expires_at'|score_parts/.test(b)); assert.ok(/left\(o\.zip, 2\)/.test(b) && /n_real < 5/.test(b));
+  assert.ok(!/l\.name|l\.phone|l\.email|lead_id|o\.id|expires_at'|'score_parts|'parts'/.test(b)); assert.ok(/left\(o\.zip, 2\)/.test(b) && /n_real < 5/.test(b));
   assert.ok(sql.includes("f.id not like 'demo-%'")); assert.equal(sql.match(/to anon'/g).length, 1);
 });

@@ -4,7 +4,9 @@ function emptyDb(){ return {version:2, funnels:[], trash:[], leads:[], clients:[
 var SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js', SUPABASE_JS_SRI = 'sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O';
 var FUNNEL_COLS = 'id,name,slug,status,client_id,shared,theme,settings,pages,created_at,updated_at,versions,overview_color', PUB_PENDING = false, HAS_TRASH = null;
 /* Papierkorb (supabase/papierkorb.sql): gelöschte Funnels bleiben mit deleted_at erhalten, bis man sie endgültig löscht */
-function funnelQuery(){ return sb.from('funnels').select(FUNNEL_COLS + (HAS_TRASH === false ? '' : ',deleted_at,deleted_status')); }
+/* Kunden lesen nur die Sicht ohne Automationen (supabase/kunden-sicht.sql), die Tabelle selbst ist Admins vorbehalten */
+function funnelSource(){ return sb.from(realAdmin() ? 'funnels' : 'client_funnels'); }
+function funnelQuery(){ return funnelSource().select(FUNNEL_COLS + (HAS_TRASH === false ? '' : ',deleted_at,deleted_status')); }
 /* Live-Stände im Hintergrund nachladen. Lokal schon gesetzte (gerade veröffentlicht) bleiben; der Abgleich-Stand (SNAP) bekommt
    denselben Wert, damit nur echte Änderungen gespeichert werden. */
 /* Nur Kennzahlen neu holen: Aufrufe, Starts, Abschlüsse je Funnel und neue Anfragen. Entwürfe bleiben unangetastet. */
@@ -23,7 +25,7 @@ async function refreshStats(){
 async function loadPublished(){
   if(!PUB_PENDING) return;
   for(var tries = 0; tries < 3; tries++){
-    var r = await sb.from('funnels').select('id,published').not('published', 'is', null);
+    var r = await funnelSource().select('id,published').not('published', 'is', null);
     if(!r.error){
       (r.data || []).forEach(function(row){
         var f = getF(row.id) || (db.trash || []).filter(function(x){ return x.id === row.id; })[0]; if(!f || f.published) return;
@@ -143,7 +145,7 @@ async function finishFresh(u, C){
 function notesJoin(rows, priv){ var by = {}; priv.forEach(function(p){ by[p.client_id] = p.notes; }); rows.forEach(function(r){ if(by[r.id]) r.data = Object.assign({}, r.data, {notes:by[r.id]}); }); return rows; }
 async function fetchRemote(){
   /* Ohne Live-Stand (published): der ist so groß wie der Entwurf und wird erst nach dem ersten Anzeigen nachgeladen (loadPublished) */
-  var q = await Promise.all([sb.from('clients').select('*'), funnelQuery(), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]}), sb.from('funnels').select('published').limit(0), sb.from('funnel_versions').select('id').limit(0)]);
+  var q = await Promise.all([sb.from('clients').select('*'), funnelQuery(), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]}), funnelSource().select('published').limit(0), sb.from('funnel_versions').select('id').limit(0)]);
   if(q[6].error){ console.warn('recipient_lists:', q[6].error.message); q[6] = {data:[]}; } /* Tabelle erst nach automation.sql vorhanden */
   if(q[1].error && HAS_TRASH !== false && /deleted_/.test(q[1].error.message || '')){ HAS_TRASH = false; q[1] = await funnelQuery(); }
   else if(!q[1].error && HAS_TRASH === null) HAS_TRASH = true;
