@@ -102,10 +102,13 @@ async function sendHook(h: Hook, event: string, payload: unknown) {
 const KIND_TITLE: Record<string, string> = { anfrage: 'Neue Anfrage', feedback: 'Neues Feedback', bericht: 'Neuer Bericht', bewerbung: 'Neue Bewerbung' };
 // gleiche Einteilung wie fKind() im Dashboard
 function kindOf(funnel: any) {
+  const k0 = funnel.settings?.kind;
+  if (k0 && KIND_TITLE[k0]) return k0;
   const s = `${funnel.template ?? funnel.settings?.template ?? ''} ${funnel.name ?? ''}`.toLowerCase();
   if (/feedback|restaurant|bewertung|zufrieden|wie war/.test(s)) return 'feedback';
   if (/recruit|azubi|pflege|bewerb|job|karriere/.test(s)) return 'bewerbung';
   if (/montage|abnahme|bericht|protokoll/.test(s)) return 'bericht';
+  if ((funnel.pages ?? []).some((p: any) => (p.blocks ?? []).some((b: any) => b.type === 'rating'))) return 'feedback';
   return 'anfrage';
 }
 const money = (n: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);

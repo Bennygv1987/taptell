@@ -648,7 +648,7 @@ function fromHash(){
   if(/^analytics\//.test(h)){ var ap = h.slice(10).split('/'); S.view = 'analytics'; S.afid = ap[0] || null; S.amode = ap[1] === 'smart' ? 'smart' : ''; return; }
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
   else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
-  else if(['home','funnels','contacts','analytics','templates','settings','customers'].indexOf(h) >= 0) S.view = h;
+  else if(['home','funnels','contacts','feedback','analytics','templates','settings','customers'].indexOf(h) >= 0) S.view = h;
   else S.view = 'home';
 }
 
@@ -664,11 +664,12 @@ function render(){
   if(S.scope === undefined){ try{ S.scope = localStorage.getItem('tt.scope') || ''; }catch(e){ S.scope = ''; } }
   if(S.scope && S.scope !== '-' && !clientById(S.scope)) S.scope = '';
   var vl = scopedLeads(), vf = scopedFunnels();
-  var nLeadsNew = vl.filter(function(l){ return l.status === 'neu'; }).length;
+  var nLeadsNew = 0, nFbNew = 0, hasFb = vf.some(isFbF), hasLd = vf.some(function(f){ return !isFbF(f); });
+  vl.forEach(function(l){ if(isFb(l)){ if(fbSt(l) === 'neu') nFbNew++; } else if(l.status === 'neu') nLeadsNew++; });
   var cl = !isAdmin() ? clientById(myClientId()) : null;
   var nav = isAdmin()
-    ? [['§','Arbeitsbereich'],['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['analytics','Analytics','chart'],['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['templates','Vorlagen','layout'],['settings','Einstellungen','settings']]
-    : [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['analytics','Analytics','chart']];
+    ? [['§','Arbeitsbereich'],['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['feedback','Feedback','msg',nFbNew],['analytics','Analytics','chart'],['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['templates','Vorlagen','layout'],['settings','Einstellungen','settings']]
+    : [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['feedback','Feedback','msg',nFbNew],['analytics','Analytics','chart']].filter(function(n){ return n[0] === 'contacts' ? hasLd || !hasFb : n[0] === 'feedback' ? hasFb : true; });
   var brand = cl ? '<div class="brand">'+(cl.logo?'<div class="lg" style="background:#fff center/contain no-repeat url(&quot;'+esc(cl.logo)+'&quot;);box-shadow:0 0 0 1px var(--line)"></div>':'<img class="lg lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">')+'<div>'+esc(cl.name)+'<small>Kundenportal · TapTell</small></div></div>'
     : '<div class="brand tt"><div class="ttrow">'+'<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<span class="ttwm"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true"><small>'+(REMOTE?'Admin':'Admin · Demo-Modus')+'</small></span></div></div>';
   var html = '<div class="shell"><aside class="side">' + brand
@@ -678,7 +679,7 @@ function render(){
     /* Handy: Kopfzeile + Tab-Leiste unten (die Seitenleiste ist dort ausgeblendet) */
     + '<header class="mtop">'+(cl ? '<b>'+esc(cl.name)+'</b>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">')+'<span style="flex:1"></span><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy">'+I('bell',16)+'</button><button class="btn ghost sm ic" data-a="profile" title="Meine Daten">'+I('user',16)+'</button><button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',16)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden">'+I('ext',16)+'</button></header>'
     + '<main class="main" id="main"></main>'
-    + '<nav class="tabbar" aria-label="Navigation">' + nav.filter(function(n){ return n[0] !== '§' && n[0] !== 'templates'; }).slice(0,5).map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2],20)+'<span>'+n[1]+'</span></button>'; }).join('') + '</nav></div>';
+    + '<nav class="tabbar" aria-label="Navigation">' + nav.filter(function(n){ return n[0] !== '§' && n[0] !== 'templates'; }).slice(0,6).map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2],20)+'<span>'+n[1]+'</span></button>'; }).join('') + '</nav></div>';
   $('#app').innerHTML = html;
   var m = $('#main');
   var banner = S.as ? '<div class="asbar">'+I('eye',15)+'<span>Du siehst das Portal so, wie <b>'+esc((clientById(S.as)||{}).name||'der Kunde')+'</b> es sieht.</span><span style="flex:1"></span><button class="btn sm" data-a="endAs">Zurück zur Admin-Ansicht</button></div>' : '';
@@ -686,6 +687,7 @@ function render(){
   else if(S.view === 'funnels'){ m.innerHTML = banner + (isAdmin() ? viewFunnels() : viewPortal()); pageMount(m.querySelector('.v3'), isAdmin() ? 'funnels' : 'portal'); }
   else if(S.view === 'customers'){ m.innerHTML = viewCustomers(); pageMount(m.querySelector('.v3'), 'customers'); }
   else if(S.view === 'contacts'){ m.innerHTML = banner + viewContacts(); contactsMount(m.querySelector('.cts')); }
+  else if(S.view === 'feedback'){ m.innerHTML = banner + viewFeedback(); contactsMount(m.querySelector('.cts'), 'fbSeen'); }
   else if(S.view === 'analytics'){ m.innerHTML = banner + viewAnalytics(); pageMount(m.querySelector('.v3'), 'analytics'); }
   else if(S.view === 'templates'){ m.innerHTML = '<div class="page v3 tpl"><div class="ph"><div><h1>Vorlagen</h1><p>Starte mit einer bewährten Struktur und passe alles individuell an.</p></div></div>'+templateGallery()+'</div>'; pageMount(m.querySelector('.v3'), 'templates'); }
   else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
@@ -715,12 +717,19 @@ function boringAvatar(name){
     + '<rect x="'+(14 - eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/><rect x="'+(20 + eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/></g></g></svg>';
 }
 
-/* Art des Eingangs aus dem Funnel ableiten (bis es einen festen Funnel-Typ gibt) */
-function fKind(f){ var s = ((f && f.template) || '') + ' ' + ((f && f.name) || '').toLowerCase();
+/* Art des Funnels: fest eingestellt (Funnel → Allgemein → „Art“), sonst aus Name und Inhalt abgeleitet. Gleiche Regeln in lead-notify (kindOf) */
+function fKind(f){ var k0 = f && f.settings && f.settings.kind; if(k0 && HK[k0]) return k0;
+  var s = ((f && f.template) || '') + ' ' + ((f && f.name) || '').toLowerCase();
   if(/feedback|restaurant|bewertung|zufrieden|wie war/.test(s)) return 'feedback';
   if(/recruit|azubi|pflege|bewerb|job|karriere/.test(s)) return 'bewerbung';
   if(/montage|abnahme|bericht|protokoll/.test(s)) return 'bericht';
+  if(f && f.pages && FP.allBlocks(f).some(function(b){ return b.type === 'rating'; })) return 'feedback';
   return 'anfrage'; }
+/* Leads und Feedback laufen getrennt: eigene Ansicht, eigener Status, eigene Zahlen */
+function isFbF(f){ return fKind(f) === 'feedback'; }
+function leadKind(l){ return fKind(getF(l.funnelId) || {name:l.funnelName}); }
+function isFb(l){ return leadKind(l) === 'feedback'; }
+function notFb(l){ return !isFb(l); }
 var HK = {anfrage:'Anfragen', feedback:'Feedback', bericht:'Berichte', bewerbung:'Bewerbungen'};
 function leadSrc(l){ var u = l.utm || {}, s = String(u.utm_source || '').toLowerCase();
   if(u.ref) return 'QR-Codes & NFC';
@@ -744,13 +753,16 @@ function viewHome(){
   var days = homePeriod(), from = S.hp && S.hp !== 'heute' ? now - (days - 1) * 864e5 : new Date().setHours(0, 0, 0, 0), pfrom = from - days * 864e5;
   var inP = function(l, a, b){ return l.createdAt >= a && l.createdAt < b; };
   var nNew = VL.filter(function(l){ return l.createdAt > since; }).length;
-  var today = !S.hp || S.hp === 'heute', leadsP = VL.filter(function(l){ return inP(l, from, now + 1); }).length;
+  /* Kennzahlen zählen nur Leads; Feedback hat eine eigene Karte. Gibt es nur Feedback-Funnels, gelten sie für Feedback. */
+  var LF = VF.filter(function(f){ return !isFbF(f); }), FF = VF.filter(isFbF), onlyFb = !LF.length && FF.length > 0, both = LF.length > 0 && FF.length > 0;
+  var KF = onlyFb ? FF : LF, LL = onlyFb ? VL : VL.filter(notFb), FL = VL.filter(isFb);
+  var today = !S.hp || S.hp === 'heute', leadsP = LL.filter(function(l){ return inP(l, from, now + 1); }).length;
   /* „Heute“ fair vergleichen: gleicher Zeitraum gestern (00:00 bis jetzt minus 24 Std.) */
-  var leadsPP = today ? VL.filter(function(l){ return inP(l, from - 864e5, now - 864e5); }).length : VL.filter(function(l){ return inP(l, pfrom, from); }).length;
-  var vP = sumDaily(VF, 'v', from, now), vPP = sumDaily(VF, 'v', pfrom, from - 1), cP = sumDaily(VF, 'l', from, now), cPP = sumDaily(VF, 'l', pfrom, from - 1);
+  var leadsPP = today ? LL.filter(function(l){ return inP(l, from - 864e5, now - 864e5); }).length : LL.filter(function(l){ return inP(l, pfrom, from); }).length;
+  var vP = sumDaily(KF, 'v', from, now), vPP = sumDaily(KF, 'v', pfrom, from - 1), cP = sumDaily(KF, 'l', from, now), cPP = sumDaily(KF, 'l', pfrom, from - 1);
   var conv = vP ? cP / vP * 100 : 0, convP = vPP ? cPP / vPP * 100 : 0;
-  var open = VL.filter(function(l){ return l.status !== 'gewonnen' && l.status !== 'verloren'; }), pipe = open.reduce(function(a, l){ return a + (l.total || 0); }, 0);
-  var wait = VL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; });
+  var open = LL.filter(function(l){ return l.status !== 'gewonnen' && l.status !== 'verloren'; }), pipe = open.reduce(function(a, l){ return a + (l.total || 0); }, 0);
+  var wait = VL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5 && (!isFb(l) || fbCrit(l)); }); /* Lob muss niemand abarbeiten, Kritik schon */
   var name = ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0], hr = new Date().getHours();
   var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage'}, unit = S.hp === 'm' ? 'zum Vormonat' : S.hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
@@ -759,30 +771,32 @@ function viewHome(){
   h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? ' – '+wait.length+' davon warten länger als einen Tag.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m'].map(function(k){ return '<button role="tab" class="'+((S.hp||'heute')===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   /* Kennzahlen */
-  var sv = series14(VF, 'v'), sl = series14(VF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
+  var sv = series14(KF, 'v'), sl = series14(KF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
   var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
   h += '<section class="hks">'
-    + card('hi', 'brand', 'inbox', 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trendTxt(leadsP, leadsPP, unit), sl)
-    + card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : trendTxt(vP, vPP, unit), sv)
-    + card('', 'mint', 'percent', 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : trendTxt(conv, convP, unit), sc)
-    + card('', 'apri', 'euro', 'Pipeline-Wert', '0', 'data-to="'+Math.round(pipe)+'" data-suf=" €"', '<span class="x">'+open.length+' offene Anfragen</span>', null)
+    + card('hi', 'brand', onlyFb ? 'msg' : 'inbox', onlyFb ? 'Neues Feedback' : both ? 'Neue Leads' : 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trendTxt(leadsP, leadsPP, unit), sl)
+    + (both ? (function(){ var n = FL.filter(function(l){ return inP(l, from, now + 1); }), a = fbAvg(n); return card('', 'rose', 'msg', 'Neues Feedback', '0', 'data-to="'+n.length+'"', a ? starsHtml({v:a, max:5}, 'sm')+'<span class="x">Ø '+a.toFixed(1).replace('.', ',')+'</span>' : '<span class="x">'+(today ? 'heute bisher' : 'keine Bewertung')+'</span>', null); })() : '')
+    + (both ? '' : card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : trendTxt(vP, vPP, unit), sv))
+    + card('', 'mint', 'percent', onlyFb ? 'Abschlussquote' : 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : trendTxt(conv, convP, unit), sc)
+    + (onlyFb ? card('', 'apri', 'star', 'Ø Bewertung', '0', 'data-to="'+fbAvg(FL).toFixed(1)+'" data-dec="1"', starsHtml({v:fbAvg(FL), max:5}, 'sm')+'<span class="x">gesamt</span>', null)
+      : card('', 'apri', 'euro', 'Pipeline-Wert', '0', 'data-to="'+Math.round(pipe)+'" data-suf=" €"', '<span class="x">'+open.length+' offene Anfragen</span>', null))
     + '</section>';
   /* Neue Eingänge + Braucht dich */
   var cnt = {all:0, anfrage:0, feedback:0, bericht:0, bewerbung:0}, rows = VL.slice(0, 40);
   rows.forEach(function(l){ var k = fKind(getF(l.funnelId)); cnt.all++; cnt[k]++; });
   var tab = S.htab || 'all';
-  var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var s = STATUSES.filter(function(x){ return x[0] === l.status; })[0]; return '<span class="hst s-'+esc(l.status)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
+  var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l))) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var sid = isFb(l) ? fbSt(l) : l.status, s = stList(l).filter(function(x){ return x[0] === sid; })[0]; return '<span class="hst s-'+esc(sid)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
   var sub = function(l){ var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ var r = rateOf(x); return r ? starsHtml(r, 'sm') : esc(x.value); }).join(' · '); return f || esc(l.email || l.phone || ''); };
-  h += '<section class="hrow"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="contacts">Alle Kontakte</button></div>'
+  h += '<section class="hrow"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Kontakte')+'</button></div>'
     + '<div class="htabs" role="tablist"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || cnt[t[0]]; }).map(function(t){ return '<button role="tab" class="'+(tab===t[0]?'on':'')+'" data-a="homeT" data-v="'+t[0]+'">'+t[1]+'<span>'+cnt[t[0]]+'</span></button>'; }).join('')+'</div>';
   var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
   else h += '<div class="hscroll"><table class="htable"><thead><tr><th>Kontakt</th><th class="hm">Funnel · Herkunft</th><th>Status</th><th class="hm r">Wert</th></tr></thead><tbody>'
-    + shown.map(function(l){ return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since ? ' class="nw"' : '')+'><td><div class="hwho">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || 'Unbekannt')+'</b><small>'+sub(l)+'</small></div></div></td><td class="hm"><span class="hfn">'+esc(l.funnelName || '')+'</span><span class="horg">'+I(leadRef(l) ? 'qr' : 'link', 12)+esc(leadOrg(l))+'</span></td><td>'+stt(l)+'<small class="hwhen">'+fmtRel(l.createdAt)+'</small></td><td class="hm r hval">'+(l.total ? fmtMoney(l.total) : '–')+'</td></tr>'; }).join('')
+    + shown.map(function(l){ return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since ? ' class="nw"' : '')+'><td><div class="hwho">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+'</b><small>'+sub(l)+'</small></div></div></td><td class="hm"><span class="hfn">'+esc(l.funnelName || '')+'</span><span class="horg">'+I(leadRef(l) ? 'qr' : 'link', 12)+esc(leadOrg(l))+'</span></td><td>'+stt(l)+'<small class="hwhen">'+fmtRel(l.createdAt)+'</small></td><td class="hm r hval">'+(l.total ? fmtMoney(l.total) : '–')+'</td></tr>'; }).join('')
     + '</tbody></table></div>';
   h += '</div>';
   h += '<div class="card hneed hrv"><div class="hch"><h2>Braucht dich</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Warten länger als 24 Stunden</p><ul class="htodo">'
-    + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || 'Unbekannt')+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
+    + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
     + '</ul><div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+I('check', 22)+'</span><b>Alles erledigt</b><span>Nichts wartet länger als einen Tag.</span></div></div></section>';
   /* Verlauf + Herkunft */
   var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = leadSrc(l); src[s] = (src[s] || 0) + 1; });
@@ -896,11 +910,12 @@ function overviewMenuLabel(f){
 function viewFunnels(){
   var SF = scopedFunnels(), SL = scopedLeads();
   var fs = SF.filter(function(f){ return (S.filter === 'all' || f.status === S.filter) && (!S.q || f.name.toLowerCase().indexOf(S.q.toLowerCase()) >= 0) && (!S.fclient || (S.fclient === '-' ? !f.clientId : f.clientId === S.fclient)); });
-  var views = 0, leads = SL.length, comp = 0; SF.forEach(function(f){ views += f.stats.views; comp += f.stats.completes; });
-  var week = SL.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
+  var nFb = SL.filter(isFb).length, hasL = SF.some(function(f){ return !isFbF(f); }), CF = hasL ? SF.filter(function(f){ return !isFbF(f); }) : SF, LL = hasL ? SL.filter(notFb) : SL;
+  var views = 0, leads = LL.length, cv = 0, comp = 0; SF.forEach(function(f){ views += f.stats.views; }); CF.forEach(function(f){ cv += f.stats.views; comp += f.stats.completes; });
+  var week = LL.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
   var live = SF.filter(function(f){ return f.status === 'live'; }).length;
   var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div>'+(isAdmin() && trashOk() ? '<button class="btn ic trash-btn" data-a="trash" title="Papierkorb" aria-label="Papierkorb'+((db.trash || []).length ? ', '+(db.trash || []).length+' Funnel' : '')+'">'+I('trash',15)+((db.trash || []).length ? '<span class="cnt">'+(db.trash || []).length+'</span>' : '')+'</button>' : '')+'<button class="btn ic rfb" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
-  h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye', series14(SF, 'v')), kpi('Leads', fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen', 'inbox', series14(SF, 'l')), kpi('Ø Conversion', (views ? (comp/views*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(SF, 'v'), l = series14(SF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
+  h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye', series14(SF, 'v')), kpi(hasL || !SF.length ? 'Leads' : 'Feedbacks', fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen'+(hasL && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox', series14(CF, 'l')), kpi('Ø Conversion', (cv ? (comp/cv*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(CF, 'v'), l = series14(CF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
   h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label>'+'</div>';
   h += '<div class="grid">';
   fs.forEach(function(f){
@@ -908,7 +923,7 @@ function viewFunnels(){
     h += '<div class="fcard" data-a="edit" data-id="'+f.id+'"><div class="menu"><button class="btn sm ic" data-a="fmenu" data-id="'+f.id+'" aria-label="'+esc(overviewMenuLabel(f))+'">'+I('more')+'</button></div><div class="thumb"'+(OVERVIEW_COLORS[f.overviewColor] ? ' data-mark="'+esc(f.overviewColor)+'"' : '')+'>'+mini(f)+'</div>'
       + '<div class="meta"><div class="nm"><span>'+esc(f.name)+'</span><span class="pill '+(f.status==='live'?'live':'draft')+'" style="flex:none">'+(f.status==='live'?'Live':'Entwurf')+'</span></div>'
       + '<div class="who">'+(f.clientId && clientById(f.clientId) ? I('folder',12)+'<span>'+esc(clientById(f.clientId).name)+'</span>'+(f.shared?'<span class="sh" title="Für den Kunden freigeschaltet">'+I('eye',12)+'</span>':'') : '<span>Intern</span>')+'<span class="dt">· '+fmtRel(f.updatedAt)+'</span>'+(f.pages.some(function(p){ return p.ab && p.ab.on; }) ? '<span class="pe ab on">'+I('split',11)+'A/B-Test</span>' : '')+'</div>'
-      + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>Leads</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div></div></div>';
+      + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>'+(isFbF(f) ? 'Feedbacks' : 'Leads')+'</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div></div></div>';
   });
   h += '<button class="newcard" data-a="newFunnel"><div class="pl">'+I('plus',20)+'</div><b style="color:var(--ink)">Neuer Funnel</b><span style="font-size:var(--fs-13)">Aus Vorlage oder leer starten</span></button></div>';
   if(!fs.length && S.q) h += '<div class="empty" style="margin-top:16px">Keine Funnels gefunden.</div>';
@@ -1116,7 +1131,7 @@ function duplicateFunnel(f){
 function leadRate(l){ var r = null; (l.fields || []).some(function(x){ r = rateOf(x); return !!r; }); return r; }
 /* Kurzfassung der Antworten (ohne Kontaktfelder und Bewertung) für die Liste */
 function leadSum(l){ return (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.type !== 'rating' && x.type !== 'image' && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || '') && x.value; }).slice(0, 2).map(function(x){ return String(x.value); }).join(' · '); }
-function kindLeads(){ var k = S.cf.kind || 'all'; return scopedLeads().filter(function(l){ return k === 'all' || fKind(getF(l.funnelId)) === k; }); }
+function kindLeads(){ var k = S.cf.kind || 'all'; return scopedLeads().filter(function(l){ var lk = leadKind(l); return lk !== 'feedback' && (k === 'all' || lk === k); }); }
 function filteredLeads(){
   var q = S.cf.q.toLowerCase();
   var code = S.cf.code || 'all';
@@ -1124,16 +1139,16 @@ function filteredLeads(){
 }
 function viewContacts(){
   var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length, now = Date.now();
-  var VL = scopedLeads(), KL = kindLeads(), kind = S.cf.kind || 'all';
+  var VL = scopedLeads().filter(notFb), KL = kindLeads(), kind = S.cf.kind || 'all';
   var counts = {}; STATUSES.forEach(function(s){ counts[s[0]] = KL.filter(function(l){ return l.status === s[0]; }).length; });
-  var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[fKind(getF(l.funnelId))]++; });
+  var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[leadKind(l)]++; });
   var rates = KL.map(leadRate).filter(Boolean), avg = rates.length ? rates.reduce(function(a, r){ return a + r.v / r.max * 5; }, 0) / rates.length : 0;
   var showRate = ls.some(function(l){ return leadRate(l); });
   var wait = KL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
   var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
-  var h = '<div class="page v3 cts"><div class="ph hrv"><div><h1>Kontakte</h1><p>Alle Eingänge aus deinen Funnels – mit Antworten, Bewertung und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
+  var h = '<div class="page v3 cts"><div class="ph hrv"><div><h1>Kontakte</h1><p>Alle Anfragen aus deinen Funnels – mit Antworten und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'inbox', 'Neu', '0', 'data-to="'+counts.neu+'"', wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht bearbeitet</span>', null)
     + card('', 'sky', 'users', 'In Bearbeitung', '0', 'data-to="'+(counts.kontaktiert + counts.angebot)+'"', '<span class="x">kontaktiert oder Angebot</span>', null)
@@ -1146,7 +1161,7 @@ function viewContacts(){
   h += '<div class="card ctl hrv"><div class="htabs" role="tablist" aria-label="Art"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || kc[t[0]] || kind === t[0]; }).map(function(t){ return '<button role="tab" aria-selected="'+(kind===t[0])+'" class="'+(kind===t[0]?'on':'')+'" data-a="ckind" data-v="'+t[0]+'">'+t[1]+'<span>'+kc[t[0]]+'</span></button>'; }).join('')+'</div>';
   h += '<div class="ctb"><div class="seg cseg"><button class="'+(S.cf.status==='all'?'on':'')+'" data-a="cstat" data-v="all">Alle <span>'+KL.length+'</span></button>'+STATUSES.map(function(s){ return '<button class="'+(S.cf.status===s[0]?'on':'')+'" data-a="cstat" data-v="'+s[0]+'">'+s[1]+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
     + (rates.length ? '<button class="chipb'+(S.cf.low?' on':'')+'" data-a="clow" aria-pressed="'+!!S.cf.low+'">'+I('star', 13)+'Nur Kritik</button>' : '')
-    + '<select class="inp" id="cfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(function(f){ return kind === 'all' || fKind(f) === kind; }).map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
+    + '<select class="inp" id="cfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(function(f){ return !isFbF(f) && (kind === 'all' || fKind(f) === kind); }).map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
     + originSelect()
     + '<label class="search">'+I('search')+'<input id="cq" placeholder="Name, E-Mail, Antwort …" value="'+esc(S.cf.q)+'"></label></div>';
   if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
@@ -1167,13 +1182,14 @@ function viewContacts(){
   return h + '</div></div>';
 }
 /* Kontakte: Markierung unter dem Reiter, Zahlen beim ersten Öffnen hochzählen, kurzes Einblenden */
-function contactsMount(root){
+function contactsMount(root, seen){
+  seen = seen || 'ctSeen';
   if(!root) return;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ul = root.querySelector('.htabs .ul'), on = root.querySelector('.htabs .on');
   if(ul && on){ ul.style.width = on.offsetWidth + 'px'; ul.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
-  var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE'); };
-  var first = !S.ctSeen; S.ctSeen = true;
+  var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + (el.getAttribute('data-suf') || ''); };
+  var first = !S[seen]; S[seen] = true;
   root.querySelectorAll('.hk .v[data-to]').forEach(function(el){ var to = +el.getAttribute('data-to'); if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
   if(first){ var els = []; Array.prototype.forEach.call(root.children, function(c){ if(c.classList.contains('hks')) els.push.apply(els, c.children); else els.push(c); });
     root.classList.add('hanim'); els.forEach(function(el, i){ el.classList.add('hrv'); el.style.setProperty('--d', Math.min(i, 6) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); setTimeout(function(){ root.classList.add('hin'); }, 150); }
@@ -1199,7 +1215,7 @@ function waLink(phone){
 }
 /* Reihenfolge zum Blättern in der Detailansicht: so, wie die Liste dahinter sortiert ist */
 function leadNavList(){
-  var ls = S.view === 'contacts' ? filteredLeads() : scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; });
+  var ls = S.view === 'contacts' ? filteredLeads() : S.view === 'feedback' ? filteredFb() : scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; });
   return ls.map(function(l){ return l.id; });
 }
 function openLead(id, swap){
@@ -1215,32 +1231,37 @@ function openLead(id, swap){
   var h = '<div class="ldh"><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
     + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span><button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
   h += '<div class="db"><div class="ldc">';
+  var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
+  if(fb) h += fbHero(l, rate, D); else
   h += '<div class="ldhero"'+D()+'>'+avatar(l.name || l.email)+'<h2>'+esc(l.name || 'Unbekannt')+(l.test ? ' <span class="tag a">Test</span>' : '')+(l.demo ? ' <span class="tag">Demo</span>' : '')+'</h2>'
     + '<div class="ldmeta"><span class="ldk t-'+tone+'">'+I(kic, 13)+KL[kind]+'</span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</span>'+(l.total ? '<span class="dot"></span><b>'+FP.money(l.total)+'</b>' : '')+'</div>';
   var acts = [];
   if(l.phone) acts.push('<a class="lda pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel')+'Anrufen</a>', '<a class="lda" href="'+esc(waLink(l.phone))+'" target="_blank" rel="noopener">'+I('wa')+'WhatsApp</a>');
   if(l.email) acts.push('<a class="lda'+(l.phone ? '' : ' pri')+'" href="mailto:'+esc(l.email)+'">'+I('mail')+'E-Mail</a>');
-  h += (acts.length ? '<div class="ldacts">'+acts.join('')+'</div>' : '') + '</div>';
+  h += fb ? (acts.length ? '<div class="ldsec"'+D()+'><div class="ldacts fbk-acts">'+acts.join('')+'</div></div>' : '') : (acts.length ? '<div class="ldacts">'+acts.join('')+'</div>' : '') + '</div>';
   /* Bewertung groß */
-  if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
+  if(rate && !fb) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
-  h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+STATUSES.map(function(s){ return '<button role="radio" aria-checked="'+(l.status === s[0])+'" data-st="'+s[0]+'" class="'+(l.status === s[0] ? 'on' : '')+'">'+s[1]+'</button>'; }).join('')+'</div></div>';
+  h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+s[1]+'</button>'; }).join('')+'</div></div>';
   /* Antworten */
+  if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
   var rows = fields.map(function(x){
     var r = rateOf(x), v;
     if(x.type === 'signature' && x.image) v = '<img src="'+x.image+'" alt="Unterschrift" class="sig">';
     else if(r) v = starsHtml(r) + (r.txt ? '<span class="rtx">'+esc(r.txt)+'</span>' : '');
+    else if(fb && x.type === 'choice') v = '<span class="fbk-tags">'+String(x.value).split(', ').map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>';
     else v = esc(x.value) + (x.image && x.type === 'upload' ? '<img src="'+x.image+'" alt="">' : '');
     var lnk = x.inputType === 'email' ? 'mailto:'+x.value : x.inputType === 'tel' ? 'tel:'+String(x.value).replace(/\s/g, '') : '';
     return '<div><span class="k">'+esc(x.label)+'</span><span class="v">'+(lnk ? '<a href="'+esc(lnk)+'">'+v+'</a>' : v)+'</span></div>';
   }).join('');
-  h += '<div class="ldsec"'+D()+'><h3>Antworten'+(fields.length ? '<span>'+fields.length+'</span>' : '')+'</h3>'+(rows ? '<div class="ldans">'+rows+'</div>' : '<p class="ldnone">Keine Antworten gespeichert.</p>')+'</div>';
+  h += '<div class="ldsec"'+D()+'><h3>Antworten'+(fields.length ? '<span>'+fields.length+'</span>' : '')+'</h3>'+(rows ? '<div class="ldans">'+rows+'</div>' : '<p class="ldnone">'+(fb ? 'Keine weiteren Antworten.' : 'Keine Antworten gespeichert.')+'</p>')+'</div>';
   /* Preis */
   var items = (l.items || []).map(function(it){ return '<div><span>'+esc(it.label)+(it.detail ? '<small>'+esc(it.detail)+'</small>' : '')+'</span><b>'+FP.money(it.amount)+'</b></div>'; }).join('');
   if(items) h += '<div class="ldsec"'+D()+'><h3>Preisberechnung</h3><div class="ldbill">'+items+'<div class="tot"><span>Gesamt</span><b>'+FP.money(l.total)+'</b></div></div></div>';
   /* Notiz */
-  h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
+  if(fb) h += '<div class="ldsec"'+D()+'><h3>Interne Notizen</h3><form class="fbk-nf"><input class="inp" id="fbnote" autocomplete="off" aria-label="Neue Notiz" placeholder="Notiz hinzufügen …"><button class="btn" type="submit">Hinzufügen</button></form><div class="fbk-nl">'+fbNotesHtml(l)+'</div></div>';
+  else h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
   /* Details */
   var det = [['Eingang', fmtDT(l.createdAt)], ['Herkunft', leadOrg(l)]];
   if(l.ab && f) Object.keys(l.ab).forEach(function(id){ var ap = f.pages.filter(function(p){ return p.ab && p.ab.id === id; })[0]; det.push(['A/B-Test', 'Version ' + String(l.ab[id]).toUpperCase() + (ap ? ' · ' + ap.name : '')]); });
@@ -1264,13 +1285,16 @@ function openLead(id, swap){
   d.querySelector('[data-x]').onclick = function(){ closeLead(); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
-    l.status = b.dataset.st; save(); S.ldDirty = true;
+    if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else l.status = b.dataset.st;
+    save(); S.ldDirty = true;
     $$('.ldst button', d).forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
   }; });
   var saved = d.querySelector('.ldsaved'), st0 = null;
-  d.querySelector('#dnote').oninput = function(e){ l.notes = e.target.value; save(); clearTimeout(st0); saved.hidden = true; st0 = setTimeout(function(){ saved.hidden = false; }, 600); };
+  if(fb) d.querySelector('.fbk-nf').onsubmit = function(e){ e.preventDefault(); var inp = d.querySelector('#fbnote'), v = inp.value.trim(); if(!v) return inp.focus(); fbNote(l, v); save(); S.ldDirty = true; inp.value = ''; d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); };
+  if(fb) d.querySelector('.fbk-nl').onclick = function(e){ var b = e.target.closest('[data-nx]'); if(!b) return; var pv = l.notes, ns = fbNotes(l.notes); ns.splice(+b.dataset.nx, 1); l.notes = fbNotesJoin(ns); save(); S.ldDirty = true; var paint = function(){ var box = $('.drw.ld[data-id="'+id+'"] .fbk-nl'); if(box) box.innerHTML = fbNotesHtml(l); }; paint(); toast('Notiz gelöscht', 'Rückgängig', function(){ l.notes = pv; save(); paint(); }); };
+  else d.querySelector('#dnote').oninput = function(e){ l.notes = e.target.value; save(); clearTimeout(st0); saved.hidden = true; st0 = setTimeout(function(){ saved.hidden = false; }, 600); };
   d.querySelector('[data-copyj]').onclick = function(){ copyText(JSON.stringify(l, null, 2), 'Eingang als JSON kopiert'); };
-  if(d.querySelector('[data-del]')) d.querySelector('[data-del]').onclick = function(){ confirmBox('Kontakt löschen?','Dieser Kontakt wird dauerhaft entfernt.','Löschen',function(){ db.leads = db.leads.filter(function(x){ return x.id !== id; }); save(); S.ldDirty = true; closeLead(); toast('Kontakt gelöscht'); }, true); };
+  if(d.querySelector('[data-del]')) d.querySelector('[data-del]').onclick = function(){ confirmBox(fb ? 'Feedback löschen?' : 'Kontakt löschen?', (fb ? 'Dieses Feedback' : 'Dieser Kontakt')+' wird dauerhaft entfernt.','Löschen',function(){ db.leads = db.leads.filter(function(x){ return x.id !== id; }); save(); S.ldDirty = true; closeLead(); toast(fb ? 'Feedback gelöscht' : 'Kontakt gelöscht'); }, true); };
   if(!window._ldKey){
     window._ldKey = function(e){
       var dd = $('.drw.ld'); if(!dd || $('.modal')) return;
@@ -1287,7 +1311,7 @@ function closeLead(){
   var d = $('.drw.ld'), bg = $('.drwbg');
   if(d){ d.classList.add('out'); setTimeout(function(){ d.remove(); }, 220); }
   if(bg){ bg.classList.add('out'); setTimeout(function(){ bg.remove(); }, 220); }
-  if(S.ldDirty && (S.view === 'contacts' || S.view === 'home')){ S.ldDirty = false; render(); }
+  if(S.ldDirty && (S.view === 'contacts' || S.view === 'feedback' || S.view === 'home')){ S.ldDirty = false; render(); }
 }
 /* ================= App-Installation und Push-Mitteilungen =================
    Service Worker (sw.js) zeigt die Mitteilungen. Abos liegen in push_subscriptions (supabase/push.sql),
@@ -1444,12 +1468,109 @@ function leadVisitHtml(f, ls){
     + card('Orte der Kontakte', np ? 'Ungefähr · '+fmtNum(np)+' Kontakte' : 'Ungefährer Standort', list(pl, np) || '<p class="sub" style="margin:0">'+(geo ? 'Noch keine Daten. Gilt für neue Anfragen nach dem Veröffentlichen.' : 'Ausgeschaltet. Du findest den Schalter im Editor unter „Funnel“ → „Besucherdaten“.')+'</p>') + '</div>';
 }
 function leadsCsv(){
-  var ls = filteredLeads(), keys = [];
+  var ls = S.view === 'feedback' ? filteredFb() : filteredLeads(), keys = [];
   ls.forEach(function(l){ (l.fields||[]).forEach(function(f){ if(f.type !== 'signature' && keys.indexOf(f.label) < 0) keys.push(f.label); }); });
   var q = function(v){ v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
   var head = ['Eingang','Funnel','Herkunft','Status','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät','Ort (ungefähr)','Dauer (Sek.)']);
-  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), l.status, l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l), leadPlace(l), l.durationSec||'']).map(q).join(';'); });
+  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), isFb(l) ? stName(l) : l.status, l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l), leadPlace(l), l.durationSec||'']).map(q).join(';'); });
   return [head.map(q).join(';')].concat(rows).join('\n');
+}
+
+/* ---------- views: feedback ----------
+   Eingehendes Feedback getrennt von den Kontakten: Schnitt, Verteilung, Verlauf und die Liste mit Kommentar und Status.
+   Status liegt wie bei Leads in leads.status: neu = Offen, kontaktiert = In Arbeit, erledigt = Erledigt. */
+var FB_ST = [['neu','Offen'],['kontaktiert','In Arbeit'],['erledigt','Erledigt']];
+var FB_T = [['all','Gesamt'],['365','12 Monate'],['90','90 Tage'],['30','30 Tage']];
+function fbNew(){ return {st:'all', r:'all', funnel:'all', code:'all', t:(S.fb && S.fb.t) || 'all', q:''}; }
+/* Früher konnten auch Lead-Status gesetzt werden: sinnvoll zuordnen */
+function fbSt(l){ var s = l.status; return s === 'neu' || !s ? 'neu' : s === 'kontaktiert' || s === 'angebot' ? 'kontaktiert' : 'erledigt'; }
+function stList(l){ return isFb(l) ? FB_ST : STATUSES; }
+function stName(l){ var id = isFb(l) ? fbSt(l) : l.status, x = stList(l).filter(function(s){ return s[0] === id; })[0]; return x ? x[1] : id; }
+/* Bewertung auf 1 bis 5 umgerechnet, 0 = keine */
+function fbStars(l){ var r = leadRate(l); return r && r.max ? Math.max(1, Math.min(5, Math.round(r.v / r.max * 5))) : 0; }
+function fbCrit(l){ var n = fbStars(l); return !!n && n <= 3; }
+function fbAvg(ls){ var t = 0, n = 0; ls.forEach(function(l){ var r = leadRate(l); if(r && r.max){ t += r.v / r.max * 5; n++; } }); return n ? t / n : 0; }
+function isCmt(x){ return x.type === 'input' && x.inputType === 'textarea'; }
+function fbCmts(l){ var seen = {}; return (l.fields || []).filter(function(x){ var v = String(x.value || '').trim(); if(!isCmt(x) || !v || seen[v]) return false; return (seen[v] = 1); }).map(function(x){ return String(x.value).trim(); }); }
+/* Angekreuzte Gründe (Lob, Kritik), ohne die Frage nach dem Rückruf */
+function fbTags(l){ return (l.fields || []).filter(function(x){ return x.type === 'choice' && x.value && !/kontaktwunsch|r(ü|ue)ckruf/i.test(x.key || ''); }).reduce(function(a, x){ return a.concat(String(x.value).split(', ')); }, []); }
+/* Notizen: je Eintrag „15.12.2026, 13:05 · Text“; lesbar auch in der CSV */
+var FB_NR = /(?:^|\n)(\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}) · /;
+function fbNotes(s){ var p = String(s || '').split(FB_NR), out = []; if(p[0].trim()) out.push({d:'', t:p[0].trim()}); for(var i = 1; i < p.length; i += 2) out.push({d:p[i], t:(p[i + 1] || '').trim()}); return out; }
+function fbNotesJoin(ns){ return ns.map(function(n){ return (n.d ? n.d + ' · ' : '') + n.t; }).join('\n'); }
+function fbNote(l, t){ var d = new Date().toLocaleString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}); l.notes = fbNotesJoin(fbNotes(l.notes).concat([{d:d, t:t}])); }
+function fbSetSt(l, v){ var a = stName(l); if(fbSt(l) === v) return; l.status = v; fbNote(l, 'Status: ' + a + ' → ' + stName(l)); }
+function fbNotesHtml(l){
+  var ns = fbNotes(l.notes); if(!ns.length) return '<p class="ldnone">Noch keine Notizen. Sie sind nur hier im Dashboard sichtbar.</p>';
+  return ns.map(function(n, i){ var st = /^Status: .+ → /.test(n.t); return '<div class="fbk-no'+(st ? ' st' : '')+'"><div>'+(n.d ? '<time>'+esc(n.d)+'</time>' : '')+'<p>'+esc(n.t)+'</p></div>'+(st ? '' : '<button class="btn ghost sm ic" data-nx="'+i+'" title="Notiz löschen" aria-label="Notiz löschen">'+I('trash', 13)+'</button>')+'</div>'; }).reverse().join('');
+}
+/* Kopf der Detailansicht: erst Bewertung und Kommentar, dann wer und wann */
+function fbHero(l, rate, D){
+  var c = fbCmts(l), n = l.name || l.email || 'Anonym';
+  return '<div class="ldhero fbk-hero"'+D()+'>'+(rate ? '<div class="fbk-rate">'+starsHtml(rate, 'lg pop')+'<b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+(rate.txt ? ' · '+esc(rate.txt) : '')+'</small></b></div>' : '')
+    + (c.length ? c.map(function(t){ return '<blockquote class="fbk-q">'+esc(t)+'</blockquote>'; }).join('') : '<p class="fbk-q none">Ohne Kommentar abgegeben.</p>')
+    + '<div class="ldmeta"><b>'+esc(n)+'</b>'+(l.test ? '<span class="tag a">Test</span>' : '')+(l.demo ? '<span class="tag">Demo</span>' : '')+'<span class="dot"></span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span>'+fmtDT(l.createdAt)+'</span></div></div>';
+}
+function fbBase(){
+  var F0 = S.fb || (S.fb = fbNew()), min = F0.t === 'all' ? 0 : Date.now() - +F0.t * 864e5;
+  return scopedLeads().filter(function(l){ return isFb(l) && l.createdAt >= min && (F0.funnel === 'all' || l.funnelId === F0.funnel) && (F0.code === 'all' || leadRef(l) === F0.code); });
+}
+function filteredFb(){
+  var F0 = S.fb || (S.fb = fbNew()), q = F0.q.trim().toLowerCase();
+  return fbBase().filter(function(l){ return (F0.st === 'all' || fbSt(l) === F0.st) && (F0.r === 'all' || (F0.r === 'crit' ? fbCrit(l) : fbStars(l) === +F0.r))
+    && (!q || [l.name, l.email, l.phone, l.funnelName, leadOrigin(l), l.notes].concat((l.fields || []).map(function(x){ return x.value; })).join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+}
+/* Verlauf: bis 90 Tage pro Woche, darüber pro Monat (höchstens 12 Balken) */
+function fbBuckets(ls, t){
+  var now = new Date(), out = [], i, a, b;
+  if(t === '30' || t === '90'){
+    var n = t === '30' ? 5 : 13, end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+    for(i = n - 1; i >= 0; i--){ a = end - (i + 1) * 6048e5; b = end - i * 6048e5; var d = new Date(a); out.push({a:a, b:b, lb:d.getDate() + '.' + (d.getMonth() + 1) + '.', tt:'Woche ab ' + d.toLocaleDateString('de-DE')}); }
+  } else {
+    var first = ls.reduce(function(m, l){ return Math.min(m, l.createdAt); }, Date.now()), f = new Date(first), k = (now.getFullYear() - f.getFullYear()) * 12 + now.getMonth() - f.getMonth() + 1;
+    for(i = Math.max(6, Math.min(12, k)) - 1; i >= 0; i--){ var m0 = new Date(now.getFullYear(), now.getMonth() - i, 1); out.push({a:m0.getTime(), b:new Date(now.getFullYear(), now.getMonth() - i + 1, 1).getTime(), lb:m0.toLocaleString('de-DE', {month:'short'}).replace('.', ''), tt:m0.toLocaleString('de-DE', {month:'long', year:'numeric'})}); }
+  }
+  out.forEach(function(x){ var g = ls.filter(function(l){ return l.createdAt >= x.a && l.createdAt < x.b; }); x.n = g.length; x.avg = fbAvg(g); });
+  return out;
+}
+function viewFeedback(){
+  var F0 = S.fb || (S.fb = fbNew()), B = fbBase(), ls = filteredFb(), now = Date.now();
+  var FF = scopedFunnels().filter(isFbF), all = scopedLeads().filter(isFb);
+  var cn = {neu:0, kontaktiert:0, erledigt:0}, dist = [0, 0, 0, 0, 0, 0], crit = 0;
+  B.forEach(function(l){ cn[fbSt(l)]++; dist[fbStars(l)]++; if(fbCrit(l) && fbSt(l) === 'neu') crit++; });
+  var rated = B.length - dist[0], avg = fbAvg(B), pos = dist[4] + dist[5], mx = Math.max.apply(null, dist.slice(1).concat([1]));
+  var d30 = all.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).length;
+  var card = function(cls, tone, ic, lb, attrs, tr){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>–</span><span class="tr">'+tr+'</span></div>'; };
+  var h = '<div class="page v3 cts fbk"><div class="ph hrv"><div><h1>Feedback</h1><p>Was deine Kunden sagen – Bewertungen und Kommentare an einem Ort.</p></div><div class="sp"></div>'
+    + '<div class="seg" role="group" aria-label="Zeitraum">'+FB_T.map(function(t){ return '<button class="'+(F0.t === t[0] ? 'on' : '')+'" aria-pressed="'+(F0.t === t[0])+'" data-a="fbT" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>'
+    + '<button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
+  if(!all.length) return h + '<div class="card"><div class="hempty">'+I('msg', 22)+'<b>Noch kein Feedback</b><span>'+(FF.length ? 'Sobald jemand eine Bewertung abgibt, erscheint sie hier.' : 'Lege einen Feedback-Funnel an oder stelle im Editor unter „Funnel“ die Art auf „Feedback“.')+'</span></div></div></div>';
+  h += '<section class="hks">'
+    + card('hi', 'brand', 'star', 'Ø Bewertung', rated ? 'data-to="'+avg.toFixed(2)+'" data-dec="'+(rated < 100 ? 1 : 2)+'"' : '', rated ? starsHtml({v:avg, max:5}, 'sm')+'<span class="x">aus '+rated+' '+(rated === 1 ? 'Bewertung' : 'Bewertungen')+'</span>' : '<span class="x">keine Bewertung</span>')
+    + card('', 'sky', 'msg', 'Feedbacks', 'data-to="'+B.length+'"', '<span class="x">'+d30+' in den letzten 30 Tagen</span>')
+    + card('', 'mint', 'trendUp', 'Positiv', rated ? 'data-to="'+Math.round(pos / rated * 100)+'" data-suf=" %"' : '', '<span class="x">'+pos+' von '+rated+' ab 4 Sternen</span>')
+    + card('', 'rose', 'inbox', 'Offen', 'data-to="'+cn.neu+'"', crit ? '<b class="dn">'+crit+' kritisch</b><span class="x">bis 3 Sterne</span>' : '<span class="x">'+(cn.neu ? 'keine Kritik dabei' : 'alles bearbeitet')+'</span>')
+    + '</section>';
+  var bk = fbBuckets(B, F0.t), bm = Math.max.apply(null, bk.map(function(x){ return x.n; }).concat([1]));
+  h += '<section class="fbk-top"><div class="card hrv"><div class="hch"><h2>Verlauf</h2><span class="sp"></span><p class="hsub0">Anzahl und Schnitt pro '+(F0.t === '30' || F0.t === '90' ? 'Woche' : 'Monat')+'</p></div><div class="fbk-bars">'
+    + bk.map(function(x){ return '<div title="'+esc(x.tt)+': '+x.n+(x.n === 1 ? ' Feedback' : ' Feedbacks')+(x.avg ? ', Ø '+x.avg.toFixed(1).replace('.', ',') : '')+'"><b>'+(x.avg ? x.avg.toFixed(1).replace('.', ',') : '')+'</b><span><i class="'+(x.avg >= 3.5 ? 'hi' : x.avg >= 2.5 ? 'mid' : 'lo')+'" style="height:'+(x.n ? Math.max(8, Math.round(x.n / bm * 100)) : 0)+'%"></i></span><small>'+esc(x.lb)+'</small></div>'; }).join('')+'</div></div>';
+  h += '<div class="card hrv"><div class="hch"><h2>Verteilung</h2><span class="sp"></span><p class="hsub0">Antippen zum Filtern</p></div><div class="fbk-dist">'
+    + [5, 4, 3, 2, 1].map(function(n){ var on = F0.r === String(n); return '<button data-a="fbR" data-v="'+n+'" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'" aria-label="'+n+' Sterne: '+dist[n]+'"><span>'+n+STAR_SVG+'</span><s><i class="'+(n >= 4 ? 'hi' : n === 3 ? 'mid' : 'lo')+'" style="transform:scaleX('+(dist[n] / mx).toFixed(3)+')"></i></s><b>'+dist[n]+'</b></button>'; }).join('')+'</div></div></section>';
+  h += '<div class="card ctl hrv"><div class="ctb"><div class="seg cseg"><button class="'+(F0.st === 'all' ? 'on' : '')+'" data-a="fbS" data-v="all">Alle <span>'+B.length+'</span></button>'+FB_ST.map(function(s){ return '<button class="'+(F0.st === s[0] ? 'on' : '')+'" data-a="fbS" data-v="'+s[0]+'">'+s[1]+' <span>'+cn[s[0]]+'</span></button>'; }).join('')+'</div>'
+    + '<button class="chipb'+(F0.r === 'crit' ? ' on' : '')+'" data-a="fbR" data-v="crit" aria-pressed="'+(F0.r === 'crit')+'">'+I('star', 13)+'Nur Kritik</button>'
+    + (+F0.r ? '<button class="chipb on" data-a="fbR" data-v="'+F0.r+'">'+F0.r+' '+(F0.r === '1' ? 'Stern' : 'Sterne')+I('x', 13)+'</button>' : '')
+    + (F0.code !== 'all' ? '<button class="chipb on" data-a="fbC">'+esc(refName(getF(F0.funnel), F0.code) || F0.code)+I('x', 13)+'</button>' : '')
+    + (FF.length > 1 ? '<select class="inp" id="fbfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+FF.map(function(f){ return '<option value="'+f.id+'"'+(F0.funnel === f.id ? ' selected' : '')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>' : '')
+    + '<label class="search">'+I('search')+'<input id="fbq" placeholder="Kommentar, Name …" value="'+esc(F0.q)+'"></label></div>';
+  if(!ls.length) h += '<div class="hempty">'+I('msg', 22)+'<b>Nichts gefunden</b><span>Für diese Auswahl gibt es kein Feedback. Probier einen anderen Filter.</span></div>';
+  else h += '<div class="fbk-list">'+ls.map(function(l){
+    var r = leadRate(l), c = fbCmts(l), tg = fbTags(l), st = fbSt(l);
+    return '<article class="fbk-i" data-a="lead" data-id="'+l.id+'"><div class="fbk-s">'+(r ? starsHtml(r) : '<span class="dim">ohne Sterne</span>')+'</div>'
+      + '<div class="fbk-m"><div class="fbk-h"><button class="fbk-n" data-a="lead" data-id="'+l.id+'">'+esc(l.name || l.email || 'Anonym')+'</button>'+(l.test ? '<span class="tag a">Test</span>' : '')+(l.demo ? '<span class="tag">Demo</span>' : '')+(FF.length > 1 ? '<span class="fbk-f">'+esc(l.funnelName || '')+'</span>' : '')+(leadRef(l) ? '<span class="horg">'+I('qr', 12)+esc(leadOrigin(l))+'</span>' : '')+(l.email || l.phone ? '<span class="horg">'+I(l.phone ? 'tel' : 'mail', 12)+'Kontakt hinterlassen</span>' : '')+'</div>'
+      + (c.length ? '<p>'+esc(c.join(' · '))+'</p>' : '')
+      + (tg.length ? '<div class="fbk-tags">'+tg.slice(0, 5).map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+(tg.length > 5 ? '<span>+'+(tg.length - 5)+'</span>' : '')+'</div>' : '')+'</div>'
+      + '<div class="fbk-e" data-stop><select class="hst hsel s-'+st+'" data-a="lstat" data-id="'+l.id+'" aria-label="Status">'+FB_ST.map(function(s){ return '<option value="'+s[0]+'"'+(st === s[0] ? ' selected' : '')+'>'+s[1]+'</option>'; }).join('')+'</select><small title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</small></div></article>'; }).join('')+'</div>';
+  return h + '</div></div>';
 }
 
 /* ---------- views: analytics ---------- */
@@ -1463,7 +1584,7 @@ function chart14(days, W0, marks){
   days.forEach(function(d, ix){
     var x = pad + ix*bw + bw*0.24, w = bw*0.52, vh = (H-20) * d.v / mx, lh = (H-20) * d.l / mx;
     svg += '<rect x="'+x+'" y="'+(H-10-vh)+'" width="'+w+'" height="'+Math.max(vh,0)+'" rx="4" class="cv"><title>'+d.k+': '+d.v+' Aufrufe</title></rect>';
-    svg += '<rect x="'+(x+w*0.2)+'" y="'+(H-10-lh)+'" width="'+(w*0.6)+'" height="'+Math.max(lh,0)+'" rx="3" class="cl"><title>'+d.k+': '+d.l+' Leads</title></rect>';
+    svg += '<rect x="'+(x+w*0.2)+'" y="'+(H-10-lh)+'" width="'+(w*0.6)+'" height="'+Math.max(lh,0)+'" rx="3" class="cl"><title>'+d.k+': '+d.l+' Eingänge</title></rect>';
     if(ix % 2 === 0) svg += '<text x="'+(x+w/2)+'" y="'+(H+12)+'" text-anchor="middle" font-size="10" class="ctx">'+d.k.slice(8)+'.'+d.k.slice(5,7)+'.</text>';
     var mk = marks && marks[d.k]; if(mk){ var cx = x + w/2; svg += '<g class="cm noprint"><title>'+esc(mk.join(' · '))+'</title><line x1="'+cx+'" x2="'+cx+'" y1="10" y2="'+(H-10)+'"/><circle cx="'+cx+'" cy="10" r="5"/></g>'; }
   });
@@ -1538,28 +1659,35 @@ function spellHtml(ls){
   return spellFixes(ls).slice(0, 3).map(function(x){ var n = x.ls.length; return '<div class="callout spl">'+I('edit', 15)+'<div>'+(n === 1 ? '1 Kontakt hat' : n+' Kontakte haben')+' noch die Schreibweise <b>„'+esc(x.from)+'“</b>. Im Funnel heißt es jetzt <b>„'+esc(x.to)+'“</b>.</div><button class="btn sm" data-a="spell" data-id="'+esc(x.id)+'">Angleichen</button></div>'; }).join('');
 }
 /* Gesamtansicht: alle Funnels des Arbeitsbereichs bzw. des Kunden zusammen */
-function analyticsAll(VF, h){
+function analyticsAll(VF, h, fb){
+  var LN = fb ? 'Feedbacks' : 'Leads', st1 = function(v){ return v ? v.toFixed(1).replace('.', ',') : '–'; };
   var t = {v:0, s:0, c:0}, rows = [], allLeads = [];
   VF.forEach(function(f){ var ls = leadsOf(f.id); t.v += f.stats.views; t.s += f.stats.starts; t.c += f.stats.completes; allLeads = allLeads.concat(ls); rows.push({f:f, ls:ls, val:ls.reduce(function(a,l){ return a + (l.total||0); }, 0)}); });
   var avg = allLeads.length ? allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0) / allLeads.length : 0;
-  h += kpiRow([kpi('Aufrufe', fmtNum(t.v), VF.length+' Funnels zusammen', 'eye', series14(VF,'v')), kpi('Starts', fmtNum(t.s), (t.v?Math.round(t.s/t.v*100):0)+' % Start-Rate', 'play'), kpi('Leads', fmtNum(allLeads.length), 'alle Funnels', 'inbox', series14(VF,'l')), kpi('Conversion', (t.v?(t.c/t.v*100):0).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent'), kpi('Ø Anfragewert', fmtMoney(avg), fmtMoney(allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0))+' gesamt', 'receipt')]);
+  h += kpiRow([kpi('Aufrufe', fmtNum(t.v), VF.length+' Funnels zusammen', 'eye', series14(VF,'v')), kpi('Starts', fmtNum(t.s), (t.v?Math.round(t.s/t.v*100):0)+' % Start-Rate', 'play'), kpi(LN, fmtNum(allLeads.length), 'alle Funnels', 'inbox', series14(VF,'l')), kpi(fb ? 'Abschlussquote' : 'Conversion', (t.v?(t.c/t.v*100):0).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent'), fb ? kpi('Ø Bewertung', st1(fbAvg(allLeads)), 'alle Feedback-Funnels', 'star') : kpi('Ø Anfragewert', fmtMoney(avg), fmtMoney(allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0))+' gesamt', 'receipt')]);
   var days = []; for(var i=13;i>=0;i--){ var k = dayKey(Date.now()-i*864e5), dv = 0, dl = 0; VF.forEach(function(f){ var x = (f.stats.daily||{})[k] || {}; dv += x.v || 0; dl += x.l || 0; }); days.push({k:k, v:dv, l:dl}); }
-  h += '<div class="card" style="margin-bottom:16px"><div class="ch"><h3>Letzte 14 Tage</h3><p>alle Funnels</p><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>Leads</span></div></div><div class="cb">'+chart14(days, 1040)+'</div></div>';
+  h += '<div class="card" style="margin-bottom:16px"><div class="ch"><h3>Letzte 14 Tage</h3><p>alle Funnels</p><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>'+LN+'</span></div></div><div class="cb">'+chart14(days, 1040)+'</div></div>';
   rows.sort(function(a, b){ return b.ls.length - a.ls.length || b.f.stats.views - a.f.stats.views; });
-  h += '<div class="card" style="overflow:auto"><div class="ch"><h3>Funnels im Vergleich</h3><p>Klick öffnet die Details</p></div><table class="t"><thead><tr><th>Funnel</th><th>Aufrufe</th><th>Starts</th><th>Leads</th><th>Conversion</th><th>Ø Wert</th><th style="width:140px">Trend (14 T.)</th></tr></thead><tbody>'
-    + rows.map(function(r){ var f = r.f, cv = f.stats.views ? f.stats.completes / f.stats.views * 100 : 0; return '<tr data-a="afid" data-id="'+f.id+'"><td><div class="nm">'+esc(f.name)+'</div><div class="sub">'+(f.status==='live'?'<span class="pill live" style="background:none;padding:0">Live</span>':'Entwurf')+(f.clientId && isAdmin() && !scopeId() && clientById(f.clientId) ? ' · '+esc(clientById(f.clientId).name) : '')+'</div></td><td>'+fmtNum(f.stats.views)+'</td><td>'+fmtNum(f.stats.starts)+'</td><td><b>'+r.ls.length+'</b></td><td>'+cv.toFixed(1).replace('.',',')+' %</td><td>'+(r.ls.length ? fmtMoney(r.val / r.ls.length) : '–')+'</td><td class="trend">'+spark(series14([f],'v'))+'</td></tr>'; }).join('')
+  h += '<div class="card" style="overflow:auto"><div class="ch"><h3>Funnels im Vergleich</h3><p>Klick öffnet die Details</p></div><table class="t"><thead><tr><th>Funnel</th><th>Aufrufe</th><th>Starts</th><th>'+LN+'</th><th>'+(fb ? 'Abschlussquote' : 'Conversion')+'</th><th>'+(fb ? 'Ø Bewertung' : 'Ø Wert')+'</th><th style="width:140px">Trend (14 T.)</th></tr></thead><tbody>'
+    + rows.map(function(r){ var f = r.f, cv = f.stats.views ? f.stats.completes / f.stats.views * 100 : 0; return '<tr data-a="afid" data-id="'+f.id+'"><td><div class="nm">'+esc(f.name)+'</div><div class="sub">'+(f.status==='live'?'<span class="pill live" style="background:none;padding:0">Live</span>':'Entwurf')+(f.clientId && isAdmin() && !scopeId() && clientById(f.clientId) ? ' · '+esc(clientById(f.clientId).name) : '')+'</div></td><td>'+fmtNum(f.stats.views)+'</td><td>'+fmtNum(f.stats.starts)+'</td><td><b>'+r.ls.length+'</b></td><td>'+cv.toFixed(1).replace('.',',')+' %</td><td>'+(fb ? st1(fbAvg(r.ls)) : r.ls.length ? fmtMoney(r.val / r.ls.length) : '–')+'</td><td class="trend">'+spark(series14([f],'v'))+'</td></tr>'; }).join('')
     + '</tbody></table></div>';
   return h + '</div>';
 }
 function viewAnalytics(){
-  var VF = scopedFunnels(), multi = VF.length > 1;
+  /* Leads und Feedback nie vermischen: oben umschalten, ein gewählter Funnel bestimmt die Gruppe */
+  var AF = scopedFunnels(), nF = AF.filter(isFbF).length, pick = S.afid && S.afid !== 'all' && AF.filter(function(x){ return x.id === S.afid; })[0];
+  if(pick) S.akind = isFbF(pick) ? 'feedback' : 'lead';
+  if(S.akind !== 'feedback' || !nF) S.akind = nF && nF === AF.length ? 'feedback' : 'lead';
+  var fb = S.akind === 'feedback', LN = fb ? 'Feedbacks' : 'Leads';
+  var VF = AF.filter(function(x){ return isFbF(x) === fb; }), multi = VF.length > 1;
   if(S.afid === 'all' && !multi) S.afid = null;
   if(S.afid !== 'all' && (!S.afid || VF.map(function(x){ return x.id; }).indexOf(S.afid) < 0)) S.afid = multi ? 'all' : (VF[0] || {}).id;
   var f = S.afid === 'all' ? null : getF(S.afid);
   var who = isAdmin() && scopeId() ? scopeLabel() : '';
   var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div>'+'<button class="btn ic rfb noprint" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button>'+(f && isAdmin() ? '<button class="btn sm noprint" data-a="ownVisits" title="Eigene Besuche aus der Auswertung nehmen">'+I('eyeOff',13)+'Eigene Besuche</button>' : '')+'</div>';
+  if(nF && nF < AF.length) h += '<div class="seg amode akind noprint" role="group" aria-label="Bereich">'+[['lead','Leads','users'],['feedback','Feedback','msg']].map(function(k){ return '<button class="'+(S.akind === k[0] ? 'on' : '')+'" aria-pressed="'+(S.akind === k[0])+'" data-a="akind" data-v="'+k[0]+'">'+I(k[2], 14)+k[1]+'</button>'; }).join('')+'</div>';
   if(!VF.length) return h + '<div class="empty">Noch keine Funnels vorhanden.</div></div>';
-  if(S.afid === 'all') return analyticsAll(VF, h);
+  if(S.afid === 'all') return analyticsAll(VF, h, fb);
   h += '<div class="seg amode" role="tablist"><button role="tab" class="'+(S.amode === 'smart' ? '' : 'on')+'" data-a="amode" data-v="" aria-selected="'+(S.amode !== 'smart')+'">'+I('chart', 14)+'Übersicht</button><button role="tab" class="'+(S.amode === 'smart' ? 'on' : '')+'" data-a="amode" data-v="smart" aria-selected="'+(S.amode === 'smart')+'">'+I('sparkles', 14)+'Smart Analytics</button></div>';
   loadInsights(f, '');
   var bySrc = (f._ins && f._ins.data && f._ins.data.bySource) || null;
@@ -1575,19 +1703,20 @@ function viewAnalytics(){
   if(S.asrc) ls = ls.filter(function(l){ return leadSrcG(l) === S.asrc; });
   var avg = ls.length ? ls.reduce(function(a,l){ return a + (l.total||0); }, 0) / ls.length : 0;
   if(f.demo) h += '<div style="margin:-8px 0 16px"><span class="demo-note">'+I('info',13)+'Dieser Funnel enthält Demo-Daten zur Veranschaulichung.</span></div>';
+  var lastK = fb ? kpi('Ø Bewertung', fbAvg(ls) ? fbAvg(ls).toFixed(1).replace('.', ',') : '–', ls.length+' '+(ls.length === 1 ? 'Feedback' : 'Feedbacks'), 'star') : kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro');
   if(S.asrc){
     h += '<div class="callout srcf">'+I('sliders',15)+'<div><b>Nur '+esc(srcName(S.asrc))+'.</b> Alle Zahlen zählen Besuche aus dieser Quelle in den letzten 90 Tagen.</div><button class="btn sm" data-a="asrc" data-v="">Alle Quellen</button></div>';
     if(!fd) return h + (fsrc && fsrc.missing ? '<div class="callout">'+I('info')+'<div>Für die Auswertung nach Quelle einmal <b>supabase/quellen.sql</b> in Supabase ausführen.</div></div>' : '<div class="empty">Auswertung wird geladen …</div>') + '</div>';
     var fv = +fd.sessions || 0, fs_ = +fd.starts || 0, fl = +fd.leads || 0;
-    h += kpiRow([kpi('Besuche', fmtNum(fv), 'Funnel geöffnet', 'eye'), kpi('Starts', fmtNum(fs_), (fv?Math.round(fs_/fv*100):0)+' % Start-Rate', 'play'), kpi('Abschlüsse', fmtNum(fl), 'Formular abgesendet', 'check'), kpi('Conversion', (fv ? fl/fv*100 : 0).toFixed(1).replace('.',',')+' %', 'Besuch → Abschluss', 'percent'), kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro')]);
+    h += kpiRow([kpi('Besuche', fmtNum(fv), 'Funnel geöffnet', 'eye'), kpi('Starts', fmtNum(fs_), (fv?Math.round(fs_/fv*100):0)+' % Start-Rate', 'play'), kpi('Abschlüsse', fmtNum(fl), fb ? 'Bewertung abgegeben' : 'Formular abgesendet', 'check'), kpi(fb ? 'Abschlussquote' : 'Conversion', (fv ? fl/fv*100 : 0).toFixed(1).replace('.',',')+' %', 'Besuch → Abschluss', 'percent'), lastK]);
   }
-  else h += kpiRow([kpi('Aufrufe', fmtNum(st.views), 'Funnel geöffnet', 'eye'), kpi('Starts', fmtNum(st.starts), (st.views?Math.round(st.starts/st.views*100):0)+' % Start-Rate', 'play'), kpi('Abschlüsse', fmtNum(st.completes), 'Formular abgesendet', 'check'), kpi('Conversion', conv(f).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent'), kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro')]);
+  else h += kpiRow([kpi('Aufrufe', fmtNum(st.views), 'Funnel geöffnet', 'eye'), kpi('Starts', fmtNum(st.starts), (st.views?Math.round(st.starts/st.views*100):0)+' % Start-Rate', 'play'), kpi('Abschlüsse', fmtNum(st.completes), fb ? 'Bewertung abgegeben' : 'Formular abgesendet', 'check'), kpi(fb ? 'Abschlussquote' : 'Conversion', conv(f).toFixed(1).replace('.',',')+' %', 'Aufruf → Abschluss', 'percent'), lastK]);
   // daily chart
   var dsrc = fd ? (fd.daily || {}) : st.daily;
   var days = []; for(var i=13;i>=0;i--){ var k = dayKey(Date.now()-i*864e5); days.push({k:k, v:(dsrc[k]||{}).v||0, l:(dsrc[k]||{}).l||0}); }
   var marks = {}; if(isAdmin()) chLog(f).forEach(function(c){ (marks[c.d] = marks[c.d] || []).push(c.t); });
   var svg = chart14(days, 0, marks), hasM = days.some(function(d){ return marks[d.k]; });
-  h += '<div class="charts"><div class="card"><div class="ch"><h3>Letzte 14 Tage</h3><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>Leads</span>'+(hasM ? '<span class="noprint"><i class="lm"></i>Änderung</span>' : '')+'</div></div><div class="cb">'+svg+'</div></div>';
+  h += '<div class="charts"><div class="card"><div class="ch"><h3>Letzte 14 Tage</h3><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Aufrufe</span><span><i class="ll"></i>'+LN+'</span>'+(hasM ? '<span class="noprint"><i class="lm"></i>Änderung</span>' : '')+'</div></div><div class="cb">'+svg+'</div></div>';
   // dropoff
   var spg = fd ? (fd.reach || {}) : st.pages;
   var first = spg[f.pages[0].id] || (fd ? fd.sessions : st.views) || 0;
@@ -1604,7 +1733,7 @@ function viewAnalytics(){
   // answer distribution
   var chs = FP.allBlocks(f).filter(function(b){ return b.type === 'choice'; });
   if(chs.length){
-    h += '<div class="card"><div class="ch"><h3>Antwortverteilung</h3><p>Basierend auf '+ls.length+' Leads</p></div><div class="cb" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px">';
+    h += '<div class="card"><div class="ch"><h3>Antwortverteilung</h3><p>Basierend auf '+ls.length+' '+LN+'</p></div><div class="cb" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px">';
     chs.forEach(function(b){
       var k = FP.keyOf(b), cnt = {}, tot = 0;
       ls.forEach(function(l){ var v = l.answers && l.answers[k]; if(v == null) return; [].concat(v).forEach(function(id){ cnt[id] = (cnt[id]||0) + 1; tot++; }); });
@@ -2919,6 +3048,7 @@ function panelSettings(){
   var h = '<div class="psec"><h5>Allgemein</h5><div class="fld"><label>Funnel-Name</label><input class="inp" data-fn value="'+esc(f.name)+'"></div>'
     + '<label class="tgl"><span>„Weitermachen, wo du aufgehört hast“</span><input type="checkbox" data-s="resume" data-bool data-inv'+(s.resume===false?'':' checked')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 12px">Wer abbricht und wiederkommt, kann weitermachen. Gespeichert werden nur Auswahl-Antworten, keine Kontaktdaten, nur auf dem Gerät des Besuchers.</div>'
     + '<div class="fld"><label>Link-Adresse</label><div class="slugf"><span>/</span><input data-fslug value="'+esc(f.slug)+'" spellcheck="false"></div><div class="hint" id="fslugh">'+esc(publicUrl(f))+'</div></div>'
+    + '<div class="fld"><label>Art</label><select class="inp" data-s="kind">'+[['anfrage','Leads'],['feedback','Feedback'],['bewerbung','Bewerbungen'],['bericht','Berichte']].map(function(k){ return '<option value="'+k[0]+'"'+(fKind(f) === k[0] ? ' selected' : '')+'>'+k[1]+'</option>'; }).join('')+'</select><div class="hint">Feedback hat im Dashboard einen eigenen Bereich und zählt nicht zu den Leads.</div></div>'
     + '<div class="fld"><label>Status</label><div class="segf"><button data-a="fstatus" data-v="draft" class="'+(f.status!=='live'?'on':'')+'">Entwurf</button><button data-a="fstatus" data-v="live" class="'+(f.status==='live'?'on':'')+'">Live</button></div></div></div>';
   var heavy = heavyImages(f), bytes = funnelBytes(f), slow = bytes > 1.5e6 || heavy.length > 0;
   h += '<div class="psec"><h5>'+I('images',13)+'Ladezeit</h5><div class="ldz'+(slow ? ' slow' : '')+'"><span>Funnel-Größe</span><b>'+fmtSize(bytes)+'</b></div>'
@@ -4400,7 +4530,7 @@ function printCodes(f){
 }
 /* Kontakte: Filter nach Herkunft */
 function originSelect(){
-  var ls = scopedLeads().filter(function(l){ return S.cf.funnel === 'all' || l.funnelId === S.cf.funnel; }), seen = {}, opts = [];
+  var ls = scopedLeads().filter(function(l){ return notFb(l) && (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel); }), seen = {}, opts = [];
   if(S.cf.funnel !== 'all') codesOf(getF(S.cf.funnel)).forEach(function(c){ if(!seen[c.ref]){ seen[c.ref] = 1; opts.push([c.ref, c.name]); } });
   ls.forEach(function(l){ var r = leadRef(l); if(r && !seen[r]){ seen[r] = 1; opts.push([r, leadOrigin(l)]); } });
   if(!opts.length) return '';
@@ -4800,7 +4930,7 @@ function inScope(f){ var s = scopeId(); return !s || (s === '-' ? !f.clientId : 
 function scopedFunnels(){ return visibleFunnels().filter(inScope); }
 function scopedLeads(){ var ids = scopedFunnels().map(function(f){ return f.id; }); return visibleLeads().filter(function(l){ return ids.indexOf(l.funnelId) >= 0; }); }
 function scopeLabel(){ var s = scopeId(); return !s ? 'Alle Kunden' : s === '-' ? 'Intern' : ((clientById(s)||{}).name || 'Kunde'); }
-function setScope(v){ S.scope = v || ''; S.fclient = ''; S.cf.funnel = 'all'; S.afid = null; try{ localStorage.setItem('tt.scope', S.scope); }catch(e){} render(); }
+function setScope(v){ S.scope = v || ''; S.fclient = ''; S.cf.funnel = 'all'; S.fb = fbNew(); S.afid = null; try{ localStorage.setItem('tt.scope', S.scope); }catch(e){} render(); }
 function scopeMenu(btn){
   var items = [{k:'all', ic:!scopeId()?'check':'grid', l:'Alle Kunden', fn:function(){ setScope(''); }}, {k:'int', ic:scopeId()==='-'?'check':'layers', l:'Intern (ohne Kunde)', fn:function(){ setScope('-'); }}];
   if((db.clients||[]).length) items.push('-');
@@ -4880,17 +5010,18 @@ function logout(){
 /* ---------- client portal ---------- */
 function viewPortal(){
   var fs = visibleFunnels(), ls = visibleLeads(), c = clientById(myClientId()) || {};
-  var views = 0, comp = 0; fs.forEach(function(f){ views += f.stats.views || 0; comp += f.stats.completes || 0; });
+  var lf = fs.filter(function(f){ return !isFbF(f); }), nFb = ls.filter(isFb).length, cf = lf.length ? lf : fs; if(lf.length) ls = ls.filter(notFb);
+  var views = 0, cv = 0, comp = 0; fs.forEach(function(f){ views += f.stats.views || 0; }); cf.forEach(function(f){ cv += f.stats.views || 0; comp += f.stats.completes || 0; });
   var week = ls.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
   var h = '<div class="page v3 portal"><div class="ph"><div><h1>Hallo'+(S.user && S.user.name && !S.as ? ', '+esc(S.user.name.split(' ')[0]) : '')+'</h1><p>Deine Funnels, Anfragen und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
-  h += kpiRow([kpi('Aktive Funnels', fs.filter(function(f){ return f.status==='live'; }).length + ' / ' + fs.length, 'freigeschaltet', 'funnel'), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye'), kpi('Anfragen', fmtNum(ls.length), '<b>+'+week+'</b> in den letzten 7 Tagen', 'inbox'), kpi('Ø Conversion', (views ? comp/views*100 : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Anfrage', 'percent')]);
+  h += kpiRow([kpi('Aktive Funnels', fs.filter(function(f){ return f.status==='live'; }).length + ' / ' + fs.length, 'freigeschaltet', 'funnel'), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye'), kpi(lf.length || !fs.length ? 'Anfragen' : 'Feedbacks', fmtNum(ls.length), '<b>+'+week+'</b> in den letzten 7 Tagen'+(lf.length && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox'), kpi('Ø Conversion', (cv ? comp/cv*100 : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent')]);
   if(!fs.length) return h + '<div class="empty">Für dich wurden noch keine Funnels freigeschaltet.</div></div>';
   h += '<div class="grid">';
   fs.forEach(function(f){
     var lc = leadsOf(f.id).length, nNew = leadsOf(f.id).filter(function(l){ return l.status==='neu'; }).length;
     h += '<div class="fcard" data-a="portalPreview" data-id="'+f.id+'"><div class="thumb">'+mini(f)+'</div><div class="meta"><div class="nm"><span>'+esc(f.name)+'</span><span class="pill '+(f.status==='live'?'live':'draft')+'" style="flex:none">'+(f.status==='live'?'Live':'Pausiert')+'</span></div>'
-      + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>Anfragen</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div>'
-      + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><button class="btn sm" data-a="portalLeads" data-id="'+f.id+'">'+I('inbox',13)+'Anfragen'+(nNew?' <span class="pill live nos" style="padding:0 6px">'+nNew+' neu</span>':'')+'</button><button class="btn sm" data-a="portalStats" data-id="'+f.id+'">'+I('chart',13)+'Analytics</button>'+(REMOTE && f.status==='live'?'<button class="btn sm ic" data-a="portalLink" data-id="'+f.id+'" title="Link kopieren">'+I('link',13)+'</button><button class="btn sm ic" data-a="portalQR" data-id="'+f.id+'" title="QR-Code">'+I('grid',13)+'</button>':'')+'</div></div></div>';
+      + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>'+(isFbF(f) ? 'Feedbacks' : 'Anfragen')+'</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><button class="btn sm" data-a="portalLeads" data-id="'+f.id+'">'+(isFbF(f) ? I('msg',13)+'Feedback' : I('inbox',13)+'Anfragen')+(nNew?' <span class="pill live nos" style="padding:0 6px">'+nNew+' neu</span>':'')+'</button><button class="btn sm" data-a="portalStats" data-id="'+f.id+'">'+I('chart',13)+'Analytics</button>'+(REMOTE && f.status==='live'?'<button class="btn sm ic" data-a="portalLink" data-id="'+f.id+'" title="Link kopieren">'+I('link',13)+'</button><button class="btn sm ic" data-a="portalQR" data-id="'+f.id+'" title="QR-Code">'+I('grid',13)+'</button>':'')+'</div></div></div>';
   });
   return h + '</div></div>';
 }
@@ -4994,7 +5125,7 @@ function removeUser(id, cb){
   if(!REMOTE) return done();
   sb.functions.invoke('invite-user', {body:{action:'delete', user_id:id}}).then(function(r){ var err = r.error || (r.data && r.data.error); if(err) return toast('Löschen fehlgeschlagen: ' + (err.message || err)); done(); toast('Login gelöscht'); });
 }
-function viewAs(cid){ S.as = cid; S.view = 'home'; S.cf = {funnel:'all', status:'all', q:'', code:'all'}; S.afid = null; render(); }
+function viewAs(cid){ S.as = cid; S.view = 'home'; S.cf = {funnel:'all', status:'all', q:'', code:'all'}; S.fb = fbNew(); S.afid = null; render(); }
 
 /* ---------- remote (Supabase) ---------- */
 function emptyDb(){ return {version:2, funnels:[], trash:[], leads:[], clients:[], users:[], lists:[], brand:T.theme('clean'), defaults:{webhook:''}, fonts:{google:[], uploaded:[]}}; }
@@ -5403,7 +5534,7 @@ var ACT = {
     render(); toast('Zahlen aktualisiert');
   },
   pubcodes:function(el){ var f = getF(el.getAttribute('data-id')); if(f) publishModal(f, {share:'codes'}); },
-  origin:function(el){ S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:el.getAttribute('data-ref')}; S.csel = {}; go('contacts'); },
+  origin:function(el){ if(isFbF(getF(el.getAttribute('data-id')))){ S.fb = fbNew(); S.fb.funnel = el.getAttribute('data-id'); S.fb.code = el.getAttribute('data-ref'); return go('feedback'); } S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:el.getAttribute('data-ref')}; S.csel = {}; go('contacts'); },
   theme:function(){ var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); try{ localStorage.setItem('tt-theme', t); }catch(e){} render(); },
   accent:function(el){ var v = accentOk(el.getAttribute('data-v') || ''); if((db.accent || '') === v) return; db.accent = v; applyAccent(v); save(true); render(); toast('Dashboard-Farbe: ' + ACCENTS.filter(function(a){ return a[0] === v; })[0][1]); },
   profile:function(){ var u = (db.users||[]).filter(function(x){ return x.id === S.user.id; })[0] || S.user; profileModal(Object.assign({}, S.user, {avatar:S.user.avatar || u.avatar || ''})); },
@@ -5414,7 +5545,7 @@ var ACT = {
   newClient:function(){ newClient(); },
   openClient:function(el){ clientModal(el.getAttribute('data-id')); },
   portalPreview:function(el, e){ if(e.target.closest('[data-a]') !== el) return; openPreview(getF(el.getAttribute('data-id'))); },
-  portalLeads:function(el){ S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:'all'}; go('contacts'); },
+  portalLeads:function(el){ if(isFbF(getF(el.getAttribute('data-id')))){ S.fb = fbNew(); S.fb.funnel = el.getAttribute('data-id'); return go('feedback'); } S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:'all'}; go('contacts'); },
   portalStats:function(el){ S.afid = el.getAttribute('data-id'); go('analytics'); },
   portalQR:function(el){ var f = getF(el.getAttribute('data-id')); modal({title:'QR-Code', sub:f.name, body:'<div class="qrwrap"><div id="qrbox" class="qrbox"></div><div style="flex:1"><p class="hint" style="margin-top:0">Scannen öffnet den Funnel direkt. Für Flyer, Rechnungen oder Aufsteller.</p><div id="qrdl"></div></div></div>', onOpen:function(){ drawQR(publicUrl(f)); }}); },
   portalLink:function(el){ copyText(publicUrl(getF(el.getAttribute('data-id'))), 'Link kopiert'); },
@@ -5430,6 +5561,11 @@ var ACT = {
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
   cstat:function(el){ S.cf.status = el.getAttribute('data-v'); S.csel = {}; render(); },
   ckind:function(el){ S.cf.kind = el.getAttribute('data-v'); S.cf.funnel = 'all'; S.cf.low = false; S.csel = {}; render(); },
+  fbT:function(el){ S.fb.t = el.getAttribute('data-v'); render(); },
+  fbS:function(el){ S.fb.st = el.getAttribute('data-v'); render(); },
+  fbR:function(el){ var v = el.getAttribute('data-v'); S.fb.r = S.fb.r === v ? 'all' : v; render(); },
+  fbC:function(){ S.fb.code = 'all'; render(); },
+  akind:function(el){ S.akind = el.getAttribute('data-v'); S.afid = null; S.asrc = ''; render(); },
   clow:function(){ S.cf.low = !S.cf.low; S.csel = {}; render(); },
   lead:function(el){ openLead(el.getAttribute('data-id')); },
   push:function(){ openPush(); },
@@ -5439,9 +5575,9 @@ var ACT = {
   homeCal:function(el){ var b = S.hcal ? new Date(S.hcal) : new Date(); b.setDate(1); b.setMonth(b.getMonth() + (+el.getAttribute('data-v'))); S.hcal = b.getTime(); render(); },
   homeDay:function(el){ S.hsel = el.getAttribute('data-v'); var box = el.closest('.hcal'); if(!box) return render(); var tmp = document.createElement('div'); tmp.innerHTML = homeCal(scopedLeads()); var nb = tmp.firstElementChild; nb.classList.add('hrv'); box.replaceWith(nb); nb.style.opacity = 1; },
   homeDone:function(el){ var id = el.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return; var prev = l.status, li = el.closest('li'), box = el.closest('.hneed');
-    l.status = 'kontaktiert'; save(); if(li) li.classList.add('out');
+    var fbk = isFb(l), pn = l.notes; if(fbk) fbSetSt(l, 'erledigt'); else l.status = 'kontaktiert'; save(); if(li) li.classList.add('out');
     var upd = function(){ var n = box ? box.querySelectorAll('.htodo li:not(.out)').length : 0; var c = box && box.querySelector('[data-hcnt]'); if(c) c.textContent = n ? n + ' offen' : 'erledigt'; var dn = box && box.querySelector('.hdone'); if(dn) dn.hidden = !!n; };
-    upd(); toast('„'+(l.name || 'Eingang')+'“ als kontaktiert markiert', 'Rückgängig', function(){ l.status = prev; save(); if(li) li.classList.remove('out'); upd(); }); },
+    upd(); toast('„'+(l.name || 'Eingang')+'“ als '+(fbk ? 'erledigt' : 'kontaktiert')+' markiert', 'Rückgängig', function(){ l.status = prev; l.notes = pn; save(); if(li) li.classList.remove('out'); upd(); }); },
   geoText:function(){ copyText('Wenn du unser Formular ausfüllst, ermitteln wir aus deiner IP-Adresse deinen ungefähren Standort (Stadt und Region) und speichern ihn zusammen mit deiner Anfrage. Die IP-Adresse selbst speichern wir dabei nicht. Außerdem speichern wir Gerätetyp, Browser und die Bearbeitungsdauer je Seite. Wir nutzen diese Angaben, um Anfragen besser einzuordnen und das Formular zu verbessern. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).', 'Mustertext kopiert. Bitte vor der Nutzung prüfen lassen.'); },
   csv:function(){ copyText(leadsCsv(), 'CSV kopiert – in Excel/Numbers einfügen'); },
   bulk:function(el){ var v = el.getAttribute('data-v'); db.leads.forEach(function(l){ if(S.csel[l.id]) l.status = v; }); S.csel = {}; save(); render(); toast('Status aktualisiert'); },
@@ -5673,6 +5809,7 @@ function readVal(el){ if(el.hasAttribute('data-bool')){ var c = el.checked; retu
 document.addEventListener('input', function(e){
   var el = e.target;
   if(el.id === 'fq'){ S.q = el.value; var pos = el.selectionStart; render(); var n = $('#fq'); n.focus(); n.setSelectionRange(pos,pos); return; }
+  if(el.id === 'fbq'){ S.fb.q = el.value; var p3 = el.selectionStart; render(); var n3 = $('#fbq'); n3.focus(); n3.setSelectionRange(p3, p3); return; }
   if(el.id === 'cq'){ S.cf.q = el.value; var p2 = el.selectionStart; render(); var n2 = $('#cq'); n2.focus(); n2.setSelectionRange(p2,p2); return; }
   if(el.id === 'qrurl'){ var pf = F() || null; clearTimeout(window.__qrT); window.__qrT = setTimeout(function(){ drawQR(el.value.trim()); var pc = $('#pubcode'); if(pc) pc.value = el.value.trim(); }, 300); if(pf){ pf.settings.hostedUrl = el.value.trim(); save(); } return; }
   if(el.id === 'libq'){ S.libq = el.value; var p3 = el.selectionStart; renderLeft(); var n3 = $('#libq'); n3.focus(); n3.setSelectionRange(p3,p3); return; }
@@ -5714,6 +5851,7 @@ document.addEventListener('change', function(e){
   var el = e.target;
   /* gewählte Farbe in die Schnellfarben übernehmen (Farbwähler geschlossen oder Hex-Wert bestätigt) */
   if(S.view === 'editor' && el.closest && el.closest('.colr') && (el.type === 'color' || el.type === 'text')) swAdd(el.value);
+  if(el.id === 'fbfun'){ S.fb.funnel = el.value; S.fb.code = 'all'; render(); return; }
   if(el.id === 'cfun'){ S.cf.funnel = el.value; S.cf.code = 'all'; S.csel = {}; render(); return; }
   if(el.id === 'ccode'){ S.cf.code = el.value; S.csel = {}; render(); return; }
   if(el.id === 'afun'){ S.afid = el.value; render(); return; }
@@ -5722,7 +5860,7 @@ document.addEventListener('change', function(e){
   if(el.hasAttribute && el.hasAttribute('data-fclient')){ var f0 = F(); snap(true); f0.clientId = el.value || null; if(!f0.clientId) f0.shared = false; touch(); renderRight(); toast(f0.clientId ? 'Kunde zugeordnet' : 'Zuordnung entfernt'); return; }
   if(el.hasAttribute && el.hasAttribute('data-ab')){ var abp = curPage(); if(!abp || !abp.ab) return; snap(true); var abk = el.getAttribute('data-ab'); abp.ab[abk] = abk === 'split' ? +el.value : el.value; touch(); return; }
   if(el.hasAttribute && el.hasAttribute('data-fshare')){ var f1 = F(); f1.shared = el.checked; touch(); toast(f1.shared ? 'Für den Kunden freigeschaltet' : 'Freigabe entfernt'); return; }
-  if(el.getAttribute && el.getAttribute('data-a') === 'lstat'){ var l = db.leads.filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; l.status = el.value; el.className = el.className.replace(/\bs-\S+/, '').trim() + ' s-'+el.value; S.ldDirty = true; save(); return; }
+  if(el.getAttribute && el.getAttribute('data-a') === 'lstat'){ var l = db.leads.filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; if(isFb(l)){ fbSetSt(l, el.value); save(); render(); return; } l.status = el.value; el.className = el.className.replace(/\bs-\S+/, '').trim() + ' s-'+el.value; S.ldDirty = true; save(); return; }
   if(el.hasAttribute && el.hasAttribute('data-lottie') && el.files[0]){
     var lf = el.files[0]; if(lf.size > 1.5e6){ toast('Lottie-Datei zu groß (max. 1,5 MB)'); return; }
     var lr = new FileReader(); lr.onload = function(){ try{ var j = JSON.parse(lr.result); if(!j.layers) throw 0; snap(true); setScoped('p', el.getAttribute('data-lottie'), lr.result); renderCanvas(true); renderRight(); toast('Animation geladen'); }catch(x){ toast('Das ist keine gültige Lottie-Datei'); } };
