@@ -3843,6 +3843,9 @@ function renderLeft(){
       + '<p class="hint" style="margin-top:14px">Seiten per Drag &amp; Drop sortieren. Unter die Linie ziehen macht eine Seite zur Ende-Seite, z. B. eine eigene Danke-Seite je nach Antwort.</p>';
   }
   lp.innerHTML = h + '</div>';
+  /* Scrollstand je Reiter merken: nach Einfügen, Ziehen oder Rückgängig bleibt die Leiste, wo sie war. Neue Suche beginnt oben. */
+  var sc = $('.pscroll', lp), key = f.id + ':' + S.ltab + ':' + (S.ltab === 'elements' ? S.libq : ''), mem = S._lst || (S._lst = {});
+  if(sc){ sc.scrollTop = mem[key] || 0; sc.addEventListener('scroll', function(){ mem[key] = sc.scrollTop; }, {passive:true}); }
 }
 function renderCanvas(keepScroll){
   if(inl) inlFinish();
