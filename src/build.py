@@ -147,7 +147,7 @@ print('built', (d/'funnel-studio.html').stat().st_size//1024, 'KB')
 # leads-demo.html ist dieselbe Seite mit Beispieldaten, nur lokal (gitignored und in .vercelignore).
 _ic = _re.search(r"var IP = (\{.*?\n\});", (d/'app/01-basis.js').read_text(), _re.S).group(1)
 _av = (d/'app/10-uebersicht.js').read_text(); _av = _av[_av.index('var BA_COLORS'):_av.index('/* Art des Funnels')]
-_mjs = (d/'markt/markt.js').read_text().replace('/*%%ICONS%%*/{}', _ic).replace('/*%%AVATAR%%*/', _av)
+_mjs = (d/'markt/markt.js').read_text().replace('/*%%ICONS%%*/{}', _ic).replace('/*%%AVATAR%%*/', _av).replace('/*%%INDUSTRIES%%*/[]', _re.search(r"var INDUSTRIES = (\[[^\]]+\]);", (d/'app/30-konto-kunden.js').read_text()).group(1))
 assert _ic in _mjs and 'function boringAvatar' in _av
 def _leads(demo):
     font = 'https://fonts.googleapis.com/css2?' if demo else '/gf/css2?'

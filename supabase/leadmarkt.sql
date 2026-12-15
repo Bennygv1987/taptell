@@ -136,7 +136,7 @@ $$;
 create or replace function public.market_intake(p_lead text) returns void
 language plpgsql security definer set search_path = public as $$
 declare
-  l leads; c market_funnels; f funnels; fl jsonb; parts jsonb := '[]'::jsonb; prev jsonb := '[]'::jsonb;
+  l leads; c market_funnels; tpl market_funnels; man jsonb; f funnels; fl jsonb; parts jsonb := '[]'::jsonb; prev jsonb := '[]'::jsonb;
   z text; tel text; mail text; held text; ctext text; k text; v text; x jsonb; r record;
   tel_ok boolean; mail_ok boolean; name_ok boolean; dur numeric;
   pts int; sum_p int := 0; sum_m int := 0; n_all int := 0; n_hit int := 0;
@@ -145,6 +145,14 @@ begin
   if not found or l.funnel_id is null then return; end if;
   select * into c from market_funnels where funnel_id = l.funnel_id and enabled;
   if not found then return; end if;
+  -- Vom Admin eingetragen: Branche, Preis und Fragen stehen am Lead bzw. in der Vorlage, der Rest läuft wie bei jeder Anfrage
+  if l.funnel_id = 'taptell-manuell' then
+    man := l.data->'market'; if man is null then return; end if;
+    select * into tpl from market_funnels where funnel_id = man->>'template';
+    if found then c.signals := tpl.signals; c.preview_keys := tpl.preview_keys - coalesce(tpl.zip_key, ''); else c.signals := '{}'; c.preview_keys := man->'preview_keys'; end if;
+    c.branch := man->>'branch'; c.price_cents := (man->>'price_cents')::int; c.min_price_cents := (man->>'min_price_cents')::int;
+    c.max_buyers := (man->>'max_buyers')::int; c.days := (man->>'days')::int; c.zip_key := 'plz'; c.consent_key := 'weitergabe';
+  end if;
   select * into f from funnels where id = l.funnel_id;
   -- Funnels mit zugeordnetem Kunden gehören diesem Kunden und kommen nie in den Verkauf
   if f.client_id is not null or exists (select 1 from market_offers where lead_id = l.id) then return; end if;
@@ -163,6 +171,7 @@ begin
   select b->'props'->>'text' into ctext
   from jsonb_array_elements(coalesce(f.published->'pages', f.pages)) p, jsonb_array_elements(coalesce(p->'blocks', '[]'::jsonb)) b
   where b->>'type' = 'checkbox' and coalesce(nullif(b->'props'->>'key', ''), b->>'id') = c.consent_key limit 1;
+  if man is not null then ctext := man->>'consent_text'; end if;
 
   if c.consent_key is null or coalesce(market_value(fl, c.consent_key), '') <> 'Ja' then held := 'Keine Einwilligung';
   elsif coalesce(ctext, '') !~* '(weiterge|weitergabe|weiterleit)' then held := 'Einwilligung nennt keine Weitergabe';
@@ -214,7 +223,7 @@ begin
 
   insert into market_offers (lead_id, funnel_id, branch, zip, preview, score, score_parts, price_cents, max_buyers, status, held_reason, consent_text, consent_at, expires_at)
   values (l.id, l.funnel_id, c.branch, z, prev, round(100.0 * sum_p / sum_m), parts, market_price(c.price_cents, c.min_price_cents, c.price_cents, round(100.0 * sum_p / sum_m)::int), c.max_buyers,
-          case when held is null then 'open' else 'held' end, held, left(ctext, 2000), l.created_at, l.created_at + make_interval(days => c.days))
+          case when held is null then 'open' else 'held' end, held, left(ctext, 2000), coalesce((man->>'consent_at')::timestamptz, l.created_at), l.created_at + make_interval(days => c.days))
   on conflict (lead_id) do nothing;
 end $$;
 
@@ -436,7 +445,7 @@ create or replace function public.market_link_offers(k public.market_links, p_te
 language sql stable security definer set search_path = public as $$
   select o.* from market_offers o join market_funnels c on c.funnel_id = o.funnel_id and c.enabled
     join funnels f on f.id = o.funnel_id and f.client_id is null join leads l on l.id = o.lead_id
-  where o.status in ('open','sold') and o.created_at > now() - interval '30 days' and (p_test or (c.is_public and f.status = 'live' and f.id not like 'demo-%'))
+  where o.status in ('open','sold') and o.created_at > now() - interval '30 days' and (p_test or (c.is_public and (f.status = 'live' or f.id = 'taptell-manuell') and f.id not like 'demo-%'))
     and (k.branch = '' or o.branch = k.branch) and (cardinality(k.zips) = 0 or exists (select 1 from unnest(k.zips) z where o.zip like z || '%'));
 $$;
 -- Öffentlich: nur grobe Region (2 Ziffern), Tag statt Uhrzeit, höchstens drei Angaben, keine Kennungen. Unter fünf Angeboten keine Einzelheiten.
@@ -486,6 +495,64 @@ begin
   update market_funnels set is_public = p_on where funnel_id = p_funnel;
 end $$;
 
+-- ---------- Leads von Hand eintragen (nur Admin) ----------
+-- Vorlagen: Fragen der Funnels mit Verkaufseinstellungen, damit ein eingetragener Lead dieselben Angaben und denselben Score bekommt
+create or replace function public.market_manual_form() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform market_need_admin();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'branch', c.branch, 'price', c.price_cents, 'min', c.min_price_cents, 'max', c.max_buyers, 'days', c.days,
+      'questions', coalesce((select jsonb_agg(jsonb_build_object('key', q.k, 'type', q.b->>'type', 'label', coalesce(nullif(q.b->'props'->>'question', ''), nullif(q.b->'props'->>'label', ''), nullif(q.b->'props'->>'placeholder', ''), q.page, q.k),
+          'multi', coalesce(q.b->'props'->>'multi', '') = 'true', 'unit', q.b->'props'->>'unit',
+          'options', coalesce((select jsonb_agg(o.x->>'label' order by o.n) from jsonb_array_elements(case when jsonb_typeof(q.b->'props'->'options') = 'array' then q.b->'props'->'options' else '[]'::jsonb end) with ordinality o(x, n) where coalesce(o.x->>'label', '') <> ''), '[]'::jsonb)) order by q.pn, q.bn)
+        from (select coalesce(nullif(b.x->'props'->>'key', ''), b.x->>'id') as k, b.x as b, p.x->>'name' as page, p.n as pn, b.n as bn
+          from jsonb_array_elements(coalesce(f.published->'pages', f.pages)) with ordinality p(x, n), jsonb_array_elements(coalesce(p.x->'blocks', '[]'::jsonb)) with ordinality b(x, n)
+          where b.x->>'type' in ('choice','slider') or (b.x->>'type' = 'input' and b.x->'props'->>'inputType' = 'number')) q where q.k is distinct from c.zip_key), '[]'::jsonb)) order by f.name)
+    from market_funnels c join funnels f on f.id = c.funnel_id where f.id <> 'taptell-manuell' and f.client_id is null and c.branch <> '' and c.price_cents > 0 and f.deleted_at is null), '[]'::jsonb);
+end $$;
+
+create or replace function public.market_manual_save(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare t market_funnels; o market_offers; lid text := replace(gen_random_uuid()::text, '-', ''); own int := nullif(p->>'price_cents', '')::int; br text := trim(coalesce(p->>'branch', ''));
+  nm text := left(trim(coalesce(p->>'name', '')), 200); tel text := left(trim(coalesce(p->>'phone', '')), 60); mail text := left(trim(coalesce(p->>'email', '')), 200); z text := trim(coalesce(p->>'zip', ''));
+  day date := nullif(p->>'consent_day', '')::date; today date := (now() at time zone 'Europe/Berlin')::date; ans jsonb; fl jsonb; ct text;
+begin
+  perform market_need_admin();
+  select * into t from market_funnels where funnel_id = nullif(p->>'template', '') and funnel_id <> 'taptell-manuell';
+  if found then br := t.branch; end if;
+  if br = '' then raise exception 'Bitte eine Branche wählen'; end if;
+  if z !~ '^\d{5}$' then raise exception 'Bitte eine fünfstellige PLZ eingeben'; end if;
+  if tel = '' and mail = '' then raise exception 'Bitte Telefon oder E-Mail angeben'; end if;
+  if own is not null and (own < 100 or own > 1000000) then raise exception 'Der Preis muss zwischen 1 und 10.000 € liegen'; end if;
+  if own is null and t.funnel_id is null then raise exception 'Bitte einen Preis eingeben'; end if;
+  if coalesce(p->>'consent_how', '') not in ('Telefonisch','Persönlich','Schriftlich','Online') or day is null or day > today then raise exception 'Bitte angeben, wie und wann die Person zugestimmt hat'; end if;
+  ct := (p->>'consent_how') || ' am ' || to_char(day, 'DD.MM.YYYY') || ' erteilt: Die Person ist einverstanden, dass ihre Angaben an einen passenden Fachbetrieb aus ihrer Region weitergegeben werden und dieser sie zu ihrer Anfrage kontaktiert.';
+  select coalesce(jsonb_agg(jsonb_build_object('key', left(x->>'key', 80), 'label', left(x->>'label', 120), 'value', left(x->>'value', 160), 'type', case when x->>'type' in ('slider','input') then x->>'type' else 'choice' end) || case when x->>'type' = 'input' then '{"inputType":"number"}'::jsonb else '{}'::jsonb end), '[]'::jsonb)
+    into ans from jsonb_array_elements(case when jsonb_typeof(p->'answers') = 'array' then p->'answers' else '[]'::jsonb end) x where coalesce(trim(x->>'label'), '') <> '' and coalesce(trim(x->>'value'), '') <> '';
+  fl := ans || jsonb_build_array(jsonb_build_object('key', 'plz', 'label', 'Postleitzahl', 'value', z, 'type', 'input'))
+    || case when nm <> '' then jsonb_build_array(jsonb_build_object('key', 'name', 'label', 'Name', 'value', nm, 'type', 'input')) else '[]'::jsonb end
+    || case when mail <> '' then jsonb_build_array(jsonb_build_object('key', 'email', 'label', 'E-Mail', 'value', mail, 'type', 'input', 'inputType', 'email')) else '[]'::jsonb end
+    || case when tel <> '' then jsonb_build_array(jsonb_build_object('key', 'telefon', 'label', 'Telefon', 'value', tel, 'type', 'input', 'inputType', 'tel')) else '[]'::jsonb end
+    || jsonb_build_array(jsonb_build_object('key', 'weitergabe', 'label', 'Einwilligung', 'value', 'Ja', 'type', 'checkbox'));
+  -- Sammel-Funnel anlegen, falls es ihn noch nicht gibt (Entwurf, also nie öffentlich ausfüllbar)
+  insert into funnels (id, name, slug, status, client_id, shared, theme, settings, pages) values ('taptell-manuell', 'Eingetragene Leads', 'taptell-eingetragene-leads', 'draft', null, false, '{}', '{"currency":"EUR","basePrice":0,"baseLabel":"Grundpreis","kind":"lead"}',
+    '[{"id":"tmp1","name":"Hinweis","blocks":[{"id":"tmb1","type":"text","props":{"text":"Hier sammeln sich die Leads, die du im Marktplatz von Hand einträgst.","align":"center"}}]}]') on conflict (id) do nothing;
+  insert into market_funnels (funnel_id, enabled, enabled_at, branch, price_cents) values ('taptell-manuell', true, now(), '', 0) on conflict (funnel_id) do update set enabled = true where not market_funnels.enabled;
+  -- Der Auslöser auf „leads“ prüft, bewertet und bietet an
+  insert into leads (id, funnel_id, funnel_name, name, email, phone, status, notes, data) values (lid, 'taptell-manuell', 'Eingetragene Leads', nullif(nm, ''), nullif(mail, ''), nullif(tel, ''), 'neu', left(coalesce(p->>'note', ''), 2000),
+    jsonb_build_object('fields', fl, 'items', '[]'::jsonb, 'source', 'manuell', 'market', jsonb_build_object('template', t.funnel_id, 'branch', br, 'price_cents', coalesce(own, t.price_cents), 'min_price_cents', case when own is null then t.min_price_cents end,
+      'max_buyers', least(3, greatest(1, coalesce((p->>'max_buyers')::int, 1))), 'days', least(30, greatest(1, coalesce((p->>'days')::int, 7))), 'preview_keys', (select coalesce(jsonb_agg(x->'key'), '[]'::jsonb) from jsonb_array_elements(ans) x),
+      'consent_text', ct, 'consent_at', case when day = today then now() else day::timestamp at time zone 'Europe/Berlin' end)));
+  select * into o from market_offers where lead_id = lid;
+  if not found then raise exception 'Der Lead konnte nicht übernommen werden. Bitte prüfe die Angaben.'; end if;
+  if o.status = 'held' then raise exception '%', case o.held_reason when 'Doppelte Anfrage' then 'Diese Person ist in den letzten 30 Tagen schon mit derselben Branche im Marktplatz.' when 'Keine brauchbaren Kontaktdaten' then 'Telefon und E-Mail wirken ungültig. Bitte prüfe sie.' else o.held_reason end; end if;
+  return jsonb_build_object('id', o.id, 'score', o.score, 'price', o.price_cents);
+end $$;
+
+-- Für selbst eingetragene Leads keine Benachrichtigung an dich selbst
+drop trigger if exists leads_notify on public.leads;
+create trigger leads_notify after insert on public.leads for each row when (new.funnel_id is distinct from 'taptell-manuell') execute function public.notify_new_lead();
+
 -- ---------- Rentabilität: Werbekosten gegen Erlös ----------
 -- Zählt alle Anfragen des Zeitraums, auch zurückgehaltene und unverkaufte: Bezahlt sind sie alle. Erlös = Verkäufe genau dieser Anfragen ohne Erstattungen.
 -- Kosten eines Zeitraums werden gleichmäßig auf seine Tage verteilt. p_days = 0: gesamt.
@@ -504,7 +571,8 @@ begin
           coalesce(sum(o.price_cents * (o.max_buyers - o.sold)) filter (where o.status = 'open' and o.expires_at > now()), 0) as open_value
         from leads l left join market_offers o on o.lead_id = l.id
           left join lateral (select count(*) filter (where m.claim is distinct from 'accepted') as n, sum(m.price_cents) filter (where m.claim is distinct from 'accepted') as sum, sum(m.price_cents) filter (where m.claim = 'accepted') as refund from market_sales m where m.offer_id = o.id) s on true
-        where l.funnel_id = f.id and (l.created_at at time zone 'Europe/Berlin')::date >= a) q) x), '[]'::jsonb),
+        where l.funnel_id = f.id and (l.created_at at time zone 'Europe/Berlin')::date >= a) q
+      where f.id <> 'taptell-manuell') x), '[]'::jsonb),
     'costs', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'funnel', f.name, 'from', k.day_from, 'to', k.day_to, 'amount', k.amount_cents, 'note', k.note) order by k.day_from desc, k.id desc)
       from (select * from market_costs order by day_from desc, id desc limit 100) k join funnels f on f.id = k.funnel_id), '[]'::jsonb));
 end $$;
@@ -524,7 +592,7 @@ begin perform market_need_admin(); delete from market_costs where id = p_id; end
 do $$ declare r record; begin
   for r in select p.oid::regprocedure as sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'market\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
-    if r.proname in ('market_me','market_feed','market_buy','market_mine','market_sale_update','market_claim','market_admin','market_withdraw','market_claim_decide','market_topup','market_buyer_save','market_funnel_get','market_funnel_save','market_link_save','market_link_set','market_link_delete','market_funnel_public','market_margin','market_cost_save','market_cost_delete','market_preview') then
+    if r.proname in ('market_me','market_feed','market_buy','market_mine','market_sale_update','market_claim','market_admin','market_withdraw','market_claim_decide','market_topup','market_buyer_save','market_funnel_get','market_funnel_save','market_link_save','market_link_set','market_link_delete','market_funnel_public','market_manual_form','market_manual_save','market_margin','market_cost_save','market_cost_delete','market_preview') then
       execute format('grant execute on function %s to authenticated', r.sig);
     end if;
     -- einzige Funktion ohne Anmeldung

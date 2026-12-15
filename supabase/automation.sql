@@ -102,4 +102,4 @@ begin
   return new;
 end $$;
 drop trigger if exists leads_notify on public.leads;
-create trigger leads_notify after insert on public.leads for each row execute function public.notify_new_lead();
+create trigger leads_notify after insert on public.leads for each row when (new.funnel_id is distinct from 'taptell-manuell') execute function public.notify_new_lead();

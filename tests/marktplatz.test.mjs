@@ -24,7 +24,7 @@ test('Datenbank: alles gesperrt, Angebot verrät keine Kontaktdaten, Kauf sperrt
   assert.ok(/left\(o\.zip, 3\)/.test(body('market_feed')));
   assert.ok(/where id = p_offer for update/.test(body('market_buy')));
   assert.ok(/exception when others/.test(body('market_new_lead')));
-  for(const n of ['market_admin', 'market_withdraw', 'market_claim_decide', 'market_topup', 'market_buyer_save', 'market_funnel_get', 'market_funnel_save', 'market_link_save', 'market_link_set', 'market_link_delete', 'market_funnel_public', 'market_margin', 'market_cost_save', 'market_cost_delete']) assert.ok(body(n).includes('market_need_admin()'), n);
+  for(const n of ['market_admin', 'market_withdraw', 'market_claim_decide', 'market_topup', 'market_buyer_save', 'market_funnel_get', 'market_funnel_save', 'market_link_save', 'market_link_set', 'market_link_delete', 'market_funnel_public', 'market_margin', 'market_cost_save', 'market_cost_delete', 'market_manual_form', 'market_manual_save']) assert.ok(body(n).includes('market_need_admin()'), n);
   const open = sql.split('if r.proname in (')[1].split(')')[0]; for(const n of ['market_intake', 'market_sale_json', 'market_cid']) assert.ok(!open.includes(n), n);
 });
 test('Demo mit Beispieldaten wird nie ausgeliefert', () => {
@@ -37,4 +37,10 @@ test('Öffentliche Vorschau: einzige Funktion ohne Anmeldung, ohne Kontaktdaten,
   const b = sql.split('function public.market_preview(')[1].split('end $$;')[0];
   assert.ok(!/l\.name|l\.phone|l\.email|lead_id|o\.id|expires_at'|'score_parts|'parts'/.test(b)); assert.ok(/left\(o\.zip, 2\)/.test(b) && /n_real < 5/.test(b));
   assert.ok(sql.includes("f.id not like 'demo-%'")); assert.equal(sql.match(/to anon'/g).length, 1);
+});
+test('Eingetragene Leads: nur mit Einwilligung, durch dieselbe Prüfung, ohne Benachrichtigung und ohne Einfluss auf die Rentabilität', () => {
+  const b = sql.split('function public.market_manual_save(')[1].split('end $$;')[0];
+  assert.ok(b.includes("not in ('Telefonisch','Persönlich','Schriftlich','Online')") && b.includes("o.status = 'held'") && !b.includes('insert into market_offers'));
+  assert.ok(sql.includes("when (new.funnel_id is distinct from 'taptell-manuell') execute function public.notify_new_lead()") && sql.split('function public.market_margin(')[1].includes("f.id <> 'taptell-manuell'"));
+  assert.ok(!/INDUSTRIES%%/.test(read('leads.html')));
 });
