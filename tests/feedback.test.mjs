@@ -1,9 +1,9 @@
 // Feedback getrennt von Leads: Art des Funnels, Status und Notizen
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { appSrc } from './_app-src.mjs';
 import vm from 'node:vm';
-const src = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = appSrc;
 const pick = (n) => { const i = src.indexOf(`function ${n}(`); assert.ok(i >= 0, n); return src.slice(i).match(/^[^\n]*\}\n|^[\s\S]*?\}\n(?=\/\*|function|var)/)[0]; };
 const line = (s) => { const i = src.indexOf(s); assert.ok(i >= 0, s); return src.slice(i, src.indexOf('\n', i)); };
 const ctx = { FP: { allBlocks: (f) => f.pages.flatMap((p) => p.blocks) }, getF: (id) => ctx.F[id], F: {} };

@@ -1,0 +1,61 @@
+/* ---------- routing ---------- */
+function go(view, fid){
+  if(!isAdmin() && ['editor','settings','customers'].indexOf(view) >= 0) view = 'funnels';
+  S.view = view;
+  if(view === 'editor'){ S.fid = fid; S.pi = 0; S.sel = null; S.rtab = 'page'; S.hist = []; S.fut = []; }
+  var h = view === 'editor' ? 'edit-' + fid : view;
+  if(location.hash.slice(1) !== h){ try{ history.replaceState(null,'','#'+h); }catch(e){ location.hash = h; } }
+  render();
+}
+function fromHash(){
+  var h = location.hash.slice(1);
+  if(/^analytics\//.test(h)){ var ap = h.slice(10).split('/'); S.view = 'analytics'; S.afid = ap[0] || null; S.amode = ap[1] === 'smart' ? 'smart' : ''; return; }
+  if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
+  else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
+  else if(['home','funnels','contacts','feedback','analytics','settings','customers'].indexOf(h) >= 0) S.view = h;
+  else if(h === 'templates') S.view = 'funnels'; /* alte Adresse: Vorlagen gibt es jetzt unter „Neuer Funnel“ */
+  else S.view = 'home';
+}
+
+function render(){
+  closeDD();
+  if(!S.user) return renderLogin();
+  if(S.needPw) return renderSetPassword();
+  if(!isAdmin() && ['editor','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
+  /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
+  var wantHash = S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
+  if(wantHash && location.hash.slice(1) !== wantHash && !/access_token|type=/.test(location.hash)){ try{ history.replaceState(null, '', '#' + wantHash); }catch(e){} }
+  if(S.view === 'editor') return renderEditor();
+  if(S.scope === undefined){ try{ S.scope = localStorage.getItem('tt.scope') || ''; }catch(e){ S.scope = ''; } }
+  if(S.scope && S.scope !== '-' && !clientById(S.scope)) S.scope = '';
+  var vl = scopedLeads(), vf = scopedFunnels();
+  var nLeadsNew = 0, nFbNew = 0, hasFb = vf.some(isFbF), hasLd = vf.some(function(f){ return !isFbF(f); });
+  vl.forEach(function(l){ if(isFb(l)){ if(fbSt(l) === 'neu') nFbNew++; } else if(l.status === 'neu') nLeadsNew++; });
+  var cl = !isAdmin() ? clientById(myClientId()) : null;
+  var nav = isAdmin()
+    ? [['§','Arbeitsbereich'],['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['feedback','Feedback','msg',nFbNew],['analytics','Analytics','chart'],['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]]
+    : [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['contacts','Kontakte','users',nLeadsNew],['feedback','Feedback','msg',nFbNew],['analytics','Analytics','chart']].filter(function(n){ return n[0] === 'contacts' ? hasLd || !hasFb : n[0] === 'feedback' ? hasFb : true; });
+  var brand = cl ? '<div class="brand">'+(cl.logo?'<div class="lg" style="background:#fff center/contain no-repeat url(&quot;'+esc(cl.logo)+'&quot;);box-shadow:0 0 0 1px var(--line)"></div>':'<img class="lg lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">')+'<div>'+esc(cl.name)+'<small>Kundenportal · TapTell</small></div></div>'
+    : '<div class="brand tt"><div class="ttrow">'+'<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<span class="ttwm"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true"><small>'+(REMOTE?'Admin':'Admin · Demo-Modus')+'</small></span></div></div>';
+  var html = '<div class="shell"><aside class="side">' + brand
+    + (isAdmin() ? (function(){ var s = scopeId(), c = s && s !== '-' ? clientById(s) : null; return '<button class="scope" data-a="scope" title="Arbeitsbereich wechseln"><span class="sav">'+(c && c.logo ? '<i style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)"></i>' : I(!s?'grid':s==='-'?'layers':'folder',14))+'</span><span class="stx"><small>Arbeitsbereich</small><b>'+esc(scopeLabel())+'</b></span>'+I('chevDown',14)+'</button>'; })() : '')
+    + '<button class="nav sfind" data-a="find" aria-keyshortcuts="Meta+K Control+K">'+I('search')+'Suchen<kbd>'+MOD_KEY+'K</kbd></button>'
+    + nav.map(function(n){ if(n[0] === '§') return '<div class="sec">'+n[1]+'</div>'; return '<button class="nav'+(S.view===n[0]?' on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2])+n[1]+(n[3]?'<span class="ct">'+n[3]+'</span>':'')+'</button>'; }).join('')
+    + '<div class="foot"><button class="fwho" data-a="profile" title="Meine Daten bearbeiten">'+(S.user.avatar ? '<div class="av pic" style="background-image:url(&quot;'+esc(S.user.avatar)+'&quot;)"></div>' : '<div class="av">'+esc((S.user.name||S.user.email||'?')[0].toUpperCase())+'</div>')+'<div style="flex:1;min-width:0"><div style="color:var(--ink);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(S.user.name||S.user.email)+'</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(S.user.role==='admin'?'Administrator':'Kunde')+'</div></div></button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy">'+I('bell',15)+'</button><button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',15)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden">'+I('ext',15)+'</button></div></aside>'
+    /* Handy: Kopfzeile + Tab-Leiste unten (die Seitenleiste ist dort ausgeblendet) */
+    + '<header class="mtop">'+(cl ? '<b>'+esc(cl.name)+'</b>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">')+'<span style="flex:1"></span><button class="btn ghost sm ic" data-a="find" title="Suchen" aria-label="Suchen">'+I('search',16)+'</button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy">'+I('bell',16)+'</button><button class="btn ghost sm ic" data-a="profile" title="Meine Daten">'+I('user',16)+'</button><button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',16)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden">'+I('ext',16)+'</button></header>'
+    + '<main class="main" id="main"></main>'
+    + '<nav class="tabbar" aria-label="Navigation">' + nav.filter(function(n){ return n[0] !== '§'; }).slice(0,6).map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2],20)+'<span>'+n[1]+'</span></button>'; }).join('') + '</nav></div>';
+  $('#app').innerHTML = html;
+  var m = $('#main');
+  var banner = S.as ? '<div class="asbar">'+I('eye',15)+'<span>Du siehst das Portal so, wie <b>'+esc((clientById(S.as)||{}).name||'der Kunde')+'</b> es sieht.</span><span style="flex:1"></span><button class="btn sm" data-a="endAs">Zurück zur Admin-Ansicht</button></div>' : '';
+  if(S.view === 'home'){ m.innerHTML = banner + viewHome(); homeMount(m.querySelector('.home')); pushHint(m.querySelector('.home')); }
+  else if(S.view === 'funnels'){ m.innerHTML = banner + (isAdmin() ? viewFunnels() : viewPortal()); pageMount(m.querySelector('.v3'), isAdmin() ? 'funnels' : 'portal'); }
+  else if(S.view === 'customers'){ m.innerHTML = viewCustomers(); pageMount(m.querySelector('.v3'), 'customers'); }
+  else if(S.view === 'contacts'){ m.innerHTML = banner + viewContacts(); contactsMount(m.querySelector('.cts')); }
+  else if(S.view === 'feedback'){ m.innerHTML = banner + viewFeedback(); contactsMount(m.querySelector('.cts'), 'fbSeen'); }
+  else if(S.view === 'analytics'){ m.innerHTML = banner + viewAnalytics(); pageMount(m.querySelector('.v3'), 'analytics'); }
+  else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
+  rowKeys(m);
+}
+

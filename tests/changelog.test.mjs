@@ -1,9 +1,9 @@
 // Änderungs-Notizen (Vergleich davor/danach) und Angleichen der Schreibweise
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { appSrc } from './_app-src.mjs';
 import vm from 'node:vm';
-const src = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = appSrc;
 const pick = (n) => { const i = src.indexOf(`function ${n}(`); assert.ok(i >= 0, n); const m = src.slice(i).match(/^[^\n]*\}\n|^[\s\S]*?\n\}\n/); return m[0]; };
 const ctx = { funnel: { id: 'f', blocks: [{ type: 'choice', key: 'kante', props: { options: [{ id: 'a', label: 'Schweizer Kante' }, { id: 'b', label: '30 cm' }] } }] } };
 ctx.getF = () => ctx.funnel; ctx.FP = { allBlocks: (f) => f.blocks, keyOf: (b) => b.key };

@@ -11,7 +11,7 @@
 /src/deploy
 /src/funnel-studio.html
 /src/media.js
-/src/app.js
+/src/app/
 /src/app.css
 /src/*.runtime.js
 

@@ -1,0 +1,182 @@
+/* ================= ÜBERSICHT (Startseite) =================
+   Erster Blick nach dem Login: was seit dem letzten Besuch reingekommen ist und was wartet.
+   Kennzahlen, Eingänge, „Braucht dich“, Verlauf, Herkunft, Top-Funnels und gebuchte Termine – alles aus echten Daten. */
+
+/* Avatare nach dem Verfahren von Boring Avatars (Variante „Beam“ mit Gesicht, boringavatars.com, MIT-Lizenz) –
+   lokal erzeugt, kein Aufruf eines fremden Servers; gleicher Name ergibt immer dasselbe Gesicht. Viele Pastelltöne. */
+var BA_COLORS = ['#ffc4b8', '#ffd6b0', '#f6e3c6', '#fdeea0', '#e6f5a6', '#c8efb4', '#b3ecd0', '#aeeee6', '#b4e2f7', '#bdd3ff', '#c8c6ff', '#d9c2ff', '#ecc0f7', '#fcc0e6', '#ffc0d2', '#ffcac4'], baN = 0;
+function baNum(s){ var n = 2166136261; for(var i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0; return n % 1000003; }
+function baDigit(n, p){ return Math.floor((n / Math.pow(10, p)) % 10); }
+function baUnit(n, range, idx){ var v = n % range; return idx && baDigit(n, idx) % 2 === 0 ? -v : v; }
+function baBool(n, p){ return !(baDigit(n, p) % 2); }
+function boringAvatar(name){
+  var n = baNum(String(name || '?')), L = BA_COLORS.length, S0 = 36, id = 'ba' + (++baN);
+  var wi = n % L, wc = BA_COLORS[wi], bg = BA_COLORS[(wi + 4 + baDigit(n, 3) % 9) % L];
+  var ptx = baUnit(n, 10, 1), wtx = ptx < 5 ? ptx + S0 / 9 : ptx, pty = baUnit(n, 10, 2), wty = pty < 5 ? pty + S0 / 9 : pty;
+  var rot = baUnit(n, 360), sc = 1 + baUnit(n, S0 / 12) / 10, open = baBool(n, 2), circle = baBool(n, 1), eye = baUnit(n, 5), mouth = baUnit(n, 3), frot = baUnit(n, 10, 3);
+  var ftx = wtx > S0 / 6 ? wtx / 2 : baUnit(n, 8, 1), fty = wty > S0 / 6 ? wty / 2 : baUnit(n, 7, 2), face = '#2b2540';
+  return '<svg viewBox="0 0 36 36" aria-hidden="true"><mask id="'+id+'" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="36"><rect width="36" height="36" rx="72" fill="#fff"/></mask><g mask="url(#'+id+')">'
+    + '<rect width="36" height="36" fill="'+bg+'"/><rect x="0" y="0" width="36" height="36" transform="translate('+wtx+' '+wty+') rotate('+rot+' 18 18) scale('+sc+')" fill="'+wc+'" rx="'+(circle ? 36 : 6)+'"/>'
+    + '<g transform="translate('+ftx+' '+fty+') rotate('+frot+' 18 18)">'
+    + (open ? '<path d="M15 '+(19 + mouth)+'c2 1 4 1 6 0" stroke="'+face+'" fill="none" stroke-linecap="round"/>' : '<path d="M13,'+(19 + mouth)+' a1,0.75 0 0,0 10,0" fill="'+face+'"/>')
+    + '<rect x="'+(14 - eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/><rect x="'+(20 + eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/></g></g></svg>';
+}
+
+/* Art des Funnels: fest eingestellt (Funnel → Allgemein → „Art“), sonst aus Name und Inhalt abgeleitet. Gleiche Regeln in _shared/report.mjs (funnelKind) */
+function fKind(f){ var k0 = f && f.settings && f.settings.kind; if(k0 && HK[k0]) return k0;
+  var s = ((f && f.template) || '') + ' ' + ((f && f.name) || '').toLowerCase();
+  if(/feedback|restaurant|bewertung|zufrieden|wie war/.test(s)) return 'feedback';
+  if(/recruit|azubi|pflege|bewerb|job|karriere/.test(s)) return 'bewerbung';
+  if(/montage|abnahme|bericht|protokoll/.test(s)) return 'bericht';
+  if(f && f.pages && FP.allBlocks(f).some(function(b){ return b.type === 'rating'; })) return 'feedback';
+  return 'anfrage'; }
+/* Leads und Feedback laufen getrennt: eigene Ansicht, eigener Status, eigene Zahlen */
+function isFbF(f){ return fKind(f) === 'feedback'; }
+function leadKind(l){ return fKind(getF(l.funnelId) || {name:l.funnelName}); }
+function isFb(l){ return leadKind(l) === 'feedback'; }
+function notFb(l){ return !isFb(l); }
+var HK = {anfrage:'Anfragen', feedback:'Feedback', bericht:'Berichte', bewerbung:'Bewerbungen'};
+function leadSrc(l){ var u = l.utm || {}, s = String(u.utm_source || '').toLowerCase();
+  if(u.ref) return 'QR-Codes & NFC';
+  if(u.fbclid || /insta|facebook|meta|fb/.test(s)) return 'Social Media';
+  if(u.gclid || /google/.test(s)) return 'Google';
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Direkt & Website'; }
+function leadOrg(l){ return leadOrigin(l) || ((l.utm || {}).utm_source ? leadSrc(l) : 'Direkt'); }
+function homeSince(){
+  if(S.lastSeen == null){ var k = 'tt.seen.' + ((S.user && S.user.id) || 'x'), prev = 0; try{ prev = +localStorage.getItem(k) || 0; localStorage.setItem(k, Date.now()); }catch(e){}
+    S.lastSeen = prev && Date.now() - prev < 30 * 864e5 ? prev : Date.now() - 864e5; }
+  return S.lastSeen; }
+function homePeriod(){ return {heute:1, w:7, m:30}[S.hp || 'heute']; }
+function sumDaily(fs, key, from, to){ var t = 0; for(var ts = from; ts <= to; ts += 864e5){ var k = dayKey(ts); fs.forEach(function(f){ t += ((f.stats.daily || {})[k] || {})[key] || 0; }); } return t; }
+function trendTxt(cur, prev, unit){ if(!prev && !cur) return ''; if(!prev) return '<b>'+I('trendUp',13)+'neu</b>'; var d = (cur - prev) / prev * 100, up = d >= 0; if(Math.abs(d) < .05) return '<span class="x">unverändert '+unit+'</span>';
+  return '<b class="'+(up?'':'dn')+'">'+I(up?'trendUp':'trendDown',13)+(Math.abs(d) >= 10 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1).replace('.', ','))+' %</b><span class="x">'+unit+'</span>'; }
+function sparkPath(arr){ var mx = Math.max.apply(null, arr.concat([1])), mn = Math.min.apply(null, arr), w = 70, h = 22, pts = arr.map(function(v, i){ return [i * w / (arr.length - 1), h - 2 - (h - 4) * (v - mn) / ((mx - mn) || 1)]; });
+  var d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1); for(var i = 1; i < pts.length; i++){ var a = pts[i - 1], b = pts[i], cx = (a[0] + b[0]) / 2; d += ' C' + cx.toFixed(1) + ' ' + a[1].toFixed(1) + ' ' + cx.toFixed(1) + ' ' + b[1].toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); } return d; }
+
+function viewHome(){
+  var VF = scopedFunnels(), VL = scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; }), since = homeSince(), now = Date.now();
+  var days = homePeriod(), from = S.hp && S.hp !== 'heute' ? now - (days - 1) * 864e5 : new Date().setHours(0, 0, 0, 0), pfrom = from - days * 864e5;
+  var inP = function(l, a, b){ return l.createdAt >= a && l.createdAt < b; };
+  var nNew = VL.filter(function(l){ return l.createdAt > since; }).length;
+  /* Kennzahlen zählen nur Leads; Feedback hat eine eigene Karte. Gibt es nur Feedback-Funnels, gelten sie für Feedback. */
+  var LF = VF.filter(function(f){ return !isFbF(f); }), FF = VF.filter(isFbF), onlyFb = !LF.length && FF.length > 0, both = LF.length > 0 && FF.length > 0;
+  var KF = onlyFb ? FF : LF, LL = onlyFb ? VL : VL.filter(notFb), FL = VL.filter(isFb);
+  var today = !S.hp || S.hp === 'heute', leadsP = LL.filter(function(l){ return inP(l, from, now + 1); }).length;
+  /* „Heute“ fair vergleichen: gleicher Zeitraum gestern (00:00 bis jetzt minus 24 Std.) */
+  var leadsPP = today ? LL.filter(function(l){ return inP(l, from - 864e5, now - 864e5); }).length : LL.filter(function(l){ return inP(l, pfrom, from); }).length;
+  var vP = sumDaily(KF, 'v', from, now), vPP = sumDaily(KF, 'v', pfrom, from - 1), cP = sumDaily(KF, 'l', from, now), cPP = sumDaily(KF, 'l', pfrom, from - 1);
+  var conv = vP ? cP / vP * 100 : 0, convP = vPP ? cPP / vPP * 100 : 0;
+  var open = LL.filter(function(l){ return l.status !== 'gewonnen' && l.status !== 'verloren'; }), pipe = open.reduce(function(a, l){ return a + (l.total || 0); }, 0);
+  var wait = VL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5 && (!isFb(l) || fbCrit(l)); }); /* Lob muss niemand abarbeiten, Kritik schon */
+  var name = ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0], hr = new Date().getHours();
+  var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
+  var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage'}, unit = S.hp === 'm' ? 'zum Vormonat' : S.hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
+  var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
+  var h = '<div class="page home v3">';
+  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? ' – '+wait.length+' davon warten länger als einen Tag.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
+    + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m'].map(function(k){ return '<button role="tab" class="'+((S.hp||'heute')===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
+  /* Kennzahlen */
+  var sv = series14(KF, 'v'), sl = series14(KF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
+  var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
+  h += '<section class="hks">'
+    + card('hi', 'brand', onlyFb ? 'msg' : 'inbox', onlyFb ? 'Neues Feedback' : both ? 'Neue Leads' : 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trendTxt(leadsP, leadsPP, unit), sl)
+    + (both ? (function(){ var n = FL.filter(function(l){ return inP(l, from, now + 1); }), a = fbAvg(n); return card('', 'rose', 'msg', 'Neues Feedback', '0', 'data-to="'+n.length+'"', a ? starsHtml({v:a, max:5}, 'sm')+'<span class="x">Ø '+a.toFixed(1).replace('.', ',')+'</span>' : '<span class="x">'+(today ? 'heute bisher' : 'keine Bewertung')+'</span>', null); })() : '')
+    + (both ? '' : card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : trendTxt(vP, vPP, unit), sv))
+    + card('', 'mint', 'percent', onlyFb ? 'Abschlussquote' : 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : trendTxt(conv, convP, unit), sc)
+    + (onlyFb ? card('', 'apri', 'star', 'Ø Bewertung', '0', 'data-to="'+fbAvg(FL).toFixed(1)+'" data-dec="1"', starsHtml({v:fbAvg(FL), max:5}, 'sm')+'<span class="x">gesamt</span>', null)
+      : card('', 'apri', 'euro', 'Pipeline-Wert', '0', 'data-to="'+Math.round(pipe)+'" data-suf=" €"', '<span class="x">'+open.length+' offene Anfragen</span>', null))
+    + '</section>';
+  /* Neue Eingänge + Braucht dich */
+  var cnt = {all:0, anfrage:0, feedback:0, bericht:0, bewerbung:0}, rows = VL.slice(0, 40);
+  rows.forEach(function(l){ var k = fKind(getF(l.funnelId)); cnt.all++; cnt[k]++; });
+  var tab = S.htab || 'all';
+  var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l))) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var sid = isFb(l) ? fbSt(l) : l.status, s = stList(l).filter(function(x){ return x[0] === sid; })[0]; return '<span class="hst s-'+esc(sid)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
+  var sub = function(l){ var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ var r = rateOf(x); return r ? starsHtml(r, 'sm') : esc(x.value); }).join(' · '); return f || esc(l.email || l.phone || ''); };
+  h += '<section class="hrow"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Kontakte')+'</button></div>'
+    + '<div class="htabs" role="tablist"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || cnt[t[0]]; }).map(function(t){ return '<button role="tab" class="'+(tab===t[0]?'on':'')+'" data-a="homeT" data-v="'+t[0]+'">'+t[1]+'<span>'+cnt[t[0]]+'</span></button>'; }).join('')+'</div>';
+  var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
+  if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
+  else h += '<div class="hscroll"><table class="htable"><thead><tr><th>Kontakt</th><th class="hm">Funnel · Herkunft</th><th>Status</th><th class="hm r">Wert</th></tr></thead><tbody>'
+    + shown.map(function(l){ return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since ? ' class="nw"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+'</b><small>'+sub(l)+'</small></div></div></td><td class="hm"><span class="hfn">'+esc(l.funnelName || '')+'</span><span class="horg">'+I(leadRef(l) ? 'qr' : 'link', 12)+esc(leadOrg(l))+'</span></td><td>'+stt(l)+'<small class="hwhen">'+fmtRel(l.createdAt)+'</small></td><td class="hm r hval">'+(l.total ? fmtMoney(l.total) : '–')+'</td></tr>'; }).join('')
+    + '</tbody></table></div>';
+  h += '</div>';
+  h += '<div class="card hneed hrv"><div class="hch"><h2>Braucht dich</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Warten länger als 24 Stunden</p><ul class="htodo">'
+    + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
+    + '</ul><div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+I('check', 22)+'</span><b>Alles erledigt</b><span>Nichts wartet länger als einen Tag.</span></div></div></section>';
+  /* Verlauf + Herkunft */
+  var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = leadSrc(l); src[s] = (src[s] || 0) + 1; });
+  var sk = Object.keys(src).sort(function(a, b){ return src[b] - src[a]; }), tot = sk.reduce(function(a, k){ return a + src[k]; }, 0);
+  if(sk.length > 4){ var rest = sk.slice(3).reduce(function(a, k){ return a + src[k]; }, 0); sk = sk.slice(0, 3); src['Sonstige'] = rest; sk.push('Sonstige'); }
+  S.homeSrc = sk.map(function(k, i){ return [k, src[k], ['brand','sky','rose','apri'][i]]; });
+  h += '<section class="hrow"><div class="card hrv"><div class="hch"><h2>Aufrufe und Eingänge</h2><span class="sp"></span><div class="hleg"><span><i class="t-brand"></i>Aufrufe</span><span><i class="t-rose"></i>Eingänge</span></div></div><div class="hchart" id="hchart"><svg id="hcv" viewBox="0 0 760 240" preserveAspectRatio="none" role="img" aria-label="Aufrufe und Eingänge der letzten 14 Tage"></svg><div class="htip" id="htip"></div></div></div>'
+    + '<div class="card hrv"><div class="hch"><h2>Herkunft</h2><span class="sp"></span><p class="hsub0">30 Tage</p></div>'
+    + (tot ? '<div class="hdonut"><svg viewBox="0 0 200 200" id="hdv"></svg><div class="mid"><b>'+fmtNum(tot)+'</b><small>Eingänge</small></div></div><ul class="hleg2" id="hleg2">'+S.homeSrc.map(function(s, i){ return '<li data-i="'+i+'"><i class="t-'+s[2]+'"></i>'+esc(s[0])+'<span>'+Math.round(s[1] / tot * 100)+' %</span></li>'; }).join('')+'</ul>' : '<div class="hempty sm">'+I('chart', 20)+'<span>Noch keine Eingänge in den letzten 30 Tagen.</span></div>')
+    + '</div></section>';
+  /* Top-Funnels + Termine */
+  var top = VF.map(function(f){ var v = f.stats.views || 0; return {f:f, c:v ? f.stats.completes / v * 100 : 0, n:leadsOf(f.id).length}; }).filter(function(x){ return x.f.status === 'live' || x.n; }).sort(function(a, b){ return b.n - a.n || b.c - a.c; }).slice(0, 4), mxc = Math.max.apply(null, top.map(function(x){ return x.c; }).concat([1]));
+  var tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'}, kic = {anfrage:'inbox', feedback:'msg', bericht:'clip', bewerbung:'userPlus'};
+  h += '<section class="hrow"><div class="card hrv"><div class="hch"><h2>Top-Funnels</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="funnels">Alle Funnels</button></div>'
+    + (top.length ? '<ul class="hfl">'+top.map(function(x){ var k = fKind(x.f), cl = x.f.clientId && clientById(x.f.clientId); return '<li data-a="edit" data-id="'+x.f.id+'"><span class="hth t-'+tone[k]+'">'+I(kic[k], 18)+'</span><div><b>'+esc(x.f.name)+'</b><small>'+(cl ? esc(cl.name) + ' · ' : '')+HK[k]+'</small></div><div class="hpr"><s><i style="--w:'+(x.c / mxc).toFixed(3)+'"></i></s><span>'+x.c.toFixed(1).replace('.', ',')+' %</span></div><div class="hld">'+fmtNum(x.n)+'<small>Eingänge</small></div></li>'; }).join('')+'</ul>' : '<div class="hempty sm">'+I('funnel', 20)+'<span>Noch keine Funnels live.</span></div>')
+    + '</div>' + homeCal(VL) + '</section>';
+  /* Wochenvergleich */
+  var w1 = VL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, w0 = VL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
+  if(w1 > w0 && w0){ var bestF = top[0] && top[0].f; h += '<div class="card hcheer hrv"><span class="hic t-brand">'+I('star', 20)+'</span><div><b>Stark – '+Math.round((w1 - w0) / w0 * 100)+' % mehr Eingänge als letzte Woche.</b><p>'+(bestF ? '„'+esc(bestF.name)+'“ bringt die meisten. ' : '')+'Weiter so.</p></div><span class="sp"></span><button class="btn sm" data-a="nav" data-v="analytics">Analytics öffnen</button></div>'; }
+  return h + '</div>';
+}
+
+/* Termine aus Kalender-Antworten der Funnels */
+function homeEvents(VL){ var ev = {}; VL.forEach(function(l){ Object.keys(l.answers || {}).forEach(function(k){ var v = l.answers[k]; if(v && typeof v === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) (ev[v.date] = ev[v.date] || []).push({t:v.time || '', n:l.name || l.email || 'Termin', f:l.funnelName || '', k:fKind(getF(l.funnelId)), id:l.id}); }); });
+  Object.keys(ev).forEach(function(d){ ev[d].sort(function(a, b){ return a.t < b.t ? -1 : 1; }); }); return ev; }
+function homeCal(VL){
+  var ev = homeEvents(VL), base = S.hcal ? new Date(S.hcal) : new Date(); base.setDate(1);
+  var y = base.getFullYear(), m = base.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate(), today = dayKey(Date.now());
+  var sel = S.hsel || today, tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'};
+  var c = '<div class="card hcal hrv"><div class="hch"><h2>Gebuchte Termine</h2></div><div class="hmh"><button class="ic btn ghost sm" data-a="homeCal" data-v="-1" aria-label="Voriger Monat">'+I('left', 15)+'</button><b>'+base.toLocaleString('de-DE', {month:'long', year:'numeric'})+'</b><button class="ic btn ghost sm" data-a="homeCal" data-v="1" aria-label="Nächster Monat">'+I('right', 15)+'</button></div><div class="h7">'
+    + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(function(d){ return '<span class="wd">'+d+'</span>'; }).join('');
+  for(var i = 0; i < first; i++) c += '<span></span>';
+  for(var d = 1; d <= nd; d++){ var k = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), e = ev[k] || [];
+    c += '<button class="hd'+(k === today ? ' tdy' : '')+(k === sel ? ' sel' : '')+'" data-a="homeDay" data-v="'+k+'">'+d+(e.length ? '<span class="dt">'+e.slice(0, 3).map(function(x){ return '<i class="t-'+tone[x.k]+'"></i>'; }).join('')+'</span>' : '')+'</button>'; }
+  var list = ev[sel] || [];
+  c += '</div><div class="hev">'+(list.length ? list.map(function(x){ return '<button data-a="lead" data-id="'+x.id+'"><time>'+esc(x.t || '–')+'</time><i class="t-'+tone[x.k]+'"></i><span>'+esc(x.n)+'</span><small>'+esc(x.f)+'</small></button>'; }).join('') : '<p>Keine Termine an diesem Tag.</p>')+'</div></div>';
+  return c;
+}
+
+/* Nach dem Zeichnen: Markierungen, Zahlen, Diagramm, Ring – mit kurzer, einmaliger Bewegung */
+function homeMount(root){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var slide = function(box, on, vertical){ var i = box && box.querySelector(':scope > i, :scope > .ul'); if(!i || !on) return; if(vertical) i.style.transform = 'translateY(' + on.offsetTop + 'px)'; else { i.style.width = on.offsetWidth + 'px'; i.style.transform = 'translateX(' + on.offsetLeft + 'px)'; } };
+  slide(root.querySelector('.hseg'), root.querySelector('.hseg .on')); slide(root.querySelector('.htabs'), root.querySelector('.htabs .on'));
+  var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + (el.getAttribute('data-suf') || ''); };
+  var first = !S.homeSeen; S.homeSeen = true;
+  root.querySelectorAll('.hk .v[data-to]').forEach(function(el){ var to = +el.getAttribute('data-to'); if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
+  if(first && !reduce){ root.classList.add('hanim'); root.querySelectorAll('.hrv').forEach(function(el, i){ el.style.setProperty('--d', Math.min(i, 8) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); }
+  /* Verlauf der letzten 14 Tage */
+  var cv = root.querySelector('#hcv'); if(cv){
+    var VF = scopedFunnels(), views = series14(VF, 'v'), leads = series14(VF, 'l'), lab = []; for(var i = 13; i >= 0; i--){ var dt = new Date(Date.now() - i * 864e5); lab.push(dt.getDate() + '.' + (dt.getMonth() + 1) + '.'); }
+    var W = 760, H = 240, pl = 36, pb = 22, pt = 10, mx = Math.max.apply(null, views.concat([10])) * 1.15, ml = Math.max.apply(null, leads.concat([4])) * 2.4;
+    var X = function(i){ return pl + i * (W - pl - 8) / 13; }, Y = function(v){ return pt + (H - pt - pb) * (1 - v / mx); }, YL = function(v){ return pt + (H - pt - pb) * (1 - v / ml); };
+    var pts = views.map(function(v, i){ return [X(i), Y(v)]; }), d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for(var j = 1; j < pts.length; j++){ var a = pts[j - 1], b = pts[j], cx = (a[0] + b[0]) / 2; d += ' C' + cx + ' ' + a[1] + ' ' + cx + ' ' + b[1] + ' ' + b[0] + ' ' + b[1]; }
+    var g = '<defs><linearGradient id="hga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".2"/><stop offset="1" stop-color="var(--brand)" stop-opacity="0"/></linearGradient></defs><g class="gr">', step = Math.max(1, Math.ceil(mx / 4 / 10) * 10);
+    for(var gv = 0; gv <= mx; gv += step) g += '<line x1="'+pl+'" x2="'+(W - 4)+'" y1="'+Y(gv)+'" y2="'+Y(gv)+'"/><text x="0" y="'+(Y(gv) + 4)+'">'+gv+'</text>';
+    g += '</g><g class="ax">'; lab.forEach(function(t, i){ if(i % 2 === 1 || i === 13) g += '<text x="'+X(i)+'" y="'+(H - 4)+'" text-anchor="middle">'+t+'</text>'; }); g += '</g>';
+    leads.forEach(function(v, i){ g += '<rect class="bar" style="--i:'+i+'" x="'+(X(i) - 5)+'" y="'+YL(v)+'" width="10" height="'+Math.max(0, H - pb - YL(v))+'" rx="3"/>'; });
+    g += '<path class="area" d="'+d+' L'+X(13)+' '+(H - pb)+' L'+X(0)+' '+(H - pb)+' Z"/><path class="ln" d="'+d+'"/><line class="cross" y1="'+pt+'" y2="'+(H - pb)+'"/><circle class="hp" r="5"/>';
+    cv.innerHTML = g; var ln = cv.querySelector('.ln'); ln.style.setProperty('--len', Math.ceil(ln.getTotalLength()));
+    var box = root.querySelector('#hchart'), tip = root.querySelector('#htip'), cr = cv.querySelector('.cross'), hp = cv.querySelector('.hp');
+    if(first && !reduce) box.classList.add('anim'); requestAnimationFrame(function(){ box.classList.add('drawn'); });
+    cv.addEventListener('pointermove', function(e){ var r = cv.getBoundingClientRect(), k = Math.max(0, Math.min(13, Math.round(((e.clientX - r.left) / r.width * W - pl) / ((W - pl - 8) / 13)))), br = box.getBoundingClientRect();
+      cr.setAttribute('x1', X(k)); cr.setAttribute('x2', X(k)); cr.style.opacity = 1; hp.setAttribute('cx', X(k)); hp.setAttribute('cy', Y(views[k])); hp.style.opacity = 1;
+      tip.innerHTML = '<b>'+lab[k]+(k === 13 ? ' · heute' : '')+'</b><div><i class="t-brand"></i>Aufrufe<span>'+fmtNum(views[k])+'</span></div><div><i class="t-rose"></i>Eingänge<span>'+fmtNum(leads[k])+'</span></div>';
+      tip.style.left = (r.left - br.left + X(k) / W * r.width) + 'px'; tip.style.top = (r.top - br.top + Y(views[k]) / H * r.height) + 'px'; tip.classList.add('on'); });
+    cv.addEventListener('pointerleave', function(){ tip.classList.remove('on'); cr.style.opacity = 0; hp.style.opacity = 0; });
+  }
+  /* Herkunfts-Ring */
+  var dv = root.querySelector('#hdv'); if(dv && S.homeSrc){ var R = 80, C = 2 * Math.PI * R, tot = S.homeSrc.reduce(function(a, s){ return a + s[1]; }, 0), acc = 0, gap = S.homeSrc.length > 1 ? 6 : 0, dh = '<circle class="bg" cx="100" cy="100" r="'+R+'"/>';
+    S.homeSrc.forEach(function(s, i){ var len = Math.max(1, C * s[1] / tot - gap); dh += '<circle class="sg t-'+s[2]+'" data-i="'+i+'" cx="100" cy="100" r="'+R+'" style="stroke-dasharray:'+len+' '+C+';--c:'+len+';--d:'+(150 + i * 110)+'ms;transform:rotate('+(acc / tot * 360)+'deg)"/>'; acc += s[1]; });
+    dv.innerHTML = dh; var dn = dv.parentNode; if(first && !reduce) dn.classList.add('anim'); requestAnimationFrame(function(){ dn.classList.add('drawn'); });
+    var lg = root.querySelector('#hleg2'); lg.addEventListener('pointerover', function(e){ var li = e.target.closest('li'); dv.querySelectorAll('.sg').forEach(function(c){ var on = li && c.getAttribute('data-i') === li.getAttribute('data-i'); c.classList.toggle('on', !!on); c.classList.toggle('off', !!li && !on); }); });
+    lg.addEventListener('pointerleave', function(){ dv.querySelectorAll('.sg').forEach(function(c){ c.classList.remove('on', 'off'); }); }); }
+  root.querySelectorAll('.hpr i').forEach(function(i){ requestAnimationFrame(function(){ i.classList.add('go'); }); });
+}
+

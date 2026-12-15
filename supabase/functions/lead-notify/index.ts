@@ -17,6 +17,7 @@
 // in settings.pixel bzw. settings.automation.meta (siehe _shared/meta-capi.mjs).
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
 import { automationMessage, sampleLead, varsFor, renderText } from '../_shared/automation-mail.mjs';
+import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
@@ -100,21 +101,10 @@ async function sendHook(h: Hook, event: string, payload: unknown) {
 
 // ---------- Push-Mitteilungen ----------
 const KIND_TITLE: Record<string, string> = { anfrage: 'Neue Anfrage', feedback: 'Neues Feedback', bericht: 'Neuer Bericht', bewerbung: 'Neue Bewerbung' };
-// gleiche Einteilung wie fKind() im Dashboard
-function kindOf(funnel: any) {
-  const k0 = funnel.settings?.kind;
-  if (k0 && KIND_TITLE[k0]) return k0;
-  const s = `${funnel.template ?? funnel.settings?.template ?? ''} ${funnel.name ?? ''}`.toLowerCase();
-  if (/feedback|restaurant|bewertung|zufrieden|wie war/.test(s)) return 'feedback';
-  if (/recruit|azubi|pflege|bewerb|job|karriere/.test(s)) return 'bewerbung';
-  if (/montage|abnahme|bericht|protokoll/.test(s)) return 'bericht';
-  if ((funnel.pages ?? []).some((p: any) => (p.blocks ?? []).some((b: any) => b.type === 'rating'))) return 'feedback';
-  return 'anfrage';
-}
 const money = (n: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
 function pushPayload(lead: any, funnel: any, clientName: string) {
   const fields: Field[] = lead.data?.fields ?? [];
-  const kind = kindOf(funnel);
+  const kind = funnelKind(funnel);
   const rf = fields.find((f) => f.type === 'rating');
   const m = rf ? String(rf.value).match(/^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+)/) : null;
   let stars = '';
@@ -194,6 +184,41 @@ async function sendDue(admin: any) {
     } catch (e) { err = String((e as Error)?.message ?? e); }
     await admin.from('mail_queue').update({ sent_at: new Date().toISOString(), error: err }).eq('id', q.id);
     out.push({ id: q.id, ok: !err, error: err });
+  }
+  return out;
+}
+
+// Monatsbericht: Anfragen und Feedback eines Kunden aus seinen freigegebenen Funnels (supabase/monatsbericht.sql)
+async function reportFor(admin: any, client: any, month: string) {
+  const { data: funnels, error: e1 } = await admin.from('funnels').select('id, name, settings, pages').eq('client_id', client.id).eq('shared', true);
+  if (e1) throw new Error(e1.message);
+  const ids = (funnels ?? []).map((f: any) => f.id), from = new Date(Date.parse(monthBefore(month) + '-01T00:00:00Z') - 864e5).toISOString(), leads: any[] = [];
+  for (let i = 0; ids.length; i += 1000) {
+    const { data, error } = await admin.from('leads').select('id, funnel_id, created_at, data').in('funnel_id', ids).gte('created_at', from).order('created_at').order('id').range(i, i + 999);
+    if (error) throw new Error(error.message);
+    leads.push(...(data ?? []));
+    if ((data ?? []).length < 1000) break;
+  }
+  return reportMail({ client: client.name, data: reportData({ funnels: funnels ?? [], leads, month }), url: env('APP_URL') || 'https://taptell.de/app' });
+}
+async function sendMonthly(admin: any) {
+  const month = monthBefore(monthKey(Date.now())), out: any[] = [];
+  const { data: clients, error } = await admin.from('clients').select('id, name, contact, data');
+  if (error) throw new Error(error.message);
+  for (const c of (clients ?? []).filter((x: any) => x.data?.report?.on === true)) {
+    const to = splitMails(c.data.report.to || c.contact);
+    if (!to.length) { out.push({ client: c.id, status: 'kein Empfänger' }); continue; }
+    // Vormerken verhindert doppelte Mails; scheitert der Versand, wird die Vormerkung wieder gelöscht
+    const claim = await admin.from('report_log').insert({ client_id: c.id, month, target: to.join(', ') });
+    if (claim.error) { out.push({ client: c.id, status: claim.error.code === '23505' ? 'schon gesendet' : claim.error.message }); continue; }
+    let status = '';
+    try {
+      const m = await reportFor(admin, c, month);
+      if (m.empty) status = 'empty';
+      else { const r: any = await sendMail(to, m.subject, { html: m.html }); if (r.status === 'ok') status = 'ok'; else out.push({ client: c.id, status: r.error }); }
+    } catch (e) { out.push({ client: c.id, status: String((e as Error)?.message ?? e) }); }
+    if (status) { await admin.from('report_log').update({ status }).eq('client_id', c.id).eq('month', month); out.push({ client: c.id, status }); }
+    else await admin.from('report_log').delete().eq('client_id', c.id).eq('month', month);
   }
   return out;
 }
@@ -287,6 +312,7 @@ Deno.serve(async (req) => {
     if (secret) {
       if (!env('LEAD_NOTIFY_SECRET') || secret !== env('LEAD_NOTIFY_SECRET')) return json({ error: 'Ungültig' }, 401);
       if (body.action === 'due') return json({ ok: true, sent: await sendDue(admin) });
+      if (body.action === 'monthly') return json({ ok: true, reports: await sendMonthly(admin) });
       const { data: lead } = await admin.from('leads').select('*').eq('id', body.lead_id).single();
       if (!lead) return json({ error: 'Lead nicht gefunden' }, 404);
       if (lead.data?.test) return json({ ok: true, skipped: 'Testlead' });
@@ -311,6 +337,14 @@ Deno.serve(async (req) => {
     }
     const { data: me } = await admin.from('profiles').select('role, email').eq('id', user.id).single();
     if (me?.role !== 'admin') return json({ error: 'Keine Berechtigung' }, 403);
+    // Monatsbericht als Testmail an die eigene Adresse
+    if (body.action === 'report-test') {
+      const { data: c } = await admin.from('clients').select('id, name').eq('id', body.client_id).maybeSingle();
+      if (!c) return json({ error: 'Kunde nicht gefunden' }, 404);
+      const m = await reportFor(admin, c, /^\d{4}-(0[1-9]|1[0-2])$/.test(body.month) ? body.month : monthBefore(monthKey(Date.now())));
+      const r: any = await sendMail([me.email], 'Test: ' + m.subject, { html: m.html });
+      return r.status === 'ok' ? json({ ok: true }) : json({ error: r.error || 'Versand fehlgeschlagen' }, 502);
+    }
     const { data: funnel } = await admin.from('funnels').select('*').eq('id', body.funnel_id).single();
     if (!funnel) return json({ error: 'Funnel nicht gefunden – erst speichern' }, 404);
     if (body.automation) funnel.settings = { ...(funnel.settings ?? {}), automation: body.automation }; // ungespeicherte Änderungen testen

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { appSrc } from './_app-src.mjs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const source = appSrc;
 const functions = source.slice(source.indexOf('async function syncFunnels()'), source.indexOf('async function syncTable('));
 test('A rename sends no embedded images or live copy, including on timeout retry', async () => {
   const calls = [];

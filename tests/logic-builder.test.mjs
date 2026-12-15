@@ -1,10 +1,10 @@
 // Logik-Builder: Umbauen darf nur ändern, was der Nutzer angefasst hat
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { appSrc } from './_app-src.mjs';
 import vm from 'node:vm';
 
-const src = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = appSrc;
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return src.slice(i, j); };
 let n = 0;
 const ctx = { S: { pi: 0 }, uid: () => 'u' + (++n), clone: (x) => JSON.parse(JSON.stringify(x)), uniqueKey: (k) => k + '2', lgRuleLabel: () => 'Regel', FP: { allBlocks: (f) => f.pages.flatMap((p) => p.blocks) } };

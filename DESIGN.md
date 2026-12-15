@@ -1,6 +1,6 @@
 # TapTell Design-System
 
-Gilt für das Dashboard (`src/app.css`, `src/app.js`). Die Funnels selbst gestaltet jeder Kunde über sein Theme – dafür gilt dieses Dokument nicht.
+Gilt für das Dashboard (`src/app.css`, `src/app/*.js`). Die Funnels selbst gestaltet jeder Kunde über sein Theme – dafür gilt dieses Dokument nicht.
 
 Alle Werte liegen als CSS-Variablen in `:root` am Anfang von `src/app.css`. **Keine festen Pixel- oder Hex-Werte in neuen Styles** – immer ein Token verwenden. Fehlt etwas, erst hier ein Token ergänzen.
 
@@ -11,7 +11,7 @@ Alle Werte liegen als CSS-Variablen in `:root` am Anfang von `src/app.css`. **Ke
 - **Flach mit Pastell.** Keine Schatten auf Karten und Buttons, feine Linien (`--hline`), Pastellflächen. Primäre Buttons sind eine helle Markenfläche (`--brandS`) mit Schrift in `--brandT`.
 - **Farbe heißt Bedeutung.** Grün = live/erfolgreich, Gelb = Hinweis, Rot = Fehler/Löschen, Violett = Angebot. Status als Punkt mit Text, nicht als bunte Fläche.
 - **Hell und dunkel.** Jede Farbe kommt aus einem Token; `data-theme` auf `<html>` schaltet um (folgt dem System, Wahl wird gemerkt). Kein festes `#fff` für Flächen – nur Funnel-Vorschauen, QR-Codes und Schalter-Knöpfe bleiben bewusst weiß.
-- **Keine Emojis in der Oberfläche.** Icons kommen aus dem Icon-Set in `app.js` (`I('name')`).
+- **Keine Emojis in der Oberfläche.** Icons kommen aus dem Icon-Set in `src/app/01-basis.js` (`I('name')`).
 - **Texte:** kurz, konkret, per Du. Sagen, was passiert und was der Nutzer davon hat.
 - **Jeder Bildschirm braucht** einen leeren Zustand mit Nutzen-Satz und nächster Aktion.
 - **Handy:** Kopfzeile oben, Tab-Leiste unten (Safe Area beachten), Raster immer mit `minmax(0,1fr)`.
@@ -31,7 +31,7 @@ Alle Werte liegen als CSS-Variablen in `:root` am Anfang von `src/app.css`. **Ke
 | `--sky` `--rose` `--apri` `--mint` (+ `S` Fläche, `T` Schrift, `P` Pastell) | Kategorien | Icon-Kacheln der Kennzahlen, Diagramm-Reihen |
 | `--hbg` / `--hline` | Seitenhintergrund / Haarlinie | Flächen im Flat-Stil |
 | `--ok` `--warn` `--bad` `--info` `--pur` (+ `S` Fläche, `T` Text) | Status | Live, Hinweis, Fehler, Logik, Angebot |
-| `--star` `--starOff` | Bewertungen | Gefüllte und leere Sterne (`starsHtml()` in app.js) |
+| `--star` `--starOff` | Bewertungen | Gefüllte und leere Sterne (`starsHtml()` in `src/app/`) |
 
 ## Schrift
 

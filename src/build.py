@@ -7,12 +7,16 @@ touch = 'data:image/jpeg;base64,' + base64.b64encode((d/'logo-touch.jpg').read_b
 logow = 'data:image/png;base64,' + base64.b64encode((d/'logo-w.png').read_bytes()).decode()
 import re as _re
 import json as _json_mod
+# Dashboard-Code: alle Dateien aus src/app/ in Reihenfolge ihres Namens, zusammen in einer Funktion
+APP = '(function(){\n"use strict";\n' + ''.join(p.read_text() for p in sorted((d/'app').glob('*.js'))) + '})();\n'
 # supabase-js fest gepinnt – dieselben Werte wie in app.js (SUPABASE_JS / SUPABASE_JS_SRI)
-_m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", r('app.js'))
+_m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", APP)
 SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
-app = r('app.js').replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark)
+app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark)
 mail_module = (d.parent/'supabase/functions/_shared/automation-mail.mjs').read_text()
 mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ') + '\nreturn {automationMessage, sampleLead, varsFor, renderText};})();'
+report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()
+mail_script += '\nvar TTReport = (function(){\n' + report_module.replace('export function ', 'function ') + '\nreturn {reportData, reportMail, monthKey, monthBefore, monthName, funnelKind};})();'
 def page(config_tag):
     return f"""<!DOCTYPE html>
 <html lang="de">
@@ -131,7 +135,7 @@ for n in ('index.html', 'f.html'): shutil.copyfile(dep/n, d.parent/n)
 
 # ---- vercel.json: reservierte Adressen aus app.js (RESERVED_SLUGS) in den Kurzlink-Rewrite übernehmen ----
 import json as _json
-_res = _re.findall(r"'([a-z0-9-]+)'", _re.search(r"var RESERVED_SLUGS = \[([^\]]+)\]", r('app.js')).group(1))
+_res = _re.findall(r"'([a-z0-9-]+)'", _re.search(r"var RESERVED_SLUGS = \[([^\]]+)\]", APP).group(1))
 _vp = d.parent/'vercel.json'; _old = _vp.read_text()
 _src = '/:slug((?!(?:' + '|'.join(_res) + ')$)[a-z0-9][a-z0-9-]*)'
 _new = _re.sub(r'"/:slug\((?:[^"\\]|\\.)*"', lambda m: _json.dumps(_src), _old, count=1)

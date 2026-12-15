@@ -1,9 +1,9 @@
 // Box im Editor: Elemente hinein, heraus und darüber hinweg ziehen hält Reihenfolge und „Enthält“ stimmig
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { appSrc } from './_app-src.mjs';
 import vm from 'node:vm';
-const src = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = appSrc;
 const pick = (n) => { const i = src.indexOf(`function ${n}(`); assert.ok(i >= 0, n); return src.slice(i).match(/^[^\n]*\}\n|^[\s\S]*?\n\}\n/)[0]; };
 const ctx = {}; vm.createContext(ctx); vm.runInContext(['boxOf', 'boxLen', 'takeBlock', 'dropBlock'].map(pick).join('\n'), ctx);
 const page = () => ({ blocks: ['a', 'BOX', 'k1', 'k2', 'z'].map((id) => ({ id, type: id === 'BOX' ? 'box' : 'text', props: id === 'BOX' ? { count: 2 } : {} })) });
