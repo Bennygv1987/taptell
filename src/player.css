@@ -830,21 +830,34 @@ a.fp-tt:active{transform:scale(.97)}
 
 /* ---- Hinweis-Pfeil ---- */
 .fp-b[data-type=arrow]{height:0;margin:0 !important;padding:0 !important;z-index:7}
-.fp-arw{position:absolute;left:50%;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(calc(-50% + var(--ax,0px)),var(--ay,0px));color:var(--ac,var(--p));pointer-events:none;width:max-content;max-width:min(280px,80vw)}
-.fp-arw .at{font:600 calc(15px*var(--sc,1))/1.15 var(--ff);text-align:center;white-space:pre-line}
-.fp-arw .at.hand{font:700 calc(var(--asz,90px) * .27 + 4px)/1 'Caveat',cursive;transform:rotate(-4deg)}
+.fp-arw{position:absolute;left:50%;top:0;display:flex;flex-direction:column;align-items:center;gap:var(--atg,2px);transform:translate(calc(-50% + var(--ax,0px)),var(--ay,0px));color:var(--ac,var(--p));pointer-events:none;width:max-content;max-width:min(280px,80vw)}
+.fp-arw .at{font:600 calc(15px*var(--sc,1))/1.15 var(--ff);text-align:center;white-space:pre-line;max-width:var(--atw,none);transform:translate(var(--atx,0px),var(--aty,0px)) rotate(var(--atr,0deg))}
+.fp-arw .at.bg{padding:.4em .7em;border-radius:.6em}
+/* Text links/rechts: hängt am Pfeil, ohne ihn zu verschieben */
+.fp-arw:is(.t-left,.t-right) .at{position:absolute;top:50%;width:max-content;max-width:var(--atw,150px);transform:translate(var(--atx,0px),calc(-50% + var(--aty,0px))) rotate(var(--atr,0deg))}
+.fp-arw.t-left .at{right:calc(100% + var(--atg,6px));text-align:right}
+.fp-arw.t-right .at{left:calc(100% + var(--atg,6px));text-align:left}
+.fp-arw .at.hand{font:700 calc(var(--asz,90px) * .27 + 4px)/1 'Caveat',cursive}
+.fp-arw:not([style*="--atr:"]) .at.hand{--atr:-4deg}
 .fp-arw .ar{display:block;line-height:0}
 .fp-arw svg{display:block;overflow:visible}
-.fp-arw path{fill:none;stroke:currentColor;stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+.fp-arw path{fill:none;stroke:currentColor;stroke-width:var(--alw,4.2);stroke-linecap:round;stroke-linejoin:round}
+.fp-arw path.ah.f{fill:currentColor}
+/* Abheben auf Bildern und bunten Flächen */
+.fp-arw.li-light :is(svg,.at:not(.bg)){filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #fff)}
+.fp-arw.li-dark :is(svg,.at:not(.bg)){filter:drop-shadow(0 0 1.5px rgba(0,0,0,.75)) drop-shadow(0 0 4px rgba(0,0,0,.6))}
+.fp-arw.li-shadow :is(svg,.at){filter:drop-shadow(0 3px 5px rgba(0,0,0,.28))}
 .fp-arw.a-bounce svg{animation:fpArwB 1.5s ease-in-out infinite}
 .fp-arw.a-wiggle svg{animation:fpArwW 1.8s ease-in-out infinite;transform-origin:30% 10%}
 @keyframes fpArwB{50%{transform:translateY(7%)}}
 @keyframes fpArwW{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
-.fp:not(.is-edit) .fp-arw.a-draw .ap{stroke-dasharray:1;stroke-dashoffset:1;animation:fpArwD 700ms var(--ease-out) 350ms forwards}
+.fp:not(.is-edit) .fp-arw.a-draw.ds .ap{animation:fpFadeOnly 500ms ease 350ms both}
+.fp:not(.is-edit) .fp-arw.a-draw:not(.ds) .ap{stroke-dasharray:1;stroke-dashoffset:1;animation:fpArwD 700ms var(--ease-out) 350ms forwards}
 .fp:not(.is-edit) .fp-arw.a-draw .ah{stroke-dasharray:1;stroke-dashoffset:1;animation:fpArwD 260ms var(--ease-out) 1000ms forwards}
 .fp:not(.is-edit) .fp-arw.a-draw .at{animation:fpFadeOnly 400ms ease 200ms both}
 @keyframes fpArwD{to{stroke-dashoffset:0}}
 .fp.is-edit .fp-b[data-type=arrow] .fp-arw{pointer-events:auto;cursor:move;touch-action:none}
+.fp.is-edit .fp-b[data-type=arrow] .fp-arw .at{pointer-events:auto;cursor:grab;touch-action:none}
 @media (prefers-reduced-motion:reduce){.fp-arw svg{animation:none !important}.fp:not(.is-edit) .fp-arw.a-draw :is(.ap,.ah){animation:none;stroke-dashoffset:0}}
 
 /* Auswahl: Ausrichtung und Stärke von Titel/Untertitel der Antworten */

@@ -657,12 +657,20 @@ FP.ARROWS = {
   curve:{d:'M28 10 C 64 12, 92 40, 74 98'},
   loop:{d:'M18 12 C 66 2, 92 38, 62 50 C 38 58, 42 30, 62 34 C 88 40, 86 76, 70 100'},
   straight:{d:'M60 8 C 57 38, 63 68, 60 100'},
-  swoop:{d:'M12 30 C 30 6, 70 4, 84 30 C 94 50, 86 78, 66 98'}
+  swoop:{d:'M12 30 C 30 6, 70 4, 84 30 C 94 50, 86 78, 66 98'},
+  wave:{d:'M58 8 C 98 26, 22 48, 58 68 C 74 77, 66 90, 60 102'},
+  hook:{d:'M24 64 C 10 4, 98 -8, 92 48 C 90 68, 84 82, 72 98'},
+  step:{d:'M24 10 C 24 48, 24 58, 44 58 C 70 58, 76 62, 76 100'},
+  spiral:{d:'M14 10 C 70 0, 84 34, 58 40 C 36 44, 40 18, 62 26 C 92 36, 84 72, 58 70 C 38 68, 46 46, 66 54 C 90 64, 84 86, 70 104'}
 };
+/* Länge: nur die Höhe der Punkte strecken, damit Strichstärke und Spitze unverzerrt bleiben */
+FP.arrowPath = function(style, k){ var d = (FP.ARROWS[style] || FP.ARROWS.curve).d, i = 0; return !k || k === 1 ? d : d.replace(/-?\d+(?:\.\d+)?/g, function(n){ return i++ % 2 ? +(n * k).toFixed(1) : n; }); };
+/* gleicher Weg rückwärts, für die zweite Spitze am Anfang */
+FP.arrowRev = function(d){ var n = String(d).match(/-?\d+(?:\.\d+)?/g), o = []; for(var i = n.length - 2; i >= 0; i -= 2) o.push(n[i] + ' ' + n[i + 1]); return 'M' + o[0] + ' C ' + o.slice(1).join(', '); };
 /* Pfeilspitze exakt aus der Richtung am Linienende berechnen: zwei gleich lange Schenkel, symmetrisch zur Tangente */
-FP.arrowHead = function(d){
+FP.arrowHead = function(d, len){
   var n = String(d).match(/-?\d+(?:\.\d+)?/g).map(Number), k = n.length;
-  var ex = n[k-2], ey = n[k-1], cx = n[k-4], cy = n[k-3], a = Math.atan2(ey - cy, ex - cx), L = 15, s = 32 * Math.PI / 180;
+  var ex = n[k-2], ey = n[k-1], cx = n[k-4], cy = n[k-3], a = Math.atan2(ey - cy, ex - cx), L = len || 15, s = 32 * Math.PI / 180;
   var pt = function(t){ return (ex - L * Math.cos(a + t)).toFixed(1) + ' ' + (ey - L * Math.sin(a + t)).toFixed(1); };
   return 'M' + pt(-s) + ' L' + ex + ' ' + ey + ' L' + pt(s);
 };
@@ -809,10 +817,14 @@ FP.renderBlock = function(b, ctx){
       break;
     case 'arrow':
       /* Liegt über dem Inhalt (nimmt keinen Platz ein), frei verschiebbar über x/y, klickt nicht im Weg */
-      var aw = FP.ARROWS[p.style] || FP.ARROWS.curve, asz = Math.max(30, Math.min(260, +p.size || 90)), aside = p.textSide || 'start';
-      var atx = aside === 'none' || !p.text ? '' : '<span class="at'+(p.hand !== false ? ' hand' : '')+'">'+T(p.text)+'</span>';
-      var asvg = '<span class="ar" style="transform:rotate('+(+p.rotate||0)+'deg)'+(p.flip ? ' scaleX(-1)' : '')+'"><svg viewBox="0 0 120 120" width="'+asz+'" height="'+asz+'" aria-hidden="true"><path class="ap" pathLength="1" d="'+aw.d+'"/><path class="ah" pathLength="1" d="'+FP.arrowHead(aw.d)+'"/></svg></span>';
-      h = '<div class="fp-arw a-'+esc(p.anim || 'bounce')+'" role="note" style="--ax:'+(+p.x||0)+'px;--ay:'+(+p.y||0)+'px;--asz:'+asz+'px'+(p.acolor ? ';--ac:'+esc(p.acolor) : '')+'">'+(aside === 'end' ? asvg + atx : atx + asvg)+'</div>';
+      var asz = Math.max(30, Math.min(260, +p.size || 90)), aside = p.textSide || 'start', ahv = function(x){ return x != null && x !== '' && isFinite(x); };
+      var alen = Math.max(.5, Math.min(2.5, (+p.len || 100) / 100)), ad = FP.arrowPath(p.style, alen), alw = Math.max(1, Math.min(12, +p.lw || 4.2)), ahd = p.head || 'open', ahs = Math.max(6, Math.min(36, +p.headS || 15));
+      var ats = ahv(p.tSize) ? 'font-size:calc('+(+p.tSize)+'px*var(--sc,1));' : '', atc = [p.tColor ? 'color:'+esc(p.tColor) : '', p.tBg ? 'background:'+esc(p.tBg) : '', p.tAlign ? 'text-align:'+esc(p.tAlign) : '', p.tFw ? 'font-weight:'+(+p.tFw || 600) : ''].filter(Boolean).join(';');
+      var atx = aside === 'none' || !p.text ? '' : '<span class="at'+(p.hand !== false ? ' hand' : '')+(p.tBg ? ' bg' : '')+'" style="'+ats+atc+'">'+T(p.text)+'</span>';
+      var ahp = function(d){ return '<path class="ah'+(ahd === 'fill' ? ' f' : '')+'" pathLength="1" d="'+FP.arrowHead(d, ahs)+(ahd === 'fill' ? ' Z' : '')+'"/>'; };
+      var ads = p.dash === 'dash' ? ' stroke-dasharray="'+(alw * 2.2).toFixed(1)+' '+(alw * 2.4).toFixed(1)+'"' : p.dash === 'dot' ? ' stroke-dasharray="0.1 '+(alw * 2).toFixed(1)+'"' : ' pathLength="1"';
+      var asvg = '<span class="ar" style="transform:rotate('+(+p.rotate||0)+'deg)'+(p.flip ? ' scaleX(-1)' : '')+'"><svg viewBox="0 0 120 '+Math.round(120 * alen)+'" width="'+asz+'" height="'+Math.round(asz * alen)+'" aria-hidden="true"><path class="ap"'+ads+' d="'+ad+'"/>'+(ahd === 'none' ? '' : ahp(ad) + (ahd === 'both' ? ahp(FP.arrowRev(ad)) : ''))+'</svg></span>';
+      h = '<div class="fp-arw a-'+esc(p.anim || 'bounce')+' t-'+esc(aside)+(p.dash ? ' ds' : '')+(p.lift ? ' li-'+esc(p.lift) : '')+'" role="note" style="--ax:'+(+p.x||0)+'px;--ay:'+(+p.y||0)+'px;--asz:'+asz+'px'+(p.acolor ? ';--ac:'+esc(p.acolor) : '')+(+p.lw ? ';--alw:'+alw : '')+(+p.tx ? ';--atx:'+(+p.tx)+'px' : '')+(+p.ty ? ';--aty:'+(+p.ty)+'px' : '')+(ahv(p.tRot) ? ';--atr:'+(+p.tRot)+'deg' : '')+(ahv(p.tGap) ? ';--atg:'+(+p.tGap)+'px' : '')+(+p.tW ? ';--atw:'+(+p.tW)+'px' : '')+'">'+(aside === 'end' ? asvg + atx : atx + asvg)+'</div>';
       break;
     case 'lottie':
       /* Block „Animation“: eigene Lottie-Datei (Upload) oder Link zu einer .json-Datei */
