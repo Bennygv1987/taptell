@@ -143,16 +143,16 @@ _json.loads(_new)  # bleibt gültiges JSON
 if _new != _old: _vp.write_text(_new); print('vercel.json: reservierte Adressen aktualisiert')
 print('built', (d/'funnel-studio.html').stat().st_size//1024, 'KB')
 
-# ---- leads.html: Marktplatz „TapTell Leads“ (taptell.de/leads) aus src/markt/, eigenständige Seite ohne Dashboard-Code ----
+# ---- leads.html: Marktplatz „TapTell Leads“ (taptell.de/leads) aus src/markt/, eigenständige Seite mit den Dashboard-Stilen (app.css) ----
 # leads-demo.html ist dieselbe Seite mit Beispieldaten, nur lokal (gitignored und in .vercelignore).
 _ic = _re.search(r"var IP = (\{.*?\n\});", (d/'app/01-basis.js').read_text(), _re.S).group(1)
-_tok = r('app.css').split('*{box-sizing:border-box}')[0]
-_mjs = (d/'markt/markt.js').read_text().replace('/*%%ICONS%%*/{}', _ic)
-assert _ic in _mjs and ':root[data-theme="dark"]' in _tok
+_av = (d/'app/10-uebersicht.js').read_text(); _av = _av[_av.index('var BA_COLORS'):_av.index('/* Art des Funnels')]
+_mjs = (d/'markt/markt.js').read_text().replace('/*%%ICONS%%*/{}', _ic).replace('/*%%AVATAR%%*/', _av)
+assert _ic in _mjs and 'function boringAvatar' in _av
 def _leads(demo):
     font = 'https://fonts.googleapis.com/css2?' if demo else '/gf/css2?'
     head = '' if demo else f'<script>window.FS_CONFIG={FCFG};</script>\n<link rel="preconnect" href="{_cu}" crossorigin>\n<script src="{SUPABASE_JS}" integrity="{SUPABASE_JS_SRI}" crossorigin="anonymous" defer></script>\n'
-    js = 'const MARK=' + _json.dumps(mark) + ';\n' + _mjs
+    js = 'const MARK=' + _json.dumps(mark) + ', LOGO=' + _json.dumps(logo) + ', LOGOW=' + _json.dumps(logow) + ';\n' + _mjs
     run = f"<script>{(d/'markt/demo.js').read_text()}</script>\n<script>(() => {{\n{js}}})();</script>" if demo else f'<script type="module">\n{js}</script>'
     return f"""<!DOCTYPE html>
 <html lang="de">
@@ -167,7 +167,7 @@ def _leads(demo):
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <link rel="stylesheet" href="{font}family=Geist:wght@400;500;600;700&display=swap">
 {head}<style>
-{_tok}{(d/'markt/markt.css').read_text()}</style>
+{r('app.css')}{(d/'markt/markt.css').read_text()}</style>
 </head>
 <body>
 <div id="app"></div>

@@ -1,7 +1,10 @@
-/* TapTell Leads: eigener Marktplatz (taptell.de/leads). Gleiche Anmeldung wie das Dashboard, sonst eigenständig.
+/* TapTell Leads: eigener Marktplatz (taptell.de/leads). Gleiche Anmeldung wie das Dashboard, gleiche Oberfläche (src/app.css), sonst eigenständig.
    Alle Daten kommen über die Funktionen aus supabase/leadmarkt.sql. Kontaktdaten erreichen den Browser erst nach dem Kauf,
    das Unscharfe davor ist nur Platzhaltertext. Lokal ohne Datenbank: leads-demo.html (src/markt/demo.js). */
 const IC = /*%%ICONS%%*/{};
+/* dieselben Gesichter wie bei den Kontakten im Dashboard */
+/*%%AVATAR%%*/
+const avatar = n => '<span class="avc ba">' + boringAvatar(n || '?') + '</span>';
 IC.lock = '<rect x="5" y="11" width="14" height="10" rx="3"/><path class="bow" d="M8 11V7.5a4 4 0 018 0V11"/>';
 IC.pin = '<path d="M12 21s-7-5.7-7-11a7 7 0 0114 0c0 5.300-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/>';
 IC.wallet = '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h1.500"/><path d="M6 6l9-3 1.500 3"/>';
@@ -21,7 +24,7 @@ const STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Ang
 const REASONS = ['Nummer falsch', 'Nicht erreichbar', 'Doppelt erhalten', 'Kein Interesse angefragt', 'Angaben falsch'];
 
 let sb = null, call = null, seen = null, pollT = null;
-const S = {me:null, user:null, tab:'markt', as:null, sort:'neu', top:false, feed:[], mine:{sales:[], ledger:[]}, adm:null, ready:false};
+const S = {me:null, user:null, tab:'markt', as:null, flt:'alle', sort:'neu', q:'', st:'all', ast:'all', feed:[], mine:{sales:[], ledger:[]}, adm:null};
 const buyer = () => S.me && S.me.client;
 const asArg = () => S.as ? {p_client:S.as} : {};
 
@@ -30,64 +33,98 @@ function ring(s, big){
   const g = grade(s), r = 21, c = 2 * Math.PI * r;
   return '<span class="ring ' + g[1] + (big ? ' big' : '') + '" role="img" aria-label="Score ' + s + ' von 100, ' + g[0] + '"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="' + r + '"/><circle class="v" cx="24" cy="24" r="' + r + '" style="stroke-dasharray:' + c.toFixed(1) + ';--c:' + c.toFixed(1) + ';stroke-dashoffset:' + (c * (1 - s / 100)).toFixed(1) + '"/></svg><b>' + s + '</b></span>';
 }
-const place = z => region(z) ? 'Raum ' + region(z) : 'PLZ ' + z;
-const slots = o => o.max === 1 ? 'Exklusiv, nur ein Käufer' : 'Noch ' + (o.max - o.sold) + ' von ' + o.max + ' Plätzen';
-const facts = a => a.map(x => '<div><dt>' + esc(x.label) + '</dt><dd>' + esc(x.value) + '</dd></div>').join('');
-const veil = o => '<div class="veil"><span class="lk">' + I('lock', 17) + '</span><div aria-hidden="true"><b class="bl">Maxima Mustermann</b>' + (o.phone ? '<i class="bl">0150 12 34 56 78</i>' : '') + (o.email ? '<i class="bl">name@beispiel.de</i>' : '') + '</div><span class="sr">Kontaktdaten sind bis zum Freischalten gesperrt</span></div>';
-function parts(a){ return '<ul class="parts">' + a.map(x => '<li><span>' + esc(x.label) + '</span><small>' + esc(x.note) + '</small><i><u style="--v:' + (x.m ? x.p / x.m : 0) + '"></u></i></li>').join('') + '</ul>'; }
+const place = z => region(z) ? 'Raum ' + region(z) : 'PLZ ' + (z || '–');
+const slots = o => o.max === 1 ? 'Exklusiv' : 'Noch ' + (o.max - o.sold) + ' von ' + o.max;
+const day = t => Date.now() - Date.parse(t) < 864e5;
+const sec = (t, body, d, n) => '<div class="ldsec" style="--d:' + d + '"><h3>' + t + (n ? '<span>' + n + '</span>' : '') + '</h3>' + body + '</div>';
+const answers = a => '<div class="ldans">' + a.map(x => '<div><span class="k">' + esc(x.label) + '</span><span class="v">' + esc(x.value) + '</span></div>').join('') + '</div>';
+const parts = a => '<div class="mparts">' + a.map(x => '<div><span>' + esc(x.label) + '<small>' + esc(x.note) + '</small></span><i><u style="--v:' + (x.m ? x.p / x.m : 0) + '"></u></i></div>').join('') + '</div><p class="ldnone" style="margin-top:10px">Aus den Angaben berechnet. Geprüft wird, ob sie plausibel sind, nicht die Person selbst.</p>';
+const veil = o => '<div class="veil"><span class="lk">' + I('lock', 16) + '</span><div aria-hidden="true"><b class="bl">Maxima Mustermann</b>' + (o.phone ? '<i class="bl">0150 12 34 56 78</i>' : '') + (o.email ? '<i class="bl">name@beispiel.de</i>' : '') + '</div><span class="sr">Kontaktdaten sind bis zum Freischalten gesperrt</span></div>';
+const card = (cls, tone, ic, lb, val, sub, attr) => '<div class="card hk ' + cls + ' hrv"><span class="hic t-' + tone + '">' + I(ic, 20) + '</span><span class="lb">' + lb + '</span><span class="v"' + (attr || '') + '>' + val + '</span><span class="tr"><span class="x">' + sub + '</span></span></div>';
+const num = n => ' data-to="' + n + '"';
+const ph = (t, p, r) => '<div class="ph hrv"><div><h1>' + t + '</h1><p>' + p + '</p></div><div class="sp"></div>' + (r || '') + '</div>';
+const empty = (ic, t, p, b) => '<div class="hempty">' + I(ic, 22) + '<b>' + t + '</b><span>' + p + '</span>' + (b || '') + '</div>';
+const table = (heads, rows) => '<div class="hscroll"><table class="htable ctab mtab"><thead><tr>' + heads.map(h => '<th' + (h[1] ? ' class="' + h[1] + '"' : '') + '>' + h[0] + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+const seg = (a, cur, list) => '<div class="seg cseg">' + list.map(x => '<button class="' + (cur === x[0] ? 'on' : '') + '" aria-pressed="' + (cur === x[0]) + '" data-a="' + a + '" data-v="' + x[0] + '">' + x[1] + (x[2] != null ? ' <span>' + x[2] + '</span>' : '') + '</button>').join('') + '</div>';
+const search = p => '<label class="search">' + I('search') + '<input id="q" placeholder="' + p + '" value="' + esc(S.q) + '"></label>';
+const hit = a => !S.q || a.join(' ').toLowerCase().includes(S.q.toLowerCase());
+const tone = k => ({top:'s-gewonnen', good:'s-kontaktiert', mid:'s-angebot', low:'s-verloren'}[k] || '');
 function toast(msg, label, fn){
   let w = $('.toasts'); if(!w){ w = document.createElement('div'); w.className = 'toasts'; w.setAttribute('role', 'status'); document.body.append(w); }
-  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = esc(msg) + (label ? '<button>' + esc(label) + '</button>' : '');
-  const bye = () => { t.classList.add('out'); setTimeout(() => t.remove(), 220); };
-  if(label) t.lastChild.onclick = () => { bye(); fn(); };
-  w.append(t); setTimeout(bye, label ? 7000 : 3600);
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = I('check', 15) + esc(msg) + (label ? '<button class="tact">' + esc(label) + '</button>' : '');
+  if(label) t.lastChild.onclick = () => { t.remove(); fn(); };
+  w.append(t); setTimeout(() => t.remove(), label ? 7000 : 3200);
 }
 const oops = e => toast(String(e && e.message || e).replace(/^.*?(Failed to fetch|NetworkError).*$/i, 'Keine Verbindung. Bitte gleich noch einmal versuchen.'));
+const busy = () => !!$('.drw,.mbg');
 
-/* ---------- Blatt: am Rechner mittig, auf dem Handy von unten (ziehbar) ---------- */
-function sheet(html, opts){
-  opts = opts || {};
-  const bg = document.createElement('div'), back = document.activeElement; bg.className = 'bg';
-  bg.innerHTML = '<div class="sheet' + (opts.slim ? ' slim' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(opts.label || 'Details') + '" tabindex="-1"><div class="grab"></div><button class="cls" data-close aria-label="Schließen">' + I('x', 16) + '</button><div class="sc"></div></div>';
-  const el = bg.firstChild, sc = $('.sc', el); sc.innerHTML = html;
-  let done = false;
-  const close = () => { if(done) return; done = true; document.removeEventListener('keydown', key); bg.classList.add('out'); setTimeout(() => bg.remove(), CALM.matches ? 120 : 240); if(back && back.isConnected) back.focus({preventScroll:true}); if(opts.onClose) opts.onClose(); };
-  const key = e => {
-    if($$('.bg:not(.out)').pop() !== bg) return;
-    if(e.key === 'Escape') return close();
-    if(e.key !== 'Tab') return;
-    const f = $$('button:not([disabled]),a[href],input,select,textarea,[tabindex="0"]', el).filter(x => x.offsetParent); if(!f.length) return;
-    const a = document.activeElement; if(e.shiftKey && (a === f[0] || a === el)){ e.preventDefault(); f[f.length - 1].focus(); } else if(!e.shiftKey && a === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
-  };
-  bg.addEventListener('pointerdown', e => { if(e.target === bg) close(); });
-  bg.addEventListener('click', e => { if(e.target.closest('[data-close]')) close(); });
-  document.addEventListener('keydown', key);
-  /* Ziehen am Griff: folgt dem Finger 1:1, schließt bei Schwung oder nach einem Drittel */
-  const grab = $('.grab', el); let d = null;
-  grab.addEventListener('pointerdown', e => { if(d) return; d = {id:e.pointerId, y:e.clientY, dy:0, t:e.timeStamp, v:0, l:e.clientY}; grab.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
-  grab.addEventListener('pointermove', e => { if(!d || e.pointerId !== d.id) return; d.v = (e.clientY - d.l) / Math.max(1, e.timeStamp - d.t); d.l = e.clientY; d.t = e.timeStamp; d.dy = e.clientY - d.y; el.style.transform = 'translateY(' + (d.dy < 0 ? d.dy * .15 : d.dy) + 'px)'; });
-  const end = e => { if(!d || e.pointerId !== d.id) return; const x = d; d = null; el.style.transition = ''; if(x.dy > 0 && (x.v > .35 || x.dy > el.offsetHeight / 3)) close(); else el.style.transform = ''; };
-  grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
-  document.body.append(bg); el.focus({preventScroll:true});
-  return {el, sc, close};
+/* Tastatur: Esc schließt das oberste Fenster, Tab bleibt darin, Pfeile blättern */
+document.addEventListener('keydown', e => {
+  const top = $$('.mbg,.drw:not(.out)').pop(); if(!top) return;
+  if(e.key === 'Escape') return top._close();
+  if(top._nav && /^Arrow(Up|Down)$/.test(e.key) && !/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); return top._nav(e.key === 'ArrowDown' ? 1 : -1); }
+  if(e.key !== 'Tab') return;
+  const f = $$('button:not([disabled]),a[href],input,select,textarea', top).filter(x => x.offsetParent); if(!f.length) return;
+  const a = document.activeElement, out = !top.contains(a); if(e.shiftKey && (a === f[0] || out || a === top)){ e.preventDefault(); f[f.length - 1].focus(); } else if(!e.shiftKey && (a === f[f.length - 1] || out)){ e.preventDefault(); f[0].focus(); }
+});
+/* Detailansicht von rechts, wie bei den Kontakten */
+function drawer(html, o){
+  let d = $('.drw.ld:not(.out)'); const ids = o.ids || [], pos = ids.indexOf(o.id);
+  const inner = '<div class="ldh"><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger (↑)"' + (pos <= 0 ? ' disabled' : '') + '>' + I('chevUp') + '</button><button class="btn ghost sm ic" data-nav="1" title="Nächster (↓)"' + (pos < 0 || pos >= ids.length - 1 ? ' disabled' : '') + '>' + I('chevDown') + '</button>' + (pos >= 0 ? '<span class="ldpos">' + (pos + 1) + ' von ' + ids.length + '</span>' : '') + '<span class="sp"></span><button class="btn ghost sm ic" data-x title="Schließen (Esc)">' + I('x') + '</button></div><div class="db"><div class="ldc">' + html + '</div></div>' + (o.foot ? '<div class="mbuy">' + o.foot + '</div>' : '');
+  if(d){ if(d._leave) d._leave(); d.innerHTML = inner; d.classList.add('swap'); }
+  else {
+    const bg = document.createElement('div'), back = document.activeElement; bg.className = 'drwbg'; d = document.createElement('aside'); d.className = 'drw ld'; d.tabIndex = -1; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.innerHTML = inner; document.body.append(bg, d);
+    d._close = () => { if(d.classList.contains('out')) return; if(d._leave) d._leave(); d.classList.add('out'); bg.classList.add('out'); setTimeout(() => { d.remove(); bg.remove(); paint(); if(back && back.isConnected) back.focus({preventScroll:true}); }, CALM.matches ? 160 : 220); };
+    bg.onclick = d._close; d.addEventListener('click', e => { if(e.target.closest('[data-x]')) return d._close(); const n = e.target.closest('[data-nav]'); if(n) d._nav(+n.dataset.nav); });
+    d.focus({preventScroll:true});
+  }
+  d.setAttribute('aria-label', o.label); d._leave = o.leave || null; d._nav = k => { const n = ids[pos + k]; if(n) o.open(n); };
+  return d;
+}
+function dialog(o){
+  const bg = document.createElement('div'), back = document.activeElement; bg.className = 'mbg';
+  bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '" tabindex="-1"><div class="mh"><div><h2>' + esc(o.title) + '</h2><p>' + esc(o.sub || '') + '</p></div><button class="btn ghost sm ic x" style="margin-left:auto" data-close aria-label="Schließen">' + I('x') + '</button></div><div class="mb">' + o.body + '</div><div class="mf"><button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>' + esc(o.ok) + '</button></div></div>';
+  bg._close = () => { bg.remove(); if(back && back.isConnected) back.focus({preventScroll:true}); };
+  bg.addEventListener('mousedown', e => { if(e.target === bg) bg._close(); }); bg.addEventListener('click', e => { if(e.target.closest('[data-close]')) bg._close(); });
+  document.body.append(bg); bg.firstChild.focus({preventScroll:true});
+  const ok = $('[data-ok]', bg); ok.onclick = async () => { ok.disabled = true; try{ if(await o.run(bg) === false){ ok.disabled = false; return; } bg._close(); }catch(e){ ok.disabled = false; oops(e); } };
+  return bg;
 }
 
-/* ---------- Rahmen ---------- */
-const TABS = [['markt', 'Marktplatz', 'grid'], ['meine', 'Meine Leads', 'users'], ['konto', 'Guthaben', 'wallet']];
+/* ---------- Rahmen: Seitenleiste wie im Dashboard ---------- */
+const admin = () => S.me.admin && !S.as;
+function navItems(){
+  if(admin()) return [['a-leads', 'Alle Leads', 'inbox', S.adm.offers.length], ['a-sales', 'Verkäufe', 'receipt', S.adm.sales.filter(s => s.claim === 'open').length], ['a-buyers', 'Käufer', 'folder', S.adm.buyers.length], ['a-funnels', 'Funnels', 'funnel', S.adm.funnels.length]];
+  return [['markt', 'Marktplatz', 'zap', S.feed.length], ['meine', 'Meine Leads', 'users', S.mine.sales.filter(s => s.status === 'neu' && !s.claim).length], ['konto', 'Guthaben', 'wallet']];
+}
+function sideHtml(){
+  const nav = navItems(), opts = S.me.admin && S.adm ? S.adm.buyers.filter(b => b.enabled) : [];
+  return '<div class="brand tt"><div class="ttrow"><img class="lg-m" src="' + MARK + '" alt="" aria-hidden="true"><span class="ttwm"><img class="lg-l" src="' + LOGO + '" alt="TapTell"><img class="lg-d" src="' + LOGOW + '" alt="" aria-hidden="true"><small>Leads · Beta</small></span></div></div>'
+    + (S.me.admin ? '<label class="scope mscope"><span class="sav">' + I(S.as ? 'eye' : 'grid', 14) + '</span><span class="stx"><small>Ansicht als</small><b>' + esc(S.as ? buyer() && buyer().name : 'Admin') + '</b></span>' + I('chevDown', 14) + '<select data-as aria-label="Ansicht wechseln"><option value="">Admin</option>' + opts.map(b => '<option value="' + esc(b.id) + '"' + (S.as === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('') + '</select></label>' : '')
+    + nav.map(n => '<button class="nav' + (S.tab === n[0] ? ' on' : '') + '" data-a="tab" data-v="' + n[0] + '"' + (S.tab === n[0] ? ' aria-current="page"' : '') + '>' + I(n[2]) + n[1] + (n[3] ? '<span class="ct">' + n[3] + '</span>' : '') + '</button>').join('')
+    + '<div class="sec">TapTell</div><a class="nav" href="' + (window.TTL_DEMO ? '#' : '/app') + '">' + I('left') + 'Zum Dashboard</a>'
+    + '<div class="foot"><div class="mbal">' + (buyer() ? '<small>Guthaben</small><b id="bal" data-c="' + buyer().balance + '">' + eur(buyer().balance) + '</b>' : '<small>TapTell Leads</small><b>Verwaltung</b>') + '</div><button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">' + I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 15) + '</button></div>';
+}
 function frame(){
-  const adm = S.me.admin && !S.as, tabs = adm ? [] : TABS;
-  $('#app').innerHTML = (S.as ? '<div class="asb"><span>Testansicht als <b>' + esc(buyer() ? buyer().name : '') + '</b></span><button data-a="asEnd">Beenden</button></div>' : '')
-    + '<header class="hd"><a class="logo" href="/leads" data-a="home"><img src="' + MARK + '" alt=""><span>TapTell <b>Leads</b></span><em>Beta</em></a>'
-    + (tabs.length ? '<nav class="tabs" aria-label="Bereiche"><i class="ind" aria-hidden="true"></i>' + tabs.map(t => '<button data-a="tab" data-v="' + t[0] + '">' + I(t[2], 20) + '<span>' + t[1] + '</span></button>').join('') + '</nav>' : '<span class="tabs none"></span>')
-    + '<div class="rt">' + (buyer() ? '<button class="bal" data-a="tab" data-v="konto" aria-label="Guthaben"><span id="bal" data-c="' + buyer().balance + '">' + eur(buyer().balance) + '</span></button>' : '')
-    + '<button class="ib" data-a="theme" aria-label="Hell oder dunkel">' + I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 17) + '</button><a class="ib" href="' + (window.TTL_DEMO ? '#' : '/app') + '" aria-label="Zum Dashboard" title="Zum Dashboard">' + I('ext', 17) + '</a></div></header><main id="main"></main>';
-  paint();
+  $('#app').innerHTML = '<div class="shell"><aside class="side"></aside><header class="mtop"></header><main class="main" id="main"></main><nav class="tabbar" aria-label="Navigation"></nav></div>'; paint(true);
 }
-function mark(){
-  $$('.tabs button').forEach(b => { const on = b.dataset.v === S.tab; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
-  const on = $('.tabs .on'), ind = $('.tabs .ind'); if(on && ind){ ind.style.transform = 'translateX(' + on.offsetLeft + 'px)'; ind.style.width = on.offsetWidth + 'px'; if(!ind.dataset.ok) requestAnimationFrame(() => { ind.dataset.ok = 1; }); }
+function paint(first){
+  const m = $('#main'); if(!m) return; const nav = navItems(); if(!nav.some(n => n[0] === S.tab)) S.tab = nav[0][0];
+  $('.side').innerHTML = sideHtml();
+  $('.mtop').innerHTML = '<img class="lg-m" src="' + MARK + '" alt="" aria-hidden="true"><b>Leads</b><span style="flex:1"></span>' + (S.as ? '<button class="btn sm" data-a="asEnd">Zur Admin-Ansicht</button>' : '') + (buyer() ? '<button class="btn sm" data-a="tab" data-v="konto">' + eur(buyer().balance) + '</button>' : '') + '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">' + I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 16) + '</button><a class="btn ghost sm ic" href="/app" title="Zum Dashboard">' + I('ext', 16) + '</a>';
+  $('.tabbar').innerHTML = nav.map(n => '<button class="' + (S.tab === n[0] ? 'on' : '') + '" data-a="tab" data-v="' + n[0] + '">' + I(n[2], 20) + '<span>' + n[1] + '</span></button>').join('');
+  const act = document.activeElement, inQ = act && act.id === 'q' ? act.selectionStart : null, top = m.scrollTop;
+  m.innerHTML = '<div class="page v3 cts">' + {markt:vMarkt, meine:vMine, konto:vKonto, 'a-leads':vaLeads, 'a-sales':vaSales, 'a-buyers':vaBuyers, 'a-funnels':vaFunnels}[S.tab]() + '</div>';
+  if(inQ != null){ const q = $('#q'); if(q){ q.focus(); q.setSelectionRange(inQ, inQ); } }
+  m.scrollTop = first ? 0 : top; mount(m.firstChild, first);
 }
-function paint(){ const m = $('#main'); if(!m) return; mark(); m.className = S.tab; m.innerHTML = S.me.admin && !S.as ? vAdmin() : S.tab === 'meine' ? vMine() : S.tab === 'konto' ? vKonto() : vMarkt(); if($('#grid')) cards(false); }
+/* Nur beim Öffnen einer Ansicht: Karten blenden ein, Zahlen zählen hoch */
+function mount(root, first){
+  const show = (el, v) => { el.textContent = Math.round(v).toLocaleString('de-DE') + (el.dataset.suf || ''); };
+  $$('.v[data-to]', root).forEach(el => { const to = +el.dataset.to; if(!first || CALM.matches) return show(el, to); const t0 = performance.now(); (function st(t){ const p = Math.min(1, (t - t0) / 700); show(el, to * (1 - Math.pow(1 - p, 4))); if(p < 1) requestAnimationFrame(st); })(t0); });
+  if(!first) return;
+  $$('.hrv', root).forEach((el, i) => el.style.setProperty('--d', Math.min(i, 6) * 40 + 'ms')); root.classList.add('hanim'); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('hin'))); setTimeout(() => root.classList.add('hin'), 150);
+}
 /* Guthaben zählt sichtbar zum neuen Stand */
 function balance(to){
   const b = $('#bal'); if(buyer()) buyer().balance = to; if(!b) return;
@@ -97,146 +134,165 @@ function balance(to){
 }
 
 /* ---------- Marktplatz ---------- */
-function vMarkt(){
-  const b = buyer(), area = b.zips.length ? 'PLZ ' + b.zips.slice(0, 4).join(', ') + (b.zips.length > 4 ? ' und weiteren' : '') : 'ganz Deutschland';
-  return '<div class="hero"><h1>Neue Anfragen.<br><span>Bereit für deinen Anruf.</span></h1><p>' + esc(b.branches.length ? b.branches.join(', ') : 'Alle Branchen') + ' aus ' + esc(area) + '. Du zahlst nur, was du freischaltest.</p></div>'
-    + '<div class="bar"><div class="seg" role="group" aria-label="Sortierung">' + [['neu', 'Neueste'], ['score', 'Beste'], ['preis', 'Günstigste']].map(x => '<button data-a="sort" data-v="' + x[0] + '" aria-pressed="' + (S.sort === x[0]) + '">' + x[1] + '</button>').join('') + '</div><button class="chip" data-a="top" aria-pressed="' + S.top + '">' + I('star', 14) + 'Nur Score ab 80</button></div><div class="grid" id="grid"></div>';
-}
-function card(o, i, fresh){
-  const g = grade(o.score);
-  return '<article class="card' + (fresh ? ' in' : '') + '" data-id="' + esc(o.id) + '" data-a="open" style="--i:' + Math.min(i, 8) + '"><header>' + ring(o.score) + '<div><h2>' + esc(o.branch) + '</h2><p>' + I('pin', 13) + esc(place(o.zip)) + '</p></div><time>' + ago(o.created_at) + '</time></header>'
-    + '<dl>' + facts(o.preview.slice(0, 4)) + '</dl>' + veil(o)
-    + '<footer><div><b>' + eur(o.price) + '</b><small>' + slots(o) + '</small></div><button class="btn pri" data-a="open" data-id="' + esc(o.id) + '" aria-label="' + esc(o.branch + ', ' + place(o.zip) + ', Score ' + o.score + ', ' + g[0]) + ', für ' + eur(o.price) + ' ansehen und freischalten">Freischalten</button></footer></article>';
-}
 function shown(){
   const by = {neu:(a, b) => Date.parse(b.created_at) - Date.parse(a.created_at), score:(a, b) => b.score - a.score, preis:(a, b) => a.price - b.price}[S.sort];
-  return S.feed.filter(o => !S.top || o.score >= 80).sort(by);
+  return S.feed.filter(o => (S.flt === 'alle' || (S.flt === 'top' ? o.score >= 80 : S.flt === 'heute' ? day(o.created_at) : o.max === 1)) && hit([o.branch, place(o.zip), o.zip, ...o.preview.map(x => x.value)])).sort(by);
 }
-/* Karten neu zeichnen; verbleibende gleiten an ihren neuen Platz */
-function cards(move){
-  const g = $('#grid'); if(!g) return; const was = {}, list = shown();
-  $$('.card', g).forEach(c => { was[c.dataset.id] = c.getBoundingClientRect(); });
-  g.innerHTML = list.length ? list.map((o, i) => card(o, i, !was[o.id])).join('')
-    : '<div class="none0"><span>' + I('bell', 22) + '</span><h2>' + (S.feed.length ? 'Kein Lead mit Score ab 80' : 'Gerade ist nichts Neues da') + '</h2><p>' + (S.feed.length ? 'Schalte den Filter aus, dann siehst du alle.' : 'Sobald eine passende Anfrage eingeht, erscheint sie hier von selbst.') + '</p></div>';
-  if(move && !CALM.matches) $$('.card', g).forEach(c => { const a = was[c.dataset.id]; if(!a) return; const b = c.getBoundingClientRect(), x = a.left - b.left, y = a.top - b.top; if(x || y) c.animate([{transform:'translate(' + x + 'px,' + y + 'px)'}, {transform:'none'}], {duration:280, easing:'cubic-bezier(.77,0,.175,1)'}); });
+function vMarkt(){
+  const b = buyer(), f = S.feed, l = shown(), avg = f.length ? Math.round(f.reduce((n, o) => n + o.score, 0) / f.length) : 0;
+  const area = b.zips.length ? 'PLZ ' + b.zips.slice(0, 4).join(', ') + (b.zips.length > 4 ? ' und mehr' : '') : 'ganz Deutschland';
+  return ph('Marktplatz', esc(b.branches.length ? b.branches.join(', ') : 'Alle Branchen') + ' aus ' + esc(area) + '. Du zahlst nur, was du freischaltest.')
+    + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Verfügbar', '0', 'passend zu deinem Gebiet', num(f.length)) + card('', 'sky', 'clock', 'Neu heute', '0', 'in den letzten 24 Stunden', num(f.filter(o => day(o.created_at)).length)) + card('', 'mint', 'star', 'Ø Score', '0', f.filter(o => o.score >= 80).length + ' davon sehr gut', num(avg)) + card('', 'apri', 'wallet', 'Guthaben', eur(b.balance), S.mine.sales.length + ' Leads freigeschaltet') + '</section>'
+    + '<div class="card ctl hrv"><div class="ctb">' + seg('flt', S.flt, [['alle', 'Alle', f.length], ['heute', 'Neu', f.filter(o => day(o.created_at)).length], ['top', 'Score ab 80', f.filter(o => o.score >= 80).length], ['ex', 'Exklusiv', f.filter(o => o.max === 1).length]])
+    + '<select class="inp" data-sort aria-label="Sortierung">' + [['neu', 'Neueste zuerst'], ['score', 'Bester Score'], ['preis', 'Günstigste zuerst']].map(x => '<option value="' + x[0] + '"' + (S.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>' + search('Ort, PLZ, Angabe …') + '</div>'
+    + (l.length ? table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], l.map(o => '<tr data-a="open" data-id="' + esc(o.id) + '"' + (S.fresh && S.fresh.has(o.id) ? ' class="fresh"' : '') + '><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</small></div></div></td>'
+      + '<td class="hm cans"><span class="csum two">' + o.preview.slice(0, 4).map(x => esc(x.value)).join(' · ') + '</span></td><td class="hm"><div class="mveil">' + I('lock', 13) + '<span class="bl" aria-hidden="true">Maxima Mustermann</span></div></td>'
+      + '<td class="pr"><div class="mprice"><span><b>' + eur(o.price) + '</b><small>' + slots(o) + '</small></span><button class="btn pri sm" data-a="open" data-id="' + esc(o.id) + '" aria-label="' + esc(o.branch + ', ' + place(o.zip)) + ' freischalten">Freischalten</button></div></td></tr>'))
+      : empty('inbox', f.length ? 'Nichts gefunden' : 'Gerade ist nichts Neues da', f.length ? 'Probier einen anderen Filter.' : 'Sobald eine passende Anfrage eingeht, erscheint sie hier von selbst.')) + '</div>';
 }
+const hero = (av, title, meta, more) => '<div class="ldhero" style="--d:0">' + av + '<h2>' + esc(title) + '</h2><div class="ldmeta">' + meta.join('<span class="dot"></span>') + '</div>' + (more || '') + '</div>';
 function openOffer(id){
   const o = S.feed.find(x => x.id === id); if(!o) return;
   const b = buyer(), g = grade(o.score), ok = b.balance >= o.price;
-  const s = sheet('<div class="sh">' + ring(o.score, true) + '<div><h2>' + esc(o.branch) + '</h2><p>' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</p></div></div>'
-    + '<div id="ct">' + veil(o) + '</div><dl class="all">' + facts(o.preview) + '</dl><details class="why"><summary><span>Score ' + o.score + ' · ' + g[0] + '</span>' + I('chevDown', 16) + '</summary>' + parts(o.parts) + '<p>Automatisch aus den Angaben berechnet. Geprüft wird, ob sie plausibel sind, nicht die Person selbst.</p></details>'
-    + '<div class="buy"><div class="sum"><span>' + slots(o) + '</span><span>' + (ok ? 'Guthaben danach ' + eur(b.balance - o.price) : 'Dein Guthaben: ' + eur(b.balance)) + '</span></div><button class="btn pri xl" id="go"' + (ok ? '' : ' disabled') + '><span>' + (ok ? 'Für ' + eur(o.price) + ' freischalten' : 'Guthaben reicht nicht') + '</span></button><small>Stimmt etwas nicht, kannst du den Lead 3 Tage lang reklamieren.</small></div>', {label:o.branch + ', ' + place(o.zip), onClose:() => cards(true)});
-  $('#go', s.el).onclick = async e => {
+  const d = drawer(hero(ring(o.score, true), o.branch, ['<span class="ldk t-brand">' + I('lock', 12) + slots(o) + '</span>', '<span>' + esc(place(o.zip)) + '</span>', '<span>' + ago(o.created_at) + '</span>', '<span>' + left(o.expires_at) + '</span>'], '<div id="ct">' + veil(o) + '</div>')
+    + sec('Angaben', answers(o.preview), 1, o.preview.length) + sec('Score ' + o.score + ' · ' + g[0], parts(o.parts), 2), {id, ids:shown().map(x => x.id), open:openOffer, label:o.branch + ', ' + place(o.zip),
+    foot:'<div><b>' + eur(o.price) + '</b><small>' + (ok ? 'Danach noch ' + eur(b.balance - o.price) : 'Guthaben: ' + eur(b.balance)) + '</small></div><button class="btn mgo" id="go"' + (ok ? '' : ' disabled') + '>' + I('lock', 16) + (ok ? 'Freischalten' : 'Guthaben reicht nicht') + '</button>'});
+  $('#go', d).onclick = async e => {
     const btn = e.currentTarget; btn.classList.add('busy'); btn.disabled = true;
     try{
       const sale = await call('market_buy', Object.assign({p_offer:o.id, p_price:o.price}, asArg()));
       S.feed = S.feed.filter(x => x.id !== o.id); S.mine.sales.unshift(sale); S.mine.ledger.unshift({amount:-sale.price, kind:'purchase', note:'', at:sale.created_at});
       balance(b.balance - sale.price);
-      $('#ct', s.el).innerHTML = contact(sale, true);
-      $('.buy', s.el).innerHTML = '<div class="acts">' + acts(sale) + '</div><small>Gespeichert unter „Meine Leads“.</small>';
-      const f = $('.acts a', s.el); if(f) f.focus({preventScroll:true}); s.sc.scrollTo({top:0, behavior:CALM.matches ? 'auto' : 'smooth'});
-    }catch(err){ btn.classList.remove('busy'); btn.disabled = false; oops(err); if(/vergeben|angeboten|Preis/.test(err.message)){ s.close(); load(); } }
+      if($('#go') !== btn) return toast('Freigeschaltet, du findest den Lead unter „Meine Leads“');
+      $('#ct', d).innerHTML = contact(sale, true); $('.db', d).scrollTo({top:0, behavior:CALM.matches ? 'auto' : 'smooth'});
+      $('.mbuy', d).innerHTML = '<div><b>Freigeschaltet</b><small>Gespeichert unter „Meine Leads“</small></div><button class="btn" id="tom">Öffnen</button>';
+      $('#tom', d).onclick = () => { S.tab = 'meine'; paint(); openSale(sale.id); };
+      const a = $('.ldacts a', d); if(a) a.focus({preventScroll:true});
+    }catch(err){ btn.classList.remove('busy'); btn.disabled = false; oops(err); if(/vergeben|angeboten|Preis/.test(err.message)){ d._close(); load().catch(() => {}); } }
   };
 }
-const telHref = p => 'tel:' + String(p).replace(/[^\d+]/g, '');
+const tel = p => String(p).replace(/[^\d+]/g, ''), wa = p => 'https://wa.me/' + tel(p).replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '49');
 function contact(x, fresh){
-  if(!x.contact) return '<div class="veil"><span class="lk">' + I('lock', 17) + '</span><p>' + (x.gone ? 'Die Kontaktdaten wurden auf Wunsch der Person gelöscht.' : 'Reklamation angenommen, dein Guthaben ist zurück.') + '</p></div>';
-  const c = x.contact; return '<div class="veil open' + (fresh ? ' rev' : '') + '"><span class="lk">' + I(fresh ? 'lock' : 'user', 17) + '</span><div><b>' + esc(c.name || 'Ohne Namen') + '</b>' + (c.phone ? '<a href="' + esc(telHref(c.phone)) + '">' + esc(c.phone) + '</a>' : '') + (c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a>' : '') + '</div></div>';
+  if(!x.contact) return '<div class="veil"><span class="lk">' + I('lock', 16) + '</span><p>' + (x.gone ? 'Die Kontaktdaten wurden auf Wunsch der Person gelöscht.' : 'Reklamation angenommen, dein Guthaben ist zurück.') + '</p></div>';
+  const c = x.contact, A = [];
+  if(c.phone) A.push('<a class="lda pri" href="tel:' + esc(tel(c.phone)) + '">' + I('tel') + 'Anrufen</a>', '<a class="lda" href="' + esc(wa(c.phone)) + '" target="_blank" rel="noopener">' + I('wa') + 'WhatsApp</a>');
+  if(c.email) A.push('<a class="lda' + (c.phone ? '' : ' pri') + '" href="mailto:' + esc(c.email) + '">' + I('mail') + 'E-Mail</a>');
+  return (fresh ? '<div class="veil rev"><span class="lk">' + I('lock', 16) + '</span><div><b>' + esc(c.name || 'Ohne Namen') + '</b>' + (c.phone ? '<i>' + esc(c.phone) + '</i>' : '') + (c.email ? '<i>' + esc(c.email) + '</i>' : '') + '</div></div>' : '') + '<div class="ldacts' + (fresh ? ' late' : '') + '">' + A.join('') + '</div>';
 }
-const acts = x => !x.contact ? '' : (x.contact.phone ? '<a class="btn pri xl" href="' + esc(telHref(x.contact.phone)) + '">' + I('tel', 17) + 'Anrufen</a>' : '') + (x.contact.email ? '<a class="btn xl" href="mailto:' + esc(x.contact.email) + '">' + I('mail', 17) + 'E-Mail</a>' : '');
 
 /* ---------- Meine Leads ---------- */
-const stName = s => (STATUS.find(x => x[0] === s) || ['', s])[1];
-const CL = {open:['Reklamation wird geprüft', 'mid'], accepted:['Erstattet', 'top'], rejected:['Reklamation abgelehnt', 'low']};
+const CL = {open:['Reklamation läuft', 'mid'], accepted:['Erstattet', 'top'], rejected:['Reklamation abgelehnt', 'low']};
+const pill = (cls, t) => '<span class="hst ' + cls + '">' + esc(t) + '</span>';
+const mineList = () => S.mine.sales.filter(x => (S.st === 'all' || x.status === S.st) && hit([x.contact && x.contact.name, x.contact && x.contact.phone, x.contact && x.contact.email, x.branch, place(x.zip), x.zip]));
 function vMine(){
-  const l = S.mine.sales, won = l.filter(x => x.status === 'gewonnen').length;
-  return '<div class="hero s"><h1>Meine Leads</h1><p>' + (l.length ? l.length + ' freigeschaltet' + (won ? ', ' + won + ' gewonnen' : '') : 'Hier sammeln sich deine freigeschalteten Anfragen.') + '</p></div>'
-    + (l.length ? '<div class="list">' + l.map(x => '<button class="row" data-a="sale" data-id="' + esc(x.id) + '">' + ring(x.score) + '<span class="g"><b>' + esc(x.contact ? x.contact.name || 'Ohne Namen' : 'Gesperrt') + '</b><small>' + esc(x.branch + ' · ' + place(x.zip)) + '</small></span><span class="pl ' + (x.claim ? CL[x.claim][1] : 'st-' + x.status) + '">' + (x.claim ? CL[x.claim][0] : stName(x.status)) + '</span><time>' + ago(x.created_at) + '</time>' + I('right', 16) + '</button>').join('') + '</div>'
-      : '<div class="none0"><span>' + I('lock', 22) + '</span><h2>Noch nichts freigeschaltet</h2><p>Such dir auf dem Marktplatz eine passende Anfrage aus.</p><button class="btn pri" data-a="tab" data-v="markt">Zum Marktplatz</button></div>');
+  const l = S.mine.sales, c = s => l.filter(x => x.status === s).length, ls = mineList(), spent = l.filter(x => x.claim !== 'accepted').reduce((n, x) => n + x.price, 0), won = c('gewonnen');
+  return ph('Meine Leads', 'Alle freigeschalteten Anfragen, mit Kontakt und Status.') + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Neu', '0', 'noch nicht bearbeitet', num(c('neu'))) + card('', 'sky', 'users', 'In Bearbeitung', '0', 'kontaktiert oder Angebot', num(c('kontaktiert') + c('angebot'))) + card('', 'mint', 'check', 'Gewonnen', '0', won ? eur(Math.round(spent / won)) + ' je Auftrag' : c('verloren') + ' verloren', num(won)) + card('', 'apri', 'wallet', 'Ausgegeben', eur(spent), 'ohne Erstattungen') + '</section>'
+    + '<div class="card ctl hrv"><div class="ctb">' + seg('st', S.st, [['all', 'Alle', l.length]].concat(STATUS.map(s => [s[0], s[1], c(s[0])]))) + search('Name, Telefon, Ort …') + '</div>'
+    + (ls.length ? table([['Kontakt'], ['Anfrage', 'hm'], ['Score', 'hm'], ['Status']], ls.map(x => '<tr data-a="sale" data-id="' + esc(x.id) + '"><td><div class="hwho">' + avatar(x.contact ? x.contact.name || x.contact.email : x.id) + '<div><b>' + esc(x.contact ? x.contact.name || 'Ohne Namen' : 'Gesperrt') + '</b><small>' + esc(x.contact ? x.contact.phone || x.contact.email || '' : 'Kontaktdaten nicht mehr verfügbar') + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(x.branch) + '</span><span class="horg">' + I('pin', 12) + esc(place(x.zip)) + '</span></td><td class="hm">' + ring(x.score) + '</td><td data-stop>'
+      + (x.claim ? pill(tone(CL[x.claim][1]), CL[x.claim][0]) : '<select class="hst hsel s-' + x.status + '" data-sst="' + esc(x.id) + '" aria-label="Status">' + STATUS.map(s => '<option value="' + s[0] + '"' + (x.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select>') + '<small class="hwhen">' + ago(x.created_at) + '</small></td></tr>'))
+      : l.length ? empty('inbox', 'Nichts gefunden', 'Probier einen anderen Filter.') : empty('lock', 'Noch nichts freigeschaltet', 'Such dir auf dem Marktplatz eine passende Anfrage aus.', '<button class="btn pri" style="margin-top:10px" data-a="tab" data-v="markt">Zum Marktplatz</button>')) + '</div>';
 }
+const storeSale = x => call('market_sale_update', Object.assign({p_sale:x.id, p_status:x.status, p_notes:x.notes}, asArg())).catch(oops);
 function openSale(id){
   const x = S.mine.sales.find(y => y.id === id); if(!x) return;
-  const can = !x.claim && Date.parse(x.claim_until) > Date.now();
-  const s = sheet('<div class="sh">' + ring(x.score, true) + '<div><h2>' + esc(x.branch) + '</h2><p>' + esc(x.zip + (region(x.zip) ? ', Raum ' + region(x.zip) : '')) + ' · ' + eur(x.price) + '</p></div></div>' + contact(x)
-    + (x.contact ? '<div class="acts">' + acts(x) + '</div><div class="seg full" role="group" aria-label="Status">' + STATUS.map(t => '<button data-st="' + t[0] + '" aria-pressed="' + (x.status === t[0]) + '">' + t[1] + '</button>').join('') + '</div><label class="fld"><span>Notizen</span><textarea id="nt" rows="3" maxlength="4000" placeholder="Was habt ihr besprochen?">' + esc(x.notes) + '</textarea></label>' : '')
-    + (x.fields.length ? '<h3>Angaben</h3><dl class="all">' + facts(x.fields.filter(y => !x.contact || ![x.contact.email, x.contact.phone].includes(y.value))) + '</dl>' : '')
-    + '<details class="why"><summary><span>Einwilligung</span>' + I('chevDown', 16) + '</summary><p>' + esc(String(x.consent_text || 'Kein Wortlaut gespeichert').replace(/\*\*|==|\[([^\]]+)\]\([^)]+\)/g, '$1')) + '</p><p>Erteilt am ' + date(x.consent_at) + '</p></details>'
-    + (x.claim ? '<div class="note"><b>' + CL[x.claim][0] + '</b><p>' + esc(x.claim_reason) + (x.claim_reply ? '<br>' + esc(x.claim_reply) : '') + '</p></div>' : can ? '<button class="lnk" id="cl">Stimmt etwas nicht? Reklamieren (' + left(x.claim_until) + ')</button>' : ''), {label:x.contact ? x.contact.name : x.branch, onClose:() => { flush(); if(S.tab === 'meine') paint(); }});
-  let t = null; const store = () => call('market_sale_update', Object.assign({p_sale:x.id, p_status:x.status, p_notes:x.notes}, asArg())).catch(oops), flush = () => { if(t){ clearTimeout(t); t = null; store(); } };
-  $$('[data-st]', s.el).forEach(b => { b.onclick = () => { x.status = b.dataset.st; $$('[data-st]', s.el).forEach(y => y.setAttribute('aria-pressed', y === b)); store(); }; });
-  if($('#nt', s.el)) $('#nt', s.el).oninput = e => { x.notes = e.target.value; clearTimeout(t); t = setTimeout(() => { t = null; store(); }, 900); };
-  if($('#cl', s.el)) $('#cl', s.el).onclick = () => claim(x, s);
-}
-function claim(x, parent){
-  let why = ''; const s = sheet('<div class="sh"><div><h2>Lead reklamieren</h2><p>Wir prüfen das und erstatten berechtigte Fälle auf dein Guthaben. Danach sind die Kontaktdaten wieder gesperrt.</p></div></div><div class="opts" role="group" aria-label="Grund">' + REASONS.map(r => '<button data-r="' + r + '" aria-pressed="false">' + r + '</button>').join('') + '</div><label class="fld"><span>Was ist passiert? (optional)</span><textarea id="cn" rows="3" maxlength="1000"></textarea></label><button class="btn pri xl" id="cs" disabled><span>Reklamation senden</span></button>', {slim:true, label:'Lead reklamieren'});
-  $$('[data-r]', s.el).forEach(b => { b.onclick = () => { why = b.dataset.r; $$('[data-r]', s.el).forEach(y => y.setAttribute('aria-pressed', y === b)); $('#cs', s.el).disabled = false; }; });
-  $('#cs', s.el).onclick = async e => { const b = e.currentTarget; b.disabled = true; b.classList.add('busy'); try{ Object.assign(x, await call('market_claim', Object.assign({p_sale:x.id, p_reason:why, p_note:$('#cn', s.el).value}, asArg()))); s.close(); parent.close(); toast('Reklamation gesendet'); }catch(err){ b.disabled = false; b.classList.remove('busy'); oops(err); } };
+  const can = !x.claim && x.contact && Date.parse(x.claim_until) > Date.now(); let t = null;
+  const flds = x.fields.filter(y => !x.contact || ![x.contact.email, x.contact.phone, x.contact.name].includes(y.value)), ct = x.contact;
+  const d = drawer(hero(avatar(ct ? ct.name || ct.email : x.id), ct ? ct.name || 'Ohne Namen' : 'Gesperrt', ['<span class="ldk t-brand">' + esc(x.branch) + '</span>', '<span>' + esc([x.zip, region(x.zip)].filter(Boolean).join(' ')) + '</span>', '<span>' + ago(x.created_at) + '</span>', '<b>' + eur(x.price) + '</b>'], contact(x))
+    + (x.claim ? sec('Reklamation', '<div class="ldans"><div><span class="k">' + esc(x.claim_reason) + '</span><span class="v">' + CL[x.claim][0] + (x.claim_reply ? '<br>' + esc(x.claim_reply) : '') + '</span></div></div>', 1) : '')
+    + (ct ? sec('Status', '<div class="ldst" role="radiogroup" aria-label="Status">' + STATUS.map(s => '<button role="radio" aria-checked="' + (x.status === s[0]) + '" data-st="' + s[0] + '" class="' + (x.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>').join('') + '</div>', 1)
+      + sec('Kontakt', answers([['Telefon', ct.phone], ['E-Mail', ct.email]].filter(y => y[1]).map(y => ({label:y[0], value:y[1]}))), 2) : '')
+    + (flds.length ? sec('Angaben', answers(flds), 3, flds.length) : '') + (ct ? sec('Notiz', '<textarea class="inp ldnote" id="nt" maxlength="4000" placeholder="Was habt ihr besprochen?">' + esc(x.notes) + '</textarea>', 4) : '') + sec('Score ' + x.score, parts(x.parts), 5)
+    + sec('Einwilligung', '<p class="ldnone">' + esc(String(x.consent_text || 'Kein Wortlaut gespeichert').replace(/\*\*|==|\[([^\]]+)\]\([^)]+\)/g, '$1')) + '</p><p class="ldnone" style="margin-top:6px">Erteilt am ' + date(x.consent_at) + '</p>', 6)
+    + (can ? '<div class="ldfoot"><button class="btn sm" id="cl">' + I('flag', 13) + 'Reklamieren</button><span class="ldnone">' + left(x.claim_until) + ' möglich</span></div>' : ''),
+    {id, ids:mineList().map(y => y.id), open:openSale, label:ct ? ct.name : x.branch, leave:() => { if(t){ clearTimeout(t); t = null; storeSale(x); } }});
+  $$('[data-st]', d).forEach(b => { b.onclick = () => { x.status = b.dataset.st; $$('[data-st]', d).forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-checked', y === b); }); storeSale(x); }; });
+  if($('#nt', d)) $('#nt', d).oninput = e => { x.notes = e.target.value; clearTimeout(t); t = setTimeout(() => { t = null; storeSale(x); }, 900); };
+  if($('#cl', d)) $('#cl', d).onclick = () => dialog({title:'Lead reklamieren', sub:'Berechtigte Fälle erstatten wir auf dein Guthaben. Danach sind die Kontaktdaten wieder gesperrt.', ok:'Reklamation senden',
+    body:'<div class="fld"><label>Grund</label><select class="inp" id="cr"><option value="">Bitte wählen</option>' + REASONS.map(r => '<option>' + r + '</option>').join('') + '</select></div><div class="fld"><label>Was ist passiert? (optional)</label><textarea class="inp" id="cn" rows="3" maxlength="1000"></textarea></div>',
+    run:async bg => { if(!$('#cr', bg).value){ toast('Bitte einen Grund wählen'); return false; } Object.assign(x, await call('market_claim', Object.assign({p_sale:x.id, p_reason:$('#cr', bg).value, p_note:$('#cn', bg).value}, asArg()))); toast('Reklamation gesendet'); openSale(x.id); }});
 }
 
 /* ---------- Guthaben ---------- */
 const KIND = {topup:'Aufladung', purchase:'Lead freigeschaltet', refund:'Erstattung'};
 function vKonto(){
-  const b = buyer(), l = S.mine.ledger;
-  return '<div class="hero s"><p>Dein Guthaben</p><h1 class="num">' + eur(b.balance) + '</h1></div><div class="two"><section><h3>Deine Suche</h3><dl class="all one"><div><dt>Branchen</dt><dd>' + esc(b.branches.join(', ') || 'Alle') + '</dd></div><div><dt>Gebiet</dt><dd>' + (b.zips.length ? 'PLZ ' + esc(b.zips.join(', ')) : 'Ganz Deutschland') + '</dd></div></dl><p class="hint">Aufladen und Gebiet ändern übernimmt während der Beta dein Ansprechpartner bei TapTell.</p></section><section><h3>Bewegungen</h3>' + (l.length ? '<ul class="led">' + l.map(x => '<li><span>' + (KIND[x.kind] || '') + '<small>' + esc([x.note, date(x.at)].filter(Boolean).join(' · ')) + '</small></span><b class="' + (x.amount > 0 ? 'pos' : '') + '">' + (x.amount > 0 ? '+' : '') + eur(x.amount) + '</b></li>').join('') + '</ul>' : '<p class="hint">Noch keine Bewegungen.</p>') + '</section></div>';
+  const b = buyer(), l = S.mine.ledger, sum = k => l.filter(x => x.kind === k).reduce((n, x) => n + Math.abs(x.amount), 0);
+  return ph('Guthaben', 'Aufladen und Gebiet ändern übernimmt während der Beta dein Ansprechpartner bei TapTell.') + '<section class="hks">' + card('hi', 'brand', 'wallet', 'Verfügbar', eur(b.balance), 'für neue Leads') + card('', 'sky', 'receipt', 'Ausgegeben', eur(sum('purchase')), l.filter(x => x.kind === 'purchase').length + ' Leads') + card('', 'mint', 'undo', 'Erstattet', eur(sum('refund')), 'aus Reklamationen') + card('', 'apri', 'pin', 'Dein Gebiet', b.zips.length ? esc(b.zips.slice(0, 3).join(', ')) + (b.zips.length > 3 ? ' …' : '') : 'Bundesweit', esc(b.branches.join(', ') || 'Alle Branchen')) + '</section>'
+    + '<div class="card ctl hrv"><div class="hch" style="padding-bottom:14px"><h2>Bewegungen</h2></div>' + (l.length ? table([['Buchung'], ['Datum', 'hm'], ['Betrag', 'r']], l.map(x => '<tr class="still"><td><div class="hwho"><div><b>' + (KIND[x.kind] || '') + '</b><small>' + esc(x.note || '') + '</small></div></div></td><td class="hm">' + date(x.at) + '</td><td class="r"><span class="hval' + (x.amount > 0 ? ' pos' : '') + '">' + (x.amount > 0 ? '+' : '') + eur(x.amount) + '</span></td></tr>')) : empty('wallet', 'Noch keine Bewegungen', 'Aufladungen und Käufe stehen dann hier.')) + '</div>';
 }
 
 /* ---------- Verwaltung (nur Admin) ---------- */
-function vAdmin(){
-  const a = S.adm; if(!a) return '';
-  const open = a.offers.filter(o => o.status === 'open' && !o.expired), cl = a.sales.filter(s => s.claim === 'open'), net = a.sales.filter(s => s.claim !== 'accepted').reduce((n, s) => n + s.price, 0);
-  const ost = o => o.status === 'held' ? ['Zurückgehalten: ' + o.held, 'low'] : o.status === 'withdrawn' ? ['Pausiert', 'mid'] : o.status === 'sold' ? ['Verkauft', 'top'] : o.expired ? ['Abgelaufen', ''] : [o.sold ? o.sold + ' von ' + o.max + ' verkauft' : 'Im Angebot', 'good'];
-  const sec = (t, n, body, empty) => '<section class="sec"><h3>' + t + (n ? '<em>' + n + '</em>' : '') + '</h3>' + (n ? '<div class="list">' + body + '</div>' : '<p class="hint">' + empty + '</p>') + '</section>';
-  return '<div class="hero s"><h1>Verwaltung</h1><p>Funnels und Kunden stellst du wie gewohnt im Dashboard ein. Hier siehst du, was daraus wird.</p></div><div class="kpis">' + [['Im Angebot', open.length], ['Verkauft', a.sales.length], ['Umsatz (Testguthaben)', eur(net)], ['Offene Reklamationen', cl.length]].map(k => '<div><b>' + k[1] + '</b><span>' + k[0] + '</span></div>').join('') + '</div>'
-    + (cl.length ? sec('Reklamationen', cl.length, cl.map(s => '<div class="row"><span class="g"><b>' + esc(s.name || 'Gelöschter Lead') + '</b><small>' + esc([s.client, s.phone, s.claim_reason, s.claim_note].filter(Boolean).join(' · ')) + '</small></span><b>' + eur(s.price) + '</b><button class="btn" data-a="dec" data-id="' + esc(s.id) + '" data-v="">Ablehnen</button><button class="btn pri" data-a="dec" data-id="' + esc(s.id) + '" data-v="1">Erstatten</button></div>').join('')) : '')
-    + sec('Käufer', a.buyers.length, a.buyers.map(b => '<div class="row"><span class="g"><b>' + esc(b.name) + '</b><small>' + esc((b.branches.join(', ') || 'Alle Branchen') + ' · ' + (b.zips.length ? 'PLZ ' + b.zips.join(', ') : 'bundesweit') + ' · ' + b.bought + ' gekauft') + '</small></span><span class="pl ' + (b.enabled ? 'top' : '') + '">' + (b.enabled ? 'Aktiv' : 'Aus') + '</span><b>' + eur(b.balance) + '</b><button class="btn" data-a="top0" data-id="' + esc(b.id) + '">Guthaben</button><button class="btn pri" data-a="as" data-id="' + esc(b.id) + '"' + (b.enabled ? '' : ' disabled') + '>Ansicht testen</button></div>').join(''), 'Noch keine Käufer. Im Dashboard unter Kunden → Kunde → „Marktplatz“ einschalten.')
-    + sec('Funnels', a.funnels.length, a.funnels.map(f => '<div class="row"><span class="g"><b>' + esc(f.name) + '</b><small>' + esc(f.branch) + ' · ' + eur(f.price) + ' pro Lead</small></span><span class="pl ' + (f.enabled && f.live ? 'top' : '') + '">' + (f.enabled ? f.live ? 'Verkauft Leads' : 'Noch nicht live' : 'Aus') + '</span></div>').join(''), 'Noch kein Funnel. Im Editor unter Funnel → „Marktplatz“ einschalten.')
-    + sec('Leads', a.offers.length, a.offers.map(o => { const t = ost(o); return '<div class="row">' + ring(o.score) + '<span class="g"><b>' + esc(o.name || 'Ohne Namen') + '</b><small>' + esc([o.funnel, o.zip, ago(o.created_at)].filter(Boolean).join(' · ')) + '</small></span><span class="pl ' + t[1] + '">' + esc(t[0]) + '</span><b>' + eur(o.price) + '</b>' + (o.status === 'withdrawn' || (o.status === 'open' && !o.expired) ? '<button class="btn" data-a="wd" data-id="' + esc(o.id) + '" data-v="' + (o.status === 'open' ? 1 : '') + '">' + (o.status === 'open' ? 'Pausieren' : 'Anbieten') + '</button>' : '') + '</div>'; }).join(''), 'Noch keine Leads eingegangen.');
+const ost = o => o.status === 'held' ? ['held', 'Zurückgehalten', 'low'] : o.status === 'withdrawn' ? ['off', 'Pausiert', 'mid'] : o.status === 'sold' ? ['sold', 'Verkauft', 'top'] : o.expired ? ['old', 'Abgelaufen', ''] : ['open', o.sold ? o.sold + ' von ' + o.max + ' verkauft' : 'Im Angebot', 'good'];
+function vaLeads(){
+  const a = S.adm.offers, c = k => a.filter(o => ost(o)[0] === k).length, l = a.filter(o => (S.ast === 'all' || ost(o)[0] === S.ast) && hit([o.name, o.funnel, o.zip, o.branch])), net = S.adm.sales.filter(s => s.claim !== 'accepted').reduce((n, s) => n + s.price, 0);
+  return ph('Alle Leads', 'Was aus deinen Funnels auf den Marktplatz kommt. Zum Testen oben links die Ansicht eines Käufers wählen.') + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Im Angebot', '0', 'für Käufer sichtbar', num(c('open'))) + card('', 'mint', 'check', 'Verkauft', '0', 'Freischaltungen', num(S.adm.sales.length)) + card('', 'apri', 'wallet', 'Umsatz', eur(net), 'Testguthaben') + card('', 'rose', 'flag', 'Reklamationen', '0', 'warten auf dich', num(S.adm.sales.filter(s => s.claim === 'open').length)) + '</section>'
+    + '<div class="card ctl hrv"><div class="ctb">' + seg('ast', S.ast, [['all', 'Alle', a.length], ['open', 'Im Angebot', c('open')], ['sold', 'Verkauft', c('sold')], ['held', 'Zurückgehalten', c('held')]]) + search('Name, Funnel, PLZ …') + '</div>'
+    + (l.length ? table([['Lead'], ['Funnel', 'hm'], ['Preis', 'hm'], ['Status'], ['', 'hm r']], l.map(o => { const t = ost(o); return '<tr class="still"><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.name || 'Ohne Namen') + '</b><small>' + esc([o.zip, region(o.zip)].filter(Boolean).join(' ')) + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(o.funnel || '–') + '</span><span class="horg">' + esc(o.branch) + '</span></td><td class="hm"><span class="hval">' + eur(o.price) + '</span></td><td>' + pill(tone(t[2]), t[1]) + '<small class="hwhen">' + esc(o.status === 'held' ? o.held : ago(o.created_at)) + '</small></td><td class="hm r">' + (t[0] === 'open' || t[0] === 'off' ? '<button class="btn sm" data-a="wd" data-id="' + esc(o.id) + '" data-v="' + (t[0] === 'open' ? 1 : '') + '">' + (t[0] === 'open' ? 'Pausieren' : 'Anbieten') + '</button>' : '') + '</td></tr>'; }))
+      : empty('inbox', a.length ? 'Nichts gefunden' : 'Noch keine Leads', a.length ? 'Probier einen anderen Filter.' : 'Sobald ein Funnel mit eingeschaltetem Verkauf ausgefüllt wird, steht der Lead hier.')) + '</div>';
+}
+function vaSales(){
+  const l = S.adm.sales.filter(s => hit([s.client, s.name, s.phone, s.zip])).sort((a, b) => (b.claim === 'open') - (a.claim === 'open'));
+  return ph('Verkäufe', 'Wer welchen Lead gekauft hat. Offene Reklamationen stehen oben.') + '<div class="card ctl hrv"><div class="ctb">' + search('Käufer, Name, PLZ …') + '</div>' + (l.length ? table([['Käufer'], ['Lead', 'hm'], ['Preis', 'hm'], ['Status'], ['', 'r']], l.map(s => '<tr class="still"><td><div class="hwho">' + avatar(s.client) + '<div><b>' + esc(s.client || 'Gelöschter Kunde') + '</b><small>' + ago(s.created_at) + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(s.name || 'Gelöscht') + '</span><span class="horg">' + esc(s.phone || s.email || '–') + '</span></td><td class="hm"><span class="hval">' + eur(s.price) + '</span></td><td>' + (s.claim ? pill(tone(CL[s.claim][1]), CL[s.claim][0]) + '<small class="hwhen" title="' + esc(s.claim_note || '') + '">' + esc([s.claim_reason, s.claim_note].filter(Boolean).join(': ').slice(0, 60)) + '</small>' : pill('s-' + s.status, (STATUS.find(x => x[0] === s.status) || ['', 'Neu'])[1])) + '</td><td class="r">' + (s.claim === 'open' ? '<span class="mact"><button class="btn sm" data-a="dec" data-id="' + esc(s.id) + '" data-v="">Ablehnen</button><button class="btn pri sm" data-a="dec" data-id="' + esc(s.id) + '" data-v="1">Erstatten</button></span>' : '') + '</td></tr>')) : empty('receipt', 'Noch keine Verkäufe', 'Sobald ein Käufer einen Lead freischaltet, steht er hier.')) + '</div>';
+}
+function vaBuyers(){
+  const l = S.adm.buyers;
+  return ph('Käufer', 'Zugang, Branchen und Gebiet stellst du im Dashboard beim Kunden unter „Marktplatz“ ein.') + '<div class="card ctl hrv">' + (l.length ? table([['Käufer'], ['Sucht', 'hm'], ['Guthaben'], ['Zugang', 'hm'], ['', 'r']], l.map(b => '<tr class="still"><td><div class="hwho">' + avatar(b.name) + '<div><b>' + esc(b.name) + '</b><small>' + b.bought + ' gekauft</small></div></div></td><td class="hm"><span class="hfn">' + esc(b.branches.join(', ') || 'Alle Branchen') + '</span><span class="horg">' + I('pin', 12) + (b.zips.length ? 'PLZ ' + esc(b.zips.join(', ')) : 'Bundesweit') + '</span></td><td><span class="hval">' + eur(b.balance) + '</span></td><td class="hm">' + pill(b.enabled ? 's-gewonnen' : '', b.enabled ? 'Aktiv' : 'Aus') + '</td><td class="r"><span class="mact"><button class="btn sm" data-a="top0" data-id="' + esc(b.id) + '">Aufladen</button><button class="btn pri sm" data-a="as" data-id="' + esc(b.id) + '"' + (b.enabled ? '' : ' disabled') + '>Ansehen</button></span></td></tr>')) : empty('folder', 'Noch keine Käufer', 'Im Dashboard unter Kunden → Kunde → „Marktplatz“ einschalten.')) + '</div>';
+}
+function vaFunnels(){
+  const l = S.adm.funnels;
+  return ph('Funnels', 'Den Verkauf schaltest du im Editor unter Funnel → „Marktplatz“ ein.') + '<div class="card ctl hrv">' + (l.length ? table([['Funnel'], ['Preis pro Lead'], ['Status']], l.map(f => '<tr class="still"><td><div class="hwho"><div><b>' + esc(f.name) + '</b><small>' + esc(f.branch) + '</small></div></div></td><td><span class="hval">' + eur(f.price) + '</span></td><td>' + pill(f.enabled && f.live ? 's-gewonnen' : '', f.enabled ? f.live ? 'Verkauft Leads' : 'Noch nicht live' : 'Aus') + '</td></tr>')) : empty('funnel', 'Noch kein Funnel', 'Schalte im Editor bei einem internen Funnel den Verkauf ein.')) + '</div>';
 }
 function topup(id){
-  const b = S.adm.buyers.find(x => x.id === id), s = sheet('<div class="sh"><div><h2>Testguthaben</h2><p>' + esc(b.name) + ' hat ' + eur(b.balance) + '. Mit Minus ziehst du etwas ab.</p></div></div><label class="fld"><span>Betrag in Euro</span><input id="am" inputmode="decimal" value="500"></label><label class="fld"><span>Notiz</span><input id="an" maxlength="200" placeholder="z. B. Startguthaben"></label><button class="btn pri xl" id="ok"><span>Buchen</span></button>', {slim:true, label:'Testguthaben'});
-  $('#am', s.el).select();
-  $('#ok', s.el).onclick = async () => { const n = Math.round(parseFloat($('#am', s.el).value.replace(/\.(?=\d{3})/g, '').replace(',', '.')) * 100); if(!n) return toast('Bitte einen Betrag eingeben'); try{ await call('market_topup', {p_client:id, p_amount:n, p_note:$('#an', s.el).value}); s.close(); await load(); toast('Gebucht'); }catch(e){ oops(e); } };
+  const b = S.adm.buyers.find(x => x.id === id), bg = dialog({title:'Testguthaben', sub:b.name + ' hat ' + eur(b.balance) + '. Mit Minus ziehst du etwas ab.', ok:'Buchen', body:'<div class="fld"><label>Betrag in Euro</label><input class="inp" id="am" inputmode="decimal" value="500"></div><div class="fld"><label>Notiz</label><input class="inp" id="an" maxlength="200" placeholder="z. B. Startguthaben"></div>',
+    run:async bg => { const n = Math.round(parseFloat($('#am', bg).value.replace(/\.(?=\d{3})/g, '').replace(',', '.')) * 100); if(!n){ toast('Bitte einen Betrag eingeben'); return false; } await call('market_topup', {p_client:id, p_amount:n, p_note:$('#an', bg).value}); await load(); toast('Gebucht'); }});
+  $('#am', bg).select();
 }
 
 /* ---------- Laden, Abgleich, Anmeldung ---------- */
 async function load(quiet){
-  S.me = await call('market_me', asArg());
-  if(S.me.admin && !S.as){ S.adm = await call('market_admin', {}); if(!quiet || !$('.bg')) frameOrPaint(); return; }
-  if(!buyer() || !buyer().enabled) return closed();
-  const r = await Promise.all([call('market_feed', asArg()), call('market_mine', asArg())]), first = !seen, fresh = r[0].filter(o => seen && !seen.has(o.id));
-  seen = new Set([...(seen || []), ...r[0].map(o => o.id)]); S.feed = r[0];
-  if(!$('.bg')) S.mine = r[1];
-  if(first || !quiet || !$('#main')) return frameOrPaint();
-  if($('#bal')) balance(buyer().balance);
-  if($('#grid') && !$('.bg')) cards(true);
-  if(fresh.length) toast(fresh.length === 1 ? 'Neue Anfrage: ' + fresh[0].branch + ', ' + place(fresh[0].zip) : fresh.length + ' neue Anfragen', 'Ansehen', () => { S.tab = 'markt'; S.sort = 'neu'; S.top = false; paint(); scrollTo({top:0}); });
+  const me = await call('market_me', asArg());
+  if(me.admin) S.adm = await call('market_admin', {});
+  S.me = me;
+  if(me.admin && !S.as) return refresh(quiet);
+  if(!buyer() || !buyer().enabled){ if(S.as){ S.as = null; return load(); } return closed(); }
+  const r = await Promise.all([call('market_feed', asArg()), call('market_mine', asArg())]), fresh = r[0].filter(o => seen && !seen.has(o.id));
+  seen = new Set([...(seen || []), ...r[0].map(o => o.id)]); S.feed = r[0]; S.fresh = new Set(fresh.map(o => o.id));
+  if(!busy()) S.mine = r[1]; /* offene Notiz nicht überschreiben */
+  refresh(quiet); S.fresh = null;
+  if(fresh.length) toast(fresh.length === 1 ? 'Neue Anfrage: ' + fresh[0].branch + ', ' + place(fresh[0].zip) : fresh.length + ' neue Anfragen', 'Ansehen', () => { const d = $('.drw'); if(d) d._close(); S.tab = 'markt'; S.sort = 'neu'; S.flt = 'alle'; S.q = ''; paint(true); });
 }
-let shell = ''; function frameOrPaint(){ const k = (S.me.admin ? 'a' : 'b') + (S.as || '') ; if(shell !== k || !$('#main')){ shell = k; frame(); } else { if($('#bal')) balance(buyer().balance); paint(); } }
-function closed(){ $('#app').innerHTML = '<div class="gate"><div><img src="' + MARK + '" alt=""><h1>TapTell Leads</h1><p>Dein Zugang ist noch nicht freigeschaltet. Sprich deinen Ansprechpartner bei TapTell an.</p><a class="btn" href="/app">Zum Dashboard</a></div></div>'; }
+let shell = null; function refresh(quiet){ const k = S.as || ''; if(shell !== k || !$('#main')){ shell = k; frame(); } else if(!busy()) paint(); else if(!quiet) paint(); }
+const gate = h => { $('#app').innerHTML = '<div class="login"><div class="lcard"><div class="lbrand"><img class="lg-m" src="' + MARK + '" alt="" aria-hidden="true"><img class="lg-l" src="' + LOGO + '" alt="TapTell"><img class="lg-d" src="' + LOGOW + '" alt="" aria-hidden="true"><span>Leads</span></div>' + h + '</div></div>'; };
+const toApp = '<a class="btn" style="width:100%;justify-content:center;margin-top:16px" href="/app">Zum Dashboard</a>';
+function closed(){ gate('<h2>Noch nicht freigeschaltet</h2><p class="lsub">Sprich deinen Ansprechpartner bei TapTell an, wenn du Anfragen aus deiner Region kaufen möchtest.</p>' + toApp); }
 function poll(){ clearInterval(pollT); let last = Date.now(); const go = () => { if(document.hidden || !S.me || Date.now() - last < 5000) return; last = Date.now(); load(true).catch(() => {}); }; pollT = setInterval(go, 30000); document.addEventListener('visibilitychange', go); }
 function login(){
-  $('#app').innerHTML = '<div class="gate"><form id="lf"><img src="' + MARK + '" alt=""><h1>TapTell Leads</h1><p>Anfragen aus deiner Region. Melde dich mit deinem TapTell-Zugang an.</p><label class="fld"><span>E-Mail</span><input id="lm" type="email" autocomplete="username" autocapitalize="none" required></label><label class="fld"><span>Passwort</span><input id="lp" type="password" autocomplete="current-password" required></label><p class="err" role="alert"></p><button class="btn pri xl"><span>Anmelden</span></button><a class="lnk" href="/app">Passwort vergessen?</a></form></div>';
-  $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lf .btn'); b.disabled = true; b.classList.add('busy'); const r = await sb.auth.signInWithPassword({email:$('#lm').value.trim().toLowerCase(), password:$('#lp').value}); if(r.error){ b.disabled = false; b.classList.remove('busy'); $('.err').textContent = /Invalid login/.test(r.error.message) ? 'E-Mail oder Passwort falsch.' : r.error.message; return; } start(); };
+  gate('<h2>Anfragen aus deiner Region</h2><p class="lsub">Melde dich mit deinem TapTell-Zugang an.</p><form id="lf"><div class="fld"><label>E-Mail</label><input class="inp" id="lm" type="email" autocomplete="username" autocapitalize="none" required></div><div class="fld"><label>Passwort</label><input class="inp" id="lp" type="password" autocomplete="current-password" required></div><div class="lerr" role="alert"></div><button class="btn pri" style="width:100%;justify-content:center;height:40px">Anmelden</button></form><a class="btn ghost sm" href="/app" style="margin:12px auto 0;display:flex;width:max-content">Passwort vergessen?</a>');
+  $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lf .btn'); b.disabled = true; const r = await sb.auth.signInWithPassword({email:$('#lm').value.trim().toLowerCase(), password:$('#lp').value}); if(r.error){ b.disabled = false; $('.lerr').textContent = /Invalid login/.test(r.error.message) ? 'E-Mail oder Passwort falsch.' : r.error.message; return; } start(); };
 }
 async function start(){
   try{ const als = /^#als=(.+)/.exec(location.hash); if(als){ S.as = decodeURIComponent(als[1]); history.replaceState(null, '', location.pathname); } await load(); poll(); }
-  catch(e){ $('#app').innerHTML = '<div class="gate"><div><h1>Gerade nicht erreichbar</h1><p>' + (/market_me|schema cache|function/i.test(e.message) ? 'Der Marktplatz ist noch nicht eingerichtet.' : 'Bitte versuche es gleich noch einmal.') + '</p><a class="btn" href="/app">Zum Dashboard</a></div></div>'; }
+  catch(e){ gate('<h2>Gerade nicht erreichbar</h2><p class="lsub">' + (/market_me|schema cache/i.test(e.message) ? 'Der Marktplatz ist noch nicht eingerichtet.' : 'Bitte versuche es gleich noch einmal.') + '</p>' + toApp); }
 }
+const show = id => { S.as = id || null; S.q = ''; S.tab = ''; seen = null; load().catch(oops); };
 const ACT = {
-  home(el, e){ e.preventDefault(); S.tab = 'markt'; paint(); scrollTo({top:0}); },
-  tab(el){ const v = el.dataset.v; if(S.tab === v) return; S.tab = v; paint(); scrollTo({top:0}); },
-  sort(el){ S.sort = el.dataset.v; $$('[data-a=sort]').forEach(b => b.setAttribute('aria-pressed', b === el)); cards(true); },
-  top(el){ S.top = !S.top; el.setAttribute('aria-pressed', S.top); cards(true); },
+  tab(el){ S.tab = el.dataset.v; S.q = ''; paint(true); },
+  flt(el){ S.flt = el.dataset.v; paint(); }, st(el){ S.st = el.dataset.v; paint(); }, ast(el){ S.ast = el.dataset.v; paint(); },
   open(el){ openOffer(el.dataset.id); }, sale(el){ openSale(el.dataset.id); },
-  theme(el){ const d = document.documentElement, t = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = t; try{ localStorage.setItem('tt-theme', t); }catch(e){} el.innerHTML = I(t === 'dark' ? 'sun' : 'moon', 17); },
-  as(el){ S.as = el.dataset.id; S.tab = 'markt'; seen = null; load().catch(oops); }, asEnd(){ S.as = null; seen = null; S.tab = 'markt'; load().catch(oops); },
-  top0(el){ topup(el.dataset.id); },
+  theme(){ const d = document.documentElement, t = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = t; try{ localStorage.setItem('tt-theme', t); }catch(e){} paint(); },
+  as(el){ show(el.dataset.id); }, asEnd(){ show(); }, top0(el){ topup(el.dataset.id); },
   async wd(el){ el.disabled = true; try{ await call('market_withdraw', {p_offer:el.dataset.id, p_off:!!el.dataset.v}); await load(); }catch(e){ el.disabled = false; oops(e); } },
   async dec(el){ $$('button', el.parentNode).forEach(b => { b.disabled = true; }); try{ await call('market_claim_decide', {p_sale:el.dataset.id, p_ok:!!el.dataset.v, p_reply:''}); await load(); toast(el.dataset.v ? 'Erstattet' : 'Abgelehnt'); }catch(e){ oops(e); load().catch(() => {}); } }
 };
-document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if(el && ACT[el.dataset.a]) ACT[el.dataset.a](el, e); });
-addEventListener('resize', mark);
-if(document.fonts && document.fonts.ready) document.fonts.ready.then(mark);
+document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if(el && e.target.closest('[data-stop]') && !el.closest('[data-stop]')) return; if(el && ACT[el.dataset.a]) ACT[el.dataset.a](el, e); });
+document.addEventListener('input', e => { if(e.target.id === 'q'){ S.q = e.target.value; paint(); } });
+document.addEventListener('change', e => {
+  const x = e.target;
+  if(x.dataset.sort != null){ S.sort = x.value; paint(); } else if(x.dataset.as != null) show(x.value);
+  else if(x.dataset.sst){ const s = S.mine.sales.find(y => y.id === x.dataset.sst); s.status = x.value; storeSale(s); paint(); }
+});
+/* Tabellenzeilen auch per Tastatur */
+new MutationObserver(() => $$('tr[data-a]:not([tabindex])').forEach(t => { t.tabIndex = 0; })).observe($('#app'), {childList:true, subtree:true});
+document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('tr[data-a]')) ACT[e.target.dataset.a](e.target); });
 (async () => {
   if(window.TTL_DEMO){ call = window.TTL_DEMO; return start(); }
   const c = window.FS_CONFIG || {}; sb = window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey);
