@@ -7483,6 +7483,10 @@ var mkEur = function(c){ return (c / 100).toLocaleString('de-DE', {minimumFracti
 var mkPasses = function(t){ return /weiterge|weitergabe|weiterleit/i.test(t || ''); };
 var MK_TEXT = 'Ich bin einverstanden, dass meine Angaben an einen passenden Fachbetrieb aus meiner Region weitergegeben werden und dieser mich telefonisch oder per E-Mail zu meiner Anfrage kontaktiert. Die Einwilligung kann ich jederzeit widerrufen.';
 
+/* gleiche Rechnung wie market_price in supabase/leadmarkt.sql */
+function mkPrice(top, min, score){ return !min || min >= top ? top : Math.max(100, Math.round((min + (top - min) * Math.min(1, Math.max(0, score - 40) / 60)) / 100) * 100); }
+function mkSteps(c){ return c.min_price_cents >= c.price_cents ? 'Der Mindestpreis muss unter dem Höchstpreis liegen.' : 'Ergibt ' + [60, 80, 100].map(function(s){ return mkEur(mkPrice(c.price_cents, c.min_price_cents, s)) + ' € bei Score ' + s; }).join(', ') + '. Gilt für neue Anfragen.'; }
+
 /* ---------- Funnel: Verkauf einrichten ---------- */
 function mkSection(f){
   if(!isAdmin() || !MK.on) return '';
@@ -7515,14 +7519,16 @@ async function mkFunnelModal(f){
   var body = function(){
     var zips = qs.filter(function(q){ return q.type === 'input'; }), cbs = qs.filter(function(q){ return q.type === 'checkbox'; }), cq = cbs.filter(function(q){ return q.key === c.consent_key; })[0], show = qs.filter(mkShowable), ch = qs.filter(function(q){ return q.opts.length > 1; });
     return '<label class="tgl"><span><b>Neue Anfragen verkaufen</b></span><input type="checkbox" data-mk="enabled"'+(c.enabled ? ' checked' : '')+'><span class="sw"></span></label>'
-      + '<div class="row2"><div class="fld"><label>Branche</label>'+sel('branch', INDUSTRIES.map(function(x){ return [x, x]; }), 'Bitte wählen')+'</div><div class="fld"><label>Preis pro Lead (€)</label><input class="inp" data-mk="price" inputmode="decimal" value="'+(c.price_cents ? mkEur(c.price_cents) : '')+'" placeholder="45"></div></div>'
+      + '<div class="row2"><div class="fld"><label>Branche</label>'+sel('branch', INDUSTRIES.map(function(x){ return [x, x]; }), 'Bitte wählen')+'</div><div class="fld"><label>'+(c.min_price_cents ? 'Höchstpreis bei Score 100 (€)' : 'Preis pro Lead (€)')+'</label><input class="inp" data-mk="price" inputmode="decimal" value="'+(c.price_cents ? mkEur(c.price_cents) : '')+'" placeholder="45"></div></div>'
+      + '<label class="tgl"><span><b>Preis nach Score</b></span><input type="checkbox" data-mk="byscore"'+(c.min_price_cents ? ' checked' : '')+'><span class="sw"></span></label>'
+      + (c.min_price_cents ? '<div class="fld"><label>Mindestpreis bis Score 40 (€)</label><input class="inp" data-mk="min" inputmode="decimal" value="'+mkEur(c.min_price_cents)+'"><div class="hint" data-mk-ex>'+mkSteps(c)+'</div></div>' : '<div class="hint" style="margin:-6px 0 12px">Gute Leads kosten mehr, schwache weniger.</div>')
       + '<div class="row2"><div class="fld"><label>Käufer pro Lead</label>'+sel('max_buyers', [[1,'Exklusiv, ein Käufer'],[2,'Bis zu 2'],[3,'Bis zu 3']])+'</div><div class="fld"><label>Im Angebot für</label>'+sel('days', [[1,'1 Tag'],[3,'3 Tage'],[7,'7 Tage'],[14,'14 Tage'],[30,'30 Tage']])+'</div></div>'
       + '<div class="dsec">Pflichtfelder</div><div class="row2"><div class="fld"><label>Postleitzahl</label>'+sel('zip_key', zips.map(function(q){ return [q.key, q.label]; }), 'Bitte wählen')+'</div><div class="fld"><label>Einwilligung zur Weitergabe</label>'+sel('consent_key', cbs.map(function(q){ return [q.key, q.text.replace(/\*\*|==|\[([^\]]+)\]\([^)]+\)/g, '$1').slice(0, 60)]; }), 'Bitte wählen')+'</div></div>'
       + (!zips.length || !cbs.length ? '<div class="callout warn">'+I('info',15)+'<div>Im Funnel fehlt noch '+[!zips.length ? 'ein Eingabefeld für die PLZ' : '', !cbs.length ? 'eine Checkbox für die Einwilligung' : ''].filter(Boolean).join(' und ')+'.</div></div>' : '')
       + (cq && mkPasses(cq.text) ? '' : '<div class="callout warn">'+I('info',15)+'<div>'+(cq ? 'Der gewählte Text nennt die Weitergabe an Betriebe nicht. ' : '')+'Erst mit einer Zustimmung zur Weitergabe lässt sich der Verkauf einschalten. Den Mustertext bitte rechtlich prüfen lassen.<br><button class="btn sm" style="margin-top:8px" data-mk-copy>Mustertext kopieren</button></div></div>')
       + (show.length ? '<div class="dsec">Vor dem Kauf sichtbar</div><div class="mkch">'+show.map(function(q){ return '<button type="button" aria-pressed="'+(c.preview_keys.indexOf(q.key) >= 0)+'" data-mk-p="'+esc(q.key)+'">'+esc(q.label)+'</button>'; }).join('')+'</div><div class="hint">Name, Telefon, E-Mail und Freitext bleiben immer verborgen.</div>' : '')
       + (ch.length ? '<div class="dsec">Starke Antworten</div><div class="hint" style="margin:0 0 10px">Was spricht für einen guten Auftrag? Das hebt den Score.</div>'+ch.map(function(q){ return '<div class="fld"><label>'+esc(q.label)+'</label><div class="mkch">'+q.opts.map(function(o){ return '<button type="button" aria-pressed="'+((c.signals[q.key] || []).indexOf(o) >= 0)+'" data-mk-s="'+esc(q.key)+'" data-v="'+esc(o)+'">'+esc(o)+'</button>'; }).join('')+'</div></div>'; }).join('') : '')
-      + (d.buyers.length ? '<div class="dsec">Eigener Preis je Kunde</div>'+d.buyers.map(function(b){ return '<div class="crow"><b style="flex:1;min-width:0">'+esc(b.name)+'</b><input class="inp" style="width:110px" aria-label="Preis für '+esc(b.name)+' in Euro" inputmode="decimal" data-mk-c="'+esc(b.id)+'" value="'+(c.client_prices[b.id] != null ? mkEur(c.client_prices[b.id]) : '')+'" placeholder="Standard"></div>'; }).join('') : '');
+      + (d.buyers.length ? '<div class="dsec">Eigener '+(c.min_price_cents ? 'Höchstpreis' : 'Preis')+' je Kunde</div>'+d.buyers.map(function(b){ return '<div class="crow"><b style="flex:1;min-width:0">'+esc(b.name)+'</b><input class="inp" style="width:110px" aria-label="Preis für '+esc(b.name)+' in Euro" inputmode="decimal" data-mk-c="'+esc(b.id)+'" value="'+(c.client_prices[b.id] != null ? mkEur(c.client_prices[b.id]) : '')+'" placeholder="Standard"></div>'; }).join('') : '');
   };
   modal({title:'Marktplatz', sub:f.name, size:'mid', body:'<div id="mkb">'+body()+'</div>', foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-mk-ok>Speichern</button>', onOpen:function(el, close){
     el.addEventListener('click', async function(e){
@@ -7539,11 +7545,12 @@ async function mkFunnelModal(f){
       try{
         if(c.enabled && (!c.branch || !c.price_cents || !c.zip_key || !c.consent_key)) throw new Error('Es fehlen noch Branche, Preis, PLZ-Feld oder Einwilligung.');
         if(c.enabled && !mkPasses((qs.filter(function(q){ return q.key === c.consent_key; })[0] || {}).text)) throw new Error('Der Einwilligungstext muss die Weitergabe an Betriebe nennen.');
+        if(c.min_price_cents && c.min_price_cents >= c.price_cents) throw new Error('Der Mindestpreis muss unter dem Höchstpreis liegen.');
         await mkCall('market_funnel_save', {p_funnel:f.id, p:c}); close(); toast(c.enabled ? 'Neue Anfragen kommen jetzt auf den Marktplatz' : 'Gespeichert');
       }catch(err){ x.disabled = false; toast(err.message); }
     });
-    el.addEventListener('input', function(e){ var x = e.target, k = x.getAttribute('data-mk'), b = x.getAttribute('data-mk-c'); if(k === 'price') c.price_cents = mkCents(x.value); if(b){ if(x.value.trim()) c.client_prices[b] = mkCents(x.value); else delete c.client_prices[b]; } });
-    el.addEventListener('change', function(e){ var x = e.target, k = x.getAttribute('data-mk'); if(!k || k === 'price') return; c[k] = k === 'enabled' ? x.checked : k === 'max_buyers' || k === 'days' ? +x.value : x.value; if(k === 'consent_key') el.querySelector('#mkb').innerHTML = body(); });
+    el.addEventListener('input', function(e){ var x = e.target, k = x.getAttribute('data-mk'), b = x.getAttribute('data-mk-c'); if(k === 'price') c.price_cents = mkCents(x.value); if(k === 'min') c.min_price_cents = mkCents(x.value) || 100; if(k === 'price' || k === 'min'){ var ex = el.querySelector('[data-mk-ex]'); if(ex) ex.textContent = mkSteps(c); } if(b){ if(x.value.trim()) c.client_prices[b] = mkCents(x.value); else delete c.client_prices[b]; } });
+    el.addEventListener('change', function(e){ var x = e.target, k = x.getAttribute('data-mk'); if(!k || k === 'price' || k === 'min') return; if(k === 'byscore'){ c.min_price_cents = x.checked ? Math.max(100, Math.round(c.price_cents * .4 / 100) * 100) : null; el.querySelector('#mkb').innerHTML = body(); return; } c[k] = k === 'enabled' ? x.checked : k === 'max_buyers' || k === 'days' ? +x.value : x.value; if(k === 'consent_key') el.querySelector('#mkb').innerHTML = body(); });
   }});
 }
 

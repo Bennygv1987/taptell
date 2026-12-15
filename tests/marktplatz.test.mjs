@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const root = new URL('..', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8');
 const src = read('src/app/35-marktplatz.js'), sql = read('supabase/leadmarkt.sql');
-const M = new Function('REMOTE', 'FP', src + ';return {mkCents, mkEur, mkPasses, mkQuestions, mkDefaults, mkShowable, MK_TEXT};')(false, {keyOf:b => b.props.key || b.id});
+const M = new Function('REMOTE', 'FP', src + ';return {mkCents, mkEur, mkPasses, mkQuestions, mkDefaults, mkShowable, mkPrice, MK_TEXT};')(false, {keyOf:b => b.props.key || b.id});
 
 test('Beträge: Komma, Punkt und Tausender', () => {
   assert.equal(M.mkCents('45'), 4500); assert.equal(M.mkCents('12,50'), 1250); assert.equal(M.mkCents('1.500,5'), 150050); assert.equal(M.mkCents('x'), 0); assert.equal(M.mkCents('-20'), -2000);
@@ -18,15 +18,23 @@ test('Vorbelegung: PLZ und Einwilligung erkannt, Kontaktfelder nie in der Vorsch
   assert.equal(d.zip_key, 'plz'); assert.equal(d.consent_key, 'ok'); assert.deepEqual(d.preview_keys, ['dach']); assert.equal(d.enabled, false); assert.equal(qs[0].label, 'Dach?');
 });
 test('Datenbank: alles gesperrt, Angebot verrät keine Kontaktdaten, Kauf sperrt die Zeile', () => {
-  for(const t of ['market_funnels', 'market_buyers', 'market_offers', 'market_sales', 'market_ledger']) assert.ok(sql.includes(`create table if not exists public.${t}`) && sql.split("foreach t in array")[1].includes(`'${t}'`));
+  for(const t of ['market_funnels', 'market_buyers', 'market_offers', 'market_sales', 'market_ledger', 'market_links', 'market_costs']) assert.ok(sql.includes(`create table if not exists public.${t}`) && sql.split("foreach t in array")[1].includes(`'${t}'`));
   const body = n => sql.split(`function public.${n}(`)[1].split('end $$;')[0];
   assert.ok(!/l\.name|l\.data|'lead_id'|'phone', l\.phone/.test(body('market_feed')));
   assert.ok(/left\(o\.zip, 3\)/.test(body('market_feed')));
   assert.ok(/where id = p_offer for update/.test(body('market_buy')));
   assert.ok(/exception when others/.test(body('market_new_lead')));
-  for(const n of ['market_admin', 'market_withdraw', 'market_claim_decide', 'market_topup', 'market_buyer_save', 'market_funnel_get', 'market_funnel_save']) assert.ok(body(n).includes('market_need_admin()'), n);
+  for(const n of ['market_admin', 'market_withdraw', 'market_claim_decide', 'market_topup', 'market_buyer_save', 'market_funnel_get', 'market_funnel_save', 'market_link_save', 'market_link_set', 'market_link_delete', 'market_funnel_public', 'market_margin', 'market_cost_save', 'market_cost_delete']) assert.ok(body(n).includes('market_need_admin()'), n);
   const open = sql.split('if r.proname in (')[1].split(')')[0]; for(const n of ['market_intake', 'market_sale_json', 'market_cid']) assert.ok(!open.includes(n), n);
 });
 test('Demo mit Beispieldaten wird nie ausgeliefert', () => {
   assert.match(read('.vercelignore'), /^\/leads-demo\.html$/m); assert.match(read('.gitignore'), /^\/leads-demo\.html$/m); assert.ok(!read('leads.html').includes('TTL_DEMO = ('));
+});
+test('Preis nach Score: Mindestpreis bis 40, Höchstpreis bei 100, ohne Spanne fest', () => {
+  assert.deepEqual([0, 40, 70, 100].map(x => M.mkPrice(5900, 1900, x)), [1900, 1900, 3900, 5900]); assert.equal(M.mkPrice(4500, null, 20), 4500);
+});
+test('Öffentliche Vorschau: einzige Funktion ohne Anmeldung, ohne Kontaktdaten, Kennungen und Beispieldaten', () => {
+  const b = sql.split('function public.market_preview(')[1].split('end $$;')[0];
+  assert.ok(!/l\.name|l\.phone|l\.email|lead_id|o\.id|expires_at'|score_parts/.test(b)); assert.ok(/left\(o\.zip, 2\)/.test(b) && /n_real < 5/.test(b));
+  assert.ok(sql.includes("f.id not like 'demo-%'")); assert.equal(sql.match(/to anon'/g).length, 1);
 });

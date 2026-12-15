@@ -24,7 +24,7 @@ const STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Ang
 const REASONS = ['Nummer falsch', 'Nicht erreichbar', 'Doppelt erhalten', 'Kein Interesse angefragt', 'Angaben falsch'];
 
 let sb = null, call = null, seen = null, pollT = null;
-const S = {me:null, user:null, tab:'markt', as:null, flt:'alle', sort:'neu', q:'', st:'all', ast:'all', feed:[], mine:{sales:[], ledger:[]}, adm:null};
+const S = {me:null, user:null, tab:'markt', as:null, flt:'alle', sort:'neu', q:'', st:'all', ast:'all', feed:[], mine:{sales:[], ledger:[]}, adm:null, mar:null, days:30};
 const buyer = () => S.me && S.me.client;
 const asArg = () => S.as ? {p_client:S.as} : {};
 
@@ -94,7 +94,7 @@ function dialog(o){
 /* ---------- Rahmen: Seitenleiste wie im Dashboard ---------- */
 const admin = () => S.me.admin && !S.as;
 function navItems(){
-  if(admin()) return [['a-leads', 'Alle Leads', 'inbox', S.adm.offers.length], ['a-sales', 'Verkäufe', 'receipt', S.adm.sales.filter(s => s.claim === 'open').length], ['a-buyers', 'Käufer', 'folder', S.adm.buyers.length], ['a-funnels', 'Funnels', 'funnel', S.adm.funnels.length]];
+  if(admin()) return [['a-leads', 'Alle Leads', 'inbox', S.adm.offers.length], ['a-sales', 'Verkäufe', 'receipt', S.adm.sales.filter(s => s.claim === 'open').length], ['a-buyers', 'Käufer', 'folder', S.adm.buyers.length], ['a-funnels', 'Funnels', 'funnel', S.adm.funnels.length], ['a-links', 'Vorschau-Links', 'link', (S.adm.links || []).length], ['a-margin', 'Rentabilität', 'trendUp', S.mar ? S.mar.funnels.filter(f => margin(f).k === 'bad').length : 0]];
   return [['markt', 'Marktplatz', 'zap', S.feed.length], ['meine', 'Meine Leads', 'users', S.mine.sales.filter(s => s.status === 'neu' && !s.claim).length], ['konto', 'Guthaben', 'wallet']];
 }
 function sideHtml(){
@@ -112,9 +112,9 @@ function paint(first){
   const m = $('#main'); if(!m) return; const nav = navItems(); if(!nav.some(n => n[0] === S.tab)) S.tab = nav[0][0];
   $('.side').innerHTML = sideHtml();
   $('.mtop').innerHTML = '<img class="lg-m" src="' + MARK + '" alt="" aria-hidden="true"><b>Leads</b><span style="flex:1"></span>' + (S.as ? '<button class="btn sm" data-a="asEnd">Zur Admin-Ansicht</button>' : '') + (buyer() ? '<button class="btn sm" data-a="tab" data-v="konto">' + eur(buyer().balance) + '</button>' : '') + '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">' + I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 16) + '</button><a class="btn ghost sm ic" href="/app" title="Zum Dashboard">' + I('ext', 16) + '</a>';
-  $('.tabbar').innerHTML = nav.map(n => '<button class="' + (S.tab === n[0] ? 'on' : '') + '" data-a="tab" data-v="' + n[0] + '">' + I(n[2], 20) + '<span>' + n[1] + '</span></button>').join('');
+  $('.tabbar').innerHTML = nav.map(n => '<button class="' + (S.tab === n[0] ? 'on' : '') + '" data-a="tab" data-v="' + n[0] + '">' + I(n[2], 20) + '<span>' + (({'a-leads':'Leads', 'a-links':'Links', 'a-margin':'Marge'})[n[0]] || n[1]) + '</span></button>').join('');
   const act = document.activeElement, inQ = act && act.id === 'q' ? act.selectionStart : null, top = m.scrollTop;
-  m.innerHTML = '<div class="page v3 cts">' + {markt:vMarkt, meine:vMine, konto:vKonto, 'a-leads':vaLeads, 'a-sales':vaSales, 'a-buyers':vaBuyers, 'a-funnels':vaFunnels}[S.tab]() + '</div>';
+  m.innerHTML = '<div class="page v3 cts">' + {markt:vMarkt, meine:vMine, konto:vKonto, 'a-leads':vaLeads, 'a-sales':vaSales, 'a-buyers':vaBuyers, 'a-funnels':vaFunnels, 'a-links':vaLinks, 'a-margin':vaMargin}[S.tab]() + '</div>';
   if(inQ != null){ const q = $('#q'); if(q){ q.focus(); q.setSelectionRange(inQ, inQ); } }
   m.scrollTop = first ? 0 : top; mount(m.firstChild, first);
 }
@@ -155,7 +155,7 @@ function openOffer(id){
   const o = S.feed.find(x => x.id === id); if(!o) return;
   const b = buyer(), g = grade(o.score), ok = b.balance >= o.price;
   const d = drawer(hero(ring(o.score, true), o.branch, ['<span class="ldk t-brand">' + I('lock', 12) + slots(o) + '</span>', '<span>' + esc(place(o.zip)) + '</span>', '<span>' + ago(o.created_at) + '</span>', '<span>' + left(o.expires_at) + '</span>'], '<div id="ct">' + veil(o) + '</div>')
-    + sec('Angaben', answers(o.preview), 1, o.preview.length) + sec('Score ' + o.score + ' · ' + g[0], parts(o.parts), 2), {id, ids:shown().map(x => x.id), open:openOffer, label:o.branch + ', ' + place(o.zip),
+    + sec('Angaben', answers(o.preview), 1, o.preview.length) + sec('Score ' + o.score + ' · ' + g[0], parts(o.parts) + (o.by_score ? '<p class="ldnone" style="margin-top:6px">Der Preis richtet sich nach dem Score: je besser die Daten, desto höher.</p>' : ''), 2), {id, ids:shown().map(x => x.id), open:openOffer, label:o.branch + ', ' + place(o.zip),
     foot:'<div><b>' + eur(o.price) + '</b><small>' + (ok ? 'Danach noch ' + eur(b.balance - o.price) : 'Guthaben: ' + eur(b.balance)) + '</small></div><button class="btn mgo" id="go"' + (ok ? '' : ' disabled') + '>' + I('lock', 16) + (ok ? 'Freischalten' : 'Guthaben reicht nicht') + '</button>'});
   $('#go', d).onclick = async e => {
     const btn = e.currentTarget; btn.classList.add('busy'); btn.disabled = true;
@@ -237,20 +237,60 @@ function vaBuyers(){
   const l = S.adm.buyers;
   return ph('Käufer', 'Zugang, Branchen und Gebiet stellst du im Dashboard beim Kunden unter „Marktplatz“ ein.') + '<div class="card ctl hrv">' + (l.length ? table([['Käufer'], ['Sucht', 'hm'], ['Guthaben'], ['Zugang', 'hm'], ['', 'r']], l.map(b => '<tr class="still"><td><div class="hwho">' + avatar(b.name) + '<div><b>' + esc(b.name) + '</b><small>' + b.bought + ' gekauft</small></div></div></td><td class="hm"><span class="hfn">' + esc(b.branches.join(', ') || 'Alle Branchen') + '</span><span class="horg">' + I('pin', 12) + (b.zips.length ? 'PLZ ' + esc(b.zips.join(', ')) : 'Bundesweit') + '</span></td><td><span class="hval">' + eur(b.balance) + '</span></td><td class="hm">' + pill(b.enabled ? 's-gewonnen' : '', b.enabled ? 'Aktiv' : 'Aus') + '</td><td class="r"><span class="mact"><button class="btn sm" data-a="top0" data-id="' + esc(b.id) + '">Aufladen</button><button class="btn pri sm" data-a="as" data-id="' + esc(b.id) + '"' + (b.enabled ? '' : ' disabled') + '>Ansehen</button></span></td></tr>')) : empty('folder', 'Noch keine Käufer', 'Im Dashboard unter Kunden → Kunde → „Marktplatz“ einschalten.')) + '</div>';
 }
+const span = f => f.min ? eur(f.min) + ' bis ' + eur(f.price) : eur(f.price);
+const isTest = f => String(f.id).startsWith('demo-');
 function vaFunnels(){
   const l = S.adm.funnels;
-  return ph('Funnels', 'Den Verkauf schaltest du im Editor unter Funnel → „Marktplatz“ ein.') + '<div class="card ctl hrv">' + (l.length ? table([['Funnel'], ['Preis pro Lead'], ['Status']], l.map(f => '<tr class="still"><td><div class="hwho"><div><b>' + esc(f.name) + '</b><small>' + esc(f.branch) + '</small></div></div></td><td><span class="hval">' + eur(f.price) + '</span></td><td>' + pill(f.enabled && f.live ? 's-gewonnen' : '', f.enabled ? f.live ? 'Verkauft Leads' : 'Noch nicht live' : 'Aus') + '</td></tr>')) : empty('funnel', 'Noch kein Funnel', 'Schalte im Editor bei einem internen Funnel den Verkauf ein.')) + '</div>';
+  return ph('Funnels', 'Verkauf und Preisspanne stellst du im Editor unter Funnel → „Marktplatz“ ein.') + '<div class="card ctl hrv">' + (l.length ? table([['Funnel'], ['Preis pro Lead', 'hm'], ['Status', 'hm'], ['In Vorschau-Links', 'r']], l.map(f => '<tr class="still"><td><div class="hwho"><div><b>' + esc(f.name) + '</b><small>' + esc(f.branch) + '</small></div></div></td><td class="hm"><span class="hval">' + span(f) + '</span><small class="hwhen">' + (f.min ? 'nach Score' : 'fester Preis') + '</small></td><td class="hm">' + pill(f.enabled && f.live ? 's-gewonnen' : '', f.enabled ? f.live ? 'Verkauft Leads' : 'Noch nicht live' : 'Aus') + '</td><td class="r">' + (isTest(f) ? '<span class="ldnone">Nur Beispieldaten</span>' : '<button class="btn sm" data-a="pub" data-id="' + esc(f.id) + '" data-v="' + (f.public ? '' : 1) + '">' + (f.public ? 'Verbergen' : 'Zeigen') + '</button>') + '</td></tr>')) : empty('funnel', 'Noch kein Funnel', 'Schalte im Editor bei einem internen Funnel den Verkauf ein.')) + '</div>';
 }
+/* Vorschau-Links */
+const linkUrl = id => window.TTL_DEMO ? location.pathname + '?v=' + id : location.origin + '/leads/' + id;
+const areaOf = z => { const n = [...new Set(z.map(x => region(x)).filter(Boolean))]; return !z.length ? 'ganz Deutschland' : n.length ? 'Raum ' + n.slice(0, 3).join(', ') + (n.length > 3 ? ' und Umgebung' : '') : 'PLZ-Gebiet ' + z.join(', '); };
+function vaLinks(){
+  const l = S.adm.links || [];
+  return ph('Vorschau-Links', 'Zeig Betrieben, welche Leads es gibt, ohne Anmeldung und ohne Kontaktdaten. Einzelheiten erscheinen ab 5 echten Leads.', '<button class="btn pri" data-a="newLink">' + I('plus') + 'Neuer Link</button>') + '<div class="card ctl hrv">'
+    + (l.length ? table([['Link'], ['Echte Leads', 'hm'], ['Aufrufe', 'hm'], ['Anfragen', 'hm'], ['', 'r']], l.map(k => '<tr class="still"><td><div class="hwho"><div><b>' + esc(k.branch || 'Alle Branchen') + '</b><small>' + esc(areaOf(k.zips)) + (k.enabled ? '' : ' · abgeschaltet') + '</small></div></div></td><td class="hm"><span class="hval">' + k.offers + '</span><small class="hwhen">' + (k.offers < 5 ? 'zu wenig für Details' : 'sichtbar') + '</small></td><td class="hm"><span class="hval">' + k.views + '</span>' + (k.last_at ? '<small class="hwhen">' + ago(k.last_at) + '</small>' : '') + '</td><td class="hm"><span class="hval">' + k.requests + '</span></td><td class="r"><span class="mact"><button class="btn sm" data-a="linkOn" data-id="' + esc(k.id) + '" data-v="' + (k.enabled ? '' : 1) + '">' + (k.enabled ? 'Abschalten' : 'Einschalten') + '</button>' + (k.enabled ? '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(linkUrl(k.id)) + '">Ansehen</a><button class="btn pri sm" data-a="copyLink" data-id="' + esc(k.id) + '">Kopieren</button>' : '<button class="btn sm danger" data-a="delLink" data-id="' + esc(k.id) + '">Löschen</button>') + '</span></td></tr>'))
+      : empty('link', 'Noch kein Link', 'Erstelle einen für eine Branche und Region und schick ihn an Betriebe, die Leads kaufen könnten.')) + '</div>';
+}
+function copy(t){ const no = () => toast(t); navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast('Link kopiert'), no) : no(); }
+const zipsOf = v => { const z = [...new Set(v.split(/[\s,;]+/).filter(Boolean))]; if(z.some(x => !/^\d{1,5}$/.test(x))) throw new Error('Bitte nur PLZ oder ihren Anfang eingeben, z. B. 90, 9605'); return z; };
+function newLink(){
+  const br = [...new Set(S.adm.funnels.map(f => f.branch).filter(Boolean))].sort();
+  dialog({title:'Neuer Vorschau-Link', sub:'Wer den Link hat, sieht passende Leads ohne Kontaktdaten.', ok:'Link erstellen', body:'<div class="fld"><label for="lb">Branche</label><select class="inp" id="lb">' + br.map(b => '<option>' + esc(b) + '</option>').join('') + '<option value="">Alle Branchen</option></select></div><div class="fld"><label for="lz">PLZ oder Anfang davon</label><input class="inp" id="lz" placeholder="90, 91"><div class="hint">Leer: ganz Deutschland.</div></div>',
+    run:async bg => { const id = await call('market_link_save', {p_branch:$('#lb', bg).value, p_zips:zipsOf($('#lz', bg).value)}); await load(); copy(new URL(linkUrl(id), location.href).href); }});
+}
+/* Rentabilität: Werbekosten gegen den Erlös genau dieser Leads */
+function margin(f){
+  const cpl = f.leads ? Math.round(f.cost / f.leads) : 0, per = f.leads ? Math.round(f.revenue / f.leads) : 0, win = f.revenue - f.cost;
+  const t = !f.cost ? ['none', 'Kosten fehlen', ''] : win >= 0 ? ['ok', 'Gewinn', 's-gewonnen'] : f.revenue + f.open_value >= f.cost ? ['wait', 'Noch offen', 's-angebot'] : ['bad', 'Verlust', 's-verloren'];
+  return {cpl, per, win, k:t[0], label:t[1], cls:t[2]};
+}
+const signed = n => (n > 0 ? '+' : '') + eur(n);
+function vaMargin(){
+  const d = S.mar || {funnels:[], costs:[]}, l = d.funnels, sum = k => l.reduce((n, f) => n + +f[k], 0), all = {cost:sum('cost'), revenue:sum('revenue'), leads:sum('leads'), open_value:sum('open_value')}, a = margin(all);
+  const hint = f => { const m = margin(f); return m.k === 'bad' ? 'Auch wenn alles Offene verkauft wird, fehlen ' + eur(f.cost - f.revenue - f.open_value) : m.k === 'wait' ? 'Noch ' + eur(f.open_value) + ' im Angebot' : m.k === 'none' ? 'Trag deine Meta-Ausgaben ein' : f.leads ? Math.round(f.sales / f.leads * 100) + ' Verkäufe je 100 Leads' : ''; };
+  return ph('Rentabilität', 'Was ein Lead dich kostet und was er wirklich einbringt, unverkaufte und erstattete eingerechnet.', '<button class="btn pri" data-a="cost"' + (l.length ? '' : ' disabled') + '>' + I('plus') + 'Werbekosten eintragen</button>')
+    + '<section class="hks">' + card(a.win >= 0 ? 'hi' : '', a.win >= 0 ? 'brand' : 'rose', 'trendUp', 'Ergebnis', signed(a.win), 'Erlös minus Werbekosten') + card('', 'apri', 'target', 'CPL (Kosten pro Lead)', all.leads && all.cost ? eur(a.cpl) : '–', eur(all.cost) + ' für ' + all.leads + ' Leads') + card('', 'mint', 'wallet', 'Erlös pro Lead', all.leads ? eur(a.per) : '–', eur(all.revenue) + ' ohne Erstattungen') + card('', 'sky', 'clock', 'Noch im Angebot', eur(all.open_value), 'wenn alles verkauft wird') + '</section>'
+    + '<div class="card ctl hrv"><div class="ctb">' + seg('days', S.days, [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [0, 'Gesamt']]) + '</div>' + (l.length ? table([['Funnel'], ['CPL'], ['Erlös pro Lead', 'hm'], ['Ergebnis', 'hm'], ['Status']], l.map(f => { const m = margin(f), p = m.cpl > f.price && f.cost; return '<tr class="still"><td><div class="hwho"><div><b>' + esc(f.name) + '</b><small>' + f.leads + ' Leads · ' + f.sales + ' Verkäufe</small></div></div></td><td><span class="hval">' + (f.cost && f.leads ? eur(m.cpl) : '–') + '</span><small class="hwhen mcap' + (p ? ' warn' : '') + '">' + (p ? 'über dem Preis' : 'Preis: ' + span(f)) + '</small></td><td class="hm"><span class="hval">' + (f.leads ? eur(m.per) : '–') + '</span></td><td class="hm"><span class="hval' + (f.cost && m.win > 0 ? ' pos' : '') + '">' + (f.cost ? signed(m.win) : '–') + '</span></td><td>' + pill(m.cls, m.label) + '<small class="hwhen mhint">' + hint(f) + '</small></td></tr>'; })) : empty('trendUp', 'Noch kein Funnel im Verkauf', 'Schalte im Editor bei einem internen Funnel den Verkauf ein.')) + '</div>'
+    + (d.costs.length ? '<div class="card ctl hrv" style="margin-top:16px"><div class="hch" style="padding-bottom:14px"><h2>Eingetragene Werbekosten</h2></div>' + table([['Funnel'], ['Zeitraum', 'hm'], ['Betrag'], ['', 'r']], d.costs.map(c => '<tr class="still"><td><div class="hwho"><div><b>' + esc(c.funnel) + '</b><small>' + esc(c.note) + '</small></div></div></td><td class="hm">' + dayOf(c.from) + ' bis ' + dayOf(c.to) + '</td><td><span class="hval">' + eur(c.amount) + '</span></td><td class="r"><button class="btn ghost sm ic" data-a="delCost" data-id="' + c.id + '" title="Löschen" aria-label="Löschen">' + I('trash') + '</button></td></tr>')) + '</div>' : '');
+}
+const dayOf = d => d.split('-').reverse().join('.');
+const ymd = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+function cost(){
+  dialog({title:'Werbekosten eintragen', sub:'Ausgegebener Betrag aus dem Meta-Werbeanzeigenmanager für diesen Zeitraum.', ok:'Speichern', body:'<div class="fld"><label for="kf">Funnel</label><select class="inp" id="kf">' + S.adm.funnels.map(f => '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>').join('') + '</select></div><div class="row2"><div class="fld"><label for="k1">Von</label><input class="inp" type="date" id="k1" value="' + ymd(Date.now() - 6 * 864e5) + '"></div><div class="fld"><label for="k2">Bis</label><input class="inp" type="date" id="k2" value="' + ymd(Date.now()) + '"></div></div><div class="fld"><label for="ka">Betrag in Euro</label><input class="inp" id="ka" inputmode="decimal" placeholder="250"><div class="hint">Jeden Zeitraum nur einmal eintragen, sonst zählt er doppelt.</div></div><div class="fld"><label for="kn">Notiz</label><input class="inp" id="kn" maxlength="200" placeholder="z. B. Kampagne Solar Franken"></div>',
+    run:async bg => { const n = cents($('#ka', bg).value); if(!(n > 0)){ toast('Bitte einen Betrag eingeben'); return false; } await call('market_cost_save', {p_funnel:$('#kf', bg).value, p_from:$('#k1', bg).value || null, p_to:$('#k2', bg).value || null, p_amount:n, p_note:$('#kn', bg).value}); await load(); toast('Gespeichert'); }});
+}
+const cents = v => Math.round(parseFloat(v.replace(/\.(?=\d{3})/g, '').replace(',', '.')) * 100);
 function topup(id){
   const b = S.adm.buyers.find(x => x.id === id), bg = dialog({title:'Testguthaben', sub:b.name + ' hat ' + eur(b.balance) + '. Mit Minus ziehst du etwas ab.', ok:'Buchen', body:'<div class="fld"><label>Betrag in Euro</label><input class="inp" id="am" inputmode="decimal" value="500"></div><div class="fld"><label>Notiz</label><input class="inp" id="an" maxlength="200" placeholder="z. B. Startguthaben"></div>',
-    run:async bg => { const n = Math.round(parseFloat($('#am', bg).value.replace(/\.(?=\d{3})/g, '').replace(',', '.')) * 100); if(!n){ toast('Bitte einen Betrag eingeben'); return false; } await call('market_topup', {p_client:id, p_amount:n, p_note:$('#an', bg).value}); await load(); toast('Gebucht'); }});
+    run:async bg => { const n = cents($('#am', bg).value); if(!n){ toast('Bitte einen Betrag eingeben'); return false; } await call('market_topup', {p_client:id, p_amount:n, p_note:$('#an', bg).value}); await load(); toast('Gebucht'); }});
   $('#am', bg).select();
 }
 
 /* ---------- Laden, Abgleich, Anmeldung ---------- */
 async function load(quiet){
   const me = await call('market_me', asArg());
-  if(me.admin) S.adm = await call('market_admin', {});
+  if(me.admin) [S.adm, S.mar] = await Promise.all([call('market_admin', {}), call('market_margin', {p_days:S.days})]);
   S.me = me;
   if(me.admin && !S.as) return refresh(quiet);
   if(!buyer() || !buyer().enabled){ if(S.as){ S.as = null; return load(); } return closed(); }
@@ -273,13 +313,20 @@ async function start(){
   try{ const als = /^#als=(.+)/.exec(location.hash); if(als){ S.as = decodeURIComponent(als[1]); history.replaceState(null, '', location.pathname); } await load(); poll(); }
   catch(e){ gate('<h2>Gerade nicht erreichbar</h2><p class="lsub">' + (/market_me|schema cache/i.test(e.message) ? 'Der Marktplatz ist noch nicht eingerichtet.' : 'Bitte versuche es gleich noch einmal.') + '</p>' + toApp); }
 }
+const act = async (el, fn, a) => { el.disabled = true; try{ await call(fn, a); await load(); }catch(e){ el.disabled = false; oops(e); } };
 const show = id => { S.as = id || null; S.q = ''; S.tab = ''; seen = null; load().catch(oops); };
 const ACT = {
   tab(el){ S.tab = el.dataset.v; S.q = ''; paint(true); },
   flt(el){ S.flt = el.dataset.v; paint(); }, st(el){ S.st = el.dataset.v; paint(); }, ast(el){ S.ast = el.dataset.v; paint(); },
   open(el){ openOffer(el.dataset.id); }, sale(el){ openSale(el.dataset.id); },
-  theme(){ const d = document.documentElement, t = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = t; try{ localStorage.setItem('tt-theme', t); }catch(e){} paint(); },
+  theme(){ const d = document.documentElement, t = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = t; try{ localStorage.setItem('tt-theme', t); }catch(e){} S.pv ? preview() : paint(); },
   as(el){ show(el.dataset.id); }, asEnd(){ show(); }, top0(el){ topup(el.dataset.id); },
+  newLink, cost, copyLink(el){ copy(new URL(linkUrl(el.dataset.id), location.href).href); }, join(el){ join(el.dataset.v); },
+  async days(el){ S.days = +el.dataset.v; try{ S.mar = await call('market_margin', {p_days:S.days}); paint(); }catch(e){ oops(e); } },
+  pub(el){ act(el, 'market_funnel_public', {p_funnel:el.dataset.id, p_on:!!el.dataset.v}); },
+  linkOn(el){ act(el, 'market_link_set', {p_id:el.dataset.id, p_on:!!el.dataset.v}); },
+  delLink(el){ act(el, 'market_link_delete', {p_id:el.dataset.id}); },
+  delCost(el){ act(el, 'market_cost_delete', {p_id:+el.dataset.id}); },
   async wd(el){ el.disabled = true; try{ await call('market_withdraw', {p_offer:el.dataset.id, p_off:!!el.dataset.v}); await load(); }catch(e){ el.disabled = false; oops(e); } },
   async dec(el){ $$('button', el.parentNode).forEach(b => { b.disabled = true; }); try{ await call('market_claim_decide', {p_sale:el.dataset.id, p_ok:!!el.dataset.v, p_reply:''}); await load(); toast(el.dataset.v ? 'Erstattet' : 'Abgelehnt'); }catch(e){ oops(e); load().catch(() => {}); } }
 };
@@ -293,9 +340,50 @@ document.addEventListener('change', e => {
 /* Tabellenzeilen auch per Tastatur */
 new MutationObserver(() => $$('tr[data-a]:not([tabindex])').forEach(t => { t.tabIndex = 0; })).observe($('#app'), {childList:true, subtree:true});
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('tr[data-a]')) ACT[e.target.dataset.a](e.target); });
+/* ---------- Öffentliche Vorschau (taptell.de/leads/<link>): keine Anmeldung, keine Kontaktdaten ---------- */
+const TOKEN = window.TTL_DEMO ? new URLSearchParams(location.search).get('v') : (/^\/leads\/([a-z0-9-]+)\/?$/.exec(location.pathname) || [])[1];
+const OKTEXT = 'Ich bin einverstanden, dass TapTell meine Angaben speichert, um mich wegen des Zugangs zu TapTell Leads zu kontaktieren. Widerruf jederzeit per E-Mail. Mehr in der ';
+async function startPreview(){
+  let seenIt = false; try{ seenIt = !!sessionStorage.getItem('ttl-' + TOKEN); sessionStorage.setItem('ttl-' + TOKEN, '1'); }catch(e){}
+  try{ S.pv = await call('market_preview', {p_token:TOKEN, p_count:!seenIt}); }catch(e){ return gate('<h2>Gerade nicht erreichbar</h2><p class="lsub">Bitte versuche es gleich noch einmal.</p>'); }
+  if(!S.pv) return gate('<h2>Link nicht mehr aktiv</h2><p class="lsub">Frag deinen Ansprechpartner bei TapTell nach einem neuen Link.</p>');
+  preview(true);
+}
+function preview(first){
+  const v = S.pv, dark = document.documentElement.dataset.theme === 'dark', when = d => { const n = Math.round((Date.parse(ymd(Date.now())) - Date.parse(d)) / 864e5); return n < 1 ? 'heute' : n < 2 ? 'gestern' : 'vor ' + n + ' Tagen'; };
+  const head = '<header class="pvh"><img class="lg-l" src="' + LOGO + '" alt="TapTell"><img class="lg-d" src="' + LOGOW + '" alt="" aria-hidden="true"><small>Leads</small><span></span><button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel" aria-label="Hell oder dunkel">' + I(dark ? 'sun' : 'moon', 16) + '</button><a class="btn sm" href="/leads">Anmelden</a></header>';
+  const note = v.admin ? '<div class="callout hrv" style="margin-bottom:18px">' + I('eye', 15) + '<div>Nur du siehst hier auch Beispielleads und nicht freigegebene Funnels. ' + (v.real >= 5 ? 'Betriebe sehen ' + v.real + ' echte Leads.' : 'Betriebe sehen im Moment keine Einzelheiten, weil es erst ' + v.real + ' von mindestens 5 echten Leads gibt.') + '</div></div>' : '';
+  const sent = S.sent ? '<div class="callout hrv pvok" role="status">' + I('check', 15) + '<div><b>Danke, deine Anfrage ist da.</b> Wir melden uns bei dir.</div></div>' : '';
+  const title = '<div class="pvt hrv"><h1>Anfragen aus deiner Region</h1><p>' + esc((v.branch || 'Alle Branchen') + ' · ' + areaOf(v.zips)) + '</p></div>';
+  const body = v.few ? '<div class="card hrv">' + empty('bell', 'Hier kommen bald Anfragen', 'Wir sammeln gerade die ersten für dein Gebiet. Wir sagen dir Bescheid, sobald es losgeht.', S.sent ? '' : '<button class="btn pri" style="margin-top:12px" data-a="join" data-v="few">Sag mir Bescheid</button>') + '</div>'
+    : '<section class="hks">' + card('hi', 'brand', 'inbox', 'Im Angebot', v.open, 'jetzt verfügbar', num(v.open)) + card('', 'sky', 'calendar', 'In 30 Tagen', v.month, 'eingegangene Anfragen', num(v.month)) + card('', 'mint', 'star', 'Ø Score', v.score, 'Qualität der Daten bis 100', num(v.score)) + card('', 'apri', 'wallet', 'Preis pro Lead', 'ab ' + eur(v.from), 'du zahlst nur, was du freischaltest') + '</section>'
+      + '<div class="card ctl hrv">' + table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], v.offers.map(o => '<tr data-a="join"><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + when(o.day) + '</small></div></div></td><td class="hm cans"><span class="csum two">' + o.preview.map(x => esc(x.value)).join(' · ') + '</span></td><td class="hm"><div class="mveil">' + I('lock', 13) + '<span class="bl" aria-hidden="true">Maxima Mustermann</span></div></td><td class="pr"><div class="mprice"><span><b>' + eur(o.price) + '</b><small>' + slots(o) + '</small></span><button class="btn pri sm" data-a="join" aria-label="' + esc(o.branch + ', ' + place(o.zip)) + ' freischalten">Freischalten</button></div></td></tr>')) + (v.open > v.offers.length ? '<div class="pvm">und ' + (v.open - v.offers.length) + ' weitere mit deinem Zugang</div>' : '') + '</div>'
+      + '<section class="pvs hrv">' + [['star', 'Anfrage aussuchen', 'Score, Region und Angaben siehst du vor dem Kauf.'], ['lock', 'Freischalten', 'Danach hast du Name, Telefon und E-Mail. Ohne Abo.'], ['undo', 'Falsche Daten?', 'Innerhalb von 3 Tagen reklamieren, berechtigte Fälle erstatten wir.']].map(x => '<div><span class="hic t-brand">' + I(x[0], 20) + '</span><b>' + x[1] + '</b><p>' + x[2] + '</p></div>').join('') + '</section>'
+      + (S.sent ? '' : '<div class="pvc hrv"><button class="btn mgo" data-a="join">Zugang anfragen</button></div>');
+  $('#app').innerHTML = '<div class="pv">' + head + '<main class="page v3 cts">' + note + sent + title + body + '</main><footer class="pvf"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></footer></div>';
+  mount($('.pv .page'), first);
+}
+function join(few){
+  if(S.sent) return toast('Deine Anfrage ist schon bei uns');
+  const f = (id, l, t, ac, opt) => '<div class="fld"><label for="' + id + '">' + l + (opt ? ' (optional)' : '') + '</label><input class="inp" id="' + id + '" type="' + t + '" autocomplete="' + ac + '" maxlength="120"></div>';
+  dialog({title:few ? 'Bescheid bekommen' : 'Zugang anfragen', sub:few ? 'Wir melden uns, sobald es passende Anfragen gibt.' : 'Wir richten deinen Zugang ein und melden uns bei dir. Die Anfrage kostet nichts.', ok:'Absenden',
+    body:'<div class="row2">' + f('jc', 'Betrieb', 'text', 'organization') + f('jn', 'Dein Name', 'text', 'name') + '</div><div class="row2">' + f('je', 'E-Mail', 'email', 'email') + f('jp', 'Telefon', 'tel', 'tel', true) + '</div><input class="pvx" id="jw" tabindex="-1" autocomplete="off" aria-hidden="true"><label class="pvk"><input type="checkbox" id="jo"><span>' + OKTEXT + '<a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>.</span></label><div class="lerr" role="alert"></div>',
+    run:async bg => {
+      const v = id => $('#' + id, bg).value.trim(), no = (m, id) => { $('.lerr', bg).textContent = m; $('#' + id, bg).focus(); return false; };
+      if(v('jc').length < 2) return no('Bitte gib deinen Betrieb an.', 'jc'); if(v('jn').length < 2) return no('Bitte gib deinen Namen an.', 'jn');
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('je'))) return no('Bitte gib eine gültige E-Mail an.', 'je'); if(!$('#jo', bg).checked) return no('Bitte stimme der Kontaktaufnahme zu.', 'jo');
+      const F = (key, label, value, inputType) => ({key, label, value, type:'input', inputType}), at = new Date().toISOString();
+      if(!v('jw')) await call('submit_lead', {p_slug:'demo-anfrage', p_lead:{name:v('jn'), email:v('je'), phone:v('jp'), total:0, source:'taptell.de/leads', market_link:TOKEN, consent:{contact:true, at, text:OKTEXT + 'Datenschutzerklärung.'},
+        fields:[F('name', 'Name', v('jn')), F('betrieb', 'Betrieb', v('jc')), F('email', 'E-Mail', v('je'), 'email')].concat(v('jp') ? [F('telefon', 'Telefon', v('jp'), 'tel')] : [], [F('interesse', 'Interesse', few ? 'TapTell Leads: Bescheid geben, sobald es Anfragen gibt' : 'TapTell Leads: Zugang zum Marktplatz'), F('gebiet', 'Vorschau-Link', (S.pv.branch || 'Alle Branchen') + ', ' + areaOf(S.pv.zips))])}});
+      S.sent = true; preview(); scrollTo({top:0, behavior:CALM.matches ? 'auto' : 'smooth'});
+    }});
+  $('.mbg #jc').focus();
+}
+
 (async () => {
-  if(window.TTL_DEMO){ call = window.TTL_DEMO; return start(); }
+  if(window.TTL_DEMO){ call = window.TTL_DEMO; return TOKEN ? startPreview() : start(); }
   const c = window.FS_CONFIG || {}; sb = window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey);
   call = async (n, a) => { const r = await sb.rpc(n, a); if(r.error) throw new Error(r.error.message); return r.data; };
+  if(TOKEN){ await sb.auth.getSession(); return startPreview(); }
   const s = await sb.auth.getSession(); s.data && s.data.session ? start() : login();
 })();

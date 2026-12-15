@@ -43,3 +43,18 @@ a.nav,.mtop a{text-decoration:none;color:inherit}a.nav{color:var(--ink2)}
 @media (prefers-reduced-motion:reduce){.ring .v,.rev,.rev *,.ldacts.late,.mtab tr.fresh td{animation:none!important}}
 .cseg button{white-space:nowrap;flex:none}
 @media (max-width:900px){.toasts{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+/* Öffentliche Vorschau: gleiche Bausteine, ohne Seitenleiste */
+.pv{min-height:100dvh;display:flex;flex-direction:column}.pv .page{flex:1;width:100%;box-sizing:border-box}
+.pvh{display:flex;align-items:center;gap:10px;max-width:1320px;width:100%;box-sizing:border-box;margin:0 auto;padding:16px 36px 0}.pvh img{height:24px;width:auto}.pvh small{color:var(--mut);font-size:var(--fs-12)}.pvh>span{flex:1}.pvh a,.mact a{text-decoration:none;color:inherit}
+.pvh .lg-d{display:none}:root[data-theme="dark"] .pvh .lg-l{display:none}:root[data-theme="dark"] .pvh .lg-d{display:block}
+.pvt{margin:0 0 22px}.pvt h1{margin:0;font-size:var(--fs-28,28px);letter-spacing:-.02em;line-height:1.15}.pvt p{margin:6px 0 0;color:var(--mut);font-size:var(--fs-16)}
+.pvok{margin-bottom:18px;background:var(--mintS);color:var(--mintT)}
+.pvm{padding:14px;text-align:center;color:var(--mut);font-size:var(--fs-13);border-top:1px solid var(--line2)}
+.pvs{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:32px 0 0}.pvs .hic{position:static}.pvs b{display:block;margin-top:12px;font-size:var(--fs-16);font-weight:650}.pvs p{margin:4px 0 0;color:var(--mut)}
+.pvc{display:flex;justify-content:center;margin-top:36px}.pvf{display:flex;justify-content:center;gap:20px;padding:20px;font-size:var(--fs-12)}.pvf a{color:var(--mut)}
+.pvk{display:flex;gap:10px;align-items:flex-start;font-size:var(--fs-12);color:var(--mut);cursor:pointer}.pvk input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--brand)}.pvk a{color:inherit}
+.pvk+.lerr{margin:10px 0 0}
+@media (max-width:560px){.mhint,.mcap:not(.warn){display:none}}
+.pvx{position:absolute;left:-9999px;width:1px;height:1px}
+.hwhen.warn{color:var(--bad)}.mact{flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:760px){.pvh{padding:14px 18px 0}.pvs{grid-template-columns:1fr;gap:20px}}
