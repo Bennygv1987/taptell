@@ -1091,7 +1091,8 @@ a.fp-rev:active{transform:scale(.97)}
 .fp-b.bx-solid .fp-btn{--p:var(--pt);--pt:var(--bgp,#111)}
 .fp-b.bx-plain{padding:0;border-radius:0}
 .fp-boxph{display:block;padding:14px;border:1.5px dashed color-mix(in srgb,var(--tx) 18%,transparent);border-radius:12px;font-size:13px;color:var(--mt);text-align:center}
-.fp.is-edit .fp-b.fp-box{outline:1px dashed color-mix(in srgb,var(--tx) 14%,transparent);outline-offset:2px}
+/* Umriss der Box im Editor nur beim Überfahren, ausgewählt gilt der normale Rahmen */
+@media (hover:hover) and (pointer:fine){.fp.is-edit .fp-b.fp-box:hover:not(.sel):not(:has(.fp-b:hover)){outline:1px dashed color-mix(in srgb,var(--tx) 24%,transparent);outline-offset:2px}}
 /* Social-Media-Leiste */
 .fp-soc{display:flex;flex-wrap:wrap;gap:12px;justify-content:inherit}
 .fp-b[style*="text-align:center"] .fp-soc{justify-content:center}

@@ -2383,7 +2383,8 @@ FP.mount = function(root, f, opts){
   if(FP.consentOn(f) && (opts.consentPreview || (opts.live && !FP.getConsent(f)))) setTimeout(function(){ if(root.isConnected) FP.showConsent(f, {container:ccContainer, preview:!!opts.consentPreview}, ccDone); }, opts.live ? 700 : 250);
   else if(FP.consentOn(f) && opts.live && opts.onConsent) try{ opts.onConsent(FP.getConsent(f)); }catch(e){}
   root.addEventListener('click', function(e){ var r = e.target.closest('[data-act="consent"]'); if(r){ e.preventDefault(); FP.showConsent(f, {container:ccContainer, preview:!opts.live}, ccDone); } });
-  return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); lap.t={}; lap.id=null; render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
+  return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); lap.t={}; lap.id=null; render(); }, /* Seiten-ID oder Position. Mit ID, wenn Seiten ausgeblendet sein können: dann zählt der Player anders als der Editor */
+    goTo: function(i){ if(typeof i === 'string'){ var id = HIDDEN[i] || i; i = pages.map(function(p){ return p.id; }).indexOf(id); } if(!pages[i]) return; st.i=i; st.hist=[]; render(); } };
 };
 
 /* Anfragen gehen nicht verloren: erst auf dem Gerät ablegen, dann senden, bei Netzfehlern mit

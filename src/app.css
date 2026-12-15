@@ -483,7 +483,9 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 /* edit overlays */
 .fp.is-edit .fp-b{cursor:pointer;border-radius:var(--r-md);outline:1.5px solid transparent;outline-offset:5px;transition:outline-color .12s}
 .fp.is-edit .fp-b *{pointer-events:none}
-.fp.is-edit .fp-b:hover{outline-color:rgba(37,99,235,.45)}
+/* Elemente in einer Box bleiben einzeln anklickbar; der Rahmen zeigt nur das Element unter der Maus */
+.fp.is-edit .fp-box .fp-b{pointer-events:auto}
+.fp.is-edit .fp-b:hover:not(:has(.fp-b:hover)){outline-color:rgba(37,99,235,.45)}
 .fp.is-edit .fp-b.sel{outline:2px solid var(--info)}
 .fp.is-edit .fp-b.dragging{opacity:.35}
 .fp.is-edit .fp-auto{opacity:.55;cursor:pointer;position:relative;transition:opacity var(--dur-fast) ease}

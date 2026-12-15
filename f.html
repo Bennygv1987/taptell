@@ -1101,7 +1101,8 @@ a.fp-rev:active{transform:scale(.97)}
 .fp-b.bx-solid .fp-btn{--p:var(--pt);--pt:var(--bgp,#111)}
 .fp-b.bx-plain{padding:0;border-radius:0}
 .fp-boxph{display:block;padding:14px;border:1.5px dashed color-mix(in srgb,var(--tx) 18%,transparent);border-radius:12px;font-size:13px;color:var(--mt);text-align:center}
-.fp.is-edit .fp-b.fp-box{outline:1px dashed color-mix(in srgb,var(--tx) 14%,transparent);outline-offset:2px}
+/* Umriss der Box im Editor nur beim Überfahren, ausgewählt gilt der normale Rahmen */
+@media (hover:hover) and (pointer:fine){.fp.is-edit .fp-b.fp-box:hover:not(.sel):not(:has(.fp-b:hover)){outline:1px dashed color-mix(in srgb,var(--tx) 24%,transparent);outline-offset:2px}}
 /* Social-Media-Leiste */
 .fp-soc{display:flex;flex-wrap:wrap;gap:12px;justify-content:inherit}
 .fp-b[style*="text-align:center"] .fp-soc{justify-content:center}
@@ -4000,7 +4001,8 @@ FP.mount = function(root, f, opts){
   if(FP.consentOn(f) && (opts.consentPreview || (opts.live && !FP.getConsent(f)))) setTimeout(function(){ if(root.isConnected) FP.showConsent(f, {container:ccContainer, preview:!!opts.consentPreview}, ccDone); }, opts.live ? 700 : 250);
   else if(FP.consentOn(f) && opts.live && opts.onConsent) try{ opts.onConsent(FP.getConsent(f)); }catch(e){}
   root.addEventListener('click', function(e){ var r = e.target.closest('[data-act="consent"]'); if(r){ e.preventDefault(); FP.showConsent(f, {container:ccContainer, preview:!opts.live}, ccDone); } });
-  return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); lap.t={}; lap.id=null; render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
+  return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); lap.t={}; lap.id=null; render(); }, /* Seiten-ID oder Position. Mit ID, wenn Seiten ausgeblendet sein können: dann zählt der Player anders als der Editor */
+    goTo: function(i){ if(typeof i === 'string'){ var id = HIDDEN[i] || i; i = pages.map(function(p){ return p.id; }).indexOf(id); } if(!pages[i]) return; st.i=i; st.hist=[]; render(); } };
 };
 
 /* Anfragen gehen nicht verloren: erst auf dem Gerät ablegen, dann senden, bei Netzfehlern mit

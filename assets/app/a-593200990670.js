@@ -4526,11 +4526,12 @@ function panelSettings(){
 }
 
 /* ---- editor mutations ---- */
-function insertBlocks(blocks, pageIdx, at){
+function insertBlocks(blocks, pageIdx, at, box){ /* box: Ziel-Box, null = bewusst außerhalb, weggelassen = ergibt sich aus der Stelle */
   var f = F(), pg = f.pages[pageIdx];
   if(at == null || at < 0 || at > pg.blocks.length) at = pg.blocks.length;
   snap(true);
-  var hostBox = at > 0 ? (pg.blocks[at - 1].type === 'box' ? {b:pg.blocks[at - 1]} : boxOf(pg, at - 1)) : null; /* hinter einem Element in einer Box eingefügt → gehört dazu */
+  if(box) box.props.count = (+box.props.count || 0) + blocks.length;
+  var hostBox = box === undefined && at > 0 ? (pg.blocks[at - 1].type === 'box' ? {b:pg.blocks[at - 1]} : boxOf(pg, at - 1)) : null; /* hinter einem Element in einer Box eingefügt → gehört dazu */
   if(hostBox && hostBox.b.type === 'box' && (hostBox.end == null || at - 1 <= hostBox.end)) hostBox.b.props.count = (+hostBox.b.props.count || 0) + blocks.length;
   Array.prototype.splice.apply(pg.blocks, [at, 0].concat(blocks));
   S.pi = pageIdx; S.sel = blocks[blocks.length-1].id; S.rtab = 'el';
@@ -4566,6 +4567,19 @@ function addFromLibClick(id){
 function boxOf(pg, ix){ /* Box, deren Bereich das Element an ix enthält (nicht die Box selbst) */
   for(var j = ix - 1; j >= 0; j--){ var b = pg.blocks[j]; if(b.type === 'box'){ var n = +b.props.count || 0; if(ix <= j + n) return {b:b, at:j, end:j + n}; } }
   return null;
+}
+/* Wie viele Einträge ein Element in page.blocks belegt: eine Box zählt mit Inhalt */
+function boxLen(bl, ix){ var b = bl[ix]; return 1 + (b && b.type === 'box' ? Math.max(0, Math.min(+b.props.count || 0, bl.length - ix - 1)) : 0); }
+/* Element (Box samt Inhalt) herausnehmen; die Box, in der es lag, wird kleiner */
+function takeBlock(pg, ix){ var own = boxOf(pg, ix), n = boxLen(pg.blocks, ix); if(own) own.b.props.count = Math.max(0, (+own.b.props.count || 0) - n); return pg.blocks.splice(ix, n); }
+/* Gezogenes Element an Stelle idx (gezählt vor dem Herausnehmen) einsetzen, in box oder außerhalb. false = liegt schon dort */
+function dropBlock(pg, from, idx, box){
+  var own = boxOf(pg, from), n = boxLen(pg.blocks, from);
+  if(idx > from && idx < from + n) return false;
+  if((idx === from || idx === from + n) && (own ? own.b : null) === (box || null)) return false;
+  var grp = takeBlock(pg, from); if(idx > from) idx -= n;
+  Array.prototype.splice.apply(pg.blocks, [idx, 0].concat(grp)); if(box) box.props.count = (+box.props.count || 0) + n;
+  return true;
 }
 function moveBlock(dir){
   var pg = curPage(), ids = pg.blocks.map(function(b){ return b.id; }), ix = ids.indexOf(S.sel); if(ix < 0) return;
@@ -5077,10 +5091,13 @@ function openPreview(f, startIdx){
       + '<div '+phoneAttrs(dev==='desk')+'><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(f.theme.bg)+'"><div class="sbar" style="color:'+esc(f.theme.text)+';background:'+esc(f.theme.bg)+'"><span>9:41</span><i></i></div><div class="fp-host" id="pvhost"></div></div></div>'
       + '<div class="note">Testmodus · Eingaben landen als „Test“ in deinen Kontakten · Videos werden nur im veröffentlichten Funnel abgespielt</div>';
     var host = w.querySelector('#pvhost');
-    var inst = FP.mount(host, f, {scrollEl: w.querySelector('.scr'), consentPreview:FP.consentOn(f), ccContainer:w.querySelector('.phone'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
+    /* Vorschau einer ausgeblendeten Seite: nur hier einblenden, sonst ließe sie sich nicht ansehen */
+    var sp = startIdx ? f.pages[startIdx] : null, pf = sp && sp.hidden ? Object.assign({}, f, {pages:f.pages.map(function(p){ return p === sp ? Object.assign({}, p, {hidden:false}) : p; })}) : f;
+    if(pf !== f) toast('„'+sp.name+'“ ist ausgeblendet – Besucher sehen diese Seite nicht');
+    var inst = FP.mount(host, pf, {scrollEl: w.querySelector('.scr'), consentPreview:FP.consentOn(f), ccContainer:w.querySelector('.phone'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
       onSubmit:function(lead){ if(!isAdmin()){ toast('Vorschau – es wurde nichts gespeichert'); return; } db.leads.unshift(Object.assign({id:uid(), funnelId:f.id, funnelName:f.name, createdAt:Date.now(), status:'neu', notes:'', test:true}, lead)); save(); toast('Test-Lead gespeichert'); },
       onUrl:function(u){ toast('Link: ' + u); }});
-    if(startIdx) inst.goTo(startIdx);
+    if(sp) inst.goTo(sp.id);
     w.querySelector('[data-prs]').onclick = function(){ startIdx = 0; build(); };
     w.querySelector('[data-pcl]').onclick = close;
     $$('[data-pd]', w).forEach(function(b){ b.onclick = function(){ dev = b.getAttribute('data-pd'); build(); }; });
@@ -7341,10 +7358,24 @@ document.addEventListener('dragstart', function(e){
   var pg = e.target.closest && e.target.closest('[data-pidx]');
   if(pg){ drag = {kind:'page', idx:+pg.getAttribute('data-pidx')}; e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', 'page'); }catch(x){} }
 });
-function dropIndex(scr, y){
-  var blocks = $$('.fp-page > .fp-b[data-bid]', scr), idx = blocks.length;
-  for(var i=0;i<blocks.length;i++){ var r = blocks[i].getBoundingClientRect(); if(y < r.top + r.height/2){ idx = i; break; } }
-  return {idx:idx, blocks:blocks};
+/* Wohin beim Ziehen? idx = Stelle in page.blocks (Elemente in einer Box zählen mit), box = Ziel-Box oder null, y/l/r = Einfügelinie */
+function dropAt(scr, y, noBox){
+  var bl = curPage().blocks, at = function(el){ var id = el.getAttribute('data-bid'); return bl.map(function(b){ return b.id; }).indexOf(id); };
+  var tops = $$('.fp-page > .fp-b[data-bid]', scr), last = null;
+  for(var i = 0; i < tops.length; i++){
+    var el = tops[i], r = el.getBoundingClientRect(), ix = at(el), b = bl[ix]; if(!b) continue;
+    if(b.type === 'box' && !noBox){
+      var edge = Math.min(14, r.height / 4);
+      if(y < r.top + edge) return {idx:ix, box:null, y:r.top - 8};
+      if(y <= r.bottom - edge){
+        var kids = $$(':scope > .fp-boxin > .fp-b[data-bid]', el), out = {box:b, l:r.left + 10, r:r.right - 10};
+        for(var k = 0; k < kids.length; k++){ var kr = kids[k].getBoundingClientRect(); if(y < kr.top + kr.height / 2) return Object.assign(out, {idx:at(kids[k]), y:kr.top - 6}); }
+        return Object.assign(out, {idx:ix + boxLen(bl, ix), y:kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom + 4 : r.top + 10});
+      }
+    } else if(y < r.top + r.height / 2) return {idx:ix, box:null, y:r.top - 8};
+    last = {idx:ix + boxLen(bl, ix), box:null, y:r.bottom + 4};
+  }
+  return last || {idx:bl.length, box:null, y:$('.fp-page', scr).getBoundingClientRect().top + 10};
 }
 document.addEventListener('dragover', function(e){
   if(!drag) return;
@@ -7356,13 +7387,11 @@ document.addEventListener('dragover', function(e){
   }
   if(scr && drag.kind !== 'page'){
     e.preventDefault(); e.dataTransfer.dropEffect = drag.kind === 'new' ? 'copy' : 'move';
-    var d = dropIndex(scr, e.clientY), line = $('.dropline', scr);
+    var dm = drag.kind === 'move' && findBlock(F(), drag.id), d = dropAt(scr, e.clientY, drag.lib === 'box' || dm && dm.b.type === 'box'), line = $('.dropline', scr);
     if(!line){ clearDrop(); line = document.createElement('div'); line.className = 'dropline'; scr.appendChild(line); }
-    var sr = scr.getBoundingClientRect(), y;
-    if(!d.blocks.length){ var pgEl = $('.fp-page', scr); y = pgEl.getBoundingClientRect().top + 10; }
-    else if(d.idx < d.blocks.length) y = d.blocks[d.idx].getBoundingClientRect().top - 8;
-    else { var lr = d.blocks[d.blocks.length-1].getBoundingClientRect(); y = lr.bottom + 4; }
-    line.style.top = (y - sr.top + scr.scrollTop) + 'px';
+    var sr = scr.getBoundingClientRect();
+    line.style.left = d.box ? (d.l - sr.left)+'px' : ''; line.style.right = d.box ? (sr.right - d.r)+'px' : '';
+    line.style.top = (d.y - sr.top + scr.scrollTop) + 'px';
     // autoscroll
     if(e.clientY < sr.top + 60) scr.scrollTop -= 12; else if(e.clientY > sr.bottom - 60) scr.scrollTop += 12;
     return;
@@ -7383,16 +7412,15 @@ document.addEventListener('drop', function(e){
       if(hadEnds){ var pb = f.pages[ti - 1], nb = f.pages[ti + 1], toEnd = (pb && pb.end) || (p.end && nb && nb.end); if(toEnd) p.end = true; else delete p.end; }
       S.pi = f.pages.map(function(x){ return x.id; }).indexOf(curId); touch(); renderLeft(); renderCanvas(); renderRight(); return; }
     if(d0.kind === 'new'){ var blocks = makeFromLib(d0.lib); insertBlocks(blocks, ti, null); toast('Zu „'+f.pages[ti].name+'“ hinzugefügt'); return; }
-    if(d0.kind === 'move'){ var fb = findBlock(f, d0.id); if(!fb || fb.pi === ti) { renderCanvas(true); return; } snap(true); fb.page.blocks.splice(fb.bi,1); f.pages[ti].blocks.push(fb.b); S.pi = ti; S.sel = fb.b.id; touch(); renderLeft(); renderCanvas(); renderRight(); toast('Nach „'+f.pages[ti].name+'“ verschoben'); return; }
+    if(d0.kind === 'move'){ var fb = findBlock(f, d0.id); if(!fb || fb.pi === ti) { renderCanvas(true); return; } snap(true); Array.prototype.push.apply(f.pages[ti].blocks, takeBlock(fb.page, fb.bi)); S.pi = ti; S.sel = fb.b.id; touch(); renderLeft(); renderCanvas(); renderRight(); toast('Nach „'+f.pages[ti].name+'“ verschoben'); return; }
   }
   if(scr && d0.kind !== 'page'){
-    var di = dropIndex(scr, e.clientY).idx; clearDrop();
-    if(d0.kind === 'new'){ insertBlocks(makeFromLib(d0.lib), S.pi, di); return; }
+    var mv = d0.kind === 'move' && findBlock(f, d0.id), di = dropAt(scr, e.clientY, d0.lib === 'box' || mv && mv.b.type === 'box'); clearDrop();
+    if(d0.kind === 'new'){ insertBlocks(makeFromLib(d0.lib), S.pi, di.idx, di.box); return; }
     var pg = curPage(), from = pg.blocks.map(function(b){ return b.id; }).indexOf(d0.id);
     if(from < 0) return;
-    if(di > from) di--;
-    if(di === from){ renderCanvas(true); return; }
-    snap(true); var bb = pg.blocks.splice(from,1)[0]; pg.blocks.splice(di,0,bb); S.sel = bb.id; touch(); renderCanvas(true); renderRight();
+    snap(true); if(!dropBlock(pg, from, di.idx, di.box)){ S.hist.pop(); updUndo(); renderCanvas(true); return; }
+    S.sel = d0.id; touch(); renderCanvas(true); renderRight();
     return;
   }
   clearDrop();
