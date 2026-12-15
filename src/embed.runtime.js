@@ -67,7 +67,9 @@
     var SID = Math.random().toString(36).slice(2, 12), V2 = true;
     var dev = /iPad|Tablet/i.test(navigator.userAgent) ? 'Tablet' : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Handy' : 'Desktop';
     var src = (function(){ try{ var q = new URLSearchParams(location.search); return q.get('utm_source') || (q.get('fbclid') ? 'facebook' : q.get('gclid') ? 'google' : '') || location.hostname.replace(/^www\./, ''); }catch(e){ return 'website'; } })();
+    var OWN = FP.ownDevice(new URLSearchParams(location.search)).on; /* eigenes Gerät: Besuche nicht mitzählen */
     var track = function(type, d){
+      if(OWN) return;
       var old = function(){ if(type === 'view' || type === 'start' || type === 'page') rpc(C, 'track_event', {p_slug:slug, p_type:type, p_page:d.pageId || null}); };
       if(!V2 || !C.supabaseUrl) return old();
       var meta = FP.eventMeta(type, d, dev + '|' + String(src).slice(0, 60));

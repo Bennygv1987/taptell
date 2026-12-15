@@ -1519,6 +1519,13 @@ FP.metaLead = function(f, lead, q){
 };
 /* Testlink: taptell.de/<funnel>?test=<schlüssel>. Fester Schlüssel pro Funnel (Dashboard und Funnel rechnen ihn gleich),
    damit niemand zufällig im Testmodus landet. Er schützt nichts Geheimes: Der Testmodus unterdrückt nur eigene Daten. */
+/* Eigene Geräte (wir, der Betrieb): Besuche zählen nicht mit, Anfragen kommen aber normal an.
+   Gemerkt wird nur ein Schalter im Browser (tt-own). Das Dashboard setzt ihn beim Anmelden, sonst der Link mit ?tt-intern=1 (0 = wieder mitzählen). */
+FP.ownDevice = function(q){
+  var v = q && q.get('tt-intern'), cur = null;
+  try{ if(v === '1' || v === '0') localStorage.setItem('tt-own', v); cur = localStorage.getItem('tt-own'); }catch(e){ cur = v; }
+  return {on:cur === '1', asked:v === '1' || v === '0'};
+};
 FP.testKey = function(id){ var h = 5381, s = String(id || '') + '|tt-test'; for(var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 't' + h.toString(36); };
 FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('track', 'Lead', data, {eventID:eid}); else window.fbq('track', 'Lead', data); };
 FP.showConsent = function(f, opts, done){

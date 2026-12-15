@@ -3003,7 +3003,7 @@ function viewAnalytics(){
   if(S.afid !== 'all' && (!S.afid || VF.map(function(x){ return x.id; }).indexOf(S.afid) < 0)) S.afid = multi ? 'all' : (VF[0] || {}).id;
   var f = S.afid === 'all' ? null : getF(S.afid);
   var who = isAdmin() && scopeId() ? scopeLabel() : '';
-  var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div>'+'<button class="btn ic rfb noprint" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button></div>';
+  var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div>'+'<button class="btn ic rfb noprint" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button>'+(f && isAdmin() ? '<button class="btn sm noprint" data-a="ownVisits" title="Eigene Besuche aus der Auswertung nehmen">'+I('eyeOff',13)+'Eigene Besuche</button>' : '')+'</div>';
   if(!VF.length) return h + '<div class="empty">Noch keine Funnels vorhanden.</div></div>';
   if(S.afid === 'all') return analyticsAll(VF, h);
   h += '<div class="seg amode" role="tablist"><button role="tab" class="'+(S.amode === 'smart' ? '' : 'on')+'" data-a="amode" data-v="" aria-selected="'+(S.amode !== 'smart')+'">'+I('chart', 14)+'Übersicht</button><button role="tab" class="'+(S.amode === 'smart' ? 'on' : '')+'" data-a="amode" data-v="smart" aria-selected="'+(S.amode === 'smart')+'">'+I('sparkles', 14)+'Smart Analytics</button></div>';
@@ -3193,6 +3193,76 @@ function insightsHtml(f){
       + '<div class="card"><div class="ch"><h3>Tageszeit</h3><p>Aufrufe pro Stunde</p></div><div class="cb"><div class="hrs">'+hrs+'</div><div class="hrl"><span>0</span><span>6</span><span>12</span><span>18</span><span>23 Uhr</span></div></div></div></div>';
   }
   return h;
+}
+
+/* ---------- Eigene Besuche: aus der Auswertung nehmen und zurückholen (supabase/eigene-besuche.sql) ---------- */
+function ownDemo(f){
+  if(f._ownDemo) return f._ownDemo; var out = [], src = ['direkt', 'direkt', 'facebook', 'google', 'meta'], n = f.pages.length;
+  for(var i = 0; i < 18; i++) out.push({sid:'d' + i, at:Date.now() - (i * i * .9 + i) * 36e5, secs:(i * 47) % 380 + 4, dev:i % 3 ? 'Handy' : 'Desktop', src:src[i % 5], pages:i * 3 % n + 1, lead:i % 7 === 4, own:i === 3});
+  return (f._ownDemo = out);
+}
+function ownVisitsModal(f){
+  var L = {days:7, list:null, err:'', pick:{}, busy:false, changed:false}, root;
+  var demo = !REMOTE || !sb || f.demo;
+  var load = function(){
+    var d = L.days; L.err = '';
+    if(demo){ L.list = ownDemo(f).filter(function(v){ return v.at > Date.now() - d * 864e5; }); draw(); return; }
+    sb.rpc('funnel_visits', {p_funnel:f.id, p_days:d}).then(function(r){
+      if(!document.body.contains(root) || d !== L.days) return;
+      if(r.error) L.err = /funnel_visits/.test(r.error.message || '') ? 'Dafür einmal <b>supabase/eigene-besuche.sql</b> in Supabase ausführen.' : 'Besuche konnten nicht geladen werden: ' + esc(r.error.message || ''); else L.list = r.data || [];
+      draw();
+    });
+  };
+  var day = function(t){ var k = dayKey(t); return k === dayKey(Date.now()) ? 'Heute' : k === dayKey(Date.now() - 864e5) ? 'Gestern' : new Date(t).toLocaleDateString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit'}); };
+  var draw = function(){
+    var el = root.querySelector('#owl'); if(!el) return; var top = el.scrollTop;
+    if(L.err) el.innerHTML = '<div class="callout">'+I('info')+'<div>'+L.err+'</div></div>';
+    else if(!L.list) el.innerHTML = '<p class="hint">Besuche werden geladen …</p>';
+    else if(!L.list.length) el.innerHTML = '<p class="hint">Keine Besuche in diesem Zeitraum.</p>';
+    else {
+      var last = '', h = '';
+      L.list.forEach(function(v){
+        var k = day(v.at); if(k !== last){ last = k; h += '<div class="owd">'+esc(k)+'</div>'; }
+        var info = '<span class="owt">'+new Date(v.at).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'})+'</span><span class="owm"><b>'+esc([v.dev, srcName(srcGroup(v.src))].filter(Boolean).join(' · '))+'</b><span>'+v.pages+(v.pages === 1 ? ' Seite' : ' Seiten')+' · '+fmtSecs(v.secs)+'</span></span>'+(v.lead ? '<span class="tag">Anfrage</span>' : '');
+        h += v.own ? '<div class="owr off"><i></i>'+info+'<button type="button" class="btn ghost sm" data-ow="'+esc(v.sid)+'">Wieder zählen</button></div>'
+          : '<label class="owr"><input type="checkbox" value="'+esc(v.sid)+'"'+(L.pick[v.sid] ? ' checked' : '')+'>'+info+'</label>';
+      });
+      el.innerHTML = h;
+    }
+    el.scrollTop = top; foot();
+  };
+  var foot = function(){
+    var n = Object.keys(L.pick).length, b = root.querySelector('[data-owgo]'); b.disabled = !n || L.busy; b.textContent = n ? n + (n === 1 ? ' Besuch' : ' Besuche') + ' ausblenden' : 'Ausblenden';
+  };
+  var set = function(sids, own){
+    if(L.busy || !sids.length) return; L.busy = true; foot();
+    (demo ? Promise.resolve({}) : sb.rpc('set_visits_own', {p_funnel:f.id, p_sids:sids, p_own:own})).then(function(r){
+      L.busy = false; if(r.error){ toast('Konnte nicht gespeichert werden: ' + (r.error.message || '')); foot(); return; }
+      L.list.forEach(function(v){ if(sids.indexOf(v.sid) >= 0) v.own = own; }); L.pick = {}; L.changed = true; draw();
+      toast(own ? (sids.length === 1 ? 'Besuch ausgeblendet' : sids.length + ' Besuche ausgeblendet') : 'Besuch zählt wieder', own ? 'Rückgängig' : null, own ? function(){ set(sids, false); if(!document.body.contains(root)) done(); } : null);
+    });
+  };
+  var done = function(){ refreshStats().then(function(){ render(); }, function(){ render(); }); };
+  var cur = null; try{ cur = localStorage.getItem('tt-own'); }catch(e){}
+  modal({title:'Eigene Besuche', sub:'Nimm Besuche von dir, deinem Team oder dem Kunden aus der Auswertung. Es wird nichts gelöscht.', size:'mid',
+    body:'<label class="tgl"><span>Dieses Gerät nicht mitzählen</span><input type="checkbox" id="owdev"'+(cur === '1' ? ' checked' : '')+'><span class="sw"></span></label>'
+      + '<div class="share testl owlk"><div class="sqt"><b>'+I('link',13)+'Link für andere Geräte</b><span>Einmal auf dem Gerät öffnen, zum Beispiel beim Kunden. Ab dann zählen dessen Besuche nicht mehr, Anfragen kommen weiter an.</span></div><button type="button" class="btn sm" data-owcopy>'+I('copy',13)+'Kopieren</button></div>'
+      + '<div class="owh"><h3>Bisherige Besuche</h3><div class="seg" role="group" aria-label="Zeitraum">'+[[1,'24 Std.'],[7,'7 Tage'],[30,'30 Tage']].map(function(x){ return '<button type="button" data-owd="'+x[0]+'" class="'+(x[0] === L.days ? 'on' : '')+'" aria-pressed="'+(x[0] === L.days)+'">'+x[1]+'</button>'; }).join('')+'</div></div><div class="owl" id="owl"></div>',
+    foot:'<button class="btn" data-close>Fertig</button><button class="btn pri" data-owgo disabled>Ausblenden</button>',
+    onClose:function(){ if(L.changed) done(); },
+    onOpen:function(el){
+      root = el; draw(); load();
+      el.addEventListener('change', function(e){ var t = e.target;
+        if(t.id === 'owdev'){ try{ localStorage.setItem('tt-own', t.checked ? '1' : '0'); }catch(x){} toast(t.checked ? 'Dieses Gerät wird nicht mehr mitgezählt' : 'Dieses Gerät wird wieder mitgezählt'); return; }
+        if(t.closest('#owl')){ if(t.checked) L.pick[t.value] = 1; else delete L.pick[t.value]; foot(); } });
+      el.addEventListener('click', function(e){
+        var d = e.target.closest('[data-owd]'), b = e.target.closest('[data-ow]');
+        if(d){ L.days = +d.getAttribute('data-owd'); L.pick = {}; L.list = null; $$('[data-owd]').forEach(function(x){ var on = x === d; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); draw(); load(); }
+        else if(b) set([b.getAttribute('data-ow')], false);
+        else if(e.target.closest('[data-owgo]')) set(Object.keys(L.pick), true);
+        else if(e.target.closest('[data-owcopy]')) copyText(ownUrl(f), 'Link kopiert. Einmal auf dem anderen Gerät öffnen.');
+      });
+    }});
 }
 
 /* ---------- Smart Analytics: Verlauf pro Seite mit Miniaturen, Seitendetails und Empfehlungen ----------
@@ -6130,6 +6200,9 @@ function visibleLeads(){ if(isAdmin()) return db.leads; var ids = visibleFunnels
 function linkBase(){ return ((CONFIG && CONFIG.publicUrl) || (location.origin + location.pathname.replace(/[^/]*$/, ''))).replace(/\/$/, ''); }
 /* Öffentlicher Link: kurz (taptell.de/funnelname); mit publicUrl in config.js die eigene Basis-Domain */
 function publicUrl(f){ return linkBase() + '/' + (f.slug || ''); }
+/* Wer am Dashboard angemeldet ist, zählt in diesem Browser nicht als Besucher (abschaltbar unter Analytics → Eigene Besuche) */
+function markOwnDevice(){ try{ if(localStorage.getItem('tt-own') == null) localStorage.setItem('tt-own', '1'); }catch(e){} }
+function ownUrl(f){ return publicUrl(f) + '?tt-intern=1'; }
 /* Testlink: Funnel live durchklicken, ohne Aufrufe zu zählen, Anfragen zu speichern oder E-Mails, Pixel und Webhooks auszulösen */
 function testUrl(f){ return publicUrl(f) + '?test=' + FP.testKey(f.id); }
 function copyTestUrl(f){ copyText(testUrl(f), f.status === 'live' ? 'Testlink kopiert. Damit wird nichts gezählt, gespeichert oder versendet.' : 'Testlink kopiert. Er funktioniert, sobald der Funnel live ist.'); }
@@ -6322,7 +6395,7 @@ function funnelQuery(){ return sb.from('funnels').select(FUNNEL_COLS + (HAS_TRAS
    denselben Wert, damit nur echte Änderungen gespeichert werden. */
 /* Nur Kennzahlen neu holen: Aufrufe, Starts, Abschlüsse je Funnel und neue Anfragen. Entwürfe bleiben unangetastet. */
 async function refreshStats(){
-  db.funnels.forEach(function(f){ delete f._ins; delete f._insS; delete f._ab; });
+  db.funnels.forEach(function(f){ delete f._ins; delete f._insS; delete f._ab; delete f._flow; });
   if(!REMOTE || !sb) return;
   var q = await Promise.all([sb.rpc('funnel_stats'), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(500)]);
   q.forEach(function(r){ if(r.error) throw r.error; });
@@ -6465,6 +6538,7 @@ async function fetchRemote(){
 async function loadRemote(){ var R = await fetchRemote(); applyRemote(R); return R; }
 /* Gelesene Zeilen in den Arbeitsstand übernehmen – gleich ob frisch geladen oder aus dem Zwischenspeicher */
 function applyRemote(R){
+  markOwnDevice();
   var stats = {}; R.stats.forEach(function(r){ stats[r.funnel_id] = {views:+r.views || 0, starts:+r.starts || 0, completes:+r.completes || 0, pages:r.pages || {}, daily:r.daily || {}}; });
   var set = R.settings || {};
   db = emptyDb();
@@ -6863,6 +6937,7 @@ var ACT = {
   btnIconPick:function(el){ btnIconMenu(el); },
   printReport:function(){ window.print(); },
   asrc:function(el){ S.asrc = el.getAttribute('data-v') || ''; render(); },
+  ownVisits:function(){ var f = getF(S.afid); if(f) ownVisitsModal(f); },
   amode:function(el){ S.amode = el.getAttribute('data-v') || ''; render(); },
   saDays:function(el){ S.adays = +el.getAttribute('data-v') || 30; render(); },
   saDev:function(el){ S.adev = el.getAttribute('data-v') || ''; render(); },
