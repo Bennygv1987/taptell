@@ -1691,7 +1691,7 @@ function seed(){
       var name = NAMES[rnd(0,NAMES.length-1)];
       ans.name = name; ans.email = name.toLowerCase().replace(/ä/g,'ae').replace(/ü/g,'ue').replace(/ö/g,'oe').replace(' ','.')+'@beispiel.de'; ans.telefon = '+49 17'+rnd(0,9)+' '+rnd(1000000,9999999); ans.einwilligung = true;
       var tot = FP.computeTotal(f1, ans);
-      d.leads.push({id:uid(), funnelId:f1.id, funnelName:f1.name, createdAt:ts - rnd(0,8e7), name:name, email:ans.email, phone:ans.telefon, answers:ans, fields:FP.readable(f1, ans), total:tot.total, items:tot.items, status:['neu','neu','kontaktiert','angebot','gewonnen','verloren'][rnd(0,5)], notes:'', demo:true});
+      d.leads.push({id:uid(), funnelId:f1.id, funnelName:f1.name, createdAt:ts - rnd(0,8e7), name:name, email:ans.email, phone:ans.telefon, answers:ans, fields:FP.readable(f1, ans), total:tot.total, items:tot.items, status:['neu','neu','kontaktiert','angebot','gewonnen','verloren'][rnd(0,5)], notes:'', demo:true}); Object.assign(d.leads[d.leads.length - 1], visitDemo(f1, d.leads.length));
     }
   }
   f1.stats.views = totalViews; f1.stats.starts = Math.round(totalViews*0.62); f1.stats.completes = totalLeads;
@@ -1711,7 +1711,7 @@ function seed(){
         else if(b.type === 'input' && b.props.inputType === 'textarea') ans[k] = FBT[stars >= 4 ? (n % 2 ? 3 : 0) : stars === 3 ? 1 : 2];
         else if(b.type === 'input' && /name/i.test(k)) ans[k] = name;
       });
-      d.leads.push({id:uid(), funnelId:f4.id, funnelName:f4.name, createdAt:Date.now() - n*5e6 - rnd(0, 3e6), name:name, email:Object.keys(ans).map(function(k){ return ans[k]; }).filter(function(v){ return typeof v === 'string' && /@/.test(v); })[0] || '', phone:'', answers:ans, fields:FP.readable(f4, ans), total:0, items:[], status:n < 2 ? 'neu' : 'kontaktiert', notes:'', demo:true});
+      d.leads.push({id:uid(), funnelId:f4.id, funnelName:f4.name, createdAt:Date.now() - n*5e6 - rnd(0, 3e6), name:name, email:Object.keys(ans).map(function(k){ return ans[k]; }).filter(function(v){ return typeof v === 'string' && /@/.test(v); })[0] || '', phone:'', answers:ans, fields:FP.readable(f4, ans), total:0, items:[], status:n < 2 ? 'neu' : 'kontaktiert', notes:'', demo:true}); Object.assign(d.leads[d.leads.length - 1], visitDemo(f4, n));
     });
   } catch(e){}
   d.leads.sort(function(a,b){ return b.createdAt - a.createdAt; });
@@ -2793,9 +2793,12 @@ function openLead(id, swap){
   /* Details */
   var det = [['Eingang', fmtDT(l.createdAt)], ['Herkunft', leadOrg(l)]];
   if(l.ab && f) Object.keys(l.ab).forEach(function(id){ var ap = f.pages.filter(function(p){ return p.ab && p.ab.id === id; })[0]; det.push(['A/B-Test', 'Version ' + String(l.ab[id]).toUpperCase() + (ap ? ' · ' + ap.name : '')]); });
+  if(leadDev(l)) det.push(['Gerät', leadDev(l)]);
+  if(leadPlace(l)) det.push(['Standort (ungefähr)', leadPlace(l)]);
   if(l.durationSec) det.push(['Ausfülldauer', l.durationSec < 90 ? l.durationSec + ' Sek.' : Math.round(l.durationSec / 60) + ' Min.']);
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
-  h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return '<div><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
+  h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
+  var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
   h += '<div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
   h += '</div></div>';
   var d = old;
@@ -2958,12 +2961,43 @@ async function pushHint(home){
   var ph = home.querySelector('.ph'); if(!ph || home.querySelector('.phint')) return; ph.after(el);
   el.onclick = function(e){ var b = e.target.closest('[data-p]'); if(!b) return; localStorage.setItem('tt.push.hint', '1'); el.remove(); if(b.dataset.p === 'open') openPush(); };
 }
+/* ---------- Besuch hinter einem Kontakt: Gerät, ungefährer Ort, Zeit pro Seite ---------- */
+var UA_DEMO = ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/22B83 Instagram 360.0', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'];
+var GEO_DEMO = [['Nürnberg', 'Bayern'], ['München', 'Bayern'], ['Leipzig', 'Sachsen'], ['Köln', 'Nordrhein-Westfalen']];
+function visitDemo(f, n){ var t = {}, sum = 0; f.pages.slice(0, -1).forEach(function(p, i){ t[p.id] = 4 + (n * 7 + i * 11) % 38; sum += t[p.id]; }); var g = GEO_DEMO[n % 4]; return {userAgent:UA_DEMO[n % 4], geo:{city:g[0], region:g[1], country:'DE'}, times:t, durationSec:sum}; }
+function leadDev(l){ var u = FP.uaInfo(l.userAgent); return u ? [u.dev === 'Desktop' || u.os === 'iPhone' || u.os === 'iPad' ? '' : u.dev, u.os, u.br].filter(Boolean).join(' · ') || u.dev : ''; }
+function landName(c){ if(!c) return ''; try{ return new Intl.DisplayNames(['de'], {type:'region'}).of(c) || c; }catch(e){ return c; } }
+function leadPlace(l){ var g = l.geo || {}, r = g.region && g.region !== g.city ? g.region : ''; return [g.city, r, g.country && g.country !== 'DE' || !(g.city || r) ? landName(g.country) : ''].filter(Boolean).join(', '); }
+/* Zeiten in der Reihenfolge, in der die Seiten im Funnel stehen; inzwischen gelöschte Seiten am Ende */
+function leadTimes(l, f){
+  var t = l.times || {}, out = [], known = {};
+  ((f && f.pages) || []).forEach(function(p){ known[p.id] = 1; if(+t[p.id] > 0) out.push({n:p.name, s:+t[p.id]}); });
+  var rest = 0; Object.keys(t).forEach(function(k){ if(!known[k]) rest += +t[k] || 0; }); if(rest) out.push({n:'Gelöschte Seiten', s:rest});
+  return out;
+}
+function leadTimesHtml(l, f){
+  var ts = leadTimes(l, f), mx = 0; ts.forEach(function(x){ mx = Math.max(mx, x.s); }); if(!ts.length) return '';
+  return ts.map(function(x){ return '<div class="mrow"><span title="'+esc(x.n)+'">'+esc(x.n)+'</span><div class="mbar"><i style="width:'+Math.max(3, Math.round(x.s / mx * 100))+'%"></i></div><b>'+fmtSecs(x.s)+'</b></div>'; }).join('');
+}
+/* Analytics: womit und von wo die Kontakte kommen */
+function leadVisitHtml(f, ls){
+  var dv = {}, br = {}, pl = {}, nd = 0, np = 0;
+  ls.forEach(function(l){ var u = FP.uaInfo(l.userAgent), g = l.geo || {}, p = g.city || g.region || landName(g.country);
+    if(u){ nd++; var o = u.os || u.dev; dv[o] = (dv[o] || 0) + 1; if(u.br) br[u.br] = (br[u.br] || 0) + 1; }
+    if(p){ np++; pl[p] = (pl[p] || 0) + 1; } });
+  if(!nd && !np) return '';
+  var list = function(o, tot){ return Object.keys(o).sort(function(a, b){ return o[b] - o[a]; }).slice(0, 6).map(function(k){ var pc = Math.round(o[k] / tot * 100); return '<div class="mrow" title="'+fmtNum(o[k])+' von '+fmtNum(tot)+'"><span>'+esc(k)+'</span><div class="mbar"><i style="width:'+pc+'%"></i></div><b>'+pc+' %</b></div>'; }).join(''); };
+  var none = '<p class="sub" style="margin:0">Noch keine Daten.</p>', geo = (f.settings || {}).geo;
+  var card = function(t, s, b){ return '<div class="card"><div class="ch"><h3>'+t+'</h3><p>'+s+'</p></div><div class="cb">'+b+'</div></div>'; };
+  return '<div class="insg">' + card('Geräte der Kontakte', fmtNum(nd)+' Kontakte', list(dv, nd) || none) + card('Browser & Apps', 'Darin wurde ausgefüllt', list(br, nd) || none)
+    + card('Orte der Kontakte', np ? 'Ungefähr · '+fmtNum(np)+' Kontakte' : 'Ungefährer Standort', list(pl, np) || '<p class="sub" style="margin:0">'+(geo ? 'Noch keine Daten. Gilt für neue Anfragen nach dem Veröffentlichen.' : 'Ausgeschaltet. Du findest den Schalter im Editor unter „Funnel“ → „Besucherdaten“.')+'</p>') + '</div>';
+}
 function leadsCsv(){
   var ls = filteredLeads(), keys = [];
   ls.forEach(function(l){ (l.fields||[]).forEach(function(f){ if(f.type !== 'signature' && keys.indexOf(f.label) < 0) keys.push(f.label); }); });
   var q = function(v){ v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
-  var head = ['Eingang','Funnel','Herkunft','Status','Name','E-Mail','Telefon','Wert'].concat(keys);
-  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), l.status, l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; })).map(q).join(';'); });
+  var head = ['Eingang','Funnel','Herkunft','Status','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät','Ort (ungefähr)','Dauer (Sek.)']);
+  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), l.status, l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l), leadPlace(l), l.durationSec||'']).map(q).join(';'); });
   return [head.map(q).join(';')].concat(rows).join('\n');
 }
 
@@ -3043,6 +3077,7 @@ function viewAnalytics(){
   if(!S.asrc) h += abCardsHtml(f); /* A/B-Zahlen gibt es nur über alle Quellen */
   if(bySrc && bySrc.length) h += srcCompareHtml(f, bySrc);
   h += insightsHtml(f);
+  h += leadVisitHtml(f, ls);
   h += originHtml(f, ls);
   // answer distribution
   var chs = FP.allBlocks(f).filter(function(b){ return b.type === 'choice'; });
@@ -3786,7 +3821,7 @@ function renderRight(){
 var PANEL_GROUPS = {
   page:[['', ['Seite', 'Weiterleitung', 'Hintergrund']]],
   design:[['Grundlagen', ['Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten', 'Tipp-Effekte']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
-  set:[['Funnel', ['Allgemein', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
+  set:[['Funnel', ['Allgemein', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Besucherdaten', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
 };
 var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1, 'Tipp-Effekte':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
 function enhancePanel(rp, tab){
@@ -4350,6 +4385,8 @@ function panelSettings(){
   h += '<div class="psec"><h5>'+I('images',13)+'Ladezeit</h5><div class="ldz'+(slow ? ' slow' : '')+'"><span>Funnel-Größe</span><b>'+fmtSize(bytes)+'</b></div>'
     + '<div class="hint">'+(heavy.length ? heavy.length+(heavy.length > 1 ? ' große Bilder bremsen' : ' großes Bild bremst')+' den Start auf dem Handy. Verkleinern rechnet Fotos in JPG um – sichtbar bleibt alles gleich.' : (bytes > 1.5e6 ? 'Groß, aber ohne einzelne schwere Bilder.' : 'Lädt auch im Mobilfunknetz schnell.'))+'</div>'
     + (heavy.length ? '<button class="btn sm" style="width:100%;justify-content:center;margin-top:8px" data-a="shrinkImages">'+I('images',13)+'Bilder verkleinern</button>' : '') + '</div>';
+  h += '<div class="psec"><h5>'+I('user',13)+'Besucherdaten</h5><label class="tgl"><span>Ungefähren Standort erfassen</span><input type="checkbox" data-s="geo" data-bool data-rp'+(s.geo?' checked':'')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 12px">Speichert bei neuen Anfragen Stadt und Region. Die IP-Adresse wird dafür kurz ausgewertet, aber nicht gespeichert. Im Mobilfunk kann der Ort danebenliegen.</div>'
+    + (s.geo ? '<div class="callout">'+I('info',15)+'<div>Der Betrieb sollte das in seiner Datenschutzerklärung nennen. <button class="btn sm" style="margin-top:8px" data-a="geoText">Mustertext kopieren</button></div></div>' : '') + '</div>';
   h += '<div class="psec"><h5>'+I('folder',13)+'Kunde & Freigabe</h5><div class="fld"><label>Kunde</label><select class="inp" data-fclient>'+'<option value="">– Intern (kein Kunde) –</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(f.clientId===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select></div>'
     + (f.clientId ? '<label class="tgl"><span>Für den Kunden freigeschaltet</span><input type="checkbox" data-fshare'+(f.shared?' checked':'')+'><span class="sw"></span></label><div class="hint">Freigeschaltet sieht der Kunde in seinem Login den Funnel, alle Kontakte und die Analytics. Bearbeiten kannst nur du.</div>' : '<div class="hint">Ordne den Funnel einem Kunden zu, um ihn für dessen Login freizuschalten.</div>') + '</div>';
   h += '<div class="psec"><h5>'+I('receipt',13)+'Preisberechnung</h5><div class="row2"><div class="fld"><label>Währung</label><select class="inp" data-s="currency">'+['EUR','CHF','USD','GBP'].map(function(c){ return '<option'+(s.currency===c?' selected':'')+'>'+c+'</option>'; }).join('')+'</select></div><div class="fld"><label>Grundpreis</label><input class="inp" type="number" data-s="basePrice" data-num value="'+(s.basePrice||'')+'" placeholder="0"></div></div>'
@@ -6842,6 +6879,7 @@ var ACT = {
     l.status = 'kontaktiert'; save(); if(li) li.classList.add('out');
     var upd = function(){ var n = box ? box.querySelectorAll('.htodo li:not(.out)').length : 0; var c = box && box.querySelector('[data-hcnt]'); if(c) c.textContent = n ? n + ' offen' : 'erledigt'; var dn = box && box.querySelector('.hdone'); if(dn) dn.hidden = !!n; };
     upd(); toast('„'+(l.name || 'Eingang')+'“ als kontaktiert markiert', 'Rückgängig', function(){ l.status = prev; save(); if(li) li.classList.remove('out'); upd(); }); },
+  geoText:function(){ copyText('Wenn du unser Formular ausfüllst, ermitteln wir aus deiner IP-Adresse deinen ungefähren Standort (Stadt und Region) und speichern ihn zusammen mit deiner Anfrage. Die IP-Adresse selbst speichern wir dabei nicht. Außerdem speichern wir Gerätetyp, Browser und die Bearbeitungsdauer je Seite. Wir nutzen diese Angaben, um Anfragen besser einzuordnen und das Formular zu verbessern. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).', 'Mustertext kopiert. Bitte vor der Nutzung prüfen lassen.'); },
   csv:function(){ copyText(leadsCsv(), 'CSV kopiert – in Excel/Numbers einfügen'); },
   bulk:function(el){ var v = el.getAttribute('data-v'); db.leads.forEach(function(l){ if(S.csel[l.id]) l.status = v; }); S.csel = {}; save(); render(); toast('Status aktualisiert'); },
   bulkdel:function(){ var n = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length; confirmBox(n+' Kontakte löschen?','Die ausgewählten Kontakte werden dauerhaft entfernt.','Löschen',function(){ db.leads = db.leads.filter(function(l){ return !S.csel[l.id]; }); S.csel = {}; save(); render(); }, true); },

@@ -77,9 +77,11 @@
       fetch(C.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/track_event', {method:'POST', headers:h, body:JSON.stringify({p_slug:slug, p_type:type, p_page:d.pageId || null, p_meta:meta, p_sid:SID})})
         .then(function(r){ if(!r.ok){ V2 = false; old(); } }).catch(function(){});
     };
+    var PLACE = FP.placeFor(F, BASE);
     FP.mount(el, F, {live:true, inline:!extra.scrollEl, scrollEl:extra.scrollEl, scrollOffset:extra.offset,
       onEvent:function(type, d){
         d = d || {};
+        if(type === 'start' || (type === 'page' && d.index > 0)) PLACE.ask();
         if(window.fbq && FP.allowed(F, 'mkt')){ var pg = (F.pages || []).filter(function(p){ return p.id === d.pageId; })[0];
           if(type === 'start') window.fbq('trackCustom', 'FunnelStart', {funnel:F.name});
           else if(type === 'page' && d.index > 0) window.fbq('trackCustom', 'FunnelStep', {funnel:F.name, step:d.index + 1, page:pg ? pg.name : ''});
@@ -87,7 +89,7 @@
         track(type === 'complete' ? 'lead' : type, d);
       },
       onSubmit:function(lead){
-        lead.utm = Q; lead.src = String(src).slice(0, 60); lead.page = location.href; lead.embed = true; lead.userAgent = navigator.userAgent.slice(0, 160);
+        lead.utm = Q; lead.src = String(src).slice(0, 60); lead.page = location.href; lead.embed = true; lead.userAgent = navigator.userAgent.slice(0, 300); if(PLACE.get()) lead.geo = PLACE.get();
         /* Einwilligung und Meta-Kennungen vor dem Absenden anhängen, sonst fehlen sie im gespeicherten Lead */
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
         var eid = FP.metaLead(F, lead, Q);

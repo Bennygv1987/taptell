@@ -72,10 +72,12 @@
     var warm = function(){ var seen = {}, js = JSON.stringify((F.pages || []).filter(function(p){ return !p.hidden; }).slice(1)); /* erste Seite lädt ohnehin */ (js.match(/(?:https?:\/\/|\/assets\/)[^"\\\s)]+?(?:\.(?:jpe?g|png|webp|avif|gif)|[?&]img=[0-9a-f]{16}\.[a-z]+)(?=["\\\s)])/gi) || []).slice(0, 40).forEach(function(u){ if(seen[u]) return; seen[u] = 1; var i = new Image(); i.decoding = 'async'; i.src = FP.io(u, 640); }); };
     var idle = function(){ (window.requestIdleCallback || function(cb){ setTimeout(cb, 1200); })(warm, {timeout:3000}); };
     if(document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
+    var PLACE = FP.placeFor(F, '/');
     FP.mount(el, F, {live:true, history:true,
       onConsent:function(v){ if(v && v.mkt){ if(window.fbq) fbq('consent', 'grant'); else initPixel(); } else if(window.fbq){ fbq('consent', 'revoke'); FP.dropFb(); } },
       onEvent:function(type, d){
         d = d || {};
+        if(!TEST && (type === 'start' || (type === 'page' && d.index > 0))) PLACE.ask();
         /* Meta Pixel: Start, jeder Schritt und Klicks als eigene Events (Lead kommt beim Absenden) */
         if(!QUIET && window.fbq && FP.allowed(F, 'mkt')){ var pg = (F.pages || []).filter(function(p){ return p.id === d.pageId; })[0];
           if(type === 'start') fbq('trackCustom', 'FunnelStart', {funnel:F.name});
@@ -88,7 +90,7 @@
           if(S.redirect) setTimeout(function(){ location.href = S.redirect; }, 1500);
           return;
         }
-        lead.utm = Q; lead.src = String(src).slice(0, 60); lead.page = location.href; lead.userAgent = navigator.userAgent.slice(0, 160);
+        lead.utm = Q; lead.src = String(src).slice(0, 60); lead.page = location.href; lead.userAgent = navigator.userAgent.slice(0, 300); if(PLACE.get()) lead.geo = PLACE.get();
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
         var eid = QUIET ? '' : FP.metaLead(F, lead, Q);
         var sent = outbox ? outbox.submit(slug, lead) : sb.rpc('submit_lead', {p_slug:slug, p_lead:lead});

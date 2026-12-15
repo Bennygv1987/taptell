@@ -301,6 +301,8 @@ table.t .sub{color:var(--mut);font-size:var(--fs-12)}
 .ldsaved[hidden]{display:none}
 .lddet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lddet>div{padding:10px 12px;border-radius:var(--r-md);background:var(--n50);border:1px solid var(--line2);min-width:0}
+.ldtm .mrow{grid-template-columns:minmax(0,1fr) minmax(0,38%) 64px}
+.ldtm .mrow:last-child{margin-bottom:0}
 .lddet span{display:block;font-size:var(--fs-12);color:var(--mut)}
 .lddet b{display:block;margin-top:2px;font-size:var(--fs-13);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ldfoot{display:flex;align-items:center;gap:8px;padding:0 24px;margin-top:28px}

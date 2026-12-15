@@ -3102,6 +3102,23 @@ FP.ownDevice = function(q){
   try{ if(v === '1' || v === '0') localStorage.setItem('tt-own', v); cur = localStorage.getItem('tt-own'); }catch(e){ cur = v; }
   return {on:cur === '1', asked:v === '1' || v === '0'};
 };
+/* Gerät, System und Browser aus der Browser-Kennung, auch für ältere Kontakte */
+FP.uaInfo = function(ua){
+  ua = String(ua || ''); if(!ua) return null;
+  var has = function(r){ return r.test(ua); };
+  var os = has(/iPhone/) ? 'iPhone' : has(/iPad/) ? 'iPad' : has(/Android/i) ? 'Android' : has(/Windows/) ? 'Windows' : has(/CrOS/) ? 'ChromeOS' : has(/Mac OS X|Macintosh/) ? 'Mac' : has(/Linux/) ? 'Linux' : '';
+  var dev = has(/iPad|Tablet/i) || (os === 'Android' && !has(/Mobile/i)) ? 'Tablet' : has(/Mobi|Android|iPhone/i) ? 'Handy' : 'Desktop';
+  var br = has(/Instagram/) ? 'Instagram-App' : has(/FBAN|FBAV|FB_IAB/) ? 'Facebook-App' : has(/TikTok|musical_ly|BytedanceWebview/i) ? 'TikTok-App' : has(/LinkedInApp/) ? 'LinkedIn-App' : has(/Edg(e|A|iOS)?\//) ? 'Edge' : has(/OPR\/|Opera/) ? 'Opera' : has(/SamsungBrowser/) ? 'Samsung Internet' : has(/Firefox|FxiOS/) ? 'Firefox' : has(/CriOS|Chrome\//) ? 'Chrome' : has(/Safari\//) ? 'Safari' : '';
+  return {dev:dev, os:os, br:br};
+};
+/* Ungefährer Ort (nur Stadt, Region, Land), wenn der Funnel es eingeschaltet hat. Die IP-Adresse wird nicht gespeichert (api/ort.js).
+   Einmal pro Aufruf, sobald jemand den Funnel startet; fehlt die Antwort beim Absenden, geht die Anfrage ohne Ort raus. */
+FP.placeFor = function(f, base){
+  var got = null, asked = false;
+  return {ask:function(){ if(asked || !(f.settings || {}).geo) return; asked = true;
+    try{ fetch((base || '/') + 'api/ort', {credentials:'omit'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ if(d && (d.city || d.region || d.country)) got = {city:d.city || '', region:d.region || '', country:d.country || ''}; }).catch(function(){}); }catch(e){} },
+    get:function(){ return got; }};
+};
 FP.testKey = function(id){ var h = 5381, s = String(id || '') + '|tt-test'; for(var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 't' + h.toString(36); };
 FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('track', 'Lead', data, {eventID:eid}); else window.fbq('track', 'Lead', data); };
 FP.showConsent = function(f, opts, done){
@@ -3199,6 +3216,12 @@ FP.mount = function(root, f, opts){
   var UXS = {};
   var ux = function(k){ if(opts.edit || !opts.live || UXS[k]) return; UXS[k] = 1; emit('ux', {k:String(k).slice(0, 120)}); };
   var uxPicks = function(pg){ (pg && pg.blocks || []).forEach(function(b){ var p = b.props || {}; if(!p.options || !p.options.length) return; var v = st.answers[keyOf(b)]; (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).slice(0, 4).forEach(function(x){ if(typeof x === 'string' || typeof x === 'number') ux('a:' + b.id + '=' + x); }); }); };
+  /* Zeit pro Seite in Millisekunden. Läuft nur, solange der Funnel sichtbar ist (anderer Tab, Handy gesperrt = Pause) */
+  var lap = {t:{}, id:null, at:0};
+  function lapStop(){ if(lap.id && lap.at) lap.t[lap.id] = (lap.t[lap.id] || 0) + Date.now() - lap.at; lap.at = 0; }
+  function lapTo(id){ if(lap.id === id) return; lapStop(); lap.id = id; lap.at = document.hidden ? 0 : Date.now(); }
+  if(opts.live) document.addEventListener('visibilitychange', function(){ if(document.hidden) lapStop(); else if(!lap.at && !st.done) lap.at = Date.now(); });
+  function lapTimes(){ lapStop(); var o = {}; Object.keys(lap.t).forEach(function(k){ var s = Math.round(lap.t[k] / 1000); if(s > 0) o[k] = Math.min(s, 86400); }); return o; }
   var timer = null;
   emit('view'); emit('page', {pageId:pages[0] && pages[0].id, index:0});
 
@@ -3217,6 +3240,7 @@ FP.mount = function(root, f, opts){
       st.i = st.hist.pop(); return render(stay, quiet);
     }
     page.blocks.forEach(function(b){ if(b.type === 'slider' && st.answers[keyOf(b)] == null) st.answers[keyOf(b)] = +(b.props.def != null ? b.props.def : b.props.min); });
+    if(!st.done) lapTo(page.id);
     var sc = stay ? scroller() : null, top = sc ? sc.scrollTop : 0;
     root.innerHTML = FP.renderPage(f, st.i, {noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:st.answers, errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, noPageAnim:firstPaint, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
     if(sc) sc.scrollTop = top;
@@ -3468,7 +3492,7 @@ FP.mount = function(root, f, opts){
     var path = st.hist.concat([st.i]).map(function(i){ return pages[i] && pages[i].id; }).filter(Boolean);
     var ans = FP.pathAnswers(f, st.answers, path);
     var r = FP.readable(f, ans), tot = FP.computeTotal(f, ans);
-    var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(f, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000)};
+    var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(f, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000), times:lapTimes()};
     r.forEach(function(x){
       if(x.inputType === 'email' && !lead.email) lead.email = x.value;
       else if(x.inputType === 'tel' && !lead.phone) lead.phone = x.value;
@@ -3882,7 +3906,7 @@ FP.mount = function(root, f, opts){
   if(FP.consentOn(f) && (opts.consentPreview || (opts.live && !FP.getConsent(f)))) setTimeout(function(){ if(root.isConnected) FP.showConsent(f, {container:ccContainer, preview:!!opts.consentPreview}, ccDone); }, opts.live ? 700 : 250);
   else if(FP.consentOn(f) && opts.live && opts.onConsent) try{ opts.onConsent(FP.getConsent(f)); }catch(e){}
   root.addEventListener('click', function(e){ var r = e.target.closest('[data-act="consent"]'); if(r){ e.preventDefault(); FP.showConsent(f, {container:ccContainer, preview:!opts.live}, ccDone); } });
-  return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
+  return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); lap.t={}; lap.id=null; render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
 };
 
 /* Anfragen gehen nicht verloren: erst auf dem Gerät ablegen, dann senden, bei Netzfehlern mit
@@ -4013,10 +4037,12 @@ window.FP = FP;
     var warm = function(){ var seen = {}, js = JSON.stringify((F.pages || []).filter(function(p){ return !p.hidden; }).slice(1)); /* erste Seite lädt ohnehin */ (js.match(/(?:https?:\/\/|\/assets\/)[^"\\\s)]+?(?:\.(?:jpe?g|png|webp|avif|gif)|[?&]img=[0-9a-f]{16}\.[a-z]+)(?=["\\\s)])/gi) || []).slice(0, 40).forEach(function(u){ if(seen[u]) return; seen[u] = 1; var i = new Image(); i.decoding = 'async'; i.src = FP.io(u, 640); }); };
     var idle = function(){ (window.requestIdleCallback || function(cb){ setTimeout(cb, 1200); })(warm, {timeout:3000}); };
     if(document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
+    var PLACE = FP.placeFor(F, '/');
     FP.mount(el, F, {live:true, history:true,
       onConsent:function(v){ if(v && v.mkt){ if(window.fbq) fbq('consent', 'grant'); else initPixel(); } else if(window.fbq){ fbq('consent', 'revoke'); FP.dropFb(); } },
       onEvent:function(type, d){
         d = d || {};
+        if(!TEST && (type === 'start' || (type === 'page' && d.index > 0))) PLACE.ask();
         /* Meta Pixel: Start, jeder Schritt und Klicks als eigene Events (Lead kommt beim Absenden) */
         if(!QUIET && window.fbq && FP.allowed(F, 'mkt')){ var pg = (F.pages || []).filter(function(p){ return p.id === d.pageId; })[0];
           if(type === 'start') fbq('trackCustom', 'FunnelStart', {funnel:F.name});
@@ -4029,7 +4055,7 @@ window.FP = FP;
           if(S.redirect) setTimeout(function(){ location.href = S.redirect; }, 1500);
           return;
         }
-        lead.utm = Q; lead.src = String(src).slice(0, 60); lead.page = location.href; lead.userAgent = navigator.userAgent.slice(0, 160);
+        lead.utm = Q; lead.src = String(src).slice(0, 60); lead.page = location.href; lead.userAgent = navigator.userAgent.slice(0, 300); if(PLACE.get()) lead.geo = PLACE.get();
         if(FP.consentOn(F)) lead.consent = FP.getConsent(F);
         var eid = QUIET ? '' : FP.metaLead(F, lead, Q);
         var sent = outbox ? outbox.submit(slug, lead) : sb.rpc('submit_lead', {p_slug:slug, p_lead:lead});

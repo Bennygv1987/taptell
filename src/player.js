@@ -1538,6 +1538,23 @@ FP.ownDevice = function(q){
   try{ if(v === '1' || v === '0') localStorage.setItem('tt-own', v); cur = localStorage.getItem('tt-own'); }catch(e){ cur = v; }
   return {on:cur === '1', asked:v === '1' || v === '0'};
 };
+/* Gerät, System und Browser aus der Browser-Kennung, auch für ältere Kontakte */
+FP.uaInfo = function(ua){
+  ua = String(ua || ''); if(!ua) return null;
+  var has = function(r){ return r.test(ua); };
+  var os = has(/iPhone/) ? 'iPhone' : has(/iPad/) ? 'iPad' : has(/Android/i) ? 'Android' : has(/Windows/) ? 'Windows' : has(/CrOS/) ? 'ChromeOS' : has(/Mac OS X|Macintosh/) ? 'Mac' : has(/Linux/) ? 'Linux' : '';
+  var dev = has(/iPad|Tablet/i) || (os === 'Android' && !has(/Mobile/i)) ? 'Tablet' : has(/Mobi|Android|iPhone/i) ? 'Handy' : 'Desktop';
+  var br = has(/Instagram/) ? 'Instagram-App' : has(/FBAN|FBAV|FB_IAB/) ? 'Facebook-App' : has(/TikTok|musical_ly|BytedanceWebview/i) ? 'TikTok-App' : has(/LinkedInApp/) ? 'LinkedIn-App' : has(/Edg(e|A|iOS)?\//) ? 'Edge' : has(/OPR\/|Opera/) ? 'Opera' : has(/SamsungBrowser/) ? 'Samsung Internet' : has(/Firefox|FxiOS/) ? 'Firefox' : has(/CriOS|Chrome\//) ? 'Chrome' : has(/Safari\//) ? 'Safari' : '';
+  return {dev:dev, os:os, br:br};
+};
+/* Ungefährer Ort (nur Stadt, Region, Land), wenn der Funnel es eingeschaltet hat. Die IP-Adresse wird nicht gespeichert (api/ort.js).
+   Einmal pro Aufruf, sobald jemand den Funnel startet; fehlt die Antwort beim Absenden, geht die Anfrage ohne Ort raus. */
+FP.placeFor = function(f, base){
+  var got = null, asked = false;
+  return {ask:function(){ if(asked || !(f.settings || {}).geo) return; asked = true;
+    try{ fetch((base || '/') + 'api/ort', {credentials:'omit'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ if(d && (d.city || d.region || d.country)) got = {city:d.city || '', region:d.region || '', country:d.country || ''}; }).catch(function(){}); }catch(e){} },
+    get:function(){ return got; }};
+};
 FP.testKey = function(id){ var h = 5381, s = String(id || '') + '|tt-test'; for(var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 't' + h.toString(36); };
 FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('track', 'Lead', data, {eventID:eid}); else window.fbq('track', 'Lead', data); };
 FP.showConsent = function(f, opts, done){
@@ -1635,6 +1652,12 @@ FP.mount = function(root, f, opts){
   var UXS = {};
   var ux = function(k){ if(opts.edit || !opts.live || UXS[k]) return; UXS[k] = 1; emit('ux', {k:String(k).slice(0, 120)}); };
   var uxPicks = function(pg){ (pg && pg.blocks || []).forEach(function(b){ var p = b.props || {}; if(!p.options || !p.options.length) return; var v = st.answers[keyOf(b)]; (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).slice(0, 4).forEach(function(x){ if(typeof x === 'string' || typeof x === 'number') ux('a:' + b.id + '=' + x); }); }); };
+  /* Zeit pro Seite in Millisekunden. Läuft nur, solange der Funnel sichtbar ist (anderer Tab, Handy gesperrt = Pause) */
+  var lap = {t:{}, id:null, at:0};
+  function lapStop(){ if(lap.id && lap.at) lap.t[lap.id] = (lap.t[lap.id] || 0) + Date.now() - lap.at; lap.at = 0; }
+  function lapTo(id){ if(lap.id === id) return; lapStop(); lap.id = id; lap.at = document.hidden ? 0 : Date.now(); }
+  if(opts.live) document.addEventListener('visibilitychange', function(){ if(document.hidden) lapStop(); else if(!lap.at && !st.done) lap.at = Date.now(); });
+  function lapTimes(){ lapStop(); var o = {}; Object.keys(lap.t).forEach(function(k){ var s = Math.round(lap.t[k] / 1000); if(s > 0) o[k] = Math.min(s, 86400); }); return o; }
   var timer = null;
   emit('view'); emit('page', {pageId:pages[0] && pages[0].id, index:0});
 
@@ -1653,6 +1676,7 @@ FP.mount = function(root, f, opts){
       st.i = st.hist.pop(); return render(stay, quiet);
     }
     page.blocks.forEach(function(b){ if(b.type === 'slider' && st.answers[keyOf(b)] == null) st.answers[keyOf(b)] = +(b.props.def != null ? b.props.def : b.props.min); });
+    if(!st.done) lapTo(page.id);
     var sc = stay ? scroller() : null, top = sc ? sc.scrollTop : 0;
     root.innerHTML = FP.renderPage(f, st.i, {noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:st.answers, errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, noPageAnim:firstPaint, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
     if(sc) sc.scrollTop = top;
@@ -1904,7 +1928,7 @@ FP.mount = function(root, f, opts){
     var path = st.hist.concat([st.i]).map(function(i){ return pages[i] && pages[i].id; }).filter(Boolean);
     var ans = FP.pathAnswers(f, st.answers, path);
     var r = FP.readable(f, ans), tot = FP.computeTotal(f, ans);
-    var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(f, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000)};
+    var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(f, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000), times:lapTimes()};
     r.forEach(function(x){
       if(x.inputType === 'email' && !lead.email) lead.email = x.value;
       else if(x.inputType === 'tel' && !lead.phone) lead.phone = x.value;
@@ -2318,7 +2342,7 @@ FP.mount = function(root, f, opts){
   if(FP.consentOn(f) && (opts.consentPreview || (opts.live && !FP.getConsent(f)))) setTimeout(function(){ if(root.isConnected) FP.showConsent(f, {container:ccContainer, preview:!!opts.consentPreview}, ccDone); }, opts.live ? 700 : 250);
   else if(FP.consentOn(f) && opts.live && opts.onConsent) try{ opts.onConsent(FP.getConsent(f)); }catch(e){}
   root.addEventListener('click', function(e){ var r = e.target.closest('[data-act="consent"]'); if(r){ e.preventDefault(); FP.showConsent(f, {container:ccContainer, preview:!opts.live}, ccDone); } });
-  return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
+  return { state: st, restart: function(){ st.i=0; st.hist=[]; st.answers={}; st.errors={}; st.done=false; st.started=false; st.startedAt=Date.now(); lap.t={}; lap.id=null; render(); }, goTo: function(i){ st.i=i; st.hist=[]; render(); } };
 };
 
 /* Anfragen gehen nicht verloren: erst auf dem Gerät ablegen, dann senden, bei Netzfehlern mit
