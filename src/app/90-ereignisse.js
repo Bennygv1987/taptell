@@ -116,6 +116,7 @@ var ACT = {
     if(btn && btn.offsetParent) btn.scrollIntoView({block:'nearest'});
     FP.fxSent(btn && btn.offsetParent ? btn : null, scr, true, vars, function(){ renderCanvas(true); });
   },
+  tlTry:function(){ var b = selBlock(), e = b && $('#scr .fp-b[data-bid="'+b.id+'"] .fp-tl'); if(e) FP.tlPlay(e); },
   foldTry:function(){ var b = selBlock(), w = b && $('#scr .fp-b[data-bid="'+b.id+'"] .fp-fold'); if(w) FP.foldSet(w, !w.classList.contains('open')); },
   slideTry:function(){
     var b = selBlock(), sl = b && $('#scr .fp-sl[data-sl="'+b.id+'"]'); if(!sl) return;
@@ -306,6 +307,8 @@ document.addEventListener('click', function(e){
   var cb = e.target.closest('[data-a="csel"]'); if(cb){ S.csel[cb.getAttribute('data-id')] = cb.checked; render(); return; }
   var ca = e.target.closest('[data-a="callsel"]'); if(ca){ var on = ca.checked; S.csel = {}; if(on) filteredLeads().forEach(function(l){ S.csel[l.id] = true; }); render(); return; }
   if(stop) return;
+  /* Konfigurator-Leiste im Editor antippen: Liste auf- und zuklappen */
+  var dkE = e.target.closest('#scr .dk-m,#scr .dk-g,#scr .dk-sc'); if(dkE){ var dkD = dkE.closest('[data-dock]'); FP.dockSet(dkD, !dkD.classList.contains('open')); return; }
   // canvas selection
   var blk = e.target.closest('#scr .fp-b[data-bid]');
   if(blk && !e.target.closest('#btool')){ selectBlock(blk.getAttribute('data-bid')); return; }

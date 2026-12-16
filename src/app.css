@@ -614,6 +614,7 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .tabs2{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
 .tabs2 button{border:0;background:none;padding:8px 12px;font-weight:550;font-size:var(--fs-13);color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs2 button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.dkfit{display:grid;gap:var(--s2,8px);margin-bottom:14px;font-size:var(--fs-12);color:var(--mut);line-height:1.45}.dkfit div{display:flex;gap:var(--s2,8px)}.dkfit svg{flex:none;margin-top:1px}.dkfit .ok svg{color:var(--ok,var(--a))}
 .callout{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r-md);background:var(--aS);border:1px solid var(--aL);font-size:var(--fs-13);color:var(--a);line-height:1.5;margin-bottom:14px}
 .callout svg{flex:none;margin-top:2px}
 .setgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}

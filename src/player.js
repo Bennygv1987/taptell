@@ -350,6 +350,34 @@ FP.edgeMask = function(p){
 };
 /* ---------- Termin: Monatskalender wie bei Calendly, danach die Uhrzeiten des Tages ---------- */
 FP.calView = {}; FP.calAnim = {};
+/* ---------- Zeitleiste ----------
+   Schritte als Objekte {t, s, tag, icon}; ältere Funnels und der KI-Entwurf liefern „Titel | Beschreibung“.
+   Ansichten: Linie, Karten, Waagerecht, Große Zahlen, Zum Antippen. Baut sich einmal auf, sobald man sie sieht. */
+FP.tlOpen = {};
+FP.tlItem = function(x){ if(x && typeof x === 'object') return x; var a = String(x == null ? '' : x).split('|'); return {t:a[0].trim(), s:a.slice(1).join('|').trim()}; };
+/* Welcher Schritt läuft gerade? 0 = keiner (reiner Ablauf), n + 1 = alles erledigt */
+FP.tlNow = function(p, n){ return p.now === 'none' ? 0 : p.now === 'all' ? n + 1 : Math.min(n + 1, Math.max(1, Math.round(+p.now) || 2)); };
+FP.tlHtml = function(b, ctx, T){
+  var p = b.props, its = (p.items || []).map(FP.tlItem).filter(function(x){ return x.t || x.s; }), n = its.length, now = FP.tlNow(p, n);
+  var view = ['card','row','big','tap'].indexOf(p.view) >= 0 ? p.view : 'line', mark = ['num','icon','dot'].indexOf(p.marker) >= 0 ? p.marker : 'status';
+  if(now === 0 && mark === 'status') mark = 'num';
+  var open = FP.tlOpen[b.id] != null ? FP.tlOpen[b.id] : Math.max(0, Math.min(n, now || 1) - 1), still = ctx.edit || ctx.noAnim, mo = p.motion === 'none' ? '' : p.motion === 'soft' ? 'soft' : 'build';
+  return '<ol class="fp-tl tv-'+view+' mk-'+mark+(p.line === 'dash' ? ' ln-dash' : p.line === 'none' ? ' ln-none' : '')+(now ? '' : ' flat')+'"'+(mo ? ' data-mo="'+mo+'"' : '')+(still ? ' data-still' : '')+' style="--n:'+n+(+p.mSize ? ';--mk:'+Math.max(16, Math.min(52, +p.mSize))+'px' : '')+'">'+its.map(function(x, i){
+    var cl = !now ? '' : i + 1 < now ? 'done' : i + 1 === now ? 'now' : 'next', tap = view === 'tap' && x.s, on = tap && i === open;
+    var ic = view === 'big' ? i + 1 : mark === 'icon' ? (FP.ICONS[x.icon] || FP.ICONS.check) : cl === 'done' && mark !== 'dot' ? IC.check : mark === 'num' ? i + 1 : '';
+    var hd = '<span class="th"><b>'+T(x.t || '')+'</b>'+(x.tag ? '<em>'+T(x.tag)+'</em>' : '')+(tap ? '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' : '')+'</span>';
+    return '<li class="'+cl+(on ? ' open' : '')+'" style="--i:'+i+'"'+(cl === 'now' ? ' aria-current="step"' : '')+'>'+(i < n - 1 ? '<i class="ln" aria-hidden="true"></i>' : '')+'<span class="dt" aria-hidden="true">'+ic+'</span><div class="tx">'
+      + (tap ? '<button type="button" class="tb" data-act="tl" data-bid="'+b.id+'" data-v="'+i+'" aria-expanded="'+on+'">'+hd+'</button><div class="tw"'+(on ? '' : ' inert')+'><div><small>'+T(x.s)+'</small></div></div>' : hd+(x.s ? '<small>'+T(x.s)+'</small>' : ''))+'</div></li>'; }).join('')+'</ol>';
+};
+/* Aufbau abspielen: erst verstecken, dann gestaffelt einblenden. Ohne Skript bleibt alles sichtbar. */
+FP.tlPlay = function(el){ el.classList.remove('go'); el.classList.add('pre'); void el.offsetWidth; el.classList.add('go'); el.classList.remove('pre'); };
+FP.tlWatch = function(root){
+  if(typeof IntersectionObserver === 'undefined') return;
+  [].forEach.call(root.querySelectorAll('.fp-tl[data-mo]:not([data-still])'), function(el){
+    el.setAttribute('data-still', ''); el.classList.add('pre');
+    var io = new IntersectionObserver(function(es){ if(!es.some(function(e){ return e.isIntersecting; })) return; io.disconnect(); FP.tlPlay(el); }, {threshold:.2}); io.observe(el);
+  });
+};
 /* ---------- Optionales Feld, zugeklappt ----------
    Startet als kleine Zeile („Telefonnummer hinzufügen“) und klappt beim Antippen weich auf. Die Zeile bleibt als
    Überschrift stehen, das Plus dreht sich zum Kreuz; erneutes Antippen klappt zu und nimmt die Eingabe zurück
@@ -852,7 +880,7 @@ FP.renderBlock = function(b, ctx){
       break;
     case 'steps':
       /* Zeitleiste „So geht's weiter“: erster Schritt erledigt, zweiter läuft, Rest folgt */
-      h = (p.title ? '<p class="fp-tlh">'+T(p.title)+'</p>' : '') + '<ol class="fp-tl">' + (p.items || []).map(function(it, i){ var pr = String(it).split('|'); return '<li class="'+(i===0?'done':i===1?'now':'')+'"><span class="dt">'+(i===0?IC.check:'')+'</span><div><b>'+T(pr[0].trim())+'</b>'+(pr[1] ? '<small>'+T(pr.slice(1).join('|').trim())+'</small>' : '')+'</div></li>'; }).join('') + '</ol>';
+      h = (p.title ? '<p class="fp-tlh">'+T(p.title)+'</p>' : '') + FP.tlHtml(b, ctx, T);
       break;
     case 'reviews':
       /* Bewertungs-Abzeichen: Sterne (anteilig gefüllt), Note, Anzahl und Quelle */
@@ -1322,7 +1350,7 @@ FP.renderShell = function(f, idx, inner, opts){
     var waUrl = wa ? 'https://wa.me/' + wa + (t.fabText ? '?text=' + encodeURIComponent(t.fabText) : '') : '';
     var fabFace = t.fabImg ? '<span class="fp-ph" style="background-image:url(&quot;'+esc(t.fabImg)+'&quot;)"></span>' : (tel && !wa ? FP.ICONS.phone : wa && !tel ? FP.WA : FP.ICONS.chat);
     var one = !(tel && wa), lnk = tel ? 'tel:' + tel : waUrl;
-    opts.fab = '<div class="fp-fabw'+(t.stickyCta ? ' up' : '')+(t.fabSide === 'left' ? ' left' : '')+' fs-'+(t.fabStyle || 'brand')+(t.fabSize === 'sm' ? ' sm' : '')+'"><div class="fp-fab" data-fab>'
+    opts.fab = '<div class="fp-fabw'+(t.stickyCta || FP.dockOn(f, idx) ? ' up' : '')+(t.fabSide === 'left' ? ' left' : '')+' fs-'+(t.fabStyle || 'brand')+(t.fabSize === 'sm' ? ' sm' : '')+'"><div class="fp-fab" data-fab>'
       + (one ? '' : '<div class="fp-fabm"><a class="fp-fabo" href="tel:'+esc(tel)+'">'+FP.ICONS.phone+'<span>Anrufen</span></a><a class="fp-fabo" href="'+esc(waUrl)+'" target="_blank" rel="noopener">'+FP.WA+'<span>WhatsApp</span></a></div>')
       + (t.fabLabel ? '<span class="fp-fabl">'+esc(t.fabLabel)+'</span>' : '')
       + (one ? '<a class="fp-fabb" href="'+esc(lnk)+'"'+(tel ? '' : ' target="_blank" rel="noopener"')+' aria-label="'+(tel ? 'Anrufen' : 'WhatsApp')+'">'+fabFace+'</a>' : '<button type="button" class="fp-fabb" data-act="fab" aria-expanded="false" aria-label="Kontakt aufnehmen">'+fabFace+'</button>')
@@ -1526,10 +1554,11 @@ FP.renderPage = function(f, idx, ctx){
   ctx = ctx || {}; ctx.f = f; ctx.answers = ctx.answers || {};
   var t = f.theme || {};
   var blocks = page.blocks || [], stickyId = null, last = blocks[blocks.length-1];
-  if(t.stickyCta && last && last.type === 'button') stickyId = last.id;
+  var dkOn = FP.dockOn(f, idx), dkB = dkOn ? FP.dockBtn(page) : null, dkH = dkB ? FP.renderBlock(dkB, ctx) : '', dkL = dkB ? dkB.props.label : '';
+  if(t.stickyCta && !dkOn && last && last.type === 'button') stickyId = last.id;
   var chat = !!t.chat, nBot = chat ? blocks.filter(function(b){ return FP.CHAT_BOT[b.type]; }).length : 0;
   if(chat) ctx.chat = {i:0};
-  var one = function(b, c){ var r = FP.renderBlock(b, c || ctx); return b.id === stickyId ? '<div class="fp-sticky">'+r+'</div>' : r; };
+  var one = function(b, c){ if(dkB && b.id === dkB.id) return ''; var r = FP.renderBlock(b, c || ctx); return b.id === stickyId ? '<div class="fp-sticky">'+r+'</div>' : r; };
   /* Box-Elemente umschließen die nächsten n Elemente (auch verschachtelt) */
   var list = function(arr){ var out = '', i = 0; while(i < arr.length){ var b = arr[i]; if(b.type === 'box' && !chat){ var n = Math.max(0, Math.min(+b.props.count || 0, arr.length - i - 1)); out += one(b, Object.assign({}, ctx, {boxKids:list(arr.slice(i + 1, i + 1 + n))})); i += n + 1; } else if(!chat && b.id !== stickyId && b.props && b.props.half && arr[i + 1] && arr[i + 1].props && arr[i + 1].props.half && arr[i + 1].id !== stickyId){
     /* Paar mit halber Breite: auf Wunsch als Gruppe in der Mitte, Abstand einstellbar */
@@ -1542,10 +1571,12 @@ FP.renderPage = function(f, idx, ctx){
   if(chat && !ctx.edit && (ctx.chatHist||[]).length) inner = '<div class="fp-chist">' + ctx.chatHist.map(function(x){ return (x.q ? '<div class="q">'+esc(x.q)+'</div>' : '') + '<div class="a">'+esc(x.a)+'</div>'; }).join('') + '</div>' + (chatIn ? '<div class="fp-typing" aria-hidden="true"><i></i><i></i><i></i></div>' : '') + inner;
   else if(chatIn) inner = '<div class="fp-typing" aria-hidden="true"><i></i><i></i><i></i></div>' + inner;
   /* Glückslos ersetzt den Weiter-Button: Antippen eines Loses führt weiter */
-  if(!FP.hasButton(page) && !FP.isEnd(f, idx) && page.autoButton !== false && !(page.blocks || []).some(function(b){ return b.type === 'lottery'; })){
+  /* Seite mit „Automatisch weiter“, zu der man zurückgekehrt ist: schon beantwortet, also braucht die Leiste einen Weg nach vorn */
+  var dkAn = dkOn && !dkB && (page.blocks || []).some(function(b){ return (b.type === 'choice' || b.type === 'rating') && b.props.autoNext && (ctx.answers || {})[keyOf(b)] != null; }) && !(page.blocks || []).some(function(b){ return b.type === 'button'; });
+  if((!FP.hasButton(page) || dkAn) && !FP.isEnd(f, idx) && page.autoButton !== false && !(page.blocks || []).some(function(b){ return b.type === 'lottery'; })){
     var av = t.btnVariant && t.btnVariant !== 'filled' ? t.btnVariant : '';
     var ab = '<div class="fp-b fp-auto" style="margin-top:6px"><button class="fp-btn shadow hic '+av+'" data-act="next"><span>'+esc(page.buttonLabel||t.nextLabel||'Weiter')+'</span>'+FP.BTN_ICONS.arrow+'</button></div>';
-    inner += t.stickyCta ? '<div class="fp-sticky">'+ab+'</div>' : ab;
+    if(dkOn){ dkH = ab; dkL = page.buttonLabel || t.nextLabel || 'Weiter'; } else inner += t.stickyCta ? '<div class="fp-sticky">'+ab+'</div>' : ab;
   }
   if(ctx.edit && !(page.blocks||[]).length) inner = '<div class="fp-empty-drop">Elemente hierher ziehen</div>' + inner;
   /* „Weitermachen“: Banner wie eine iOS-Mitteilung, fährt von oben ein, nach oben wegwischbar */
@@ -1555,10 +1586,122 @@ FP.renderPage = function(f, idx, ctx){
     resume = '<div class="fp-resume" role="dialog" aria-live="polite" aria-label="Weitermachen" data-rsw><div class="rc">'+rIcon+'<div class="rt"><b>Willkommen zurück</b><span>Mach dort weiter, wo du aufgehört hast.</span></div></div><div class="ra"><button type="button" class="fp-rsx" data-act="fresh">Neu starten</button><button type="button" class="fp-rsb" data-act="resume">Weitermachen</button></div><i class="rg" aria-hidden="true"></i></div>';
   }
   var anim = ctx.edit || ctx.noAnim || ctx.noPageAnim || chatIn ? '' : (t.animation === 'none' ? '' : ' fp-anim-' + (t.animation||'slide') + (ctx.dir==='back'?' back':''));
-  var body = '<div class="fp-page'+(page.vcenter?' v-center':'')+anim+(chat?' chat':'')+(chatIn?' chat-in':'')+'" data-page="'+page.id+'"'+(chat?' style="--dn:'+nBot+'"':'')+'>'+inner+'</div>';
+  var body = '<div class="fp-page'+(page.vcenter?' v-center':'')+anim+(chat?' chat':'')+(chatIn?' chat-in':'')+'" data-page="'+page.id+'"'+(chat?' style="--dn:'+nBot+'"':'')+'>'+inner+'</div>' + (dkOn ? FP.dockHtml(f, idx, ctx, dkH, stripInk(dkL)) : '');
   return FP.renderShell(f, idx, body, {edit:ctx.edit, back:ctx.back && !FP.loaderOf(page), scope:ctx.scope, noFab:ctx.noFab, overlay:resume});
 };
 
+/* ---------- Konfigurator-Leiste (pro Funnel zuschaltbar, Standard aus) ----------
+   Schwebt unten auf allen Frage-Seiten, zeigt Auswahl und Preis und übernimmt den Weiter-Button der Seite.
+   Hochziehen oder antippen zeigt alle Positionen. Einstellungen flach in f.settings:
+   dock, dockFrom, dockTitle, dockNote, dockPrice, dockPriceFrom, dockItems, dockLook, dockBg, dockTx; pro Seite page.noDock. */
+FP.dockQ = function(b){ var p = b.props || {}; return (b.type === 'choice' && (p.options || []).length > 0) || b.type === 'slider' || b.type === 'calendar' || (b.type === 'input' && p.inputType === 'number' && !!p.isQuantity); };
+FP.dockIdx = function(f, id){ return id ? (f.pages || []).map(function(p){ return p.id; }).indexOf(id) : -1; };
+FP.dockStart = function(f){ var i = FP.dockIdx(f, (f.settings || {}).dockFrom); if(i >= 0) return i; var ps = f.pages || []; for(i = 0; i < ps.length; i++) if((ps[i].blocks || []).some(FP.dockQ)) return i; return ps.length; };
+FP.dockOn = function(f, i){
+  var pg = (f.pages || [])[i], s = f.settings || {}; if(!s.dock || !pg || pg.noDock || (f.theme || {}).chat || FP.loaderOf(pg)) return false;
+  if((pg.blocks || []).some(function(b){ return b.type === 'cover'; })) return false;
+  if(FP.isEnd(f, i) && !(pg.blocks || []).some(function(b){ return b.type === 'button' && b.props && b.props.action === 'submit'; })) return false;
+  return i >= FP.dockStart(f);
+};
+/* Haupt-Button der Seite: der letzte, der weiterführt oder absendet. Schiebe-Regler bleiben, wo sie sind. */
+FP.dockBtn = function(pg){ return (pg.blocks || []).filter(function(b){ var p = b.props || {}; return b.type === 'button' && !p.slide && ['next','submit','page'].indexOf(p.action || 'next') >= 0; }).pop() || null; };
+/* Wohin führt Seite i mit diesen Antworten? Logik, Antwort-Ziel, Bewertung, Punktzahl, feste Folgeseite. null = einfach weiter */
+FP.routeOf = function(f, page, answers){
+  var lg = page.logic || [], routed = null;
+  for(var li = 0; li < lg.length; li++){ if(lg[li].goto && FP.logicTest(lg[li], f, answers)) return lg[li].goto; }
+  (page.blocks || []).forEach(function(b){
+    if(b.type==='choice' && !b.props.multi){
+      var v = answers[keyOf(b)], o = (b.props.options||[]).filter(function(o){return o.id===v;})[0];
+      if(o && o.goto) routed = o.goto;
+    }
+  });
+  if(!routed) (page.blocks || []).forEach(function(b){
+    if(b.type === 'rating' && (b.props.routes||[]).length){
+      var rv = answers[keyOf(b)]; if(rv == null) return;
+      (b.props.routes||[]).forEach(function(r){ if(!routed && r.goto && rv >= +r.min && rv <= +r.max) routed = r.goto; });
+    }
+  });
+  if(routed) return routed;
+  if(page.scoreRoutes && page.scoreRoutes.length){
+    var sc = FP.computeTotal(f, answers).score;
+    for(var i=0;i<page.scoreRoutes.length;i++){ var r = page.scoreRoutes[i]; if(sc >= +r.min && sc <= +r.max && r.goto) return r.goto; }
+  }
+  return page.next || null;
+};
+/* Voraussichtlicher Weg ab Seite i (ohne i), bis zur Ende-Seite */
+FP.pathFrom = function(f, i, answers){
+  var out = [], ps = f.pages || [], hid = f._hid || {}, seen = {}; seen[i] = 1;
+  while(ps[i] && !ps[i].end){
+    var bt = FP.dockBtn(ps[i]), id = (bt && bt.props.action === 'page' && bt.props.target) || FP.routeOf(f, ps[i], answers);
+    if(id && Object.prototype.hasOwnProperty.call(hid, id)) id = hid[id];
+    i = id ? FP.dockIdx(f, id) : i + 1;
+    if(i < 0 || i >= ps.length || seen[i]) break; seen[i] = 1; out.push(i);
+  }
+  return out;
+};
+/* Alles, was die Leiste zeigt. hist = schon besuchte Seiten, i = aktuelle Seite */
+FP.dockModel = function(f, answers, hist, i){
+  var s = f.settings || {}, ps = f.pages || [], path = (hist || []).concat([i]).concat(FP.pathFrom(f, i, answers)).filter(function(x, n, a){ return ps[x] && a.indexOf(x) === n; });
+  var ans = FP.pathAnswers(f, answers, path.map(function(x){ return ps[x].id; })), tot = FP.computeTotal(f, ans), exact = (s.priceMode || 'exact') === 'exact';
+  var pf = FP.dockIdx(f, s.dockPriceFrom), show = s.dockPrice !== false && tot.total > 0 && (pf < 0 || i >= pf), each = show && exact && s.dockItems !== false, rows = [];
+  path.forEach(function(x){
+    var pg = ps[x], qs = (pg.blocks || []).filter(FP.dockQ);
+    qs.forEach(function(b){
+      var v = ans[keyOf(b)], p = b.props, r = v == null || v === '' ? null : FP.readable({pages:[{name:pg.name, blocks:[b]}]}, ans)[0], sum = 0, img = '', ic = '';
+      var lab = qs.length === 1 && pg.name && !/^seite \d+$/i.test(pg.name) ? pg.name : stripInk(FP.interp(p.question || p.label || pg.name || 'Auswahl', f, ans)).replace(/\*\*|==|__|~~/g, '').replace(/\s+/g, ' ').trim();
+      if(r && b.type === 'choice') [].concat(v).forEach(function(id){ var o = p.options.filter(function(q){ return q.id === id; })[0]; if(!o) return; sum += (+o.price || 0) + (+o.unitPrice || 0) * (tot.qty == null ? 1 : tot.qty); if(!img && o.img) img = o.img; if(!ic) ic = o.ic && FP.ICONS[o.ic] ? FP.ICONS[o.ic] : esc(o.icon || ''); });
+      rows.push({bid:b.id, page:x, go:(hist || []).indexOf(x) >= 0 && pg.allowBack !== false, label:lab, value:r ? r.value : '', img:img, icon:img ? '' : ic, sum:each ? sum : 0});
+    });
+  });
+  var n = rows.filter(function(r){ return r.value; }).length;
+  return {rows:rows, n:n, all:rows.length, total:tot.total, show:show, each:each, base:each && +s.basePrice ? +s.basePrice : 0, baseLabel:s.baseLabel || 'Grundpreis', text:show ? FP.priceText(f, tot.total) : '', title:s.dockTitle || 'Deine Auswahl', note:s.dockNote || '', cur:s.currency, count:n ? n + ' von ' + rows.length + ' gewählt' : 'Noch nichts gewählt'};
+};
+FP.dockSign = function(n, cur){ return (n < 0 ? '− ' : '+ ') + FP.money(Math.abs(n), cur); };
+/* Jede Ziffer ist eine Rolle mit 0–9 und rollt für sich */
+FP.dockDigits = function(t){ var k = 0; return String(t).split('').map(function(c){ return /\d/.test(c) ? '<b><span style="--k:'+(k++)+';transform:translateY(-'+(+c * 10)+'%)"><u>0</u><u>1</u><u>2</u><u>3</u><u>4</u><u>5</u><u>6</u><u>7</u><u>8</u><u>9</u></span></b>' : '<s>'+esc(c)+'</s>'; }).join(''); };
+FP.dockThumb = function(r){ return r.img ? '<span class="dk-t" style="background-image:url(&quot;'+esc(FP.io(r.img, 256))+'&quot;)"></span>' : '<span class="dk-t ic">'+(r.icon || (r.value ? IC.check : ''))+'</span>'; };
+FP.dockStack = function(m){ return m.rows.filter(function(r){ return r.value && (r.img || r.icon); }).slice(-3).map(function(r){ return '<span class="dk-s" data-b="'+esc(r.bid)+'">'+FP.dockThumb(r)+'</span>'; }).join(''); };
+FP.dockList = function(m){
+  return '<div class="dk-hd">'+esc(m.title)+'</div>'
+    + (m.base ? '<div class="dk-r"><span class="dk-t ic">'+FP.ICONS.box+'</span><span class="dk-x"><strong>'+esc(m.baseLabel)+'</strong></span><em>'+esc(FP.money(m.base, m.cur))+'</em></div>' : '')
+    + m.rows.map(function(r){ var g = r.go, c = 'dk-r'+(r.value ? '' : ' no'), inn = FP.dockThumb(r)+'<span class="dk-x"><small>'+esc(r.label)+'</small><strong>'+(r.value ? esc(r.value) : 'Noch offen')+'</strong></span>'+(r.sum ? '<em>'+esc(FP.dockSign(r.sum, m.cur))+'</em>' : '')+'<span class="dk-e">'+(g ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' : '')+'</span>';
+      return g ? '<button type="button" class="'+c+'" data-act="dkgo" data-i="'+r.page+'" aria-label="'+esc(r.label+': '+(r.value || 'noch offen')+', ändern')+'">'+inn+'</button>' : '<div class="'+c+'">'+inn+'</div>'; }).join('')
+    + (m.note ? '<p class="dk-n">'+esc(m.note)+'</p>' : '');
+};
+FP.dockHtml = function(f, idx, ctx, btn, label){
+  var s = f.settings || {}, hist = ctx.hist, a = ctx.answers;
+  if(ctx.edit){ hist = []; for(var i = 0; i < idx; i++) hist.push(i); a = FP.sampleAnswers(f, null, idx + 1); } /* Editor: Beispielantworten */
+  var m = FP.dockModel(f, a, hist || [], idx), st = (s.dockBg ? '--dkb:'+esc(s.dockBg)+';' : '') + (s.dockTx ? '--dkc:'+esc(s.dockTx)+';' : '');
+  return '<div class="fp-dock'+(s.dockLook === 'dark' ? ' dk-dark' : '')+(btn ? '' : ' nob')+(btn && (String(label || '').length > 13 || m.text.length > 11) ? ' tall' : '')+'" data-dock'+(st ? ' style="'+st+'"' : '')+'><div class="dk-sc" data-act="dkx"></div><div class="dk"><span class="dk-g" data-act="dkt" aria-hidden="true"><i></i></span>'
+    + '<div class="dk-w" inert><div class="dk-i">'+FP.dockList(m)+'</div></div>'
+    + '<div class="dk-b"><button type="button" class="dk-m" data-act="dkt" aria-expanded="false"><span class="dk-st">'+FP.dockStack(m)+'</span><span class="dk-x"><span class="dk-plus" aria-hidden="true"></span><span class="dk-p'+(m.show ? '' : ' tx')+(m.text.length > 11 ? ' lg' : '')+'" data-v="'+esc(m.text || m.title)+'" aria-hidden="true">'+(m.show ? FP.dockDigits(m.text) : esc(m.title))+'</span><small>'+esc(m.count)+'</small><span class="dk-sr" aria-live="polite">'+esc(m.text)+'</span></span><svg class="dk-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div class="dk-a">'+(btn || '')+'</div></div></div></div>';
+};
+/* Stand in eine vorhandene Leiste schreiben: Ziffern rollen, statt neu gezeichnet zu werden */
+FP.dockFill = function(d, m, pop){
+  var $ = function(q){ return d.querySelector(q); }, pr = $('.dk-p'), t = m.text || m.title, old = pr.getAttribute('data-v');
+  $('.dk-i').innerHTML = FP.dockList(m); $('.dk-st').innerHTML = FP.dockStack(m); $('.dk-m small').textContent = m.count;
+  if(old !== t){
+    pr.setAttribute('data-v', t); pr.classList.toggle('tx', !m.show); pr.classList.toggle('lg', m.text.length > 11); $('.dk-sr').textContent = m.text;
+    if(!m.show) pr.textContent = t;
+    else {
+      if(!pr.querySelector('b') || old.replace(/\d/g, '0') !== t.replace(/\d/g, '0')){ /* andere Stellenzahl: von rechts auffüllen, dann rollen */
+        var od = old.replace(/\D/g, '').split(''), tail = t.split('').reverse().map(function(c){ return /\d/.test(c) ? (od.pop() || '0') : c; }).reverse().join('');
+        pr.innerHTML = FP.dockDigits(tail); void pr.offsetWidth;
+      }
+      var nd = t.replace(/\D/g, ''); [].forEach.call(pr.querySelectorAll('b>span'), function(x, i){ x.style.transform = 'translateY(-' + (+nd.charAt(i) * 10) + '%)'; });
+    }
+  }
+  var sl = pop && [].filter.call(d.querySelectorAll('.dk-s'), function(x){ return x.getAttribute('data-b') === pop; })[0];
+  if(sl && sl.animate) sl.firstChild.animate([{transform:'scale(1.16)'}, {transform:'none'}], {duration:280, easing:'cubic-bezier(.23,1,.32,1)'});
+};
+/* Auf- und zuziehen. o = 0…1, beim Ziehen direkt am Finger */
+FP.dockO = function(d, o){ d.style.setProperty('--o', o); };
+FP.dockSet = function(d, open){
+  var w = d.querySelector('.dk-w'), i = d.querySelector('.dk-i'), sc = d.closest('[data-fp-scroll],.scr'), vh = sc ? sc.clientHeight : window.innerHeight;
+  d.style.setProperty('--dkm', Math.round(vh * .6) + 'px'); d.style.setProperty('--h', i.offsetHeight + 'px');
+  d.classList.remove('drag'); d.classList.toggle('open', open); void d.offsetWidth; FP.dockO(d, open ? 1 : 0);
+  d.querySelector('.dk-m').setAttribute('aria-expanded', open); w.toggleAttribute('inert', !open); if(!open) i.scrollTop = 0;
+};
 /* ---------- interactive runtime ---------- */
 /* ================= Cookie-Banner (DSGVO) =================
    Einstellungen in f.settings (flach): ccOn, ccTitle, ccText, ccAccept, ccDecline, ccEdit, ccSave, ccPrivacy,
@@ -1728,7 +1871,7 @@ FP.showConsent = function(f, opts, done){
 };
 
 FP.mount = function(root, f, opts){
-  opts = opts || {}; FP.foldOpen = {}; FP.foldKeep = {};
+  opts = opts || {}; FP.tlOpen = {}; FP.foldOpen = {}; FP.foldKeep = {};
   var st = {i:0, hist:[], answers:Object.assign({}, opts.answers), errors:{}, dir:'fwd', started:false, done:false, startedAt:Date.now()};
   /* A/B-Test: Besucher sehen pro getesteter Seite eine Version. Ab dem Moment, in dem sie die Seite erreichen (EXP),
      tragen alle Ereignisse und die Anfrage die Version mit. Funnels ohne Test bleiben unberührt. */
@@ -1739,7 +1882,7 @@ FP.mount = function(root, f, opts){
   var HIDDEN = {};
   if(f.pages.some(function(p){ return p.hidden; }) && f.pages.some(function(p){ return !p.hidden; })){
     f.pages.forEach(function(p, i){ if(!p.hidden) return; var n = null; for(var j = i + 1; j < f.pages.length; j++) if(!f.pages[j].hidden){ n = f.pages[j].id; break; } HIDDEN[p.id] = n; });
-    f = Object.assign({}, f, {pages:f.pages.filter(function(p){ return !p.hidden; })});
+    f = Object.assign({}, f, {_hid:HIDDEN, pages:f.pages.filter(function(p){ return !p.hidden; })});
   }
   var pages = f.pages;
   var hasSubmit = FP.allBlocks(f).some(function(b){ return b.type==='button' && b.props.action==='submit'; });
@@ -1780,7 +1923,9 @@ FP.mount = function(root, f, opts){
     page.blocks.forEach(function(b){ if(b.type === 'slider' && st.answers[keyOf(b)] == null) st.answers[keyOf(b)] = +(b.props.def != null ? b.props.def : b.props.min); });
     if(!st.done) lapTo(page.id);
     var sc = stay ? scroller() : null, top = sc ? sc.scrollTop : 0;
-    root.innerHTML = FP.renderPage(f, st.i, {noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:st.answers, errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, noPageAnim:firstPaint, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
+    var odk = root.querySelector('[data-dock]');
+    root.innerHTML = FP.renderPage(f, st.i, {hist:st.hist, noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:st.answers, errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, noPageAnim:firstPaint, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
+    dockKeep(odk, stay);
     if(sc) sc.scrollTop = top;
     initSignatures(); initCountdown(); initPills();
     /* Fortschritt läuft weich vom alten zum neuen Stand */
@@ -1858,6 +2003,7 @@ FP.mount = function(root, f, opts){
   function fxBuzz(pat){ if(navigator.vibrate && !fxRM()) try{ navigator.vibrate(pat); }catch(x){} }
   function fxAfter(stay, prev){
     if(opts.still) return;
+    FP.tlWatch(root);
     if(FX.fxInputs){ fxFields();
       if(!st.fxObs){ st.fxObs = 1; var rz = null, again = function(){ if(root.isConnected) fxFields(); };
         if(document.fonts && document.fonts.ready) document.fonts.ready.then(again);
@@ -1906,7 +2052,7 @@ FP.mount = function(root, f, opts){
   function fxReady(init){
     var page = pages[st.i]; if(!page) return;
     var need = page.blocks.some(function(b){ var p = b.props || {}; return p.required || (b.type === 'input' && (p.inputType === 'email' || p.inputType === 'tel')); });
-    var btn = null; root.querySelectorAll('.fp-page .fp-btn[data-act="btn"],.fp-page .fp-btn[data-act="next"]').forEach(function(x){ var bb = blockById(x.getAttribute('data-bid')), a = bb && bb.props.action; if(!a || a === 'next' || a === 'submit' || a === 'page') btn = x; });
+    var btn = null; root.querySelectorAll(':is(.fp-page,.fp-dock) .fp-btn[data-act="btn"],:is(.fp-page,.fp-dock) .fp-btn[data-act="next"]').forEach(function(x){ var bb = blockById(x.getAttribute('data-bid')), a = bb && bb.props.action; if(!a || a === 'next' || a === 'submit' || a === 'page') btn = x; });
     if(!btn) return;
     var ok = need && !Object.keys(check()).length;
     if(ok && !st.fxRdy && !init){ btn.classList.remove('fx-ready'); void btn.offsetWidth; btn.classList.add('fx-ready'); fxBuzz(8); clearTimeout(btn.__fxT); btn.__fxT = setTimeout(function(){ btn.classList.remove('fx-ready'); }, 2000); }
@@ -1935,28 +2081,7 @@ FP.mount = function(root, f, opts){
   function resolveTarget(target){
     var page = pages[st.i];
     if(target) return target;
-    var lg = page.logic || [];
-    for(var li = 0; li < lg.length; li++){ if(lg[li].goto && FP.logicTest(lg[li], f, st.answers)) return lg[li].goto; }
-    var routed = null;
-    page.blocks.forEach(function(b){
-      if(b.type==='choice' && !b.props.multi){
-        var v = st.answers[keyOf(b)], o = (b.props.options||[]).filter(function(o){return o.id===v;})[0];
-        if(o && o.goto) routed = o.goto;
-      }
-    });
-    if(!routed) page.blocks.forEach(function(b){
-      if(b.type === 'rating' && (b.props.routes||[]).length){
-        var rv = st.answers[keyOf(b)]; if(rv == null) return;
-        (b.props.routes||[]).forEach(function(r){ if(!routed && r.goto && rv >= +r.min && rv <= +r.max) routed = r.goto; });
-      }
-    });
-    if(routed) return routed;
-    if(page.scoreRoutes && page.scoreRoutes.length){
-      var sc = FP.computeTotal(f, st.answers).score;
-      for(var i=0;i<page.scoreRoutes.length;i++){ var r = page.scoreRoutes[i]; if(sc >= +r.min && sc <= +r.max && r.goto) return r.goto; }
-    }
-    if(page.next) return page.next;
-    return null;
+    return FP.routeOf(f, page, st.answers);
   }
 
   function go(target, skipValidate){
@@ -1969,7 +2094,14 @@ FP.mount = function(root, f, opts){
     var tid = resolveTarget(target); if(tid && HIDDEN.hasOwnProperty(tid)) tid = HIDDEN[tid] || '__end';
     var ni = tid ? pages.map(function(p){return p.id;}).indexOf(tid) : st.i + 1;
     if(ni < 0 || ni >= pages.length){ if(!st.done && !hasSubmit) submit(); return true; }
-    st.hist.push(st.i); st.i = ni; st.dir = 'fwd'; st.resume = null;
+    /* Aus der Leiste zurückgesprungen und geändert: direkt wieder dorthin, wenn der Weg dazwischen gleich geblieben ist */
+    var rt0 = st.dkRet; st.dkRet = null; st.hist.push(st.i);
+    if(rt0 && ni !== rt0.i){
+      var seg = [ni].concat(FP.pathFrom(f, ni, st.answers)), cut = seg.indexOf(rt0.i), was = rt0.hist.slice(st.hist.length);
+      if(cut > 0 && seg.slice(0, cut).join() === was.join()){ was.forEach(function(w){ st.i = w; pushHist(); st.hist.push(w); }); ni = rt0.i; } /* jede Seite bleibt ein Eintrag im Browser-Verlauf */
+      else if(rt0.hist.indexOf(ni) >= 0) st.dkRet = rt0;
+    }
+    st.i = ni; st.dir = 'fwd'; st.resume = null;
     pushHist(); saveResume();
     emit('page', {pageId:pages[ni].id, index:ni});
     if((FP.isEnd(f, ni) || pages[ni].submitOnEnter) && !st.done) submit(true);
@@ -2061,6 +2193,7 @@ FP.mount = function(root, f, opts){
   if(resumeOn){ try{ var rsv = JSON.parse(localStorage.getItem(resumeKey) || 'null'); if(rsv && rsv.i > 0 && pages[rsv.i] && !FP.loaderOf(pages[rsv.i]) && !FP.isEnd(f, rsv.i) && Date.now() - rsv.ts < 14 * 864e5) st.resume = rsv; }catch(e){} }
 
   function refreshSums(){
+    dockSync();
     root.querySelectorAll('[data-sum]').forEach(function(el){
       var b = blockById(el.getAttribute('data-sum')); if(!b) return;
       var ob = el.querySelector('[data-tot]'), from = ob ? +(ob.getAttribute('data-shown') || ob.getAttribute('data-tot')) : null;
@@ -2068,6 +2201,64 @@ FP.mount = function(root, f, opts){
       var n = tmp.querySelector('[data-sum]'); if(n){ el.replaceWith(n); if(from != null) countTo(n.querySelector('[data-tot]'), from); }
     });
   }
+  /* ===== Konfigurator-Leiste: bleibt beim Seitenwechsel stehen, nur ihr Button wechselt ===== */
+  function dockEl(){ return root.querySelector('[data-dock]'); }
+  function dockNow(){ return FP.dockModel(f, st.answers, st.hist, st.i); }
+  function dockKeep(old, stay){
+    var d = dockEl(); if(!d){ st.dkTot = null; return; }
+    if(!old){ if(!stay && !opts.still && st.hist.length) d.classList.add('enter'); st.dkTot = dockNow().total; return; }
+    var a = old.querySelector('.dk-a'), na = d.querySelector('.dk-a'), same = a.textContent === na.textContent;
+    a.innerHTML = ''; while(na.firstChild) a.appendChild(na.firstChild);
+    ['tall','nob'].forEach(function(c){ old.classList.toggle(c, d.classList.contains(c)); }); old.classList.remove('enter');
+    d.replaceWith(old); if(!stay && old.classList.contains('open')) FP.dockSet(old, false);
+    if(!same && a.animate && a.firstChild) a.animate([{opacity:0}, {opacity:1}], {duration:200, easing:'ease'});
+    if(!st.dkFly) dockShow(old);
+  }
+  function dockShow(d, pop){ var m = dockNow(), diff = m.total - (st.dkTot == null ? m.total : st.dkTot); st.dkTot = m.total; FP.dockFill(d, m, pop); if(d.classList.contains('open')) d.style.setProperty('--h', d.querySelector('.dk-i').offsetHeight + 'px'); if(pop && diff && m.each) dockPlus(d, FP.dockSign(diff, m.cur)); }
+  function dockPlus(d, t){ var p = d.querySelector('.dk-plus'); p.textContent = t; if(!p.animate) return; p.getAnimations().forEach(function(a){ a.cancel(); }); var y = fxRM() ? 'none' : 'translateY(8px) scale(.95)'; p.animate([{opacity:0, transform:y}, {opacity:1, transform:'none', offset:.14}, {opacity:1, transform:'none', offset:.82}, {opacity:0, transform:'none'}], {duration:1500, easing:'cubic-bezier(.23,1,.32,1)'}); }
+  function dockSync(){
+    var d = dockEl(), s = st.dkSrc; st.dkSrc = null; if(!d) return;
+    if(!s || opts.still){ if(!st.dkFly) dockShow(d); return; }
+    var on = [].concat(st.answers[keyOf(s.b)] || []).indexOf(s.oid) >= 0, o = (s.b.props.options || []).filter(function(x){ return x.id === s.oid; })[0], im = s.el.querySelector('.im') || s.el;
+    if(!on || !o || !o.img || fxRM() || !d.animate){ dockShow(d, s.b.id); return; }
+    /* Das gewählte Bild fliegt in die Leiste; Preis und Anzahl ziehen nach, sobald es ankommt */
+    var z = FP.zoomOf(d), dr = d.getBoundingClientRect(), r = im.getBoundingClientRect(), stk = d.querySelector('.dk-st');
+    var slot = [].filter.call(stk.children, function(x){ return x.getAttribute('data-b') === s.b.id; })[0];
+    if(!slot){ slot = document.createElement('span'); slot.className = 'dk-s new'; slot.setAttribute('data-b', s.b.id); stk.appendChild(slot); }
+    var t = slot.getBoundingClientRect(), size = 34, tx = ((slot.classList.contains('new') ? t.left + (stk.children.length > 1 ? 4 : 17) * z : t.left + t.width / 2) - dr.left) / z, ty = (t.top + t.height / 2 - dr.top) / z;
+    var g = document.createElement('span'), bi = im.style.backgroundImage || 'url("' + FP.io(o.img, 256) + '")', w = r.width / z, h = r.height / z, x = (r.left - dr.left) / z, y = (r.top - dr.top) / z;
+    g.className = 'dk-fly'; g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px'; g.style.backgroundImage = bi; d.appendChild(g);
+    var dx = tx - x - w / 2, dy = ty - y - h / 2, k1 = size / Math.min(w, h), done = false; st.dkFly = (st.dkFly || 0) + 1;
+    var end = function(){ if(done) return; done = true; g.remove(); st.dkFly--; if(d.isConnected) dockShow(d, s.b.id); };
+    g.animate([{transform:'none', opacity:1}, {transform:'translate(' + dx * .3 + 'px,' + dy * .45 + 'px) scale(' + (.45 + k1 * .5) + ')', opacity:1, offset:.5}, {transform:'translate(' + dx + 'px,' + dy + 'px) scale(' + k1 + ')', opacity:.9}], {duration:460, easing:'cubic-bezier(.45,.05,.25,1)', fill:'forwards'}).onfinish = end;
+    setTimeout(end, 620);
+  }
+  /* Zeile antippen: zurück zu dieser Frage. „Weiter“ führt danach direkt wieder hierher. */
+  function dockGo(j){
+    var p = st.hist.indexOf(j), d = dockEl(); if(p < 0 || st.busy) return; clearTimeout(timer);
+    if(d) FP.dockSet(d, false);
+    if(!st.dkRet) st.dkRet = {i:st.i, hist:st.hist.slice()};
+    var n = st.hist.length - p;
+    if(opts.history && history.state && history.state.fpD === st.hist.length){ history.go(-n); return; } /* popstate räumt den Verlauf auf */
+    st.hist = st.hist.slice(0, p);
+    st.i = j; st.dir = 'back'; st.errors = {}; emit('page', {pageId:pages[j].id, index:j}); render(); var sc = scroller(); if(sc && !opts.inline) sc.scrollTop = 0;
+  }
+  /* Ziehen: folgt dem Finger 1:1, am Ende entscheidet der Schwung */
+  root.addEventListener('pointerdown', function(e){
+    var d = !opts.edit && e.button <= 0 && e.target.closest('[data-dock]'); st.dkMoved = false; if(!d || !e.target.closest('.dk-g,.dk-m')) return;
+    var hd = e.target.closest('.dk-g,.dk-m'), z = FP.zoomOf(d), y0 = e.clientY, o0 = d.classList.contains('open') ? 1 : 0, o = o0, ly = y0, lt = e.timeStamp, v = 0, H = 1;
+    var mv = function(ev){
+      if(ev.pointerId !== e.pointerId) return; var dy = (y0 - ev.clientY) / z;
+      if(!st.dkMoved){ if(Math.abs(dy) < 6) return; st.dkMoved = true; if(!o0){ FP.dockSet(d, true); } H = Math.min(d.querySelector('.dk-i').offsetHeight, parseFloat(d.style.getPropertyValue('--dkm')) || 1e4); d.classList.add('drag'); try{ hd.setPointerCapture(e.pointerId); }catch(x){} }
+      if(ev.timeStamp > lt) v = (ly - ev.clientY) / z / (ev.timeStamp - lt); ly = ev.clientY; lt = ev.timeStamp;
+      o = o0 + dy / H; if(o > 1) o = 1 + (o - 1) * .12; FP.dockO(d, Math.max(0, o));
+    };
+    var up = function(ev){ if(ev.pointerId !== e.pointerId) return; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if(st.dkMoved){ FP.dockSet(d, Math.abs(v) > .25 ? v > 0 : o > .5); setTimeout(function(){ st.dkMoved = false; }, 40); } };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  });
+  root.addEventListener('keydown', function(e){ var d = e.key === 'Escape' && dockEl(); if(d && d.classList.contains('open')){ e.stopPropagation(); FP.dockSet(d, false); d.querySelector('.dk-m').focus(); } });
+
   /* Preis zählt weich zum neuen Wert, statt hart zu springen (ease-out, 450 ms; bei reduzierter Bewegung sofort) */
   function countTo(el, from){
     if(!el) return; var to = +el.getAttribute('data-tot'), pre = el.getAttribute('data-pre') || '';
@@ -2124,7 +2315,7 @@ FP.mount = function(root, f, opts){
     if(act === 'consent') return; /* eigener Handler unten */
     if(act === 'vidload'){ e.preventDefault(); var vf = document.createElement('iframe'); vf.src = el.getAttribute('data-src'); vf.allow = 'autoplay; fullscreen; picture-in-picture'; vf.allowFullscreen = true; var vb = el.parentNode; vb.innerHTML = ''; vb.appendChild(vf); return; }
     if(act === 'cb' && e.target.closest('a')) return; /* Link in der Einwilligung öffnet sich, ohne das Häkchen zu setzen */
-    if(!b && ['next','back','logo','fab','resume','fresh'].indexOf(act) < 0) return; /* Element gehört nicht (mehr) zu diesem Funnel */
+    if(!b && ['next','back','logo','fab','resume','fresh','dkt','dkx','dkgo'].indexOf(act) < 0) return; /* Element gehört nicht (mehr) zu diesem Funnel */
     if(act !== 'sigclr') e.preventDefault();
     if((act === 'next' || act === 'btn') && !elx && !slid && !st.busy){
       var tcb = tapOf(act === 'btn' ? b : null, true), ba = act === 'btn' ? (b.props.action || 'next') : 'next';
@@ -2136,6 +2327,8 @@ FP.mount = function(root, f, opts){
     if(act === 'next') go();
     else if(act === 'back') back();
     else if(act === 'logo') toStart();
+    else if(act === 'dkt' || act === 'dkx'){ if(st.dkMoved) return; var dkd = el.closest('[data-dock]'); FP.dockSet(dkd, act === 'dkt' && !dkd.classList.contains('open')); }
+    else if(act === 'dkgo') dockGo(+el.getAttribute('data-i'));
     else if(act === 'fab'){ var fb = el.closest('[data-fab]'), op = !fb.classList.contains('open'); fb.classList.toggle('open', op); el.setAttribute('aria-expanded', op); }
     else if((act === 'resume' || act === 'fresh') && !el.__rsGo && rsOut(function(){ el.__rsGo = 1; el.click(); })){}
     else if(act === 'resume' && st.resume){ var rs = st.resume; st.resume = null; Object.assign(st.answers, rs.answers || {}); st.hist = (rs.hist || []).filter(function(x){ return pages[x]; }); st.i = rs.i; st.started = true; st.dir = 'fwd'; emit('page', {pageId:pages[st.i].id, index:st.i}); render(); }
@@ -2168,7 +2361,7 @@ FP.mount = function(root, f, opts){
       else go();
     }
     else if(act === 'opt'){
-      var oid = el.getAttribute('data-oid'), k = keyOf(b);
+      var oid = el.getAttribute('data-oid'), k = keyOf(b); st.dkSrc = {el:el, b:b, oid:oid};
       if(b.props.multi){
         var arr = [].concat(st.answers[k] || []), ix = arr.indexOf(oid);
         if(ix >= 0) arr.splice(ix,1); else { if(b.props.maxSelect && arr.length >= +b.props.maxSelect) arr.shift(); arr.push(oid); }
@@ -2199,6 +2392,11 @@ FP.mount = function(root, f, opts){
       setTimeout(function(){ st.losBusy = false; go((lres.r === 'w' ? lp.winPage : lp.losePage) || null, true); }, rm ? 1300 : 2300);
     }
     else if(act === 'copycode'){ var ctext = el.getAttribute('data-code'), cok = el.querySelector('[data-cpok]'); try{ navigator.clipboard.writeText(ctext); }catch(x){} if(cok){ cok.textContent = 'Kopiert'; el.classList.add('ok'); setTimeout(function(){ cok.textContent = 'Kopieren'; el.classList.remove('ok'); }, 1600); } }
+    else if(act === 'tl'){
+      var tli = el.closest('li'), tlo = !tli.classList.contains('open');
+      [].forEach.call(tli.parentNode.children, function(x){ var y = x === tli && tlo, tb = x.querySelector('.tb'); if(!tb) return; x.classList.toggle('open', y); tb.setAttribute('aria-expanded', y); x.querySelector('.tw').toggleAttribute('inert', !y); });
+      FP.tlOpen[b.id] = tlo ? +el.getAttribute('data-v') : -1;
+    }
     else if(act === 'fold'){
       var fw = el.closest('.fp-fold'), fop = !fw.classList.contains('open'), fk = keyOf(b), fin = fw.querySelector('.fp-in');
       FP.foldOpen[b.id] = fop;

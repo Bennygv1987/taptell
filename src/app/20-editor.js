@@ -1,5 +1,7 @@
 /* ================= EDITOR ================= */
 var AR_TX = function(p){ return p.textSide !== 'none'; };
+var TL_ICONS = [['check','Haken'],['shield','Schild'],['star','Stern'],['heart','Herz'],['thumb','Daumen'],['user','Person'],['users','Team'],['clock','Uhr'],['calendar','Kalender'],['euro','Euro'],['truck','Lieferung'],['hammer','Handwerk'],['wrench','Werkzeug'],['tree','Baum'],['leaf','Blatt'],['home','Haus'],['map','Standort'],['phone','Telefon'],['key','Schlüssel'],['gift','Geschenk']];
+var TL_NOW = [['','Schritt 2'],['none','Ohne Status (reiner Ablauf)'],['1','Schritt 1'],['3','Schritt 3'],['4','Schritt 4'],['5','Schritt 5'],['6','Schritt 6'],['all','Alles erledigt']];
 function FOLD_ON(p){ return !!p.fold && !p.required; }
 var FIELDS = {
   heading:[['text','textarea','Text','Für einzelne Textfarben: Text im Handy doppelklicken, Wörter markieren und die Schriftfarbe wählen. **fett** · *kursiv* · ++unterstrichen++ · __Hervorhebung__ · ==Akzentfarbe== · [[Marker]] · {{name}}'],['hl','select','Stil der Hervorhebung',[['','Wie im Design-Tab']].concat(FP.HL_STYLES)],['hlColor','color','Farbe der Hervorhebung'],['level','seg','Größe',[[1,'H1'],[2,'H2'],[3,'H3']]],['row2','row',[['size','num','Schriftgröße (px)'],['lh','lh','Zeilenhöhe']]]],
@@ -36,7 +38,14 @@ var FIELDS = {
   avatars:[['names','strings','Namen (ergeben die Initialen)'],['photos','imgstrings','Fotos (ersetzen die Initialen)'],['text','text','Text'],['more','text','Zusatz im letzten Kreis (z. B. +200)'],['stars','toggle','Sterne anzeigen']],
   logos:[['title','text','Überschrift'],['items','imgstrings','Logos','Firmennamen als Text oder Logos hochladen.'],['speed','range','Tempo',[10,60,2,' s']],['gray','toggle','Logos in Grau']],
   recap:[['title','text','Titel'],['showImage','toggle','Bild der gewählten Antwort zeigen'],['showPrice','toggle','Preis anzeigen'],['totalLabel','text','Preis-Text',null,function(p){ return p.showPrice !== false; }],['max','range','Höchstens Antworten',[2,10,1,'']]],
-  steps:[['title','text','Titel'],['items','strings','Schritte','Format: Titel | Beschreibung. Der erste Schritt gilt als erledigt, der zweite als „läuft gerade“.']],
+  steps:[['title','text','Titel'],['items','objs','Schritte',{add:'Schritt hinzufügen', neu:{t:'Neuer Schritt', s:'', tag:'', icon:'check'}, f:[['t','text','Titel'],['s','text','Beschreibung (optional)'],['tag','text','Zeitangabe rechts, z. B. 24 Std. (optional)'],['icon','sel','Symbol',TL_ICONS]]}],
+    ['now','select','Aktueller Schritt',TL_NOW],
+    ['view','select','Ansicht',[['','Linie'],['card','Karten'],['row','Waagerecht'],['big','Große Zahlen'],['tap','Zum Antippen']]],
+    ['_tlr','note','Waagerecht wirkt am besten mit drei bis vier kurzen Titeln.',null,function(p){ return p.view === 'row'; }],
+    ['marker','seg','Punkte',[['','Status'],['num','Zahl'],['icon','Symbol'],['dot','Punkt']],function(p){ return p.view !== 'big'; }],
+    ['line','seg','Verbindung',[['','Linie'],['dash','Gestrichelt'],['none','Ohne']],function(p){ return p.view !== 'big'; }],
+    ['mSize','range','Größe der Punkte',[16,52,1,'px',function(){ var b = selBlock(), p = b ? b.props : {}; return p.view === 'big' ? 40 : p.marker === 'dot' ? 14 : 26; }]],
+    ['motion','seg','Bewegung beim Erscheinen',[['','Aufbauen'],['soft','Sanft'],['none','Ohne']]]],
   arrow:[['text','textarea','Text','Enter macht eine neue Zeile.'],['textSide','seg','Wo steht der Text?',[['start','Oben'],['end','Unten'],['left','Links'],['right','Rechts'],['none','Ohne']]],
     ['_n','note','Zieh den Text im Handy-Vorschaubild an jede beliebige Stelle. Ziehst du am Pfeil, wandert beides zusammen. Fein geht es mit den Pfeiltasten, mit Alt nur der Text, mit Umschalt in 10er-Schritten.'],
     ['row2','row',[['x','num','Pfeil links / rechts'],['y','num','Pfeil hoch / runter']]],['row2','row',[['tx','num','Text links / rechts'],['ty','num','Text hoch / runter']],null,AR_TX],

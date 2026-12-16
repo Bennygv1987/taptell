@@ -31,7 +31,7 @@ var DESIGN_K = {};
 ('hl level size lh variant upper bleed ratio height radius fit edgeTop edgeTopH edgeTopFlip edgeBot edgeBotH edgeBotFlip icon iconLeft iconEdge btnBg btnColor btnBw btnBc bSize icColor full bpad shadow pulse pulseI gradA gradB gradAng radiusOn '
  + 'faceStyle faceNoText faceBare faceEnds cols colsD optAlign optFw optSubFw zoom coverFade coverAlign coverFadeS coverTx coverSize coverRad chipStyle chipArr chipIcon chipGrad chipRad chipSize '
  + 'calStyle calAcc calAccText calShape calDays calDayShadow calSelShadow slotStyle slotCols foldStyle foldIcon foldSize foldRad foldColor calCard calBg calText calRadius bxStyle tapFx tapC tapC1 tapC2 chip labels gray speed acolor hand flip rotate showBar showValue').split(' ').forEach(function(k){ DESIGN_K[k] = 1; });
-var DESIGN_T = {social:{size:1}, arrow:{size:1, style:1, anim:1, len:1, lw:1, dash:1, head:1, headS:1, lift:1, ff:1, tSize:1, tFw:1, tAlign:1, tW:1, tGap:1, tRot:1, tColor:1, tBg:1}, loader:{size:1, anim:1}};
+var DESIGN_T = {steps:{view:1, marker:1, line:1, mSize:1, motion:1}, social:{size:1}, arrow:{size:1, style:1, anim:1, len:1, lw:1, dash:1, head:1, headS:1, lift:1, ff:1, tSize:1, tFw:1, tAlign:1, tW:1, tGap:1, tRot:1, tColor:1, tBg:1}, loader:{size:1, anim:1}};
 var ACC = (function(){ try{ return JSON.parse(localStorage.getItem('tt-acc') || '{}'); }catch(e){ return {}; } })();
 function isDesignKey(k, type){ return !!(DESIGN_K[k] || (DESIGN_T[type] && DESIGN_T[type][k]) || STYLE_KEYS.indexOf(k) >= 0 || k === 'align' || k === 'half' || k === 'halfPos' || k === 'halfGap' || k === 'mt' || k === 'mb'); }
 function specKeys(sp){ if(!sp) return []; if(sp[1] === 'row') return sp[2].map(function(x){ return x[0]; }); if(sp[1] === 'pad4') return (sp[3] && sp[3].keys) || []; return [sp[0]]; }
@@ -55,6 +55,7 @@ function accSec(id, title, inner, n, defOpen){
 }
 function panelElement(b){
   if(!b) return '<div class="emptyp"><div class="ic">'+I('pointer',20)+'</div>Wähle ein Element auf dem Handy aus, um es zu bearbeiten.</div>';
+  if(b.type === 'steps') b.props.items = (b.props.items || []).map(FP.tlItem); /* ältere Schritte „Titel | Beschreibung“ bearbeitbar machen */
   var p = b.props, tab = S.etab || 'c', fs = splitFields(FIELDS[b.type] || [], b.type), F_ = function(list, vals){ return list.map(function(sp){ return field(sp, vals || p, 'p'); }).join(''); };
   var h = '<div class="bhead"><span class="lic">'+I(BICON[b.type]||'grid')+'</span><div><b>'+esc(BNAME[b.type]||b.type)+'</b><small>Seite '+(S.pi+1)+' · '+esc(curPage().name)+'</small></div><span style="flex:1"></span><button class="ibtn" data-a="bdup" title="Duplizieren (⌘D)">'+I('dup')+'</button><button class="ibtn" data-a="bcopy" title="Kopieren (⌘C)">'+I('copy')+'</button><button class="ibtn" data-a="bdel" title="Löschen">'+I('trash')+'</button></div>';
   var tabs = [['c','Inhalt'],['d','Design'],['a','Mehr']];
@@ -75,7 +76,7 @@ function panelElement(b){
     var boxMain = [STYLE_BOX[0], STYLE_BOX[3], STYLE_BOX[4]], boxDep = [STYLE_BOX[1], STYLE_BOX[2]];
     var dv = Object.assign({}, p, {scale: p.scale || 100, pad: p.pad || 0, brad: p.brad == null || p.brad === '' ? 0 : p.brad});
     h += '<div class="epane"><div class="ethm">'+I('palette',13)+'<span>Leer = aus dem Theme. Geänderte Werte haben einen Punkt – ein Klick setzt sie zurück.</span><button class="lnk" data-a="rtab" data-v="design">Theme</button></div>';
-    h += accSec('el-'+b.type, esc(BNAME[b.type]||'Element'), F_(fs.d), overrides(fs.d, p), true);
+    h += accSec('el-'+b.type, esc(BNAME[b.type]||'Element'), F_(fs.d) + (b.type === 'steps' && p.motion !== 'none' ? '<button class="btn sm" data-a="tlTry" style="width:100%;justify-content:center">'+I('play',13)+'Bewegung ansehen</button>' : ''), overrides(fs.d, p), true);
     h += accSec('place', 'Anordnung & Abstände', F_(place), overrides(place, p), false);
     if(TEXTY[b.type]) h += accSec('typo', 'Schrift', F_(typo, dv), overrides(typo, p), false);
     if(INNER_T[b.type]) h += accSec('inner', b.type === 'choice' ? 'Antworten: Farben & Flächen' : 'Farben & Flächen', F_(inner), overrides(inner, p), false);
@@ -109,6 +110,7 @@ function panelPage(){
     + '<label class="tgl"><span>Inhalt vertikal zentrieren</span><input type="checkbox" data-pp="vcenter" data-bool'+(pg.vcenter?' checked':'')+'><span class="sw"></span></label>'
     + '<label class="tgl"><span>Fortschrittsbalken ausblenden</span><input type="checkbox" data-pp="hideProgress" data-bool'+(pg.hideProgress?' checked':'')+'><span class="sw"></span></label>'
     + '<label class="tgl"><span>Logo ausblenden</span><input type="checkbox" data-pp="hideLogo" data-bool'+(pg.hideLogo?' checked':'')+'><span class="sw"></span></label>'
+    + ((f.settings||{}).dock ? '<label class="tgl"><span>Konfigurator-Leiste ausblenden</span><input type="checkbox" data-pp="noDock" data-bool'+(pg.noDock?' checked':'')+'><span class="sw"></span></label>' : '')
     + '<label class="tgl"><span>Konfetti nach erfolgreicher Anfrage</span><input type="checkbox" data-pp="confetti" data-bool'+(pg.confetti?' checked':'')+'><span class="sw"></span></label>'+(pg.confetti?'<div class="hint" style="margin:-6px 0 12px">Fällt von oben, wenn diese Seite nach dem Absenden erscheint – z. B. auf der Danke-Seite.</div>':'')
     + '<label class="tgl"><span>Lead beim Öffnen speichern</span><input type="checkbox" data-pp="submitOnEnter" data-bool'+(pg.submitOnEnter?' checked':'')+'><span class="sw"></span></label>'
     + '<label class="tgl"><span>Zurück-Button erlauben</span><input type="checkbox" data-pp="allowBack" data-bool data-inv'+(pg.allowBack===false?'':' checked')+'><span class="sw"></span></label>'
@@ -301,6 +303,32 @@ function panelDesign(){
   h += '<div class="psec"><h5>'+I('code',13)+'Eigenes CSS</h5><textarea class="inp" data-t="customCss" rows="5" style="font-family:ui-monospace,monospace;font-size:var(--fs-12)" placeholder=".fp-btn{letter-spacing:.02em}\n.fp-h1{font-size:32px}">'+esc(t.customCss||'')+'</textarea><div class="hint">Klassen: .fp-h1/.fp-h2 (Überschriften), .fp-txt, .fp-btn, .fp-opt, .fp-in, .fp-badge, .fp-prog</div></div>';
   return h;
 }
+/* Konfigurator-Leiste: eignet sich der Funnel dafür? Zählt sichtbare Auswahl-Schritte, Bilder und Preise. */
+function dockFit(f){
+  var g = {pages:f.pages.filter(function(p){ return !p.hidden; }), settings:f.settings, theme:f.theme}, qs = [], s = f.settings || {};
+  g.pages.forEach(function(pg, i){ if(FP.dockOn(Object.assign({}, g, {settings:Object.assign({}, s, {dock:true})}), i)) (pg.blocks || []).filter(FP.dockQ).forEach(function(b){ qs.push(b); }); });
+  var opt = function(k){ return qs.filter(function(b){ return (b.props.options || []).some(function(o){ return k === 'img' ? o.img : +o.price || +o.unitPrice; }); }).length; }, im = opt('img'), pr = opt('price'), out = [];
+  if((f.theme || {}).chat) out.push([0, 'Im Chat-Modus erscheint die Leiste nicht.']);
+  out.push([qs.length > 2, qs.length + (qs.length === 1 ? ' Auswahl-Schritt' : ' Auswahl-Schritte') + (qs.length > 2 ? '' : ', sinnvoll ab 3')]);
+  out.push([im * 2 >= qs.length && im > 0, im ? im + (im === 1 ? ' Schritt' : ' Schritte') + ' mit Bildern' : 'Keine Bilder bei den Antworten. Mit Bildern wirkt die Leiste deutlich besser.']);
+  if(s.dockPrice !== false) out.push([pr > 0, pr ? pr + (pr === 1 ? ' Schritt' : ' Schritte') + ' mit Preisen' : 'Keine Preise bei den Antworten. Die Leiste zeigt dann ' + (+s.basePrice ? 'nur den Grundpreis.' : 'nur die Auswahl.')]);
+  return out;
+}
+function dockPanel(f, s){
+  var h = '<div class="psec"><h5>'+I('layers',13)+'Konfigurator-Leiste</h5>' + field(['dock','toggle','Auswahl und Preis unten mitlaufen lassen','Eine schwebende Leiste zeigt auf jeder Frage-Seite den aktuellen Stand und lässt sich hochziehen. Sie übernimmt den Weiter-Button. Gedacht für Konfiguratoren, bei denen Seite für Seite ein Produkt entsteht.'], s, 's');
+  if(!s.dock) return h + '</div>';
+  var pg = function(k, label, first){ return '<div class="fld"><label>'+label+'</label><select class="inp" data-s="'+k+'">'+pageOptions(s[k] || '', first)+'</select></div>'; };
+  h += '<div class="dkfit">' + dockFit(f).map(function(x){ return '<div class="'+(x[0] ? 'ok' : '')+'">'+I(x[0] ? 'check' : 'info',14)+'<span>'+esc(x[1])+'</span></div>'; }).join('') + '</div>'
+    + pg('dockFrom', 'Leiste zeigen ab', 'Erste Frage (Standard)')
+    + field(['dockPrice','toggle','Preis zeigen',null,null,true], s, 's')
+    + (s.dockPrice === false ? '' : pg('dockPriceFrom', 'Preis zeigen ab', 'Sofort (Standard)') + ((s.priceMode || 'exact') === 'exact' ? field(['dockItems','toggle','Aufpreise einzeln zeigen','Bei Spanne und ab-Preis bleiben Einzelpreise immer verborgen.',null,true], s, 's') : ''))
+    + '<div class="fld"><label>Überschrift</label><input class="inp" data-s="dockTitle" value="'+esc(s.dockTitle||'')+'" placeholder="Deine Auswahl"></div>'
+    + '<div class="fld"><label>Hinweis unter der Liste (optional)</label><input class="inp" data-s="dockNote" value="'+esc(s.dockNote||'')+'" placeholder="Unverbindlicher Richtpreis inkl. MwSt."></div>'
+    + '<div class="fld"><label>Aussehen</label><div class="segf">'+[['light','Wie der Funnel'],['dark','Dunkel']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="dockLook" data-v="'+x[0]+'" data-t="string" class="'+((s.dockLook||'light')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div></div>'
+    + '<div class="row2">' + field(['dockBg','color','Hintergrund'], s, 's') + field(['dockTx','color','Text'], s, 's') + '</div>'
+    + '<div class="hint">Die Namen in der Liste kommen aus den Seitennamen. Einzelne Seiten nimmst du unter „Seite“ aus.</div>';
+  return h + '</div>';
+}
 function panelSettings(){
   var f = F(), s = f.settings;
   var keys = []; FP.allBlocks(f).forEach(function(b){ if(['choice','input','slider','rating','calendar','checkbox','upload','signature'].indexOf(b.type) >= 0 && b.props.key) keys.push(b.props.key); });
@@ -323,6 +351,7 @@ function panelSettings(){
     + '<div class="fld"><label>Preis-Anzeige für Besucher</label><div class="segf">'+[['exact','Exakt'],['range','Spanne'],['from','ab-Preis']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="priceMode" data-v="'+x[0]+'" data-t="string" class="'+((s.priceMode||'exact')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div></div>'
     + '<div class="row2">'+((s.priceMode||'exact')==='range'?'<div class="fld"><label>Spanne ± %</label><input class="inp" type="number" data-s="priceRange" data-num value="'+(s.priceRange!=null&&s.priceRange!==''?s.priceRange:10)+'"></div>':'')+'<div class="fld"><label>Runden auf (€)</label><input class="inp" type="number" data-s="priceRound" data-num value="'+(s.priceRound||'')+'" placeholder="z. B. 50"></div></div>'
     + '<div class="hint">Formel: Grundpreis + Festpreise + (Preise pro Einheit × Menge). Die Menge kommt aus Schiebereglern oder Zahlenfeldern mit „Als Menge für Preisberechnung“. Intern und in der Anfrage wird immer der exakte Preis gespeichert.</div></div>';
+  h += dockPanel(f, s);
   h += '<div class="psec"><h5>'+I('send',13)+'Automationen</h5><div class="ausum">' + autoSummary(f).map(function(x){ return '<div class="aus'+(x[3]?' on':'')+'">'+I(x[0],13)+'<span>'+x[1]+'</span><b>'+esc(x[2])+'</b></div>'; }).join('') + '</div><button class="btn sm" style="width:100%;justify-content:center;margin-top:8px" data-a="autoOpen">'+I('settings',13)+'Automationen bearbeiten</button><div class="hint">E-Mails nach jeder Anfrage, Regeln wie Sofort-Alarm, Webhooks und eigene Domain.</div></div>';
   h += mkSection(f);
   h += '<div class="psec"><h5>'+I('zap',13)+'Integrationen</h5><div class="fld"><label>Webhook-URL (aus dem Browser)</label><input class="inp" data-s="webhook" value="'+esc(s.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"><div class="hint">Leads werden beim Absenden als JSON gesendet (Make, Zapier, n8n, Supabase Edge Function).</div></div>'
