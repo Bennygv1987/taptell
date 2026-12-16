@@ -103,6 +103,14 @@ def build():
                      'areaServed': 'DE', 'description': DESC, 'url': URL}, ensure_ascii=False)
     cta = f'<a class="btn grad" data-contact href="#">Zugang anfragen {ARROW}</a>'
 
+    # Rechner: Feld zum Eintippen und Regler je Wert (id, Name, davor, danach, Regler von/bis/Schritt, Start)
+    calc = '\n'.join(
+        f'        <div class="lcw"><label for="f{k}">{e(name)}</label><span class="lfi">{pre}<input id="f{k}" inputmode="numeric" autocomplete="off" maxlength="9" value="{format(val, ",").replace(",", ".")}">{post}</span>'
+        + f'<input type="range" id="r{k}" min="{lo}" max="{hi}" step="{st}" value="{val}" aria-label="{e(name)}"></div>'
+        for k, name, pre, post, lo, hi, st, val in [
+            (1, 'Preis pro Auftrag (ungefähr)', '', ' €', 250, 15000, 250, 3000), (2, 'Anfragen im Monat', '', '', 1, 50, 1, 10),
+            (3, 'Daraus wird ein Auftrag', '1 von ', '', 2, 20, 1, 10), (4, 'Preis pro Anfrage', '', ' €', 5, 100, 1, 29)])
+
     page = f'''<!DOCTYPE html>
 {GEN}
 <html lang="de">
@@ -237,20 +245,22 @@ def build():
   <div class="wrap">
     <div class="sec-head center" data-r>
       <h2 class="h2">Rechne nach, ob es sich lohnt.</h2>
-      <p class="lead">Nicht jede Anfrage wird ein Auftrag. Stell deine eigenen Zahlen ein.</p>
+      <p class="lead">Nicht jede Anfrage wird ein Auftrag. Schieb die Regler oder tipp deine Zahlen ein.</p>
     </div>
     <div class="lca" data-r>
       <form id="lcalc" class="lcf" onsubmit="return false">
-        <label><span>Preis pro Anfrage<output id="o1">29 €</output></span><input type="range" id="r1" min="5" max="100" step="1" value="29"></label>
-        <label><span>Auftrag aus<output id="o2">1 von 10 Anfragen</output></span><input type="range" id="r2" min="2" max="20" step="1" value="10"></label>
-        <label><span>Wert eines Auftrags<output id="o3">3.000 €</output></span><input type="range" id="r3" min="250" max="15000" step="250" value="3000"></label>
+{calc}
       </form>
       <div class="lcr" aria-live="polite">
-        <small>Ein Auftrag kostet dich</small>
-        <b id="cost">290 €</b>
-        <p>Das sind <strong id="pct">9,7 %</strong> vom Auftragswert.</p>
-        <div class="lbar" aria-hidden="true"><i id="bar"></i></div>
-        <p class="s">Rechenbeispiel, keine Zusage. Deine Abschlussquote hängt davon ab, wie schnell du anrufst und was du anbietest.</p>
+        <small>Zusätzlicher Umsatz im Monat</small>
+        <b id="rev">3.000 €</b>
+        <p>Im Schnitt <strong id="jobs">1 Auftrag</strong> durch TapTell Leads.</p>
+        <dl>
+          <div><dt>Kosten für Anfragen</dt><dd id="spend">290 €</dd></div>
+          <div><dt>Kosten pro Auftrag</dt><dd id="cost">290 €</dd></div>
+          <div><dt>Anteil am Umsatz</dt><dd id="pct">9,7 %</dd></div>
+        </dl>
+        <p class="s">Rechenbeispiel, keine Zusage. Umsatz ist nicht Gewinn: Material und Arbeitszeit gehen noch ab.</p>
       </div>
     </div>
   </div>
@@ -294,7 +304,7 @@ def build():
 {pop}
 <script>window.TT_BRANCHE = {cfg};</script>
 <script src="/landing/branche.js?v=2"></script>
-<script src="/landing/leads-kaufen.js"></script>
+<script src="/landing/leads-kaufen.js?v=2"></script>
 </body>
 </html>
 '''

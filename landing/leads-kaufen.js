@@ -12,18 +12,28 @@
     $('lbal').textContent = (on ? start - price : start) + ' €';
   });
 
-  /* ----- Rechner ----- */
-  var eur = function(n){ return Math.round(n).toLocaleString('de-DE') + ' €'; };
-  var r = [$('r1'), $('r2'), $('r3')];
+  /* ----- Rechner: Regler und Eingabefeld gehören zusammen, eingetippt darf mehr als der Regler hergibt ----- */
+  var de = function(n, d){ return n.toLocaleString('de-DE', {maximumFractionDigits:d || 0}); }, eur = function(n){ return de(Math.round(n)) + ' €'; };
+  var MAX = [1000000, 500, 100, 1000], val = [];
   function calc(){
-    var p = +r[0].value, n = +r[1].value, v = +r[2].value, cost = p * n, share = cost / v;
-    $('o1').textContent = eur(p); $('o2').textContent = '1 von ' + n + ' Anfragen'; $('o3').textContent = eur(v);
-    $('cost').textContent = eur(cost);
-    $('pct').textContent = (share * 100).toLocaleString('de-DE', {maximumFractionDigits:share < .1 ? 1 : 0}) + ' %';
-    $('bar').style.transform = 'scaleX(' + Math.min(1, share) + ')';
-    r.forEach(function(el){ el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min)); });
-    r[1].setAttribute('aria-valuetext', '1 von ' + n + ' Anfragen');
+    var job = val[0], leads = val[1], n = val[2], price = val[3], jobs = leads / n, share = price * n / job;
+    $('rev').textContent = eur(jobs * job);
+    $('jobs').textContent = de(jobs, 1) + (de(jobs, 1) === '1' ? ' Auftrag' : ' Aufträge');
+    $('spend').textContent = eur(leads * price); $('cost').textContent = eur(price * n); $('pct').textContent = de(share * 100, share < .1 ? 1 : 0) + ' %';
   }
-  r.forEach(function(el){ el.addEventListener('input', calc); });
+  MAX.forEach(function(max, i){
+    var r = $('r' + (i + 1)), f = $('f' + (i + 1));
+    var fill = function(){ r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min)); };
+    var show = function(){ f.value = de(val[i]); };
+    val[i] = +r.value; fill();
+    r.addEventListener('input', function(){ val[i] = +r.value; fill(); show(); calc(); });
+    f.addEventListener('focus', function(){ f.select(); });
+    f.addEventListener('input', function(){
+      var x = parseInt(f.value.replace(/,.*$/, '').replace(/\D/g, ''), 10); if(!x) return; /* leer oder 0: letzter Wert bleibt */
+      val[i] = Math.min(max, x); r.value = val[i]; fill(); calc();
+    });
+    f.addEventListener('blur', show);
+    f.addEventListener('keydown', function(e){ if(e.key === 'Enter') f.blur(); });
+  });
   calc();
 })();
