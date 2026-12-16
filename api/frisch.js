@@ -1,19 +1,20 @@
-/* TapTell – Veröffentlichen ohne Wartezeit (Vercel Edge Function).
+/* TapTell – Veröffentlichen ohne Wartezeit (Vercel Function, Node).
+   Bewusst nicht „edge“: Die Schnittstelle zum Löschen gibt es nur in der Node-Umgebung.
    Das Dashboard meldet nach dem Speichern, welcher Funnel sich geändert hat. Diese Funktion löscht genau dessen
    Seiten weltweit aus dem CDN (Marken „fn-<id>“ und „fs-<adresse>“, gesetzt in api/f.js): Der nächste Aufruf
    bekommt sofort den neuen Stand. Klappt das nicht, gilt der kurze Zwischenspeicher wie bisher.
    Nur für angemeldete Konten, die den Funnel sehen dürfen – das prüft Supabase mit dem mitgeschickten Anmelde-Token. */
 import TPL from './_f-template.js';
 
-export const config = {runtime: 'edge'};
-
 const CFG = (() => { const m = TPL.match(/window\.FS_CONFIG=(\{[^<]*?\});/); try { return JSON.parse(m[1]); } catch (e) { return {}; } })();
 const json = (o, s) => new Response(JSON.stringify(o), {status: s || 200, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
 /* Dieselbe Schnittstelle, die auch das Paket @vercel/functions nutzt (dangerouslyDeleteByTag) */
 const purgeApi = () => { const c = globalThis[Symbol.for('@vercel/request-context')]; return c && c.get && (c.get() || {}).purge; };
 
-export default async function handler(req) {
-  if (req.method !== 'POST') return json({ok: false, cdn: !!purgeApi()}, 405); /* cdn: steht die Lösch-Funktion bereit? */
+/* Status ohne Anmeldung: Steht die Lösch-Funktion bereit? */
+export function GET() { return json({cdn: !!purgeApi()}); }
+
+export async function POST(req) {
   const auth = req.headers.get('authorization') || '';
   let id = '';
   try { id = String((await req.json()).id || ''); } catch (e) {}

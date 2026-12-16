@@ -11,7 +11,7 @@ globalThis.fetch = async (u, o) => {
 const ctx = Symbol.for('@vercel/request-context');
 const withCdn = () => { globalThis[ctx] = {get: () => ({purge: {dangerouslyDeleteByTag: async t => { purged.push(t); }}})}; };
 const {default: page} = await import('../api/f.js');
-const {default: frisch} = await import('../api/frisch.js');
+const {GET, POST: frisch} = await import('../api/frisch.js');
 const TOKEN = 'Bearer ' + 'x'.repeat(40);
 const post = (body, auth = TOKEN) => frisch(new Request('https://taptell.de/api/frisch', {method: 'POST', headers: auth ? {authorization: auth} : {}, body: JSON.stringify(body)}));
 
@@ -36,7 +36,7 @@ test('ohne Anmeldung, ohne Zugriff oder mit falscher Kennung passiert nichts', a
   assert.equal((await post({id: 'f1&select=*'})).status, 400);
   assert.equal(calls.length, 0);
   rows = []; assert.equal((await post({id: 'f1'})).status, 403); rows = [{id: 'f1', slug: 'tisch'}];
-  assert.equal((await frisch(new Request('https://taptell.de/api/frisch'))).status, 405);
+  assert.deepEqual(await GET().json(), {cdn: true});
   assert.deepEqual(purged, []);
 });
 
