@@ -88,3 +88,15 @@ test('Ticket-Mail: kein Name und keine Nummer des Interessenten, Eingaben entsch
   const shady = new Function(/const shady = [^;]+;/.exec(mjs)[0] + 'return shady;')();
   for(const x of [[4, 4], [5, 1], [5, 2], [10, 3], [10, 2], [0, 0]]) assert.equal(shady({bought:x[0], refunded:x[1]}), T.suspicious({bought:x[0], refunded:x[1]}), x.join());
 });
+test('E-Mail-Garantie: gleiche Werte in Datenbank, Marktplatz und Verkaufsseite, nie ohne Wartezeit', () => {
+  const body = n => sql.split(`function public.${n}(`)[1].split('$$;')[0], py = fs.readFileSync(new URL('../src/leadseite.py', import.meta.url), 'utf8');
+  const [, tries, gap] = /'by', 'email', 'tries', (\d+), 'gap', (\d+)/.exec(body('market_buy'));
+  assert.ok(py.includes(`'mails': ${tries}, 'gap': ${gap}`)); assert.ok(mjs.includes(`${tries} Mails mit ${gap} Tagen Abstand, nach `));
+  assert.ok(body('market_guarantee_state').includes("g.by = 'call' or now() >= greatest(g.due"));
+  const m = T.ticketMail({id:'a', ticket:1, client:'X', branch:'Elektro', zip:'90419', price:1900, reason:'Garantie: keine Antwort', note:'Mails am 1.12.', bought_at:'2026-12-01T10:00:00Z', bought:1, refunded:0, attempts:[{kind:'email', reached:false, at:'2026-12-01T10:00:00Z'}]}, 'https://taptell.de');
+  assert.ok(m.html.includes('>Mails<') && !m.html.includes('Anmerkung'));
+});
+test('Marktplatz-Skript lässt sich laden (keine doppelten Namen, keine Syntaxfehler)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, ['--input-type=module', '--check'], {input:fs.readFileSync(new URL('../src/markt/markt.js', import.meta.url), 'utf8'), stdio:'pipe'});
+});

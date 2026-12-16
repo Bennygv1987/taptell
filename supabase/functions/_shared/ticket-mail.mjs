@@ -14,10 +14,11 @@ export function ticketPush(t) {
 }
 
 export function ticketMail(t, origin) {
-  const calls = (t.attempts ?? []).filter((a) => a.kind === 'call');
+  const calls = (t.attempts ?? []).filter((a) => a.kind === 'call'), mails = (t.attempts ?? []).filter((a) => a.kind === 'email');
   const rows = [['Käufer', t.client || 'Gelöschter Kunde'], ['Grund', t.reason], ['Betrag', money(t.price)], ['Lead', [t.branch, t.zip && 'PLZ ' + t.zip].filter(Boolean).join(', ')], ['Gekauft', when(t.bought_at)],
     ...(calls.length ? [['Anrufe', calls.map((a) => when(a.at) + (a.reached ? ' (erreicht)' : '')).join('\n')]] : []),
-    ...(t.note && !/^Anrufe am /.test(t.note) ? [['Anmerkung', t.note]] : []),
+    ...(mails.length ? [['Mails', mails.map((a) => when(a.at) + (a.reached ? ' (Antwort erhalten)' : '')).join('\n')]] : []),
+    ...(t.note && !/^(Anrufe|Mails) am /.test(t.note) ? [['Anmerkung', t.note]] : []),
     ['Bisher', `${t.refunded} von ${t.bought} Käufen erstattet`]];
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f4f8;padding:28px 14px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#17171f">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:18px"><tr><td style="padding:28px">

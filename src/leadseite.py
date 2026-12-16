@@ -11,7 +11,7 @@ Nur versprechen, was es gibt: Garantie und Reklamation folgen den Standardwerten
 import json, re
 from branchen import ROOT, D, ARROW, I, e, ico, faq_item
 
-GAR = {'tries': 3, 'days': 2, 'window': 14, 'claim': 3}
+GAR = {'tries': 3, 'mails': 2, 'gap': 3, 'days': 2, 'window': 14, 'claim': 3}
 NUM = {2: 'Zwei', 3: 'Drei', 4: 'Vier', 5: 'Fünf', 6: 'Sechs'}
 URL = 'https://taptell.de/leads-kaufen'
 TITLE = 'Leads kaufen für Handwerk und Fachbetriebe | TapTell Leads'
@@ -52,8 +52,9 @@ FAQ = [
   ('Wie bezahle ich?', 'Über ein Guthaben. In der Beta lädt es dein Ansprechpartner bei TapTell für dich auf. Jede Freischaltung wird davon abgezogen, und du siehst jede Buchung in deinem Konto.'),
   ('Bekommt noch jemand dieselbe Anfrage?', 'Das steht an jeder Anfrage. Exklusive bekommt nur ein Betrieb, alle anderen gehen an höchstens drei.'),
   ('Woher kommen die Anfragen?', 'Aus TapTell-Funnels, in denen Menschen ihr Vorhaben Schritt für Schritt beschreiben. Einzelne tragen wir nach einem persönlichen Kontakt selbst ein. In beiden Fällen muss die Person der Weitergabe an einen Fachbetrieb zugestimmt haben.'),
-  ('Wann greift die Garantie?', f'Wenn du innerhalb von {GAR["window"]} Tagen nach dem Kauf {GAR["tries"]} Anrufe an mindestens {GAR["days"]} verschiedenen Tagen einträgst und niemanden erreichst. Dann bekommst du den Preis als Guthaben zurück. Sie gilt für Anfragen mit plausibler Telefonnummer. Sobald der Lead bei dir auf „Angebot“ oder „Gewonnen“ stand, endet sie. Die Bedingungen stehen vor dem Kauf an der Anfrage.'),
-  ('Wie prüft ihr Erstattungen?', 'Jede Meldung bekommt eine Ticketnummer und wird von einem Menschen geprüft. Bei Bedarf fragen wir beim Interessenten nach, ob ihr schon gesprochen habt. Das Ergebnis siehst du direkt am Lead.'),
+  ('Wann greift die Garantie?', f'Wenn du innerhalb von {GAR["window"]} Tagen nach dem Kauf {GAR["tries"]} Anrufe an mindestens {GAR["days"]} verschiedenen Tagen einträgst und niemanden erreichst. Dann bekommst du den Preis als Guthaben zurück. Fehlt eine Telefonnummer, gilt die E-Mail-Garantie: {GAR["mails"]} Mails mit mindestens {GAR["gap"]} Tagen Abstand, und nach {GAR["window"]} Tagen keine Antwort. Sobald der Lead bei dir auf „Angebot“ oder „Gewonnen“ stand, endet sie. Die Bedingungen stehen vor dem Kauf an der Anfrage.'),
+  ('Hat jede Anfrage eine Telefonnummer?', 'Nein, manche Menschen geben nur ihre E-Mail an. Das siehst du vor dem Kauf. Im Score zählt eine plausible Nummer 25 Punkte, eine Anfrage ohne Nummer hat also weniger.'),
+  ('Wie prüft ihr Erstattungen?', 'Jede Meldung bekommt eine Ticketnummer und wird von einem Menschen geprüft. Bei Bedarf fragen wir beim Interessenten nach, ob ihr schon Kontakt hattet. Das Ergebnis siehst du direkt am Lead.'),
   ('Und wenn aus der Anfrage kein Auftrag wird?', 'Dann gibt es kein Geld zurück. Du kaufst die Chance auf ein Gespräch, nicht den Auftrag. Plan deshalb mehrere Anfragen ein und rechne mit deiner eigenen Abschlussquote.'),
   ('Darf ich die Leute anrufen und anschreiben?', 'Verkauft werden nur Anfragen, bei denen die Person zugestimmt hat, dass ein Fachbetrieb sie zu ihrem Vorhaben kontaktiert. Wortlaut und Zeitpunkt der Zustimmung sind gespeichert. Für Newsletter oder andere Werbung gilt sie nicht.'),
   ('Gibt es schon Anfragen für mein Gewerk?', 'Das hängt von Gewerk und Gebiet ab, denn wir sind in der Beta. Wir sagen dir vor dem Start ehrlich, was gerade da ist. Ist es noch zu wenig, melden wir uns, sobald es losgeht.'),
@@ -170,7 +171,7 @@ def build():
             <div class="lot"><div><h3>Esstisch nach Maß</h3><small>PLZ 50 · vor 12 Minuten</small></div>{ring(92)}</div>
             <dl><div><dt>Holz</dt><dd>Eiche, geölt</dd></div><div><dt>Maße</dt><dd>220 × 100 cm</dd></div><div><dt>Gestell</dt><dd>Stahl, schwarz</dd></div><div><dt>Lieferung</dt><dd>In 1 bis 3 Monaten</dd></div></dl>
             <div class="lct" aria-live="polite">
-              <div class="lk">{ico(IC["lock"])}<span><b>Kontakt gesperrt</b><small>Name, Telefon und E-Mail</small></span></div>
+              <div class="lk">{ico(IC["lock"])}<span><b>Kontakt gesperrt</b><small>Name und Kontaktdaten</small></span></div>
               <div class="op" aria-hidden="true"><span class="av">MB</span><span><b>Mara Beispiel</b><small>0171 39200 14 · mara@beispiel.de</small></span></div>
             </div>
             <button type="button" class="lgo" id="lgo"><span class="a">Für 29 € freischalten</span><span class="b" aria-hidden="true">Noch mal ansehen</span></button>
@@ -200,12 +201,12 @@ def build():
     <div class="sec-head center" data-r><h2 class="h2">In drei Schritten im Gespräch.</h2></div>
     <div class="bsg">
       <article class="bsc" data-r><span class="num">01</span><h3 class="h4">Aussuchen</h3><p>Du siehst nur Anfragen aus deinem Gewerk und deinem Gebiet. Kommt eine neue rein, meldet sich auf Wunsch dein Handy.</p></article>
-      <article class="bsc" data-r style="--d:70ms"><span class="num">02</span><h3 class="h4">Freischalten</h3><p>Der Preis wird von deinem Guthaben abgezogen. Name, Telefon und E-Mail hast du sofort.</p></article>
-      <article class="bsc" data-r style="--d:140ms"><span class="num">03</span><h3 class="h4">Anrufen</h3><p>Direkt aus der Anfrage heraus. Notizen, Angebot und Ergebnis hältst du an derselben Stelle fest.</p></article>
+      <article class="bsc" data-r style="--d:70ms"><span class="num">02</span><h3 class="h4">Freischalten</h3><p>Der Preis wird von deinem Guthaben abgezogen. Name und Kontaktdaten hast du sofort.</p></article>
+      <article class="bsc" data-r style="--d:140ms"><span class="num">03</span><h3 class="h4">Anrufen oder schreiben</h3><p>Direkt aus der Anfrage heraus. Notizen, Angebot und Ergebnis hältst du an derselben Stelle fest.</p></article>
     </div>
     <div class="bcmp lba">
-      <div class="no" data-r><h3>Vor dem Kauf siehst du</h3><ul>{li([("list", "Das Vorhaben mit den wichtigsten Angaben"), ("pin", "Das Postleitzahl-Gebiet"), ("gauge", "Den Score und wie er entsteht"), ("users", "Wie viele Betriebe die Anfrage bekommen"), ("tag", "Den Preis")])}</ul></div>
-      <div class="yes" data-r style="--d:70ms"><h3>Danach bekommst du</h3><ul>{li([("user", "Name der Person"), ("phone", "Telefonnummer, mit einem Tipp angerufen"), ("mail", "E-Mail-Adresse, falls angegeben"), ("list", "Alle Antworten im Detail"), ("doc", "Einwilligung mit Wortlaut und Zeitpunkt")])}</ul></div>
+      <div class="no" data-r><h3>Vor dem Kauf siehst du</h3><ul>{li([("list", "Das Vorhaben mit den wichtigsten Angaben"), ("pin", "Das Postleitzahl-Gebiet"), ("gauge", "Den Score und wie er entsteht"), ("phone", "Ob Telefon, E-Mail oder beides dabei ist"), ("users", "Wie viele Betriebe die Anfrage bekommen"), ("tag", "Den Preis")])}</ul></div>
+      <div class="yes" data-r style="--d:70ms"><h3>Danach bekommst du</h3><ul>{li([("user", "Name der Person"), ("phone", "Telefonnummer, falls angegeben"), ("mail", "E-Mail-Adresse, falls angegeben"), ("list", "Alle Antworten im Detail"), ("doc", "Einwilligung mit Wortlaut und Zeitpunkt")])}</ul></div>
     </div>
   </div>
 </section>
@@ -227,8 +228,9 @@ def build():
   <div class="wrap">
     <div class="lgar" data-r>
       <div class="lgt">
-        <h2 class="h2">Niemand geht ran? Guthaben zurück.</h2>
-        <p class="lead">{tries} Anrufe an mindestens {NUM[GAR["days"]].lower()} Tagen, alle ohne Erfolg: Dann bekommst du den Preis für die Anfrage als Guthaben zurück.</p>
+        <h2 class="h2">Niemand meldet sich? Guthaben zurück.</h2>
+        <p class="lead"><b>Mit Telefonnummer:</b> {tries} Anrufe an mindestens {NUM[GAR["days"]].lower()} Tagen, alle ohne Erfolg.</p>
+        <p class="lead"><b>Nur mit E-Mail:</b> {NUM[GAR["mails"]]} Mails mit {NUM[GAR["gap"]].lower()} Tagen Abstand, nach {GAR["window"]} Tagen keine Antwort.</p>
       </div>
       <ol class="lcl" aria-label="Beispiel für den Ablauf der Garantie">
         <li>{ico(IC["phone"])}<span><b>1. Anruf</b><small>Montag, 10:12</small></span><em>Nicht erreicht</em></li>
@@ -237,7 +239,7 @@ def build():
         <li class="ok">{ico(IC["undo"])}<span><b>29 € Guthaben zurück</b><small>Beispiel</small></span></li>
       </ol>
     </div>
-    <p class="lnote" data-r>Gilt {GAR["window"]} Tage ab Kauf für Anfragen mit plausibler Telefonnummer. Stimmen die Daten nicht, reklamierst du innerhalb von {GAR["claim"]} Tagen. Wir prüfen jede Meldung persönlich und fragen bei Bedarf beim Interessenten nach. Berechtigte Fälle erstatten wir als Guthaben.</p>
+    <p class="lnote" data-r>Welche Garantie gilt, siehst du vor dem Kauf. Die Anrufe trägst du innerhalb von {GAR["window"]} Tagen nach dem Kauf ein. Stimmen die Daten nicht, reklamierst du innerhalb von {GAR["claim"]} Tagen. Wir prüfen jede Meldung persönlich und fragen bei Bedarf beim Interessenten nach. Berechtigte Fälle erstatten wir als Guthaben.</p>
   </div>
 </section>
 
