@@ -213,7 +213,7 @@ function b0lh(p){ var t = (F() && F().theme) || {}, b = selBlock(); if(b && b.ty
    Kopiert alle Gestaltungs-Eigenschaften eines Elements – ohne Inhalt – und überträgt sie auf ein anderes, auch auf anderen Seiten.
    Gleicher Typ: sieht danach genauso aus. Anderer Typ: Stil, Abstände, Ausrichtung (bei Texten auch Größe und Zeilenhöhe). */
 var FMT_SKIP = {id:1, text:1, label:1, question:1, desc:1, sub:1, options:1, items:1, src:1, photos:1, names:1, quote:1, name:1, role:1, img:1, url:1, before:1, after:1, labelBefore:1, labelAfter:1, alt:1, key:1, required:1, action:1, target:1, waNumber:1, waText:1, placeholder:1, inputType:1, min:1, max:1, step:1, def:1, unit:1, isQuantity:1, qtyFactor:1, routes:1, slots:1, blocked:1, excludeDays:1, days:1, offset:1, dur:1, where:1, code:1, score:1, count:1, source:1, title:1, totalLabel:1, prefix:1, note:1, cta:1, hint:1, accept:1, minutes:1, texts:1, json:1, emojis:1, faceLabels:1, minLabel:1, maxLabel:1, multi:1, maxSelect:1, autoNext:1, showPrices:1, validDays:1, more:1, rows:1, x:1, y:1, duration:1, start:1, logic:1, pos:1, noHolidays:1, showItems:1, faq:1};
-var FMT_CROSS = {align:1, mt:1, mb:1, half:1};
+var FMT_CROSS = {align:1, mt:1, mb:1, half:1, halfPos:1, halfGap:1};
 var FMT_TEXTY = {heading:1, text:1};
 var FCLIP = null;
 try{ FCLIP = JSON.parse(localStorage.getItem('tt-fclip') || 'null'); }catch(x){}

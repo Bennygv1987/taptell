@@ -350,6 +350,32 @@ FP.edgeMask = function(p){
 };
 /* ---------- Termin: Monatskalender wie bei Calendly, danach die Uhrzeiten des Tages ---------- */
 FP.calView = {}; FP.calAnim = {};
+/* ---------- Optionales Feld, zugeklappt ----------
+   Startet als kleine Zeile („Telefonnummer hinzufügen“) und klappt beim Antippen weich auf. Die Zeile bleibt als
+   Überschrift stehen, das Plus dreht sich zum Kreuz; erneutes Antippen klappt zu und nimmt die Eingabe zurück
+   (beim nächsten Öffnen ist sie wieder da). Pflichtfelder klappen nie ein. */
+FP.foldOpen = {}; FP.foldKeep = {};
+FP.foldable = function(b){ var p = b && b.props || {}; return !!(b && b.type === 'input' && p.fold && !p.required); };
+FP.foldText = function(p){ return p.foldText || (String(p.label || p.placeholder || 'Feld').replace(/^(dein|deine|ihr|ihre)\s+/i, '').replace(/\s*\(optional\)\s*$/i, '') + ' hinzufügen'); };
+FP.foldHtml = function(b, ctx, field, T, v){
+  var p = b.props, open = !ctx.edit && (!!FP.foldOpen[b.id] || (v != null && v !== '')), id = 'fold-' + esc(b.id), ic = p.foldIcon || '';
+  var st = (p.foldColor ? '--fc:'+esc(p.foldColor)+';' : '') + (+p.foldSize ? '--fs:'+Math.max(11, Math.min(20, +p.foldSize))+'px;' : '') + (p.foldRad != null && p.foldRad !== '' && isFinite(+p.foldRad) ? '--fr:'+Math.max(0, +p.foldRad)+'px;' : '');
+  return '<div class="fp-fold fd-'+esc(p.foldStyle || 'link')+(open ? ' open' : '')+'"'+(st ? ' style="'+st+'"' : '')+'>'
+    + '<button type="button" class="fp-foldb" data-act="fold" data-bid="'+b.id+'" aria-expanded="'+open+'" aria-controls="'+id+'">'
+    + (ic === 'none' ? '' : '<span class="fi'+(ic === 'plain' ? ' pl' : '')+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span>')
+    + '<span class="fl">'+T(FP.foldText(p))+'</span>'+(p.foldHint ? '<span class="fh">'+T(p.foldHint)+'</span>' : '')+'</button>'
+    + '<div class="fp-foldw" id="'+id+'"'+(open ? '' : ' inert')+'><div class="fp-foldc"><div class="fp-field">'+field.replace(/ class="fp-in"/, ' class="fp-in" aria-label="'+esc(stripInk(p.label || p.placeholder || 'Optional'))+'"')+'</div></div></div></div>';
+};
+/* Auf- oder zuklappen (auch für „Ansehen“ im Editor). Muss direkt im Tipp laufen, sonst öffnet das iPhone keine Tastatur. */
+FP.foldSet = function(w, open, focus){
+  var bt = w.querySelector('.fp-foldb'), bd = w.querySelector('.fp-foldw'), inp = w.querySelector('.fp-in');
+  w.classList.toggle('open', open); bt.setAttribute('aria-expanded', open);
+  if(open) bd.removeAttribute('inert'); else bd.setAttribute('inert', '');
+  if(open && focus && inp){ try{ inp.focus({preventScroll:true}); }catch(x){ inp.focus(); } setTimeout(function(){ if(w.isConnected && w.classList.contains('open') && w.scrollIntoView) w.scrollIntoView({block:'nearest', behavior:'smooth'}); }, 320); }
+};
+/* Zwei Elemente mit halber Breite: gehören die Nachbarn i und i+1 zusammen, und sollen sie zur Mitte rücken? */
+FP.halfPartner = function(arr, i){ var s = i; while(s > 0 && arr[s - 1].props && arr[s - 1].props.half) s--; var j = (i - s) % 2 ? i - 1 : i + 1, o = arr[j]; return arr[i] && arr[i].props && arr[i].props.half && o && o.props && o.props.half ? o : null; };
+
 var isoOf = function(x){ return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
 /* Bundesweite Feiertage (inkl. Ostern-abhängiger Tage), damit sie nicht buchbar sind */
 FP.holidays = function(y){
@@ -1021,7 +1047,7 @@ FP.renderBlock = function(b, ctx){
       var val = v == null ? '' : esc(v);
       var field = it === 'textarea' ? '<textarea class="fp-in" data-key="'+esc(k)+'" data-bid="'+b.id+'"'+(+p.rows>0?' rows="'+(+p.rows)+'"':'')+' placeholder="'+esc(FP.interp(p.placeholder, ctx.f, ctx.edit?FP.sampleAnswers(ctx.f):a))+'">'+val+'</textarea>'
         : '<div class="fp-iw">'+(icon?'<span class="ii">'+icon+'</span>':'')+'<input class="fp-in" type="'+(it==='tel'?'tel':it==='email'?'email':it==='number'?'number':it==='date'?'date':'text')+'" data-key="'+esc(k)+'" data-bid="'+b.id+'" placeholder="'+esc(FP.interp(p.placeholder, ctx.f, ctx.edit?FP.sampleAnswers(ctx.f):a))+'" value="'+val+'" autocomplete="'+(it==='email'?'email':it==='tel'?'tel':/name/i.test(k)?'name':'on')+'"></div>';
-      h = '<div class="fp-field">'+label(p.label)+field+'</div>';
+      h = FP.foldable(b) ? FP.foldHtml(b, ctx, field, T, v) : '<div class="fp-field">'+label(p.label)+field+'</div>';
       break;
     case 'slider':
       var sv = v != null ? +v : +(p.def != null ? p.def : p.min);
@@ -1505,7 +1531,11 @@ FP.renderPage = function(f, idx, ctx){
   if(chat) ctx.chat = {i:0};
   var one = function(b, c){ var r = FP.renderBlock(b, c || ctx); return b.id === stickyId ? '<div class="fp-sticky">'+r+'</div>' : r; };
   /* Box-Elemente umschließen die nächsten n Elemente (auch verschachtelt) */
-  var list = function(arr){ var out = '', i = 0; while(i < arr.length){ var b = arr[i]; if(b.type === 'box' && !chat){ var n = Math.max(0, Math.min(+b.props.count || 0, arr.length - i - 1)); out += one(b, Object.assign({}, ctx, {boxKids:list(arr.slice(i + 1, i + 1 + n))})); i += n + 1; } else { out += one(b); i++; } } return out; };
+  var list = function(arr){ var out = '', i = 0; while(i < arr.length){ var b = arr[i]; if(b.type === 'box' && !chat){ var n = Math.max(0, Math.min(+b.props.count || 0, arr.length - i - 1)); out += one(b, Object.assign({}, ctx, {boxKids:list(arr.slice(i + 1, i + 1 + n))})); i += n + 1; } else if(!chat && b.id !== stickyId && b.props && b.props.half && arr[i + 1] && arr[i + 1].props && arr[i + 1].props.half && arr[i + 1].id !== stickyId){
+    /* Paar mit halber Breite: auf Wunsch als Gruppe in der Mitte, Abstand einstellbar */
+    var q = arr[i + 1], mid = b.props.halfPos === 'mid' || q.props.halfPos === 'mid', hg = [b.props.halfGap, q.props.halfGap].filter(function(x){ return x != null && x !== '' && isFinite(+x); })[0];
+    out += mid ? '<div class="fp-pair" style="--hgp:'+(hg == null ? 16 : Math.max(0, +hg))+'px">'+one(b)+one(q)+'</div>' : one(b)+one(q); i += 2;
+  } else { out += one(b); i++; } } return out; };
   var inner = list(blocks);
   /* Chat-Modus: bisherige Antworten als Verlauf, beim ersten Öffnen einer Seite kurz „schreibt …“ */
   var chatIn = chat && nBot > 0 && !ctx.edit && !ctx.noAnim;
@@ -1698,7 +1728,7 @@ FP.showConsent = function(f, opts, done){
 };
 
 FP.mount = function(root, f, opts){
-  opts = opts || {};
+  opts = opts || {}; FP.foldOpen = {}; FP.foldKeep = {};
   var st = {i:0, hist:[], answers:Object.assign({}, opts.answers), errors:{}, dir:'fwd', started:false, done:false, startedAt:Date.now()};
   /* A/B-Test: Besucher sehen pro getesteter Seite eine Version. Ab dem Moment, in dem sie die Seite erreichen (EXP),
      tragen alle Ereignisse und die Anfrage die Version mit. Funnels ohne Test bleiben unberührt. */
@@ -2169,6 +2199,14 @@ FP.mount = function(root, f, opts){
       setTimeout(function(){ st.losBusy = false; go((lres.r === 'w' ? lp.winPage : lp.losePage) || null, true); }, rm ? 1300 : 2300);
     }
     else if(act === 'copycode'){ var ctext = el.getAttribute('data-code'), cok = el.querySelector('[data-cpok]'); try{ navigator.clipboard.writeText(ctext); }catch(x){} if(cok){ cok.textContent = 'Kopiert'; el.classList.add('ok'); setTimeout(function(){ cok.textContent = 'Kopieren'; el.classList.remove('ok'); }, 1600); } }
+    else if(act === 'fold'){
+      var fw = el.closest('.fp-fold'), fop = !fw.classList.contains('open'), fk = keyOf(b), fin = fw.querySelector('.fp-in');
+      FP.foldOpen[b.id] = fop;
+      if(fop){ if(FP.foldKeep[b.id]){ fin.value = FP.foldKeep[b.id]; setAns(b, fin.value); } }
+      else { FP.foldKeep[b.id] = st.answers[fk] || ''; fin.value = ''; fin.blur(); setAns(b, ''); delete st.answers[fk]; var fbw = el.closest('.fp-b'), fem = fbw.querySelector('.fp-errmsg'); fbw.classList.remove('fp-err'); if(fem) fem.remove(); }
+      FP.foldSet(fw, fop, true);
+      if(fop && FX.fxInputs) fxValid(fin, b);
+    }
     else if(act === 'cb'){ setAns(b, !st.answers[keyOf(b)]); markSelection(b); var cbe = root.querySelector('.fp-cb[data-bid="'+b.id+'"]'); if(cbe){ cbe.setAttribute('aria-checked', !!st.answers[keyOf(b)]); var tc2 = st.answers[keyOf(b)] && tapOf(b); if(tc2) FP.fxHit(cbe, tc2, e, cbe.querySelector('.box')); if(FX.fxMicro && !tc2 && st.answers[keyOf(b)]){ var cbx = cbe.querySelector('.box'); if(cbx){ cbx.classList.remove('fx-pop'); void cbx.offsetWidth; cbx.classList.add('fx-pop'); } fxBuzz(8); } } }
     else if(act === 'zoom'){ e.stopPropagation(); lightbox(b, el.getAttribute('data-oid')); }
     else if(act === 'day'){ var cv = st.answers[keyOf(b)] || {}, nd = el.getAttribute('data-v'); if(cv.date !== nd) FP.calAnim[b.id] = 'd'; FP.calView[b.id] = nd.slice(0, 7); setAns(b, b.props.calStyle === 'strip' ? {date:nd, time:cv.time} : {date:nd}); render(true); }

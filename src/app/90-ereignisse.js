@@ -116,6 +116,7 @@ var ACT = {
     if(btn && btn.offsetParent) btn.scrollIntoView({block:'nearest'});
     FP.fxSent(btn && btn.offsetParent ? btn : null, scr, true, vars, function(){ renderCanvas(true); });
   },
+  foldTry:function(){ var b = selBlock(), w = b && $('#scr .fp-b[data-bid="'+b.id+'"] .fp-fold'); if(w) FP.foldSet(w, !w.classList.contains('open')); },
   slideTry:function(){
     var b = selBlock(), sl = b && $('#scr .fp-sl[data-sl="'+b.id+'"]'); if(!sl) return;
     var k = sl.querySelector('.slk'), an = b.props.slideAnim || 'fill', max = sl.clientWidth - k.offsetWidth - k.offsetLeft * 2;
@@ -281,7 +282,11 @@ var ACT = {
 
 function setScoped(scope, k, v){
   var f = F();
-  if(scope === 'p'){ var b = selBlock(); if(b) b.props[k] = v; }
+  if(scope === 'p'){
+    var b = selBlock(); if(b) b.props[k] = v;
+    /* Verteilung gilt für beide Elemente in der Zeile */
+    if(b && (k === 'halfPos' || k === 'halfGap')){ var bl = curPage().blocks, hp = FP.halfPartner(bl, bl.indexOf(b)); if(hp) hp.props[k] = v; }
+  }
   else if(scope === 'pp'){ curPage()[k] = v; }
   else if(scope === 't'){ f.theme[k] = v; }
   else if(scope === 's'){ f.settings[k] = v; }
@@ -447,14 +452,14 @@ document.addEventListener('dragstart', function(e){
 /* Wohin beim Ziehen? idx = Stelle in page.blocks (Elemente in einer Box zählen mit), box = Ziel-Box oder null, y/l/r = Einfügelinie */
 function dropAt(scr, y, noBox){
   var bl = curPage().blocks, at = function(el){ var id = el.getAttribute('data-bid'); return bl.map(function(b){ return b.id; }).indexOf(id); };
-  var tops = $$('.fp-page > .fp-b[data-bid]', scr), last = null;
+  var tops = $$('.fp-page > .fp-b[data-bid],.fp-page > .fp-pair > .fp-b[data-bid]', scr), last = null;
   for(var i = 0; i < tops.length; i++){
     var el = tops[i], r = el.getBoundingClientRect(), ix = at(el), b = bl[ix]; if(!b) continue;
     if(b.type === 'box' && !noBox){
       var edge = Math.min(14, r.height / 4);
       if(y < r.top + edge) return {idx:ix, box:null, y:r.top - 8};
       if(y <= r.bottom - edge){
-        var kids = $$(':scope > .fp-boxin > .fp-b[data-bid]', el), out = {box:b, l:r.left + 10, r:r.right - 10};
+        var kids = $$(':scope > .fp-boxin > .fp-b[data-bid],:scope > .fp-boxin > .fp-pair > .fp-b[data-bid]', el), out = {box:b, l:r.left + 10, r:r.right - 10};
         for(var k = 0; k < kids.length; k++){ var kr = kids[k].getBoundingClientRect(); if(y < kr.top + kr.height / 2) return Object.assign(out, {idx:at(kids[k]), y:kr.top - 6}); }
         return Object.assign(out, {idx:ix + boxLen(bl, ix), y:kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom + 4 : r.top + 10});
       }

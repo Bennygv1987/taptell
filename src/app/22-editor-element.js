@@ -30,10 +30,10 @@ function tapBlockHtml(b){
 var DESIGN_K = {};
 ('hl level size lh variant upper bleed ratio height radius fit edgeTop edgeTopH edgeTopFlip edgeBot edgeBotH edgeBotFlip icon iconLeft iconEdge btnBg btnColor btnBw btnBc bSize icColor full bpad shadow pulse pulseI gradA gradB gradAng radiusOn '
  + 'faceStyle faceNoText faceBare faceEnds cols colsD optAlign optFw optSubFw zoom coverFade coverAlign coverFadeS coverTx coverSize coverRad chipStyle chipArr chipIcon chipGrad chipRad chipSize '
- + 'calStyle calAcc calAccText calShape calDays calDayShadow calSelShadow slotStyle slotCols calCard calBg calText calRadius bxStyle tapFx tapC tapC1 tapC2 chip labels gray speed acolor hand flip rotate showBar showValue').split(' ').forEach(function(k){ DESIGN_K[k] = 1; });
+ + 'calStyle calAcc calAccText calShape calDays calDayShadow calSelShadow slotStyle slotCols foldStyle foldIcon foldSize foldRad foldColor calCard calBg calText calRadius bxStyle tapFx tapC tapC1 tapC2 chip labels gray speed acolor hand flip rotate showBar showValue').split(' ').forEach(function(k){ DESIGN_K[k] = 1; });
 var DESIGN_T = {social:{size:1}, arrow:{size:1, style:1, anim:1, len:1, lw:1, dash:1, head:1, headS:1, lift:1, ff:1, tSize:1, tFw:1, tAlign:1, tW:1, tGap:1, tRot:1, tColor:1, tBg:1}, loader:{size:1, anim:1}};
 var ACC = (function(){ try{ return JSON.parse(localStorage.getItem('tt-acc') || '{}'); }catch(e){ return {}; } })();
-function isDesignKey(k, type){ return !!(DESIGN_K[k] || (DESIGN_T[type] && DESIGN_T[type][k]) || STYLE_KEYS.indexOf(k) >= 0 || k === 'align' || k === 'half' || k === 'mt' || k === 'mb'); }
+function isDesignKey(k, type){ return !!(DESIGN_K[k] || (DESIGN_T[type] && DESIGN_T[type][k]) || STYLE_KEYS.indexOf(k) >= 0 || k === 'align' || k === 'half' || k === 'halfPos' || k === 'halfGap' || k === 'mt' || k === 'mb'); }
 function specKeys(sp){ if(!sp) return []; if(sp[1] === 'row') return sp[2].map(function(x){ return x[0]; }); if(sp[1] === 'pad4') return (sp[3] && sp[3].keys) || []; return [sp[0]]; }
 function setVal(v){ return v !== undefined && v !== null && v !== ''; }
 function overrides(list, p){ var n = 0; list.forEach(function(sp){ specKeys(sp).forEach(function(k){ if(k.charAt(0) !== '_' && setVal(p[k])) n++; }); }); return n; }
@@ -62,6 +62,7 @@ function panelElement(b){
   if(tab === 'c'){
     h += '<div class="epane">' + (fs.c.length ? F_(fs.c) : '<p class="hint">Dieses Element hat keinen eigenen Inhalt. Aussehen und Verhalten findest du unter „Design“ und „Mehr“.</p>');
     if(b.type === 'button' && p.slide) h += '<button class="btn sm" data-a="slideTry" style="width:100%;justify-content:center;margin:4px 0 10px">'+I('play',13)+'Ende-Animation ansehen</button>';
+    if(FP.foldable(b)) h += '<button class="btn sm" data-a="foldTry" style="width:100%;justify-content:center;margin:4px 0 10px">'+I('play',13)+'Aufklappen ansehen</button>';
     if(b.type === 'choice' || b.type === 'button') h += '<div class="einfo">'+I('branch',13)+'<span>'+(b.type==='choice'?'Verzweigung, Preis und Punkte stellst du pro Antwort über '+I('settings',11)+' ein.':'„Absenden“ speichert die Anfrage und leitet zur Zielseite weiter.')+'</span></div>';
     return h + '</div>';
   }
@@ -69,7 +70,7 @@ function panelElement(b){
     var txt = b.type === 'heading' || b.type === 'text', chipsOrCover = b.type === 'choice' && (p.layout === 'chips' || p.layout === 'cover');
     var typo = STYLE_TYPO.filter(function(sp){ return !((txt || b.type === 'button') && sp[0] === 'scale'); }).map(function(sp){ return txt && sp[0] === 'row2' && sp[2][0][0] === 'lh' ? ['ls','num','Laufweite'] : sp; });
     var inner = STYLE_INNER.filter(function(sp){ return sp && !(sp[0] === 'row2' && sp[2][0][0] === 'iSurf' && !SURF_T[b.type]); }).map(function(sp){ return chipsOrCover && sp[0] === 'row2' && sp[2][0][0] === 'iRad' ? ['iGap','num','Abstand zwischen den Antworten (px)'] : sp; }).concat(STYLE_EXTRA[b.type] || []);
-    var place = [['align','seg','Ausrichtung',[['left','Links'],['center','Mitte'],['right','Rechts']]],['half','toggle','Halbe Breite (2 Elemente nebeneinander)'],['row2','row',[['mt','num','Abstand oben'],['mb','num','Abstand unten']]]];
+    var place = [['align','seg','Ausrichtung',[['left','Links'],['center','Mitte'],['right','Rechts']]],['half','toggle','Halbe Breite (2 Elemente nebeneinander)'],['halfPos','seg','Verteilung in der Zeile',[['','Je zur Hälfte'],['mid','Zur Mitte']],function(p){ return !!p.half; }],['halfGap','range','Abstand zueinander',[0,120,2,'px',16],function(p){ return !!p.half && p.halfPos === 'mid'; }],['row2','row',[['mt','num','Abstand oben'],['mb','num','Abstand unten']]]];
     var boxOn = setVal(p.bgc) || +p.bwid > 0 || setVal(p.shd);
     var boxMain = [STYLE_BOX[0], STYLE_BOX[3], STYLE_BOX[4]], boxDep = [STYLE_BOX[1], STYLE_BOX[2]];
     var dv = Object.assign({}, p, {scale: p.scale || 100, pad: p.pad || 0, brad: p.brad == null || p.brad === '' ? 0 : p.brad});

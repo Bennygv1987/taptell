@@ -86,6 +86,7 @@ var LIB = [
   {id:'input', type:'input', n:'Textfeld', ic:'cursor', g:'Fragen'},
   {id:'email', type:'input', n:'E-Mail', ic:'mail', g:'Fragen', over:{label:'E-Mail-Adresse', placeholder:'max@beispiel.de', inputType:'email', key:'email'}},
   {id:'phone', type:'input', n:'Telefon', ic:'tel', g:'Fragen', over:{label:'Telefonnummer', placeholder:'+49 170 1234567', inputType:'tel', key:'telefon'}},
+  {id:'optfeld', type:'input', n:'Optionales Feld', ic:'plus', g:'Fragen', over:{label:'Telefonnummer', placeholder:'Deine Telefonnummer', inputType:'tel', key:'telefon', required:false, fold:true, foldText:'Telefonnummer hinzufügen', foldHint:'optional'}},
   {id:'textarea', type:'input', n:'Freitext', ic:'align', g:'Fragen', over:{label:'Deine Nachricht', placeholder:'Erzähl uns mehr …', inputType:'textarea', key:'nachricht', required:false}},
   {id:'slider', type:'slider', n:'Schieberegler', ic:'sliders', g:'Fragen'},
   {id:'rating', type:'rating', n:'Sterne', ic:'star', g:'Fragen'},
@@ -4248,6 +4249,7 @@ function rgDays(daily){
 }
 /* ================= EDITOR ================= */
 var AR_TX = function(p){ return p.textSide !== 'none'; };
+function FOLD_ON(p){ return !!p.fold && !p.required; }
 var FIELDS = {
   heading:[['text','textarea','Text','Für einzelne Textfarben: Text im Handy doppelklicken, Wörter markieren und die Schriftfarbe wählen. **fett** · *kursiv* · ++unterstrichen++ · __Hervorhebung__ · ==Akzentfarbe== · [[Marker]] · {{name}}'],['hl','select','Stil der Hervorhebung',[['','Wie im Design-Tab']].concat(FP.HL_STYLES)],['hlColor','color','Farbe der Hervorhebung'],['level','seg','Größe',[[1,'H1'],[2,'H2'],[3,'H3']]],['row2','row',[['size','num','Schriftgröße (px)'],['lh','lh','Zeilenhöhe']]]],
   text:[['text','textarea','Text','Für einzelne Textfarben: Text im Handy doppelklicken, Wörter markieren und die Schriftfarbe wählen. **fett** · *kursiv* · ++unterstrichen++ · __Hervorhebung__ · ==Akzent== · [[Marker]] · {{name}}, {{total}}'],['hl','select','Stil der Hervorhebung',[['','Wie im Design-Tab']].concat(FP.HL_STYLES)],['hlColor','color','Farbe der Hervorhebung'],['row2','row',[['size','num','Schriftgröße (px)'],['lh','lh','Zeilenhöhe']]]],
@@ -4312,7 +4314,12 @@ var FIELDS = {
     ['chipGrad','toggle','Leichter Verlauf',null,function(p){ return p.layout==='chips'; }],
     ['chipSize','range','Größe',[11,24,1,'px',15],function(p){ return p.layout==='chips'; }],['chipRad','range','Rundung',[0,30,1,'px',30],function(p){ return p.layout==='chips'; }],
     ['_cn','note','Farben pro Chip: bei der Antwort auf das Zahnrad klicken. Icons ebenfalls dort.',null,function(p){ return p.layout==='chips'; }],['cols','seg','Spalten',[[2,'2'],[3,'3']],function(p){ return p.layout==='grid'; }],['ratio','select','Bildformat',[['','4:3 (Standard)'],['1:1','1:1 Quadrat'],['16:9','16:9 Breit'],['3:4','3:4 Hochformat']],function(p){ return p.layout==='image'; }],['colsD','seg','Pro Reihe auf Desktop',[[0,'Wie mobil'],[3,'3'],[4,'4']],function(p){ return p.layout==='image' || p.layout==='grid'; }],['colsD','seg','Spalten auf Desktop',[[0,'1'],[2,'2']],function(p){ return p.layout==='checklist'; }],['faceEnds','toggle','Text nur links und rechts zeigen',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat' && p.faceNoText; }],['row2','row',[['minLabel','text','Label links'],['maxLabel','text','Label rechts']],null,function(p){ return p.layout==='scale' && (p.faceStyle!=='flat' || (p.faceNoText && p.faceEnds)); }],['options','options','Antworten'],['optAlign','seg','Text der Antworten',[['','Standard'],['left','Links'],['center','Mitte']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0; }],['optFw','seg','Titel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700'],[800,'800']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0; }],['optSubFw','seg','Untertitel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0 && (p.options||[]).some(function(o){ return o.sub; }); }],['multi','toggle','Mehrfachauswahl'],['maxSelect','num','Max. Auswahl (optional)',null,function(p){ return p.multi; }],['autoNext','toggle','Automatisch weiter bei Auswahl',null,function(p){ return !p.multi; }],['required','toggle','Pflichtfeld'],['showPrices','toggle','Preise bei den Antworten zeigen','Aus: Preise zählen trotzdem für Endpreis, Angebot und Anfrage – sie sind nur für den Besucher unsichtbar.'],['key','key','Feld-Schlüssel']],
-  input:[['label','text','Label'],['placeholder','text','Platzhalter'],['emoji','text','Emoji im Feld (optional)','z. B. ✉️ oder 📞 – ersetzt das Standard-Icon.'],['inputType','select','Feldtyp',[['text','Text'],['email','E-Mail'],['tel','Telefon'],['number','Zahl'],['date','Datum'],['textarea','Mehrzeilig']]],['isQuantity','toggle','Als Menge für Preisberechnung','Preise „pro Einheit“ werden mit diesem Wert multipliziert. Mehrere Mengenfelder werden miteinander multipliziert (z. B. Länge × Breite).',function(p){ return p.inputType==='number'; }],['row3','row',[['qtyFactor','num','Umrechnung ×'],['def','num','Wert, falls leer'],['unit','text','Einheit']],null,function(p){ return p.inputType==='number' && p.isQuantity; }],['rows','num','Zeilen (Höhe)',null,function(p){ return p.inputType==='textarea'; }],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel']],
+  input:[['label','text','Label'],['placeholder','text','Platzhalter'],['emoji','text','Emoji im Feld (optional)','z. B. ✉️ oder 📞 – ersetzt das Standard-Icon.'],['inputType','select','Feldtyp',[['text','Text'],['email','E-Mail'],['tel','Telefon'],['number','Zahl'],['date','Datum'],['textarea','Mehrzeilig']]],['isQuantity','toggle','Als Menge für Preisberechnung','Preise „pro Einheit“ werden mit diesem Wert multipliziert. Mehrere Mengenfelder werden miteinander multipliziert (z. B. Länge × Breite).',function(p){ return p.inputType==='number'; }],['row3','row',[['qtyFactor','num','Umrechnung ×'],['def','num','Wert, falls leer'],['unit','text','Einheit']],null,function(p){ return p.inputType==='number' && p.isQuantity; }],['rows','num','Zeilen (Höhe)',null,function(p){ return p.inputType==='textarea'; }],['required','toggle','Pflichtfeld'],
+    ['fold','toggle','Zugeklappt starten','Zeigt erst nur eine kleine Zeile. Beim Antippen klappt das Feld auf.',function(p){ return !p.required; }],
+    ['foldText','text','Text der Zeile','Leer = „… hinzufügen“',FOLD_ON],['foldHint','text','Zusatz dahinter (optional)',null,FOLD_ON],
+    ['foldStyle','seg','Darstellung',[['','Schlicht'],['pill','Pille'],['row','Rahmen'],['dash','Gestrichelt']],FOLD_ON],['foldIcon','seg','Plus-Zeichen',[['','Im Kreis'],['plain','Schlicht'],['none','Ohne']],FOLD_ON],
+    ['foldSize','range','Schriftgröße der Zeile',[11,20,1,'px',14],FOLD_ON],['foldRad','range','Abrundung der Zeile',[0,40,1,'px',function(){ var b = selBlock(); return b && b.props.foldStyle === 'pill' ? 40 : 14; }],function(p){ return FOLD_ON(p) && !!p.foldStyle; }],['foldColor','color','Farbe der Zeile (leer = Akzentfarbe)',null,FOLD_ON],
+    ['key','key','Feld-Schlüssel']],
   slider:[['label','text','Label'],['row3','row',[['min','num','Min'],['max','num','Max'],['step','num','Schritt']]],['row2','row',[['def','num','Startwert'],['unit','text','Einheit']]],['isQuantity','toggle','Als Menge für Preisberechnung','Preise „pro Einheit“ (z. B. €/m²) werden mit diesem Wert multipliziert.'],['key','key','Feld-Schlüssel']],
   rating:[['label','text','Frage'],['style','select','Darstellung',[['stars','Sterne'],['faces','Smileys flach mit Text'],['emoji','Emoji-Skala (Kacheln)'],['slider','Slider mit wechselndem Emoji'],['pill','Smiley-Pille zum Ziehen'],['nps','NPS 0–10']]],['max','range','Anzahl Sterne',[3,10,1],function(p){ return !p.style || p.style==='stars'; }],['max','range','Stufen',[2,7,1],function(p){ return p.style==='emoji' && !String(p.emojis||'').trim(); }],['max','range','Stufen',[2,7,1],function(p){ return p.style==='faces' || p.style==='pill'; }],['faceNoText','toggle','Text ausblenden (nur Smileys)',null,function(p){ return p.style==='faces'; }],['pillText','seg','Text unter der Pille',[['','Wechselnd'],['ends','Nur links/rechts'],['none','Keiner']],function(p){ return p.style==='pill'; }],['note','note','Wechselnd: Unter dem Smiley steht passend zur Stufe z. B. „Okay“ oder „Super“. Keiner: Unter der Pille steht gar nichts.',null,function(p){ return p.style==='pill'; }],['faceBare','toggle','Ohne Hintergrund',null,function(p){ return p.style==='faces'; }],['faceLabels','strings','Texte unter den Smileys','Leer lassen für: Sehr schlecht, Schlecht, Okay, Gut, Super.',function(p){ return p.style==='faces' && !p.faceNoText; }],['faceLabels','strings','Eigene Texte unter dem Smiley','Leer lassen für: Sehr schlecht, Schlecht, Okay, Gut, Super.',function(p){ return p.style==='pill' && pillMode(p)===''; }],['max','range','Skala bis',[3,10,1],function(p){ return p.style==='slider'; }],['emojis','emojis','Eigene Emojis',null,function(p){ return p.style==='emoji' || p.style==='slider'; }],['showValue','toggle','Zahl anzeigen',null,function(p){ return p.style==='slider'; }],['faceEnds','toggle','Text nur links und rechts zeigen',null,function(p){ return p.style==='faces' && p.faceNoText; }],['row2','row',[['minLabel','text','Label links'],['maxLabel','text','Label rechts']],null,function(p){ return p.style==='pill' ? pillMode(p)!=='none' : (p.style!=='faces' || (p.faceNoText && p.faceEnds)); }],['autoNext','toggle','Automatisch weiter'],['routes','routes','Weiterleitung nach Bewertung'],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel']],
   calendar:[['label','text','Label'],['calStyle','seg','Ansicht',[['','Monatskalender'],['strip','Tagesleiste']]],['row2','row',[['dur','text','Dauer (optional)'],['where','text','Ort (optional)']]],['row2','row',[['days','num','Buchbare Tage'],['offset','num','Frühestens in … Tagen']]],['excludeDays','days','Geschlossen an'],['slots','strings','Uhrzeiten'],['noHolidays','toggle','Feiertage ausschließen','Bundesweite Feiertage wie Ostern oder Weihnachten sind nicht buchbar.',null,true],['blocked','strings','Gesperrte Tage (z. B. 2026-12-24)'],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel'],
@@ -4815,10 +4822,10 @@ function tapBlockHtml(b){
 var DESIGN_K = {};
 ('hl level size lh variant upper bleed ratio height radius fit edgeTop edgeTopH edgeTopFlip edgeBot edgeBotH edgeBotFlip icon iconLeft iconEdge btnBg btnColor btnBw btnBc bSize icColor full bpad shadow pulse pulseI gradA gradB gradAng radiusOn '
  + 'faceStyle faceNoText faceBare faceEnds cols colsD optAlign optFw optSubFw zoom coverFade coverAlign coverFadeS coverTx coverSize coverRad chipStyle chipArr chipIcon chipGrad chipRad chipSize '
- + 'calStyle calAcc calAccText calShape calDays calDayShadow calSelShadow slotStyle slotCols calCard calBg calText calRadius bxStyle tapFx tapC tapC1 tapC2 chip labels gray speed acolor hand flip rotate showBar showValue').split(' ').forEach(function(k){ DESIGN_K[k] = 1; });
+ + 'calStyle calAcc calAccText calShape calDays calDayShadow calSelShadow slotStyle slotCols foldStyle foldIcon foldSize foldRad foldColor calCard calBg calText calRadius bxStyle tapFx tapC tapC1 tapC2 chip labels gray speed acolor hand flip rotate showBar showValue').split(' ').forEach(function(k){ DESIGN_K[k] = 1; });
 var DESIGN_T = {social:{size:1}, arrow:{size:1, style:1, anim:1, len:1, lw:1, dash:1, head:1, headS:1, lift:1, ff:1, tSize:1, tFw:1, tAlign:1, tW:1, tGap:1, tRot:1, tColor:1, tBg:1}, loader:{size:1, anim:1}};
 var ACC = (function(){ try{ return JSON.parse(localStorage.getItem('tt-acc') || '{}'); }catch(e){ return {}; } })();
-function isDesignKey(k, type){ return !!(DESIGN_K[k] || (DESIGN_T[type] && DESIGN_T[type][k]) || STYLE_KEYS.indexOf(k) >= 0 || k === 'align' || k === 'half' || k === 'mt' || k === 'mb'); }
+function isDesignKey(k, type){ return !!(DESIGN_K[k] || (DESIGN_T[type] && DESIGN_T[type][k]) || STYLE_KEYS.indexOf(k) >= 0 || k === 'align' || k === 'half' || k === 'halfPos' || k === 'halfGap' || k === 'mt' || k === 'mb'); }
 function specKeys(sp){ if(!sp) return []; if(sp[1] === 'row') return sp[2].map(function(x){ return x[0]; }); if(sp[1] === 'pad4') return (sp[3] && sp[3].keys) || []; return [sp[0]]; }
 function setVal(v){ return v !== undefined && v !== null && v !== ''; }
 function overrides(list, p){ var n = 0; list.forEach(function(sp){ specKeys(sp).forEach(function(k){ if(k.charAt(0) !== '_' && setVal(p[k])) n++; }); }); return n; }
@@ -4847,6 +4854,7 @@ function panelElement(b){
   if(tab === 'c'){
     h += '<div class="epane">' + (fs.c.length ? F_(fs.c) : '<p class="hint">Dieses Element hat keinen eigenen Inhalt. Aussehen und Verhalten findest du unter „Design“ und „Mehr“.</p>');
     if(b.type === 'button' && p.slide) h += '<button class="btn sm" data-a="slideTry" style="width:100%;justify-content:center;margin:4px 0 10px">'+I('play',13)+'Ende-Animation ansehen</button>';
+    if(FP.foldable(b)) h += '<button class="btn sm" data-a="foldTry" style="width:100%;justify-content:center;margin:4px 0 10px">'+I('play',13)+'Aufklappen ansehen</button>';
     if(b.type === 'choice' || b.type === 'button') h += '<div class="einfo">'+I('branch',13)+'<span>'+(b.type==='choice'?'Verzweigung, Preis und Punkte stellst du pro Antwort über '+I('settings',11)+' ein.':'„Absenden“ speichert die Anfrage und leitet zur Zielseite weiter.')+'</span></div>';
     return h + '</div>';
   }
@@ -4854,7 +4862,7 @@ function panelElement(b){
     var txt = b.type === 'heading' || b.type === 'text', chipsOrCover = b.type === 'choice' && (p.layout === 'chips' || p.layout === 'cover');
     var typo = STYLE_TYPO.filter(function(sp){ return !((txt || b.type === 'button') && sp[0] === 'scale'); }).map(function(sp){ return txt && sp[0] === 'row2' && sp[2][0][0] === 'lh' ? ['ls','num','Laufweite'] : sp; });
     var inner = STYLE_INNER.filter(function(sp){ return sp && !(sp[0] === 'row2' && sp[2][0][0] === 'iSurf' && !SURF_T[b.type]); }).map(function(sp){ return chipsOrCover && sp[0] === 'row2' && sp[2][0][0] === 'iRad' ? ['iGap','num','Abstand zwischen den Antworten (px)'] : sp; }).concat(STYLE_EXTRA[b.type] || []);
-    var place = [['align','seg','Ausrichtung',[['left','Links'],['center','Mitte'],['right','Rechts']]],['half','toggle','Halbe Breite (2 Elemente nebeneinander)'],['row2','row',[['mt','num','Abstand oben'],['mb','num','Abstand unten']]]];
+    var place = [['align','seg','Ausrichtung',[['left','Links'],['center','Mitte'],['right','Rechts']]],['half','toggle','Halbe Breite (2 Elemente nebeneinander)'],['halfPos','seg','Verteilung in der Zeile',[['','Je zur Hälfte'],['mid','Zur Mitte']],function(p){ return !!p.half; }],['halfGap','range','Abstand zueinander',[0,120,2,'px',16],function(p){ return !!p.half && p.halfPos === 'mid'; }],['row2','row',[['mt','num','Abstand oben'],['mb','num','Abstand unten']]]];
     var boxOn = setVal(p.bgc) || +p.bwid > 0 || setVal(p.shd);
     var boxMain = [STYLE_BOX[0], STYLE_BOX[3], STYLE_BOX[4]], boxDep = [STYLE_BOX[1], STYLE_BOX[2]];
     var dv = Object.assign({}, p, {scale: p.scale || 100, pad: p.pad || 0, brad: p.brad == null || p.brad === '' ? 0 : p.brad});
@@ -5631,7 +5639,7 @@ function b0lh(p){ var t = (F() && F().theme) || {}, b = selBlock(); if(b && b.ty
    Kopiert alle Gestaltungs-Eigenschaften eines Elements – ohne Inhalt – und überträgt sie auf ein anderes, auch auf anderen Seiten.
    Gleicher Typ: sieht danach genauso aus. Anderer Typ: Stil, Abstände, Ausrichtung (bei Texten auch Größe und Zeilenhöhe). */
 var FMT_SKIP = {id:1, text:1, label:1, question:1, desc:1, sub:1, options:1, items:1, src:1, photos:1, names:1, quote:1, name:1, role:1, img:1, url:1, before:1, after:1, labelBefore:1, labelAfter:1, alt:1, key:1, required:1, action:1, target:1, waNumber:1, waText:1, placeholder:1, inputType:1, min:1, max:1, step:1, def:1, unit:1, isQuantity:1, qtyFactor:1, routes:1, slots:1, blocked:1, excludeDays:1, days:1, offset:1, dur:1, where:1, code:1, score:1, count:1, source:1, title:1, totalLabel:1, prefix:1, note:1, cta:1, hint:1, accept:1, minutes:1, texts:1, json:1, emojis:1, faceLabels:1, minLabel:1, maxLabel:1, multi:1, maxSelect:1, autoNext:1, showPrices:1, validDays:1, more:1, rows:1, x:1, y:1, duration:1, start:1, logic:1, pos:1, noHolidays:1, showItems:1, faq:1};
-var FMT_CROSS = {align:1, mt:1, mb:1, half:1};
+var FMT_CROSS = {align:1, mt:1, mb:1, half:1, halfPos:1, halfGap:1};
 var FMT_TEXTY = {heading:1, text:1};
 var FCLIP = null;
 try{ FCLIP = JSON.parse(localStorage.getItem('tt-fclip') || 'null'); }catch(x){}
@@ -7970,6 +7978,7 @@ var ACT = {
     if(btn && btn.offsetParent) btn.scrollIntoView({block:'nearest'});
     FP.fxSent(btn && btn.offsetParent ? btn : null, scr, true, vars, function(){ renderCanvas(true); });
   },
+  foldTry:function(){ var b = selBlock(), w = b && $('#scr .fp-b[data-bid="'+b.id+'"] .fp-fold'); if(w) FP.foldSet(w, !w.classList.contains('open')); },
   slideTry:function(){
     var b = selBlock(), sl = b && $('#scr .fp-sl[data-sl="'+b.id+'"]'); if(!sl) return;
     var k = sl.querySelector('.slk'), an = b.props.slideAnim || 'fill', max = sl.clientWidth - k.offsetWidth - k.offsetLeft * 2;
@@ -8135,7 +8144,11 @@ var ACT = {
 
 function setScoped(scope, k, v){
   var f = F();
-  if(scope === 'p'){ var b = selBlock(); if(b) b.props[k] = v; }
+  if(scope === 'p'){
+    var b = selBlock(); if(b) b.props[k] = v;
+    /* Verteilung gilt für beide Elemente in der Zeile */
+    if(b && (k === 'halfPos' || k === 'halfGap')){ var bl = curPage().blocks, hp = FP.halfPartner(bl, bl.indexOf(b)); if(hp) hp.props[k] = v; }
+  }
   else if(scope === 'pp'){ curPage()[k] = v; }
   else if(scope === 't'){ f.theme[k] = v; }
   else if(scope === 's'){ f.settings[k] = v; }
@@ -8301,14 +8314,14 @@ document.addEventListener('dragstart', function(e){
 /* Wohin beim Ziehen? idx = Stelle in page.blocks (Elemente in einer Box zählen mit), box = Ziel-Box oder null, y/l/r = Einfügelinie */
 function dropAt(scr, y, noBox){
   var bl = curPage().blocks, at = function(el){ var id = el.getAttribute('data-bid'); return bl.map(function(b){ return b.id; }).indexOf(id); };
-  var tops = $$('.fp-page > .fp-b[data-bid]', scr), last = null;
+  var tops = $$('.fp-page > .fp-b[data-bid],.fp-page > .fp-pair > .fp-b[data-bid]', scr), last = null;
   for(var i = 0; i < tops.length; i++){
     var el = tops[i], r = el.getBoundingClientRect(), ix = at(el), b = bl[ix]; if(!b) continue;
     if(b.type === 'box' && !noBox){
       var edge = Math.min(14, r.height / 4);
       if(y < r.top + edge) return {idx:ix, box:null, y:r.top - 8};
       if(y <= r.bottom - edge){
-        var kids = $$(':scope > .fp-boxin > .fp-b[data-bid]', el), out = {box:b, l:r.left + 10, r:r.right - 10};
+        var kids = $$(':scope > .fp-boxin > .fp-b[data-bid],:scope > .fp-boxin > .fp-pair > .fp-b[data-bid]', el), out = {box:b, l:r.left + 10, r:r.right - 10};
         for(var k = 0; k < kids.length; k++){ var kr = kids[k].getBoundingClientRect(); if(y < kr.top + kr.height / 2) return Object.assign(out, {idx:at(kids[k]), y:kr.top - 6}); }
         return Object.assign(out, {idx:ix + boxLen(bl, ix), y:kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom + 4 : r.top + 10});
       }

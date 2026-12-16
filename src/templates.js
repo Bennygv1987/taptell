@@ -86,6 +86,7 @@ var LIB = [
   {id:'input', type:'input', n:'Textfeld', ic:'cursor', g:'Fragen'},
   {id:'email', type:'input', n:'E-Mail', ic:'mail', g:'Fragen', over:{label:'E-Mail-Adresse', placeholder:'max@beispiel.de', inputType:'email', key:'email'}},
   {id:'phone', type:'input', n:'Telefon', ic:'tel', g:'Fragen', over:{label:'Telefonnummer', placeholder:'+49 170 1234567', inputType:'tel', key:'telefon'}},
+  {id:'optfeld', type:'input', n:'Optionales Feld', ic:'plus', g:'Fragen', over:{label:'Telefonnummer', placeholder:'Deine Telefonnummer', inputType:'tel', key:'telefon', required:false, fold:true, foldText:'Telefonnummer hinzufügen', foldHint:'optional'}},
   {id:'textarea', type:'input', n:'Freitext', ic:'align', g:'Fragen', over:{label:'Deine Nachricht', placeholder:'Erzähl uns mehr …', inputType:'textarea', key:'nachricht', required:false}},
   {id:'slider', type:'slider', n:'Schieberegler', ic:'sliders', g:'Fragen'},
   {id:'rating', type:'rating', n:'Sterne', ic:'star', g:'Fragen'},
