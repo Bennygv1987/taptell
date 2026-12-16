@@ -1,25 +1,26 @@
 /* ---------- Smart Analytics: Verlauf pro Seite mit Miniaturen, Seitendetails und Empfehlungen ----------
    Daten aus funnel_flow (supabase/smart-analytics.sql). Ohne die Datei: Erreicht, Absprung und Zeit aus funnel_insights.
    Im Demo-Modus erzeugt flowDemo gleichbleibende Beispielzahlen. */
-var SA_DAYS = [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage']], SA_DEV = [['', 'Alle Geräte'], ['Handy', 'Handy'], ['Desktop', 'Desktop']];
-function saKey(){ return (S.adays || 30) + '|' + (S.asrc || '') + '|' + (S.adev || ''); }
+var SA_DEV = [['', 'Alle Geräte'], ['Handy', 'Handy'], ['Desktop', 'Desktop']];
+function saKey(){ return rgOf().key + '|' + (S.asrc || '') + '|' + (S.adev || ''); }
 function loadFlow(f){
   if(!REMOTE || !sb || f.demo) return;
   var k = saKey(); f._flow = f._flow || {}; var c = f._flow[k];
   if(c && (c.loading || Date.now() - c.at < 60000)) return;
   f._flow[k] = {loading:true, at:Date.now(), data:c && c.data};
-  var args = {p_funnel:f.id, p_days:S.adays || 30}; if(S.asrc) args.p_source = S.asrc; if(S.adev) args.p_device = S.adev;
+  var args = {p_funnel:f.id, p_from:rgOf().a, p_to:rgOf().b}; if(S.asrc) args.p_source = S.asrc; if(S.adev) args.p_device = S.adev;
   sb.rpc('funnel_flow', args).then(function(r){
     f._flow[k] = r.error ? {missing:true, at:Date.now()} : {data:r.data || {}, at:Date.now()};
     if(S.view === 'analytics' && S.afid === f.id && S.amode === 'smart') render();
   });
 }
 /* Gleichbleibende Beispielzahlen für Demo-Funnels (gleicher Funnel, gleiche Zahlen) */
-function flowDemo(f){
-  var seed = 0; String(f.id).split('').forEach(function(ch){ seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; });
+function flowDemo(f, dev, share){
+  dev = dev == null ? (S.adev || '') : dev;
+  var seed = 0, rg = rgOf(); (String(f.id) + (rg.k === '30' ? '' : rg.key)).split('').forEach(function(ch){ seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; });
   var rnd = function(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  var days = S.adays || 30, dv = S.adev === 'Handy' ? .72 : S.adev === 'Desktop' ? .28 : 1;
-  var vis = f.pages.filter(function(p){ return !p.hidden; }), n = Math.round((days * 38 + rnd() * 40) * dv), cur = n;
+  var days = rg.n, dv = (dev === 'Handy' ? .72 : dev === 'Desktop' ? .28 : 1) * (share == null ? 1 : share);
+  var vis = f.pages.filter(function(p){ return !p.hidden; }), n = Math.round((days * 38 + rnd() * 20) * dv), cur = n;
   var d = {days:days, sessions:n, reach:{}, exits:{}, secs:{}, trans:[], focus:{}, errors:{}, quit:{}, picks:[], devices:{}, demo:true};
   vis.forEach(function(p, i){
     var forms = p.blocks.filter(function(b){ return b.type === 'input'; });
@@ -46,7 +47,7 @@ function flowData(f){
   if(f.demo || !REMOTE) return {data:flowDemo(f)};
   loadFlow(f); var c = (f._flow || {})[saKey()];
   if(c && c.data) return {data:c.data, loading:c.loading};
-  if(c && c.missing){ loadInsights(f); var ins = f._ins && f._ins.data; return {fallback:true, data:ins ? {days:90, sessions:ins.sessions, starts:ins.starts, leads:ins.leads, reach:ins.reach, exits:ins.exits, secs:ins.secs} : null, loading:!ins}; }
+  if(c && c.missing){ var ig = insGet(f, ''), ins = ig.data; if(ig.err) return {err:ig.err}; return {fallback:true, data:ins ? { sessions:ins.sessions, starts:ins.starts, leads:ins.leads, reach:ins.reach, exits:ins.exits, secs:ins.secs} : null, loading:!ins}; }
   return {loading:true, data:null};
 }
 function saPct(a, b, dig){ if(!b) return '–'; var v = a / b * 100; return (dig ? v.toFixed(dig).replace('.', ',') : Math.round(v)) + ' %'; }
@@ -116,16 +117,16 @@ function smartHtml(f){
   var fd = flowData(f), d = fd.data, h = '<div class="sa'+(S._saK === f.id + saKey() ? '' : ' sa-in')+'">';
   S._saK = f.id + saKey();
   var seg = function(list, cur, a){ return '<div class="seg" role="group">' + list.map(function(x){ return '<button class="'+(String(cur || '') === String(x[0]) ? 'on' : '')+'" data-a="'+a+'" data-v="'+x[0]+'" aria-pressed="'+(String(cur || '') === String(x[0]))+'">'+x[1]+'</button>'; }).join('') + '</div>'; };
-  h += '<div class="sa-bar">'+seg(SA_DAYS, S.adays || 30, 'saDays')+seg(SA_DEV, S.adev || '', 'saDev')
+  h += '<div class="sa-bar">'+seg(SA_DEV, S.adev || '', 'saDev')
     + (S.asrc ? '<span class="sa-chip">'+I('sliders', 13)+'Nur '+esc(srcName(S.asrc))+'<button data-a="asrc" data-v="" aria-label="Quellenfilter entfernen">'+I('x', 12)+'</button></span>' : '')
     + '<span class="sp"></span>'+(fd.loading && d ? '<span class="sa-upd">Aktualisiere …</span>' : '')+(d && d.demo ? '<span class="demo-note">'+I('info', 13)+'Beispielzahlen</span>' : '')+'</div>';
+  if(fd.err) return h + rgErr(fd.err) + '</div>';
   if(!d) return h + '<div class="sa-skel"><i></i><i></i><i></i><i></i></div></div>';
-  if(fd.fallback && (S.adays || 30) !== 90) h += '<div class="callout">'+I('info')+'<div>Bis Smart Analytics freigeschaltet ist, zeigen die Zahlen die letzten 90 Tage'+(S.adev ? ', alle Geräte' : '')+'.</div></div>';
   var m = flowModel(f, d), tips = flowTips(f, m, d, fd.fallback);
   if(!m.base) return h + '<div class="card sa-empty">'+I('sparkles', 22)+'<h3>Noch keine Besuche im Zeitraum</h3><p>Sobald Besucher den Live-Funnel öffnen, erscheint hier der Verlauf Seite für Seite.</p></div></div>';
   /* Kennzahlen */
   var tile = function(l, v, s){ return '<div class="sa-k"><span>'+l+'</span><b>'+v+'</b><em>'+s+'</em></div>'; };
-  h += '<div class="sa-ks">'+tile('Besuche', fmtNum(m.base), 'letzte '+(d.days || S.adays || 30)+' Tage')
+  h += '<div class="sa-ks">'+tile('Besuche', fmtNum(m.base), rgOf().n > 1 ? rgOf().n+' Tage' : 'an diesem Tag')
     + tile('Gestartet', saPct(m.starts, m.base), fmtNum(m.starts)+' Besucher')
     + tile('Anfragen', fmtNum(m.leads), saPct(m.leads, m.base, 1)+' Abschlussquote')
     + tile('Größter Verlust', m.worst ? esc(saTxt(m.worst.name)) : '–', m.worst ? fmtNum(m.worst.e)+' Besucher springen ab' : 'kein Ausreißer')+'</div>';

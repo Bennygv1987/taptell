@@ -11,7 +11,7 @@ function funnelQuery(){ return funnelSource().select(FUNNEL_COLS + (HAS_TRASH ==
    denselben Wert, damit nur echte Änderungen gespeichert werden. */
 /* Nur Kennzahlen neu holen: Aufrufe, Starts, Abschlüsse je Funnel und neue Anfragen. Entwürfe bleiben unangetastet. */
 async function refreshStats(){
-  db.funnels.forEach(function(f){ delete f._ins; delete f._insS; delete f._ab; delete f._flow; });
+  RG_ALL = {last:RG_ALL.last}; db.funnels.forEach(rgClear);
   if(!REMOTE || !sb) return;
   var q = await Promise.all([sb.rpc('funnel_stats'), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(500)]);
   q.forEach(function(r){ if(r.error) throw r.error; });

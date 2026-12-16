@@ -91,7 +91,7 @@ function resetData(fids, label){
   if(!fids.length){ toast('Keine Funnels zum Zurücksetzen'); return; }
   confirmBox('Daten zurücksetzen?', 'Für ' + label + ' werden ' + ls.length + (ls.length === 1 ? ' Eintrag' : ' Einträge') + ' und ' + fmtNum(views) + ' Aufrufe samt Statistik dauerhaft gelöscht. Funnels, Design, Codes und Einstellungen bleiben erhalten.', 'Zurücksetzen', function(){
     db.leads = db.leads.filter(function(l){ return fids.indexOf(l.funnelId) < 0; });
-    db.funnels.forEach(function(f){ if(fids.indexOf(f.id) < 0) return; f.stats = {views:0, starts:0, completes:0, pages:{}, daily:{}, clicks:{}}; delete f._ins; delete f._insS; });
+    db.funnels.forEach(function(f){ if(fids.indexOf(f.id) < 0) return; f.stats = {views:0, starts:0, completes:0, pages:{}, daily:{}, clicks:{}}; rgClear(f); delete f._insL; }); RG_ALL = {};
     save(true);
     if(REMOTE && sb) sb.from('events').delete().in('funnel_id', fids).then(function(r){ if(r.error) toast('Aufrufe konnten nicht gelöscht werden: ' + r.error.message); });
     render(); toast(label.charAt(0).toUpperCase() + label.slice(1) + ' zurückgesetzt: ' + ls.length + (ls.length === 1 ? ' Eintrag' : ' Einträge') + ' und alle Aufrufe gelöscht');

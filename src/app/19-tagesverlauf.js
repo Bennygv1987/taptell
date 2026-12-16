@@ -1,12 +1,9 @@
 /* ---------- Tagesverlauf: Besuche eines Tages je Stunde ----------
    Daten aus funnel_day (supabase/tagesverlauf.sql). Ein Besuch zählt zu der Stunde, in der er begonnen hat. */
-function dayOk(k){ return /^20\d\d-\d\d-\d\d$/.test(k || '') && k <= dayKey(Date.now()); }
-function dayCur(){ return dayOk(S.aday) ? S.aday : dayKey(Date.now()); }
+function dayCur(){ return rgOf().a; }
 function dayDemo(f, k){
-  var seed = 11; (f.id + k).split('').forEach(function(ch){ seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; });
-  var rnd = function(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  var W = [0,0,0,0,0,0,.2,.5,.9,1.1,1.2,1.4,1.8,1.5,1.2,1.3,1.6,2,2.4,3,3.2,2.6,1.4,.5], d = {}, last = k === dayKey(Date.now()) ? new Date().getHours() : 23;
-  for(var h = 0; h <= last; h++){ var v = Math.round(W[h] * (.5 + rnd())); if(!v) continue; var s = Math.round(v * (.3 + rnd() * .3)), m = Math.round(v * .7); d[h] = {v:v, s:s, l:s && rnd() > .72 ? 1 : 0, src:{meta:m}}; if(v - m) d[h].src.direkt = v - m; }
+  var x = insDemo(f, S.asrc || ''), last = k === dayKey(Date.now()) ? new Date().getHours() : 23, w = RG_HW.map(function(v, h){ return h > last ? 0 : v || .01; }), V = rgSpread(x.sessions, w), T = rgSpread(x.starts, w), L = rgSpread(x.leads, w), d = {};
+  V.forEach(function(v, h){ if(!v) return; var m = S.asrc ? v : Math.round(v * .7); d[h] = {v:v, s:Math.min(v, T[h]), l:Math.min(v, L[h]), src:{}}; d[h].src[S.asrc || 'meta'] = m; if(v - m) d[h].src.direkt = v - m; });
   return d;
 }
 function dayData(f, k){
@@ -25,7 +22,7 @@ function daySum(d){ var t = {v:0, s:0, l:0, top:null, src:{}}; for(var h = 0; h 
 function dayResult(f){
   var k = dayCur(), c = dayData(f, k), d = c.data, fb = isFbF(f);
   if(c.err === 'missing') return '<p class="sub">'+(isAdmin() ? 'Für den Tagesverlauf einmal <b>supabase/tagesverlauf.sql</b> in Supabase ausführen.' : 'Der Tagesverlauf wird bald freigeschaltet.')+'</p>';
-  if(c.err) return '<p class="sub">Die Zahlen konnten nicht geladen werden. <button class="btn sm" data-a="dayGo" data-v="'+k+'">Erneut versuchen</button></p>';
+  if(c.err) return '<p class="sub">Die Zahlen konnten nicht geladen werden. <button class="btn sm" data-a="rgRetry">Erneut versuchen</button></p>';
   if(!d) return '<div class="dayc load"></div>';
   var t = daySum(d), today = k === dayKey(Date.now()), now = new Date().getHours(), mx = 1, h, sel = S.ahour != null && d[S.ahour] ? S.ahour : null;
   for(h = 0; h < 24; h++) mx = Math.max(mx, d[h] ? +d[h].v : 0);
@@ -38,15 +35,5 @@ function dayResult(f){
   return out + '</div>';
 }
 function dayHtml(f){
-  var k = dayCur(), today = dayKey(Date.now());
-  return '<div class="card daycard"><div class="ch"><h3>Tagesverlauf</h3><p>Besuche je Stunde</p><span class="sp"></span><div class="legend"><span><i class="lv"></i>Besuche</span><span><i class="ll"></i>'+(isFbF(f) ? 'Feedbacks' : 'Anfragen')+'</span></div><div class="dayn noprint"><button class="ibtn" data-a="dayStep" data-v="-1" aria-label="Tag zurück" title="Tag zurück">'+I('left', 15)+'</button><input class="inp" type="date" id="aday" aria-label="Tag" max="'+today+'" value="'+k+'"><button class="ibtn" data-a="dayStep" data-v="1" aria-label="Tag vor" title="Tag vor"'+(k >= today ? ' disabled' : '')+'>'+I('right', 15)+'</button><button class="btn sm" data-a="dayGo" data-v="'+today+'"'+(k === today ? ' disabled' : '')+'>Heute</button></div></div><div class="cb" id="dayres" aria-live="polite">'+dayResult(f)+'</div></div>';
-}
-/* Tag wechseln: nur diese Karte neu zeichnen, das Datumsfeld behält beim Tippen den Fokus */
-function daySet(k, keepInput){
-  var f = getF(S.afid), today = dayKey(Date.now()); if(!f || !dayOk(k)) return;
-  S.aday = k === today ? null : k; S.ahour = null;
-  var i = document.getElementById('aday'), n = $$('.dayn [data-v="1"]')[0], t = $$('.dayn [data-a="dayGo"]')[0];
-  if(i && !keepInput) i.value = k; if(n) n.disabled = k >= today; if(t) t.disabled = k === today;
-  var c = f._day && f._day[k + '|' + (S.asrc || '')]; if(c && c.err) delete f._day[k + '|' + (S.asrc || '')];
-  dayPaint(f);
+  return '<div class="card daycard"><div class="ch"><h3>Tagesverlauf</h3><p>Besuche je Stunde</p><span class="sp"></span><div class="legend"><span><i class="lv"></i>Besuche</span><span><i class="ll"></i>'+(isFbF(f) ? 'Feedbacks' : 'Anfragen')+'</span></div></div><div class="cb" id="dayres" aria-live="polite">'+dayResult(f)+'</div></div>';
 }
