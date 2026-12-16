@@ -4368,6 +4368,8 @@ FP.pathAnswers = function(f, answers, path){
   Object.keys(answers || {}).forEach(function(k){ if(onPath[k] || !known[k]) out[k] = answers[k]; });
   return out;
 };
+/* Nur die besuchten Seiten: Zwei Zweige dürfen denselben Feld-Schlüssel haben, im Eingang steht die Antwort trotzdem nur einmal */
+FP.onPath = function(f, path){ return Object.assign({}, f, {pages:(f.pages||[]).filter(function(pg){ return path.indexOf(pg.id) >= 0; })}); };
 
 FP.money = function(n, cur){
   try { return new Intl.NumberFormat('de-DE',{style:'currency',currency:cur||'EUR',maximumFractionDigits:0}).format(n||0); }
@@ -6590,8 +6592,8 @@ FP.mount = function(root, f, opts){
     st.done = true; clearTimeout(rsT); try{ localStorage.removeItem(resumeKey); }catch(e){}
     var path = st.hist.concat([st.i]).map(function(i){ return pages[i] && pages[i].id; }).filter(Boolean);
     var ans = FP.pathAnswers(f, st.answers, path);
-    var r = FP.readable(f, ans), tot = FP.computeTotal(f, ans);
-    var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(f, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000), times:lapTimes()};
+    var fp = FP.onPath(f, path), r = FP.readable(fp, ans), tot = FP.computeTotal(f, ans);
+    var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(fp, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000), times:lapTimes()};
     if(D && D.qs.length) r.push({key:'chatfragen', label:'Fragen im Chat', value:D.qs.join(' · '), type:'input', inputType:'textarea'});
     r.forEach(function(x){
       if(x.inputType === 'email' && !lead.email) lead.email = x.value;
