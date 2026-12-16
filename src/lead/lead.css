@@ -1,7 +1,6 @@
 /* Lead ohne Login (taptell.de/lead): eine Karte, ein Hauptknopf, Status darunter */
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{--bg:#f5f5f7;--card:#fff;--ink:#16161a;--mut:#65656e;--line:#ececf0;--soft:#f5f5f8;--ok:#1c7a48;--okb:#e8f6ee;--err:#a3243b;--ac:#16161a;--aci:#fff;--ease-out:cubic-bezier(.23,1,.32,1);color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0c0c0e;--card:#17171a;--ink:#f4f4f6;--mut:#a0a0aa;--line:#29292e;--soft:#222226;--ok:#7bd6a1;--okb:#16291f;--err:#ff9dad;--ac:#f4f4f6;--aci:#16161a;color-scheme:dark}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -14,7 +13,7 @@ main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0
 .card{background:var(--card);border-radius:24px;padding:24px 22px;box-shadow:0 1px 2px rgba(20,20,30,.04),0 16px 40px -28px rgba(20,20,30,.22)}
 .card.in{animation:in 320ms var(--ease-out) both}@keyframes in{from{opacity:0;transform:translateY(8px)}}
 .who{display:flex;align-items:center;gap:14px}
-.av{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--soft);font-weight:600;font-size:16px}
+.av{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;overflow:hidden;background:var(--soft)}.av svg{display:block;width:100%;height:100%;stroke:none}
 h1{margin:0;font-size:21px;line-height:1.25;letter-spacing:-.018em;font-weight:650;overflow-wrap:anywhere}
 .who p{margin:2px 0 0;font-size:13px;color:var(--mut)}
 .total{margin-left:auto;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -44,6 +43,6 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
 .test{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--mut);font-size:12.5px;text-align:center}
 .sk i{display:block;height:14px;border-radius:7px;background:var(--soft);margin:12px 0}.sk i:nth-child(1){width:55%;height:22px}.sk i:nth-child(2){width:38%}.sk i:nth-child(3){height:60px;border-radius:16px}.sk i:nth-child(4){height:52px;border-radius:16px}
 @media (hover:hover) and (pointer:fine){.acts a:hover,.st button:not([aria-checked=true]):hover{background:var(--line)}.undo:hover{text-decoration:underline}}
-@media (max-width:430px){.card{padding:22px 18px}.who{gap:12px}.av{width:42px;height:42px;font-size:14px}h1{font-size:19px}.total{font-size:15px}}
+@media (max-width:430px){.card{padding:22px 18px}.who{gap:12px}.av{width:44px;height:44px}h1{font-size:19px}.total{font-size:15px}}
 @media (max-width:360px){.card{padding:20px 16px}.who .total{display:none}}
 @media (prefers-reduced-motion:reduce){.card.in,.done{animation:fade 180ms ease both}@keyframes fade{from{opacity:0}}*{transition-duration:0s!important}}

@@ -12,6 +12,7 @@ var digits = function(p){ p = String(p || '').replace(/[^\d+]/g, ''); return p; 
 var wa = function(p){ p = digits(p); return 'https://wa.me/' + (p[0] === '+' ? p.slice(1) : p.slice(0, 2) === '00' ? p.slice(2) : p[0] === '0' ? '49' + p.slice(1) : p); };
 var lum = function(h){ var n = [1, 3, 5].map(function(i){ var v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2]; };
 
+/*%%AVATAR%%*/
 function call(fn, body){
   if(DEMO) return Promise.resolve(demo(fn, body));
   return fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, {method:'POST', headers:{'Content-Type':'application/json', apikey:C.supabaseAnonKey}, body:JSON.stringify(Object.assign({p_token:KEY}, body)), cache:'no-store', referrerPolicy:'no-referrer'})
@@ -30,9 +31,9 @@ function stHtml(){
 function paint(){ app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); }
 function view(){
   var b = L.brand || {}, name = L.name || (L.feedback ? 'Anonym' : 'Unbekannt'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
-  /* Markenfarbe nur, wenn sich der Knopf damit von der Karte abhebt */
-  var dark = matchMedia('(prefers-color-scheme: dark)').matches, lu = /^#[0-9a-f]{6}$/i.test(b.color || '') ? lum(b.color) : -1, rs = document.documentElement.style;
-  if(lu >= 0 && (dark ? lu > .07 : lu < .6)){ rs.setProperty('--ac', b.color); rs.setProperty('--aci', lu > .3 ? '#16161a' : '#ffffff'); }
+  /* Markenfarbe nur, wenn sich der Knopf damit von der weißen Karte abhebt */
+  var lu = /^#[0-9a-f]{6}$/i.test(b.color || '') ? lum(b.color) : -1, rs = document.documentElement.style;
+  if(lu >= 0 && lu < .6){ rs.setProperty('--ac', b.color); rs.setProperty('--aci', lu > .3 ? '#16161a' : '#ffffff'); }
   var acts = (L.phone ? '<a href="tel:' + esc(digits(L.phone)) + '">' + I('tel') + 'Anrufen</a><a href="' + esc(wa(L.phone)) + '" target="_blank" rel="noopener noreferrer">' + I('wa') + 'WhatsApp</a>' : '') + (L.email ? '<a href="mailto:' + esc(L.email) + '">' + I('mail') + 'E-Mail</a>' : '');
   var rows = (L.fields || []).filter(function(x){ return x.value || pic(x.image); }).map(function(x){
     var v = esc(x.value), img = pic(x.image);
@@ -42,7 +43,7 @@ function view(){
   document.title = name + ' · ' + (L.feedback ? 'Feedback' : 'Anfrage');
   app.innerHTML = (DEMO ? '<div class="test">Testansicht mit Beispieldaten. Hier wird nichts gespeichert.</div>' : '')
     + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time></div>'
-    + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + esc(name.split(/\s+/).slice(0, 2).map(function(x){ return x[0] || ''; }).join('').toUpperCase()) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
+    + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + boringAvatar(L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
     + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
     + '<section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section>'
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')

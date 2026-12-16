@@ -193,8 +193,7 @@ print('leads.html erzeugt')
 <meta name="referrer" content="no-referrer">
 <title>Anfrage</title>
 <link rel="icon" href="{mark}">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0e">
+<meta name="theme-color" content="#f5f5f7">
 <link rel="preconnect" href="{_cu}" crossorigin>
 <style>
 {(d/'lead/lead.css').read_text()}</style>
@@ -203,7 +202,7 @@ print('leads.html erzeugt')
 <main id="app"></main>
 <script>window.FS_CONFIG={FCFG};</script>
 <script>(function(){{
-{(d/'lead/lead.js').read_text()}}})();</script>
+{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av)}}})();</script>
 </body>
 </html>
 """)
