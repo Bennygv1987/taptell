@@ -99,8 +99,9 @@
         /* Tracking der Website nur mit Einwilligung (wenn das Cookie-Banner des Funnels aktiv ist) */
         if(FP.allowed(F, 'mkt')) FP.fbLead(eid, {value:lead.total || 0, currency:S.currency || 'EUR'});
         if(window.dataLayer && FP.allowed(F, 'perf')) window.dataLayer.push({event:'taptell_lead', funnel:F.name, value:lead.total || 0});
+        var check = ob && FP.needsPhoneCheck(F, lead) ? sent.then(function(ok){ return ok && FP.phoneCheck(el, FP.phoneAsk(C.supabaseUrl, C.supabaseAnonKey), sent.cid); }) : null;
         if(S.redirect){ var t0 = Date.now(), left = false, leave = function(){ if(left) return; left = true; location.href = S.redirect; };
-          setTimeout(leave, 5000); sent.then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }
+          setTimeout(function(){ if(!document.querySelector('.fp-sms')) leave(); }, 5000); sent.then(function(){ (check || Promise.resolve()).then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }); }
       }});
   }
   /* Popup: Button auf der Seite, Funnel im Fenster bzw. Vollbild auf dem Handy */

@@ -18,7 +18,7 @@ test('Vorbelegung: PLZ und Einwilligung erkannt, Kontaktfelder nie in der Vorsch
   assert.equal(d.zip_key, 'plz'); assert.equal(d.consent_key, 'ok'); assert.deepEqual(d.preview_keys, ['dach']); assert.equal(d.enabled, false); assert.equal(qs[0].label, 'Dach?');
 });
 test('Datenbank: alles gesperrt, Angebot verrät keine Kontaktdaten, Kauf sperrt die Zeile', () => {
-  for(const t of ['market_funnels', 'market_buyers', 'market_offers', 'market_sales', 'market_ledger', 'market_links', 'market_costs']) assert.ok(sql.includes(`create table if not exists public.${t}`) && sql.split("foreach t in array")[1].includes(`'${t}'`));
+  for(const t of ['market_funnels', 'market_buyers', 'market_offers', 'market_sales', 'market_ledger', 'market_links', 'market_costs', 'market_settings', 'market_attempts', 'market_sms']) assert.ok(sql.includes(`create table if not exists public.${t}`) && sql.split("foreach t in array")[1].includes(`'${t}'`));
   const body = n => sql.split(`function public.${n}(`)[1].split('end $$;')[0];
   assert.ok(!/l\.name|l\.data|'lead_id'|'phone', l\.phone/.test(body('market_feed')));
   assert.ok(/left\(o\.zip, 3\)/.test(body('market_feed')));
@@ -43,4 +43,29 @@ test('Eingetragene Leads: nur mit Einwilligung, durch dieselbe Prüfung, ohne Be
   assert.ok(b.includes("not in ('Telefonisch','Persönlich','Schriftlich','Online')") && b.includes("o.status = 'held'") && !b.includes('insert into market_offers'));
   assert.ok(sql.includes("when (new.funnel_id is distinct from 'taptell-manuell') execute function public.notify_new_lead()") && sql.split('function public.market_margin(')[1].includes("f.id <> 'taptell-manuell'"));
   assert.ok(!/INDUSTRIES%%/.test(read('leads.html')));
+});
+
+const mjs = read('src/markt/markt.js'), reach = new Function(mjs.slice(mjs.indexOf('function reach('), mjs.indexOf('const reachHtml')) + ';return reach;')();
+test('Rückrufzeit: jetzt, heute, morgen, sonntags nie „jetzt“', () => {
+  const at = (d, h) => new Date(2026, 11, d, h), t = (c, d, h) => (reach(c, at(d, h)) || {}).t; // 16.12.2026 ist ein Mittwoch
+  assert.equal(reach('', at(16, 12)), null); assert.equal(t('17 bis 19 Uhr', 16, 12), 'Heute 17 bis 19 Uhr'); assert.equal(t('17 - 19 Uhr', 16, 18), 'Jetzt gut erreichbar'); assert.equal(t('8 bis 12 Uhr', 16, 13), 'Morgen 8 bis 12 Uhr');
+  assert.equal(t('Abends', 16, 12), 'Heute abends'); assert.equal(t('Jederzeit', 16, 12), 'Jetzt gut erreichbar'); assert.equal(t('Jederzeit', 20, 12), 'Tagsüber jederzeit'); assert.equal(t('8 bis 12 Uhr', 19, 13), 'Montag 8 bis 12 Uhr'); assert.equal(t('Nur am Samstag', 16, 12), 'Nur am Samstag');
+});
+test('Mitteilungen: Orte wie im Marktplatz, Dashboard und Marktplatz getrennt, keine Kontaktdaten', () => {
+  const fn = read('supabase/functions/lead-notify/index.ts'), map = (s, re) => re.exec(s)[1];
+  assert.equal(map(fn, /const REGION[^=]*= (\{[^}]*\})/), map(mjs, /const REGION = (\{[^}]*\})/)); assert.ok(fn.includes('.eq(app, true)'));
+  const push = sql.split('function public.market_push_targets(')[1].split('$$;')[0]; assert.ok(!/l\.name|l\.phone|l\.email/.test(push));
+});
+test('SMS-Code: Nummer kommt aus der Datenbank, Code wird nur als Prüfsumme weitergegeben, ohne Schlüssel passiert nichts', () => {
+  const fn = read('supabase/functions/phone-check/index.ts');
+  assert.ok(!/body\.(phone|to)\b/.test(fn) && fn.includes("if (!env('SMS_API_KEY')) return json({ off: true });") && !/console\.\w+\([^)]*(code|data\.to)/.test(fn));
+  const open = sql.split('if r.proname in (')[1].split(')')[0]; for(const n of ['market_sms_begin', 'market_sms_check', 'market_refund', 'market_push_targets', 'market_guarantee_state']) assert.ok(!open.includes("'" + n + "'"), n);
+  assert.ok(sql.split('function public.market_settings_save(')[1].split('end $$;')[0].includes('market_need_admin()'));
+});
+test('SMS-Code nur bei deutscher Handynummer und eingeschaltetem Funnel', () => {
+  const p = read('src/player.js'), F = {}; new Function('FP', p.split('\n').find(l => l.startsWith('FP.needsPhoneCheck')))(F); const on = {settings:{sms:true}}, n = (x, f) => F.needsPhoneCheck(f || on, {phone:x});
+  assert.ok(n('0151 23456789') && n('+49 151 23456789') && n('+49 (0)151/23456789') && n('0049 171 2345678')); assert.ok(!n('0911 123456') && !n('+43 151 23456789') && !n('') && !n('0151 23456789', {settings:{}}));
+});
+test('App: eigenes Manifest, Service Worker öffnet das Angebot', () => {
+  const m = JSON.parse(read('leads.webmanifest')); assert.equal(m.scope, '/leads'); assert.ok(read('leads.html').includes('rel="manifest" href="/leads.webmanifest"')); assert.ok(read('sw.js').includes('offer:data.offer'));
 });

@@ -18,7 +18,8 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localho
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); PUSH.bip = e; });
 window.addEventListener('appinstalled', function(){ PUSH.bip = null; toast('TapTell ist jetzt als App installiert'); });
 
-async function pushSub(){ if(!pushOk()) return null; try{ var r = await navigator.serviceWorker.ready; return await r.pushManager.getSubscription(); }catch(e){ return null; } }
+/* Dieselbe Anmeldung nutzt auch TapTell Leads (src/markt/). tt.push.nur = nur der Marktplatz hat sie auf diesem Gerät eingeschaltet. */
+async function pushSub(){ if(!pushOk() || localStorage.getItem('tt.push.nur')) return null; try{ var r = await navigator.serviceWorker.ready; return await r.pushManager.getSubscription(); }catch(e){ return null; } }
 async function pushState(){
   if(!pushOk()) return 'unsupported';
   if(isIOS() && !isStandalone()) return 'ios-install';
@@ -41,10 +42,11 @@ async function pushEnable(){
   if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64key(key)});
   var j = sub.toJSON(), r = await sb.rpc('save_push_subscription', {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_ua:navigator.userAgent.slice(0, 200)});
   if(r.error) throw new Error(r.error.message);
+  localStorage.removeItem('tt.push.nur');
 }
 async function pushDisable(){
   var sub = await pushSub();
-  if(sub){ if(REMOTE) await sb.rpc('delete_push_subscription', {p_endpoint:sub.endpoint}); await sub.unsubscribe(); }
+  if(sub){ if(REMOTE) await sb.rpc('delete_push_subscription', {p_endpoint:sub.endpoint}); if(localStorage.getItem('tt.push.markt')) localStorage.setItem('tt.push.nur', '1'); else await sub.unsubscribe(); }
   localStorage.removeItem('tt.push.demo');
 }
 async function pushTest(){

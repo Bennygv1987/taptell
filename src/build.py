@@ -163,6 +163,11 @@ def _leads(demo):
 <title>TapTell Leads</title>
 <script>try{{document.documentElement.setAttribute('data-theme',localStorage.getItem('tt-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}}catch(e){{}}</script>
 <link rel="icon" href="{mark}">
+<link rel="manifest" href="/leads.webmanifest">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leads">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <link rel="stylesheet" href="{font}family=Geist:wght@400;500;600;700&display=swap">

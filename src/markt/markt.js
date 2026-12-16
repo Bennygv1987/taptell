@@ -24,8 +24,29 @@ const INDUSTRIES = /*%%INDUSTRIES%%*/[];
 const STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
 const REASONS = ['Nummer falsch', 'Nicht erreichbar', 'Doppelt erhalten', 'Kein Interesse angefragt', 'Angaben falsch'];
 
+/* Bild je Branche (assets/icons3d) und Farbton der Fläche dahinter */
+const PIC = {'Schreinerei & Tischlerei':['tools', 'apri'], 'Bau & Ausbau':['brick', 'apri'], 'Garten- & Landschaftsbau':['seedling', 'mint'], 'Solar & Energie':['sun', 'apri'], 'Sanitär, Heizung, Klima':['shower', 'sky'], 'Elektro':['bolt', 'apri'], 'Möbel & Einrichtung':['house', 'brand'], 'Immobilien':['key', 'apri'], 'Gastronomie':['coffee', 'rose'], 'Hotellerie':['bell', 'apri'], 'Freizeit & Tourismus':['flag', 'sky'], 'Einzelhandel':['cart', 'rose'], 'Gesundheit & Pflege':['heart', 'rose'], 'Beauty & Wellness':['sparkles', 'rose'], 'Fitness & Sport':['trophy', 'mint'], 'Automobil':['car', 'sky'], 'Dienstleistung':['handshake', 'brand'], 'Agentur':['rocket', 'brand']};
+const pic = (b, cls) => { const p = PIC[b] || ['briefcase', 'brand']; return '<span class="pic p-' + p[1] + (cls ? ' ' + cls : '') + '" aria-hidden="true"><img src="/assets/icons3d/' + p[0] + '.webp" width="96" height="96" alt="" decoding="async"></span>'; };
+/* Wunschzeit für den Rückruf auf jetzt bezogen: „Jetzt gut erreichbar“, „Heute 17 bis 19 Uhr“, „Morgen …“ */
+function reach(cb, now){
+  const t = String(cb || '').trim(); if(!t) return null;
+  if(/samstag|sonntag|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|werktag/i.test(t)) return {t, now:false};
+  const h = now.getHours() + now.getMinutes() / 60, sun = now.getDay() === 0, W = {vormittag:[9, 12], morgens:[8, 11], nachmittag:[14, 17], abend:[17, 20]}, r = [];
+  if(/jederzeit|egal|immer/i.test(t)) return !sun && h >= 8 && h < 20 ? {t:'Jetzt gut erreichbar', now:true} : {t:'Tagsüber jederzeit', now:false};
+  t.replace(/(\d{1,2})(?:[:.]\d\d)?(?:\s*uhr)?\s*(?:bis|-|–|und)\s*(\d{1,2})/gi, (m, a, b) => { if(+a < +b && +b <= 24) r.push([+a, +b, a + ' bis ' + b + ' Uhr']); });
+  if(!r.length) Object.keys(W).forEach(k => { if(new RegExp(k, 'i').test(t)) r.push([W[k][0], W[k][1], {vormittag:'vormittags', morgens:'morgens', nachmittag:'nachmittags', abend:'abends'}[k]]); });
+  if(!r.length && /mittag/i.test(t)) r.push([12, 14, 'mittags']);
+  if(!r.length) return {t, now:false};
+  r.sort((a, b) => a[0] - b[0]);
+  if(!sun && r.some(x => h >= x[0] && h < x[1])) return {t:'Jetzt gut erreichbar', now:true};
+  const next = !sun && r.find(x => h < x[0]); if(next) return {t:'Heute ' + next[2], now:false};
+  return {t:(now.getDay() === 6 ? 'Montag ' : 'Morgen ') + r[0][2], now:false};
+}
+const reachHtml = (x, s) => { const r = reach(x.callback, new Date()); return r ? '<span class="cbk' + (r.now ? ' now' : '') + '">' + I('clock', s || 14) + esc(r.t) + '</span>' : ''; };
+const seal = (x, s) => x.phone_ok ? '<span class="seal" title="Die Person hat ihre Nummer mit einem Code aus einer SMS bestätigt">' + I('shield', s || 14) + 'Nummer bestätigt</span>' : '';
+
 let sb = null, call = null, seen = null, pollT = null;
-const S = {me:null, user:null, tab:'markt', as:null, flt:'alle', sort:'neu', q:'', st:'all', ast:'all', feed:[], mine:{sales:[], ledger:[]}, adm:null, mar:null, days:30};
+const S = {me:null, user:null, tab:'markt', lay:'karten', as:null, flt:'alle', sort:'neu', q:'', st:'all', ast:'all', feed:[], mine:{sales:[], ledger:[]}, adm:null, mar:null, days:30};
 const buyer = () => S.me && S.me.client;
 const asArg = () => S.as ? {p_client:S.as} : {};
 
@@ -87,7 +108,7 @@ function drawer(html, o){
     bg.onclick = d._close; d.addEventListener('click', e => { if(e.target.closest('[data-x]')) return d._close(); const n = e.target.closest('[data-nav]'); if(n) d._nav(+n.dataset.nav); });
     d.focus({preventScroll:true});
   }
-  d.setAttribute('aria-label', o.label); d._leave = o.leave || null; d._nav = k => { const n = ids[pos + k]; if(n) o.open(n); };
+  d.setAttribute('aria-label', o.label); d._leave = o.leave || null; d._called = null; d._nav = k => { const n = ids[pos + k]; if(n) o.open(n); };
   return d;
 }
 function dialog(o){
@@ -103,7 +124,7 @@ function dialog(o){
 /* ---------- Rahmen: Seitenleiste wie im Dashboard ---------- */
 const admin = () => S.me.admin && !S.as;
 function navItems(){
-  if(admin()) return [['a-leads', 'Alle Leads', 'inbox', S.adm.offers.length], ['a-sales', 'Verkäufe', 'receipt', S.adm.sales.filter(s => s.claim === 'open').length], ['a-buyers', 'Käufer', 'folder', S.adm.buyers.length], ['a-funnels', 'Funnels', 'funnel', S.adm.funnels.length], ['a-links', 'Vorschau-Links', 'link', (S.adm.links || []).length], ['a-margin', 'Rentabilität', 'trendUp', S.mar ? S.mar.funnels.filter(f => margin(f).k === 'bad').length : 0]];
+  if(admin()) return [['a-leads', 'Alle Leads', 'inbox', S.adm.offers.length], ['a-sales', 'Verkäufe', 'receipt', S.adm.sales.filter(s => s.claim === 'open').length], ['a-buyers', 'Käufer', 'folder', S.adm.buyers.length], ['a-funnels', 'Funnels', 'funnel', S.adm.funnels.length], ['a-links', 'Vorschau-Links', 'link', (S.adm.links || []).length], ['a-margin', 'Rentabilität', 'trendUp', S.mar ? S.mar.funnels.filter(f => margin(f).k === 'bad').length : 0]].concat(S.adm.settings ? [['a-rules', 'Regeln', 'settings']] : []);
   return [['markt', 'Marktplatz', 'zap', S.feed.length], ['meine', 'Meine Leads', 'users', S.mine.sales.filter(s => s.status === 'neu' && !s.claim).length], ['konto', 'Guthaben', 'wallet']];
 }
 function sideHtml(){
@@ -121,9 +142,9 @@ function paint(first){
   const m = $('#main'); if(!m) return; const nav = navItems(); if(!nav.some(n => n[0] === S.tab)) S.tab = nav[0][0];
   $('.side').innerHTML = sideHtml();
   $('.mtop').innerHTML = '<img class="lg-m" src="' + MARK + '" alt="" aria-hidden="true"><b>Leads</b><span style="flex:1"></span>' + (S.as ? '<button class="btn sm" data-a="asEnd">Zur Admin-Ansicht</button>' : '') + (buyer() ? '<button class="btn sm" data-a="tab" data-v="konto">' + eur(buyer().balance) + '</button>' : '') + '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">' + I(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 16) + '</button><a class="btn ghost sm ic" href="/app" title="Zum Dashboard">' + I('ext', 16) + '</a>';
-  $('.tabbar').innerHTML = nav.map(n => '<button class="' + (S.tab === n[0] ? 'on' : '') + '" data-a="tab" data-v="' + n[0] + '">' + I(n[2], 20) + '<span>' + (({'a-leads':'Leads', 'a-links':'Links', 'a-margin':'Marge'})[n[0]] || n[1]) + '</span></button>').join('');
+  $('.tabbar').innerHTML = nav.map(n => '<button class="' + (S.tab === n[0] ? 'on' : '') + '" data-a="tab" data-v="' + n[0] + '">' + I(n[2], 20) + '<span>' + (({'a-leads':'Leads', 'a-sales':'Verkauf', 'a-links':'Links', 'a-margin':'Marge'})[n[0]] || n[1]) + '</span></button>').join('');
   const act = document.activeElement, inQ = act && act.id === 'q' ? act.selectionStart : null, top = m.scrollTop;
-  m.innerHTML = '<div class="page v3 cts">' + {markt:vMarkt, meine:vMine, konto:vKonto, 'a-leads':vaLeads, 'a-sales':vaSales, 'a-buyers':vaBuyers, 'a-funnels':vaFunnels, 'a-links':vaLinks, 'a-margin':vaMargin}[S.tab]() + '</div>';
+  m.innerHTML = '<div class="page v3 cts">' + {markt:vMarkt, meine:vMine, konto:vKonto, 'a-leads':vaLeads, 'a-sales':vaSales, 'a-buyers':vaBuyers, 'a-funnels':vaFunnels, 'a-links':vaLinks, 'a-margin':vaMargin, 'a-rules':vaRules}[S.tab]() + '</div>';
   if(inQ != null){ const q = $('#q'); if(q){ q.focus(); q.setSelectionRange(inQ, inQ); } }
   m.scrollTop = first ? 0 : top; mount(m.firstChild, first);
 }
@@ -143,6 +164,7 @@ function balance(to){
 }
 
 /* ---------- Marktplatz ---------- */
+const PHONE = matchMedia('(max-width: 760px)'), list = () => S.lay === 'liste' && !PHONE.matches; /* auf dem Handy immer Karten */
 function shown(){
   const by = {neu:(a, b) => Date.parse(b.created_at) - Date.parse(a.created_at), score:(a, b) => b.score - a.score, preis:(a, b) => a.price - b.price}[S.sort];
   return S.feed.filter(o => (S.flt === 'alle' || (S.flt === 'top' ? o.score >= 80 : S.flt === 'heute' ? day(o.created_at) : o.max === 1)) && hit([o.branch, place(o.zip), o.zip, ...o.preview.map(x => x.value)])).sort(by);
@@ -151,42 +173,72 @@ function vMarkt(){
   const b = buyer(), f = S.feed, l = shown(), avg = f.length ? Math.round(f.reduce((n, o) => n + o.score, 0) / f.length) : 0;
   const area = b.zips.length ? 'PLZ ' + b.zips.slice(0, 4).join(', ') + (b.zips.length > 4 ? ' und mehr' : '') : 'ganz Deutschland';
   return ph('Marktplatz', esc(b.branches.length ? b.branches.join(', ') : 'Alle Branchen') + ' aus ' + esc(area) + '. Du zahlst nur, was du freischaltest.')
-    + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Verfügbar', '0', 'passend zu deinem Gebiet', num(f.length)) + card('', 'sky', 'clock', 'Neu heute', '0', 'in den letzten 24 Stunden', num(f.filter(o => day(o.created_at)).length)) + card('', 'mint', 'star', 'Ø Score', '0', f.filter(o => o.score >= 80).length + ' davon sehr gut', num(avg)) + card('', 'apri', 'wallet', 'Guthaben', eur(b.balance), S.mine.sales.length + ' Leads freigeschaltet') + '</section>'
-    + '<div class="card ctl hrv"><div class="ctb">' + seg('flt', S.flt, [['alle', 'Alle', f.length], ['heute', 'Neu', f.filter(o => day(o.created_at)).length], ['top', 'Score ab 80', f.filter(o => o.score >= 80).length], ['ex', 'Exklusiv', f.filter(o => o.max === 1).length]])
-    + '<select class="inp" data-sort aria-label="Sortierung">' + [['neu', 'Neueste zuerst'], ['score', 'Bester Score'], ['preis', 'Günstigste zuerst']].map(x => '<option value="' + x[0] + '"' + (S.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>' + search('Ort, PLZ, Angabe …') + '</div>'
-    + (l.length ? table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], l.map(o => '<tr data-a="open" data-id="' + esc(o.id) + '"' + (S.fresh && S.fresh.has(o.id) ? ' class="fresh"' : '') + '><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</small><span class="wm">' + ways(o) + '</span></div></div></td>'
+    + pushCard() + '<section class="hks mhide">' + card('hi', 'brand', 'inbox', 'Verfügbar', '0', 'passend zu deinem Gebiet', num(f.length)) + card('', 'sky', 'clock', 'Neu heute', '0', 'in den letzten 24 Stunden', num(f.filter(o => day(o.created_at)).length)) + card('', 'mint', 'star', 'Ø Score', '0', f.filter(o => o.score >= 80).length + ' davon sehr gut', num(avg)) + card('', 'apri', 'wallet', 'Guthaben', eur(b.balance), S.mine.sales.length + ' Leads freigeschaltet') + '</section>'
+    + '<div class="' + (list() ? 'card ctl' : 'ocw') + ' hrv"><div class="ctb">' + seg('flt', S.flt, [['alle', 'Alle', f.length], ['heute', 'Neu', f.filter(o => day(o.created_at)).length], ['top', 'Score ab 80', f.filter(o => o.score >= 80).length], ['ex', 'Exklusiv', f.filter(o => o.max === 1).length]])
+    + '<select class="inp" data-sort aria-label="Sortierung">' + [['neu', 'Neueste zuerst'], ['score', 'Bester Score'], ['preis', 'Günstigste zuerst']].map(x => '<option value="' + x[0] + '"' + (S.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>' + search('Ort, PLZ, Angabe …') + '<span class="layt" role="group" aria-label="Darstellung">' + [['karten', 'grid', 'Karten'], ['liste', 'list', 'Liste']].map(x => '<button data-a="lay" data-v="' + x[0] + '" aria-pressed="' + (S.lay === x[0]) + '" title="' + x[2] + '" aria-label="' + x[2] + '">' + I(x[1], 16) + '</button>').join('') + '</span></div>'
+    + (l.length ? !list() ? '<div class="ocs">' + l.map(offerCard).join('') + '</div>' : table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], l.map(o => '<tr data-a="open" data-id="' + esc(o.id) + '"' + (S.fresh && S.fresh.has(o.id) ? ' class="fresh"' : '') + '><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</small><span class="wm">' + ways(o) + '</span></div></div></td>'
       + '<td class="hm cans"><span class="csum two">' + o.preview.slice(0, 4).map(x => esc(x.value)).join(' · ') + '</span></td><td class="hm">' + ways(o) + '</td>'
       + '<td class="pr"><div class="mprice"><span><b>' + eur(o.price) + '</b><small>' + slots(o) + '</small></span><button class="btn pri sm" data-a="open" data-id="' + esc(o.id) + '" aria-label="' + esc(o.branch + ', ' + place(o.zip)) + ' freischalten">Freischalten</button></div></td></tr>'))
       : empty('inbox', f.length ? 'Nichts gefunden' : 'Gerade ist nichts Neues da', f.length ? 'Probier einen anderen Filter.' : 'Sobald eine passende Anfrage eingeht, erscheint sie hier von selbst.')) + '</div>';
+}
+/* Angebot als Karte: Bild, Ort, drei Angaben, Erreichbarkeit, Preis */
+function offerCard(o){
+  return '<article class="oc' + (S.fresh && S.fresh.has(o.id) ? ' fresh' : '') + '" data-a="open" data-id="' + esc(o.id) + '">' + '<div class="och">' + pic(o.branch) + '<span class="oct">' + (Date.now() - Date.parse(o.created_at) < 36e5 ? '<em class="new">Neu</em>' : '') + (o.max === 1 ? '<em>Exklusiv</em>' : '<em>' + slots(o) + '</em>') + '</span>' + ring(o.score) + '</div>'
+    + '<div class="ocb"><h3><button data-a="open" data-id="' + esc(o.id) + '">' + esc(o.branch) + '</button></h3><p class="ocp">' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</p><ul>' + o.preview.slice(0, 3).map(x => '<li><span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></li>').join('') + '</ul></div>'
+    + '<div class="ocr">' + (seal(o) || ways(o)) + reachHtml(o) + '</div><div class="ocf"><b>' + eur(o.price) + '</b><span class="btn pri">Ansehen</span></div></article>';
 }
 const hero = (av, title, meta, more) => '<div class="ldhero" style="--d:0">' + av + '<h2>' + esc(title) + '</h2><div class="ldmeta">' + meta.join('<span class="dot"></span>') + '</div>' + (more || '') + '</div>';
 function openOffer(id){
   const o = S.feed.find(x => x.id === id); if(!o) return;
   const b = buyer(), g = grade(o.score), ok = b.balance >= o.price;
-  const d = drawer(hero(ring(o.score, true), o.branch, ['<span class="ldk t-brand">' + I('lock', 12) + slots(o) + '</span>', '<span>' + esc(place(o.zip)) + '</span>', '<span>' + ago(o.created_at) + '</span>', '<span>' + left(o.expires_at) + '</span>'], '<div id="ct">' + veil(o) + '</div>')
+  const d = drawer(hero('<span class="hpic">' + pic(o.branch, 'big') + ring(o.score, true) + '</span>', o.branch, ['<span class="ldk t-brand">' + I('lock', 12) + slots(o) + '</span>', '<span>' + esc(place(o.zip)) + '</span>', '<span>' + ago(o.created_at) + '</span>', '<span>' + left(o.expires_at) + '</span>'], '<div id="ct">' + veil(o) + '</div>' + (o.phone_ok || o.callback ? '<div class="trust">' + seal(o, 16) + reachHtml(o, 16) + '</div>' : '') + (S.me.guarantee && o.parts[0] && o.parts[0].p > 0 ? '<p class="gline">' + I('undo', 15) + '<span><b>Erreichbarkeits-Garantie.</b> ' + S.me.guarantee.tries + ' Anrufe' + (S.me.guarantee.days > 1 ? ' an ' + S.me.guarantee.days + ' Tagen' : '') + ' ohne Erfolg: Guthaben zurück.</span></p>' : ''))
     + sec('Angaben', answers(o.preview), 1, o.preview.length) + sec('Score ' + o.score + ' · ' + g[0], parts(o.parts) + (o.by_score ? '<p class="ldnone" style="margin-top:6px">Der Preis richtet sich nach dem Score: je besser die Daten, desto höher.</p>' : ''), 2), {id, ids:shown().map(x => x.id), open:openOffer, label:o.branch + ', ' + place(o.zip),
-    foot:'<div><b>' + eur(o.price) + '</b><small>' + (ok ? 'Danach noch ' + eur(b.balance - o.price) : 'Guthaben: ' + eur(b.balance)) + '</small></div><button class="btn mgo" id="go"' + (ok ? '' : ' disabled') + '>' + I('lock', 16) + (ok ? 'Freischalten' : 'Guthaben reicht nicht') + '</button>'});
-  $('#go', d).onclick = async e => {
-    const btn = e.currentTarget; btn.classList.add('busy'); btn.disabled = true;
+    foot:'<div><b>' + eur(o.price) + '</b><small>' + (ok ? 'Danach noch ' + eur(b.balance - o.price) : 'Guthaben: ' + eur(b.balance)) + '</small></div>' + (ok && TOUCH.matches ? '<div class="slide" id="go" role="button" tabindex="0" aria-label="Für ' + eur(o.price) + ' freischalten"><span class="sll">Zum Freischalten schieben</span><span class="slk">' + I('right', 22) + '</span></div>' : '<button class="btn mgo" id="go"' + (ok ? '' : ' disabled') + '>' + I('lock', 16) + (ok ? 'Freischalten' : 'Guthaben reicht nicht') + '</button>')});
+  const btn = $('#go', d), slid = btn.classList.contains('slide') ? slider(btn, () => go()) : null; if(!slid) btn.onclick = () => go();
+  const go = async () => {
+    btn.classList.add('busy'); btn.disabled = true;
     try{
       const sale = await call('market_buy', Object.assign({p_offer:o.id, p_price:o.price}, asArg()));
       S.feed = S.feed.filter(x => x.id !== o.id); S.mine.sales.unshift(sale); S.mine.ledger.unshift({amount:-sale.price, kind:'purchase', note:'', at:sale.created_at});
       balance(b.balance - sale.price);
       if($('#go') !== btn) return toast('Freigeschaltet, du findest den Lead unter „Meine Leads“');
       $('#ct', d).innerHTML = contact(sale, true); $('.db', d).scrollTo({top:0, behavior:CALM.matches ? 'auto' : 'smooth'});
-      $('.mbuy', d).innerHTML = '<div><b>Freigeschaltet</b><small>Gespeichert unter „Meine Leads“</small></div><button class="btn" id="tom">Öffnen</button>';
-      $('#tom', d).onclick = () => { S.tab = 'meine'; paint(); openSale(sale.id); };
-      const a = $('.ldacts a', d); if(a) a.focus({preventScroll:true});
-    }catch(err){ btn.classList.remove('busy'); btn.disabled = false; oops(err); if(/vergeben|angeboten|Preis/.test(err.message)){ d._close(); load().catch(() => {}); } }
+      const more = '<button class="btn" id="tom">Lead öffnen</button>', toSale = () => { S.tab = 'meine'; paint(); openSale(sale.id); };
+      $('.mbuy', d).classList.add('done'); $('.mbuy', d).innerHTML = sale.contact && sale.contact.phone ? calls(sale) + more : '<div><b>Freigeschaltet</b><small>Gespeichert unter „Meine Leads“</small></div>' + more;
+      $('#tom', d).onclick = toSale; d._called = toSale;
+      const a = $('.mbuy a, .ldacts a', d); if(a) a.focus({preventScroll:true});
+    }catch(err){ btn.classList.remove('busy'); btn.disabled = false; if(slid) slid(); oops(err); if(/vergeben|angeboten|Preis/.test(err.message)){ d._close(); load().catch(() => {}); } }
   };
 }
-const tel = p => String(p).replace(/[^\d+]/g, ''), wa = p => 'https://wa.me/' + tel(p).replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '49');
+const tel = p => String(p).replace(/[^\d+]/g, ''), wa = (x, p) => 'https://wa.me/' + tel(p).replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '49') + '?text=' + encodeURIComponent('Guten Tag' + (x.contact.name ? ' ' + x.contact.name : '') + ', hier ist ' + (buyer() && buyer().name || 'Ihr Fachbetrieb') + '. Sie haben eine Anfrage zum Thema ' + x.branch + ' gestellt. Wann passt es Ihnen für ein kurzes Gespräch?');
+/* Anrufen und WhatsApp groß in der Fußleiste. Danach fragt die Detailansicht, ob es geklappt hat. */
+const calls = x => '<a class="btn mgo" data-a="call" data-id="' + esc(x.id) + '" data-k="call" href="tel:' + esc(tel(x.contact.phone)) + '">' + I('tel', 18) + 'Anrufen</a><a class="btn mwa" data-a="call" data-id="' + esc(x.id) + '" data-k="whatsapp" href="' + esc(wa(x, x.contact.phone)) + '" target="_blank" rel="noopener">' + I('wa', 18) + 'WhatsApp</a>';
+/* Kauf per Wisch: folgt dem Finger 1:1, lässt sich jederzeit wieder greifen, zwei Drittel des Wegs sind Pflicht, damit kein Versehen Geld kostet. Ohne Wischen: zweimal tippen oder Eingabetaste. */
+const TOUCH = matchMedia('(hover: none) and (pointer: coarse)');
+function slider(el, run){
+  const k = $('.slk', el), l = $('.sll', el), txt = l.textContent; let x = 0, x0 = 0, at = 0, tr = [], on = false, armed = 0, done = false, raf = 0;
+  const max = () => el.clientWidth - k.offsetWidth - 2 * k.offsetLeft, set = v => { x = v; k.style.transform = 'translateX(' + v + 'px)'; el.style.setProperty('--p', Math.max(0, Math.min(1, v / max())).toFixed(3)); };
+  /* Feder ohne Nachschwingen, übernimmt die Geschwindigkeit des Fingers */
+  const spring = (to, v, end) => { cancelAnimationFrame(raf); if(CALM.matches){ set(to); return end && end(); } let t0 = performance.now(); const w = 18, step = t => { const dt = Math.min(.032, (t - t0) / 1000); t0 = t; v += (-w * w * (x - to) - 2 * w * v) * dt; set(x + v * dt); if(Math.abs(x - to) < .5 && Math.abs(v) < 8){ set(to); return end && end(); } raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
+  const commit = v => { if(done) return; done = true; el.classList.add('go'); try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} spring(max(), v || 0); run(); };
+  el.addEventListener('pointerdown', e => { if(done || on) return; on = true; cancelAnimationFrame(raf); el.setPointerCapture(e.pointerId); x0 = e.clientX; at = x; tr = [[e.timeStamp, e.clientX]]; });
+  el.addEventListener('pointermove', e => { if(!on || done) return; const m = max(), v = at + e.clientX - x0; tr.push([e.timeStamp, e.clientX]); if(tr.length > 5) tr.shift(); set(v < 0 ? v * .2 : v > m ? m + (v - m) * .2 : v); });
+  const up = e => {
+    if(!on) return; on = false; if(done) return; const a = tr[0], b = tr[tr.length - 1], v = b[0] > a[0] ? Math.max(-2500, Math.min(2500, (b[1] - a[1]) / (b[0] - a[0]) * 1000)) : 0;
+    if(e.type === 'pointerup' && x > max() * .66 && x + v * .12 > max() * .85) return commit(v);
+    const tap = e.type === 'pointerup' && Math.abs(e.clientX - x0) < 8 && at < 2; spring(0, v);
+    if(tap){ if(Date.now() - armed < 3000 && Date.now() - armed > 250) return commit(0); armed = Date.now(); l.textContent = 'Noch einmal tippen oder schieben'; setTimeout(() => { if(!done && l.isConnected) l.textContent = txt; }, 3000); }
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); commit(0); } });
+  return () => { done = false; el.classList.remove('go'); spring(0, 0); };
+}
 function contact(x, fresh){
   if(!x.contact) return '<div class="veil"><span class="lk">' + I('lock', 16) + '</span><p>' + (x.gone ? 'Die Kontaktdaten wurden auf Wunsch der Person gelöscht.' : 'Reklamation angenommen, dein Guthaben ist zurück.') + '</p></div>';
   const c = x.contact, A = [];
-  if(c.phone) A.push('<a class="lda pri" href="tel:' + esc(tel(c.phone)) + '">' + I('tel') + 'Anrufen</a>', '<a class="lda" href="' + esc(wa(c.phone)) + '" target="_blank" rel="noopener">' + I('wa') + 'WhatsApp</a>');
+  if(c.phone) A.push('<a class="lda pri" data-a="call" data-id="' + esc(x.id) + '" data-k="call" href="tel:' + esc(tel(c.phone)) + '">' + I('tel') + 'Anrufen</a>', '<a class="lda" data-a="call" data-id="' + esc(x.id) + '" data-k="whatsapp" href="' + esc(wa(x, c.phone)) + '" target="_blank" rel="noopener">' + I('wa') + 'WhatsApp</a>');
   if(c.email) A.push('<a class="lda' + (c.phone ? '' : ' pri') + '" href="mailto:' + esc(c.email) + '">' + I('mail') + 'E-Mail</a>');
-  return (fresh ? '<div class="veil rev"><span class="lk">' + I('lock', 16) + '</span><div><b>' + esc(c.name || 'Ohne Namen') + '</b>' + (c.phone ? '<i>' + esc(c.phone) + '</i>' : '') + (c.email ? '<i>' + esc(c.email) + '</i>' : '') + '</div></div>' : '') + '<div class="ldacts' + (fresh ? ' late' : '') + '">' + A.join('') + '</div>';
+  return (fresh ? '<div class="veil rev"><span class="lk">' + I('lock', 16) + '</span><div><b>' + esc(c.name || 'Ohne Namen') + '</b>' + (c.phone ? '<i>' + esc(c.phone) + '</i>' : '') + (c.email ? '<i>' + esc(c.email) + '</i>' : '') + '</div></div>' : '') + (fresh && c.phone ? '' : '<div class="ldacts' + (fresh ? ' late' : '') + '">' + A.join('') + '</div>');
 }
 
 /* ---------- Meine Leads ---------- */
@@ -194,30 +246,49 @@ const CL = {open:['Reklamation läuft', 'mid'], accepted:['Erstattet', 'top'], r
 const pill = (cls, t) => '<span class="hst ' + cls + '">' + esc(t) + '</span>';
 const mineList = () => S.mine.sales.filter(x => (S.st === 'all' || x.status === S.st) && hit([x.contact && x.contact.name, x.contact && x.contact.phone, x.contact && x.contact.email, x.branch, place(x.zip), x.zip]));
 function vMine(){
-  const l = S.mine.sales, c = s => l.filter(x => x.status === s).length, ls = mineList(), spent = l.filter(x => x.claim !== 'accepted').reduce((n, x) => n + x.price, 0), won = c('gewonnen');
-  return ph('Meine Leads', 'Alle freigeschalteten Anfragen, mit Kontakt und Status.') + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Neu', '0', 'noch nicht bearbeitet', num(c('neu'))) + card('', 'sky', 'users', 'In Bearbeitung', '0', 'kontaktiert oder Angebot', num(c('kontaktiert') + c('angebot'))) + card('', 'mint', 'check', 'Gewonnen', '0', won ? eur(Math.round(spent / won)) + ' je Auftrag' : c('verloren') + ' verloren', num(won)) + card('', 'apri', 'wallet', 'Ausgegeben', eur(spent), 'ohne Erstattungen') + '</section>'
+  const l = S.mine.sales, c = s => l.filter(x => x.status === s).length, ls = mineList(), real = l.filter(x => x.claim !== 'accepted'), spent = real.reduce((n, x) => n + x.price, 0), won = real.filter(x => x.status === 'gewonnen'), worth = won.reduce((n, x) => n + (x.value || 0), 0);
+  return ph('Meine Leads', 'Alle freigeschalteten Anfragen, mit Kontakt und Status.') + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Leads gekauft', '0', 'für ' + eur(spent) + ', ohne Erstattungen', num(real.length)) + card('', 'mint', 'check', 'Aufträge', '0', won.length ? Math.round(won.length / real.length * 100) + ' von 100 Leads' : 'Status auf „Gewonnen“ setzen', num(won.length)) + card('', 'sky', 'target', 'Kosten pro Auftrag', won.length ? eur(Math.round(spent / won.length / 100) * 100) : '–', 'alle Leads eingerechnet') + card('', 'apri', 'trendUp', 'Auftragswert', worth ? eur(worth) : '–', worth && spent ? Math.round(worth / spent) + ' € Auftrag je 1 € für Leads' : 'beim Lead eintragen') + '</section>'
     + '<div class="card ctl hrv"><div class="ctb">' + seg('st', S.st, [['all', 'Alle', l.length]].concat(STATUS.map(s => [s[0], s[1], c(s[0])]))) + search('Name, Telefon, Ort …') + '</div>'
-    + (ls.length ? table([['Kontakt'], ['Anfrage', 'hm'], ['Score', 'hm'], ['Status']], ls.map(x => '<tr data-a="sale" data-id="' + esc(x.id) + '"><td><div class="hwho">' + avatar(x.contact ? x.contact.name || x.contact.email : x.id) + '<div><b>' + esc(x.contact ? x.contact.name || 'Ohne Namen' : 'Gesperrt') + '</b><small>' + esc(x.contact ? x.contact.phone || x.contact.email || '' : 'Kontaktdaten nicht mehr verfügbar') + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(x.branch) + '</span><span class="horg">' + I('pin', 12) + esc(place(x.zip)) + '</span></td><td class="hm">' + ring(x.score) + '</td><td data-stop>'
-      + (x.claim ? pill(tone(CL[x.claim][1]), CL[x.claim][0]) : '<select class="hst hsel s-' + x.status + '" data-sst="' + esc(x.id) + '" aria-label="Status">' + STATUS.map(s => '<option value="' + s[0] + '"' + (x.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select>') + '<small class="hwhen">' + ago(x.created_at) + '</small></td></tr>'))
+    + (ls.length ? table([['Kontakt'], ['Anfrage', 'hm'], ['Score', 'hm'], ['Status']], ls.map(x => '<tr data-a="sale" data-id="' + esc(x.id) + '"><td><div class="hwho">' + avatar(x.contact ? x.contact.name || x.contact.email : x.id) + '<div><b>' + esc(x.contact ? x.contact.name || 'Ohne Namen' : 'Gesperrt') + '</b><small>' + esc(x.contact ? x.contact.phone || x.contact.email || '' : 'Kontaktdaten nicht mehr verfügbar') + '</small>' + (x.status === 'neu' && x.contact ? reachHtml(x) : '') + '</div></div></td><td class="hm"><span class="hfn">' + esc(x.branch) + '</span><span class="horg">' + I('pin', 12) + esc(place(x.zip)) + '</span></td><td class="hm">' + ring(x.score) + '</td><td data-stop>'
+      + (x.claim ? pill(tone(CL[x.claim][1]), CL[x.claim][0]) : '<select class="hst hsel s-' + x.status + '" data-sst="' + esc(x.id) + '" aria-label="Status">' + STATUS.map(s => '<option value="' + s[0] + '"' + (x.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select>') + '<small class="hwhen">' + ago(x.created_at) + '</small>' + (x.contact && x.contact.phone ? '<a class="qcall" data-a="call" data-id="' + esc(x.id) + '" data-k="call" href="tel:' + esc(tel(x.contact.phone)) + '" aria-label="' + esc(x.contact.name || 'Lead') + ' anrufen">' + I('tel', 18) + '</a>' : '') + '</td></tr>'))
       : l.length ? empty('inbox', 'Nichts gefunden', 'Probier einen anderen Filter.') : empty('lock', 'Noch nichts freigeschaltet', 'Such dir auf dem Marktplatz eine passende Anfrage aus.', '<button class="btn pri" style="margin-top:10px" data-a="tab" data-v="markt">Zum Marktplatz</button>')) + '</div>';
 }
 const storeSale = x => call('market_sale_update', Object.assign({p_sale:x.id, p_status:x.status, p_notes:x.notes}, asArg())).catch(oops);
+const day2 = t => new Date(t).toLocaleString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+/* Anrufe festhalten. Zählen genug davon, gibt es das Guthaben zurück (Regeln legt der Admin fest). */
+function tries(x){
+  const g = x.guarantee, a = x.attempts || [], K = {call:'Anruf', whatsapp:'WhatsApp', email:'E-Mail'}, live = !x.claim && x.contact, ask = S.ask === x.id, last = a[0];
+  const over = g && Date.parse(g.until) < Date.now(), act = live && x.status !== 'gewonnen' && x.status !== 'verloren';
+  return '<div class="trs' + (ask ? ' ask' : '') + '">' + (ask ? '<b class="trq">Hast du ' + esc(x.contact.name || 'die Person') + ' erreicht?</b>' : '')
+    + (g && !g.reached && !over && live ? '<div class="trg"><span class="trd" role="img" aria-label="' + g.done + ' von ' + g.need + ' Anrufen">' + Array.from({length:g.need}, (_, i) => '<i class="' + (i < g.done ? 'on' : '') + '"></i>').join('') + '</span><p>' + (g.ready ? '<b>Garantie erfüllt.</b> Du bekommst ' + eur(x.price) + ' zurück.' : '<b>' + g.done + ' von ' + g.need + ' Anrufen.</b> Niemanden erreicht, an mindestens ' + (g.need_days === 1 ? 'einem Tag' : g.need_days + ' verschiedenen Tagen') + '? Dann bekommst du ' + eur(x.price) + ' zurück. Gilt bis ' + date(g.until) + '.') + '</p></div>' : '')
+    + (act ? '<div class="trb">' + (g && g.ready ? '<button class="btn pri" data-a="refund" data-id="' + esc(x.id) + '">Guthaben zurückholen</button>' : '<button class="btn" data-a="tried" data-id="' + esc(x.id) + '" data-v="">Nicht erreicht</button>') + '<button class="btn" data-a="tried" data-id="' + esc(x.id) + '" data-v="1">' + I('check', 15) + 'Erreicht</button></div>' : '')
+    + (a.length ? '<ul class="trl">' + a.map((t, i) => '<li><span>' + K[t.kind] + ', ' + (t.reached ? 'erreicht' : 'nicht erreicht') + (g && t.kind === 'call' && !t.reached && !t.counts ? '<small>zählt nicht, unter 2 Stunden Abstand</small>' : '') + '</span><time>' + day2(t.at) + '</time>' + (i === 0 && live && Date.now() - Date.parse(last.at) < 54e4 ? '<button class="btn ghost sm" data-a="untry" data-id="' + esc(x.id) + '">Zurücknehmen</button>' : '') + '</li>').join('') + '</ul>' : '') + '</div>';
+}
+const redo = x => { const d = $('.drw.ld:not(.out)'), b = d && $('.db', d), top = b ? b.scrollTop : 0; if(!d){ paint(); return; } openSale(x.id); d.classList.remove('swap'); $('.db', d).scrollTop = top; };
+const saleAct = async (el, fn, a) => { const x = S.mine.sales.find(y => y.id === el.dataset.id), box = el.parentNode; $$('button', box).forEach(b => { b.disabled = true; }); try{ Object.assign(x, await call(fn, Object.assign({p_sale:x.id}, a, asArg()))); redo(x); return x; }catch(e){ $$('button', box).forEach(b => { b.disabled = false; }); oops(e); } };
+/* Auftragswert: freiwillig, macht aus „gewonnen“ eine Rechnung */
+function askValue(x){
+  dialog({title:'Auftrag gewonnen', sub:'Wie hoch ist der Auftrag ungefähr? Daraus rechnen wir, was dir deine Leads bringen.', ok:'Speichern', body:'<div class="fld"><label for="ov">Auftragswert in Euro</label><input class="inp" id="ov" inputmode="decimal" placeholder="8.500" value="' + (x.value ? (x.value / 100).toLocaleString('de-DE') : '') + '"><div class="hint">Nur für deine eigene Auswertung.</div></div>',
+    run:async bg => { const t = $('#ov', bg).value.trim(), n = t ? cents(t) : null; if(t && !(n >= 0)){ toast('Bitte einen Betrag eingeben'); return false; } await call('market_sale_value', Object.assign({p_sale:x.id, p_value:n}, asArg())); x.value = n; redo(x); }});
+  $('#ov').focus();
+}
 function openSale(id){
   const x = S.mine.sales.find(y => y.id === id); if(!x) return;
   const can = !x.claim && x.contact && Date.parse(x.claim_until) > Date.now(); let t = null;
   const flds = x.fields.filter(y => !x.contact || ![x.contact.email, x.contact.phone, x.contact.name].includes(y.value)), ct = x.contact;
-  const d = drawer(hero(avatar(ct ? ct.name || ct.email : x.id), ct ? ct.name || 'Ohne Namen' : 'Gesperrt', ['<span class="ldk t-brand">' + esc(x.branch) + '</span>', '<span>' + esc([x.zip, region(x.zip)].filter(Boolean).join(' ')) + '</span>', '<span>' + ago(x.created_at) + '</span>', '<b>' + eur(x.price) + '</b>'], contact(x))
+  const d = drawer(hero(avatar(ct ? ct.name || ct.email : x.id), ct ? ct.name || 'Ohne Namen' : 'Gesperrt', ['<span class="ldk t-brand">' + esc(x.branch) + '</span>', '<span>' + esc([x.zip, region(x.zip)].filter(Boolean).join(' ')) + '</span>', '<span>' + ago(x.created_at) + '</span>', '<b>' + eur(x.price) + '</b>'], contact(x) + (ct && (x.phone_ok || x.callback) ? '<div class="trust">' + seal(x, 16) + reachHtml(x, 16) + '</div>' : ''))
     + (x.claim ? sec('Reklamation', '<div class="ldans"><div><span class="k">' + esc(x.claim_reason) + '</span><span class="v">' + CL[x.claim][0] + (x.claim_reply ? '<br>' + esc(x.claim_reply) : '') + '</span></div></div>', 1) : '')
-    + (ct ? sec('Status', '<div class="ldst" role="radiogroup" aria-label="Status">' + STATUS.map(s => '<button role="radio" aria-checked="' + (x.status === s[0]) + '" data-st="' + s[0] + '" class="' + (x.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>').join('') + '</div>', 1)
+    + (ct && ct.phone ? sec('Erreichbarkeit', tries(x), 1) : '')
+    + (ct ? sec('Status', '<div class="ldst" role="radiogroup" aria-label="Status">' + STATUS.map(s => '<button role="radio" aria-checked="' + (x.status === s[0]) + '" data-st="' + s[0] + '" class="' + (x.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>').join('') + '</div>' + (x.status === 'gewonnen' ? '<button class="btn oval" data-a="value" data-id="' + esc(x.id) + '">' + (x.value ? 'Auftragswert: ' + eur(x.value) : I('plus', 15) + 'Auftragswert eintragen') + '</button>' : ''), 1)
       + sec('Kontakt', answers([['Telefon', ct.phone], ['E-Mail', ct.email]].filter(y => y[1]).map(y => ({label:y[0], value:y[1]}))), 2) : '')
     + (flds.length ? sec('Angaben', answers(flds), 3, flds.length) : '') + (ct ? sec('Notiz', '<textarea class="inp ldnote" id="nt" maxlength="4000" placeholder="Was habt ihr besprochen?">' + esc(x.notes) + '</textarea>', 4) : '') + sec('Score ' + x.score, parts(x.parts), 5)
     + sec('Einwilligung', '<p class="ldnone">' + esc(String(x.consent_text || 'Kein Wortlaut gespeichert').replace(/\*\*|==|\[([^\]]+)\]\([^)]+\)/g, '$1')) + '</p><p class="ldnone" style="margin-top:6px">Erteilt am ' + date(x.consent_at) + '</p>', 6)
     + (can ? '<div class="ldfoot"><button class="btn sm" id="cl">' + I('flag', 13) + 'Reklamieren</button><span class="ldnone">' + left(x.claim_until) + ' möglich</span></div>' : ''),
     {id, ids:mineList().map(y => y.id), open:openSale, label:ct ? ct.name : x.branch, leave:() => { if(t){ clearTimeout(t); t = null; storeSale(x); } }});
-  $$('[data-st]', d).forEach(b => { b.onclick = () => { x.status = b.dataset.st; $$('[data-st]', d).forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-checked', y === b); }); storeSale(x); }; });
+  $$('[data-st]', d).forEach(b => { b.onclick = () => { x.status = b.dataset.st; $$('[data-st]', d).forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-checked', y === b); }); storeSale(x); redo(x); if(x.status === 'gewonnen' && !x.value) askValue(x); }; });
   if($('#nt', d)) $('#nt', d).oninput = e => { x.notes = e.target.value; clearTimeout(t); t = setTimeout(() => { t = null; storeSale(x); }, 900); };
   if($('#cl', d)) $('#cl', d).onclick = () => dialog({title:'Lead reklamieren', sub:'Berechtigte Fälle erstatten wir auf dein Guthaben. Danach sind die Kontaktdaten wieder gesperrt.', ok:'Reklamation senden',
-    body:'<div class="fld"><label>Grund</label><select class="inp" id="cr"><option value="">Bitte wählen</option>' + REASONS.map(r => '<option>' + r + '</option>').join('') + '</select></div><div class="fld"><label>Was ist passiert? (optional)</label><textarea class="inp" id="cn" rows="3" maxlength="1000"></textarea></div>',
+    body:'<div class="fld"><label>Grund</label><select class="inp" id="cr"><option value="">Bitte wählen</option>' + REASONS.filter(r => !x.guarantee || r !== 'Nicht erreichbar').map(r => '<option>' + r + '</option>').join('') + '</select>' + (x.guarantee ? '<div class="hint">Niemanden erreicht? Dafür gibt es die Garantie: Trag deine Anrufe unter „Erreichbarkeit“ ein.</div>' : '') + '</div><div class="fld"><label>Was ist passiert? (optional)</label><textarea class="inp" id="cn" rows="3" maxlength="1000"></textarea></div>',
     run:async bg => { if(!$('#cr', bg).value){ toast('Bitte einen Grund wählen'); return false; } Object.assign(x, await call('market_claim', Object.assign({p_sale:x.id, p_reason:$('#cr', bg).value, p_note:$('#cn', bg).value}, asArg()))); toast('Reklamation gesendet'); openSale(x.id); }});
 }
 
@@ -226,7 +297,7 @@ const KIND = {topup:'Aufladung', purchase:'Lead freigeschaltet', refund:'Erstatt
 function vKonto(){
   const b = buyer(), l = S.mine.ledger, sum = k => l.filter(x => x.kind === k).reduce((n, x) => n + Math.abs(x.amount), 0);
   return ph('Guthaben', 'Aufladen und Gebiet ändern übernimmt während der Beta dein Ansprechpartner bei TapTell.') + '<section class="hks">' + card('hi', 'brand', 'wallet', 'Verfügbar', eur(b.balance), 'für neue Leads') + card('', 'sky', 'receipt', 'Ausgegeben', eur(sum('purchase')), l.filter(x => x.kind === 'purchase').length + ' Leads') + card('', 'mint', 'undo', 'Erstattet', eur(sum('refund')), 'aus Reklamationen') + card('', 'apri', 'pin', 'Dein Gebiet', b.zips.length ? esc(b.zips.slice(0, 3).join(', ')) + (b.zips.length > 3 ? ' …' : '') : 'Bundesweit', esc(b.branches.join(', ') || 'Alle Branchen')) + '</section>'
-    + '<div class="card ctl hrv"><div class="hch" style="padding-bottom:14px"><h2>Bewegungen</h2></div>' + (l.length ? table([['Buchung'], ['Datum', 'hm'], ['Betrag', 'r']], l.map(x => '<tr class="still"><td><div class="hwho"><div><b>' + (KIND[x.kind] || '') + '</b><small>' + esc(x.note || '') + '</small></div></div></td><td class="hm">' + date(x.at) + '</td><td class="r"><span class="hval' + (x.amount > 0 ? ' pos' : '') + '">' + (x.amount > 0 ? '+' : '') + eur(x.amount) + '</span></td></tr>')) : empty('wallet', 'Noch keine Bewegungen', 'Aufladungen und Käufe stehen dann hier.')) + '</div>';
+    + '<div class="card hrv npush" id="npush">' + pushPanel() + '</div><div class="card ctl hrv"><div class="hch" style="padding-bottom:14px"><h2>Bewegungen</h2></div>' + (l.length ? table([['Buchung'], ['Datum', 'hm'], ['Betrag', 'r']], l.map(x => '<tr class="still"><td><div class="hwho"><div><b>' + (KIND[x.kind] || '') + '</b><small>' + esc(x.note || '') + '</small></div></div></td><td class="hm">' + date(x.at) + '</td><td class="r"><span class="hval' + (x.amount > 0 ? ' pos' : '') + '">' + (x.amount > 0 ? '+' : '') + eur(x.amount) + '</span></td></tr>')) : empty('wallet', 'Noch keine Bewegungen', 'Aufladungen und Käufe stehen dann hier.')) + '</div>';
 }
 
 /* ---------- Verwaltung (nur Admin) ---------- */
@@ -240,7 +311,7 @@ function vaLeads(){
 }
 function vaSales(){
   const l = S.adm.sales.filter(s => hit([s.client, s.name, s.phone, s.zip])).sort((a, b) => (b.claim === 'open') - (a.claim === 'open'));
-  return ph('Verkäufe', 'Wer welchen Lead gekauft hat. Offene Reklamationen stehen oben.') + '<div class="card ctl hrv"><div class="ctb">' + search('Käufer, Name, PLZ …') + '</div>' + (l.length ? table([['Käufer'], ['Lead', 'hm'], ['Preis', 'hm'], ['Status'], ['', 'r']], l.map(s => '<tr class="still"><td><div class="hwho">' + avatar(s.client) + '<div><b>' + esc(s.client || 'Gelöschter Kunde') + '</b><small>' + ago(s.created_at) + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(s.name || 'Gelöscht') + '</span><span class="horg">' + esc(s.phone || s.email || '–') + '</span></td><td class="hm"><span class="hval">' + eur(s.price) + '</span></td><td>' + (s.claim ? pill(tone(CL[s.claim][1]), CL[s.claim][0]) + '<small class="hwhen" title="' + esc(s.claim_note || '') + '">' + esc([s.claim_reason, s.claim_note].filter(Boolean).join(': ').slice(0, 60)) + '</small>' : pill('s-' + s.status, (STATUS.find(x => x[0] === s.status) || ['', 'Neu'])[1])) + '</td><td class="r">' + (s.claim === 'open' ? '<span class="mact"><button class="btn sm" data-a="dec" data-id="' + esc(s.id) + '" data-v="">Ablehnen</button><button class="btn pri sm" data-a="dec" data-id="' + esc(s.id) + '" data-v="1">Erstatten</button></span>' : '') + '</td></tr>')) : empty('receipt', 'Noch keine Verkäufe', 'Sobald ein Käufer einen Lead freischaltet, steht er hier.')) + '</div>';
+  return ph('Verkäufe', 'Wer welchen Lead gekauft hat. Offene Reklamationen stehen oben.') + '<div class="card ctl hrv"><div class="ctb">' + search('Käufer, Name, PLZ …') + '</div>' + (l.length ? table([['Käufer'], ['Lead', 'hm'], ['Preis', 'hm'], ['Status'], ['', 'r']], l.map(s => '<tr class="still"><td><div class="hwho">' + avatar(s.client) + '<div><b>' + esc(s.client || 'Gelöschter Kunde') + '</b><small>' + ago(s.created_at) + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(s.name || 'Gelöscht') + '</span><span class="horg">' + esc(s.phone || s.email || '–') + '</span></td><td class="hm"><span class="hval">' + eur(s.price) + '</span></td><td>' + (s.claim ? pill(tone(CL[s.claim][1]), CL[s.claim][0]) + '<small class="hwhen" title="' + esc(s.claim_note || '') + '">' + esc([s.claim_reason, s.claim_note].filter(Boolean).join(': ').slice(0, 110)) + '</small>' : pill('s-' + s.status, (STATUS.find(x => x[0] === s.status) || ['', 'Neu'])[1])) + '</td><td class="r">' + (s.claim === 'open' ? '<span class="mact"><button class="btn sm" data-a="dec" data-id="' + esc(s.id) + '" data-v="">Ablehnen</button><button class="btn pri sm" data-a="dec" data-id="' + esc(s.id) + '" data-v="1">Erstatten</button></span>' : '') + '</td></tr>')) : empty('receipt', 'Noch keine Verkäufe', 'Sobald ein Käufer einen Lead freischaltet, steht er hier.')) + '</div>';
 }
 function vaBuyers(){
   const l = S.adm.buyers;
@@ -255,13 +326,13 @@ function vaFunnels(){
 /* Lead von Hand eintragen. Eine Vorlage bringt Fragen, Preis und Score-Regeln eines Funnels mit, damit er wie jeder andere Lead aussieht. */
 async function manual(el){
   el.disabled = true; let T; try{ T = await call('market_manual_form', {}); }catch(e){ return oops(e); }finally{ el.disabled = false; }
-  const v = {template:T.length ? T[0].id : '', ans:{}, rows:[['', ''], ['', ''], ['', '']], max:T.length ? T[0].max : 1, days:T.length ? T[0].days : 7, branch:'', name:'', phone:'', email:'', zip:'', price:'', how:'', day:ymd(Date.now()), note:''};
+  const v = {template:T.length ? T[0].id : '', ans:{}, rows:[['', ''], ['', ''], ['', '']], max:T.length ? T[0].max : 1, days:T.length ? T[0].days : 7, branch:'', name:'', phone:'', email:'', zip:'', price:'', callback:'', how:'', day:ymd(Date.now()), note:''};
   const tp = () => T.find(t => t.id === v.template), clean = s => String(s).replace(/\{[^}]*\}|\*\*|==/g, '').trim();
   const inp = (k, l, x) => '<div class="fld"><label for="m-' + k + '">' + l + '</label><input class="inp" id="m-' + k + '" data-m="' + k + '" value="' + esc(v[k]) + '" ' + (x || '') + '></div>';
   const sel = (k, l, o) => '<div class="fld"><label for="m-' + k + '">' + l + '</label><select class="inp" id="m-' + k + '" data-m="' + k + '">' + o.map(x => '<option value="' + esc(x[0]) + '"' + (String(v[k]) === String(x[0]) ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select></div>';
   const quest = q => '<div class="fld"><label>' + esc(clean(q.label)) + (q.unit ? ' (' + esc(q.unit) + ')' : '') + '</label>' + (q.type === 'choice' ? '<div class="mkch">' + q.options.map(o => '<button type="button" data-q="' + esc(q.key) + '" data-o="' + esc(o) + '" aria-pressed="' + (v.ans[q.key] || []).includes(o) + '">' + esc(clean(o)) + '</button>').join('') + '</div>' : '<input class="inp" inputmode="decimal" data-n="' + esc(q.key) + '" aria-label="' + esc(clean(q.label)) + '" value="' + esc(v.ans[q.key] || '') + '">') + '</div>';
   const body = () => { const t = tp(); return (T.length ? sel('template', 'Vorlage', T.map(x => [x.id, x.name + ' · ' + x.branch]).concat([['', 'Ohne Vorlage']])) : '') + (t ? '' : sel('branch', 'Branche', [['', 'Bitte wählen']].concat(INDUSTRIES.map(x => [x, x]))))
-    + '<div class="dsec">Kontakt</div><div class="row2">' + inp('name', 'Vor- und Nachname', 'maxlength="200"') + inp('zip', 'PLZ', 'inputmode="numeric" maxlength="5"') + '</div><div class="row2">' + inp('phone', 'Telefon', 'type="tel"') + inp('email', 'E-Mail', 'type="email" autocapitalize="none"') + '</div>'
+    + '<div class="dsec">Kontakt</div><div class="row2">' + inp('name', 'Vor- und Nachname', 'maxlength="200"') + inp('zip', 'PLZ', 'inputmode="numeric" maxlength="5"') + '</div><div class="row2">' + inp('phone', 'Telefon', 'type="tel"') + inp('email', 'E-Mail', 'type="email" autocapitalize="none"') + '</div>' + sel('callback', 'Am besten erreichbar', [['', 'Nicht bekannt']].concat(['Jederzeit', '8 bis 12 Uhr', '12 bis 14 Uhr', '14 bis 17 Uhr', '17 bis 19 Uhr', '19 bis 21 Uhr'].map(x => [x, x])))
     + '<div class="dsec">Angaben</div>' + (t ? t.questions.map(quest).join('') || '<div class="hint">Dieser Funnel hat keine Auswahlfragen.</div>' : v.rows.map((r, i) => '<div class="row2" style="margin-bottom:10px"><input class="inp" data-r="' + i + '" data-c="0" aria-label="Frage ' + (i + 1) + '" placeholder="z. B. Dachform" maxlength="120" value="' + esc(r[0]) + '"><input class="inp" data-r="' + i + '" data-c="1" aria-label="Antwort ' + (i + 1) + '" placeholder="z. B. Satteldach" maxlength="160" value="' + esc(r[1]) + '"></div>').join('') + '<button type="button" class="btn sm" data-row>' + I('plus') + 'Weitere Angabe</button><div class="hint">Vor dem Kauf sichtbar, also bitte keine Kontaktdaten eintragen.</div>')
     + '<div class="dsec">Angebot</div><div class="row2">' + inp('price', 'Preis (€)' + (t ? ', leer: ' + (t.min ? 'nach Score ' + eur(t.min) + ' bis ' : '') + eur(t.price) : ''), 'inputmode="decimal"') + sel('max', 'Käufer pro Lead', [[1, 'Exklusiv, ein Käufer'], [2, 'Bis zu 2'], [3, 'Bis zu 3']]) + '</div>' + sel('days', 'Im Angebot für', [[1, '1 Tag'], [3, '3 Tage'], [7, '7 Tage'], [14, '14 Tage'], [30, '30 Tage']])
     + '<div class="dsec">Einwilligung zur Weitergabe</div><div class="row2">' + sel('how', 'Wie erteilt?', [['', 'Bitte wählen'], ['Telefonisch', 'Telefonisch'], ['Persönlich', 'Persönlich'], ['Schriftlich', 'Schriftlich'], ['Online', 'Online']]) + inp('day', 'Wann?', 'type="date" max="' + ymd(Date.now()) + '"') + '</div><div class="hint">Nur eintragen, wenn die Person der Weitergabe an Betriebe wirklich zugestimmt hat. Käufer sehen diese Angabe nach dem Kauf.</div>'
@@ -270,7 +341,7 @@ async function manual(el){
     const t = tp(), err = m => { $('.lerr', bg).textContent = m; $('.lerr', bg).scrollIntoView({block:'nearest'}); return false; };
     const answers = t ? t.questions.map(q => { const a = v.ans[q.key], val = Array.isArray(a) ? a.join(', ') : a ? a + (q.type === 'slider' && q.unit ? ' ' + q.unit : '') : ''; return {key:q.key, label:clean(q.label), value:val, type:q.type}; }).filter(a => a.value) : v.rows.map((r, i) => ({key:'angabe' + (i + 1), label:r[0].trim(), value:r[1].trim(), type:'choice'})).filter(a => a.label && a.value);
     const price = v.price.trim() ? cents(v.price) : null; if(price !== null && !(price > 0)) return err('Bitte einen gültigen Preis eingeben.');
-    let r; try{ r = await call('market_manual_save', {p:{template:v.template, branch:v.branch, name:v.name, phone:v.phone, email:v.email, zip:v.zip.trim(), answers, price_cents:price, max_buyers:+v.max, days:+v.days, consent_how:v.how, consent_day:v.day, note:v.note}}); }catch(e){ return err(e.message); }
+    let r; try{ r = await call('market_manual_save', {p:{template:v.template, branch:v.branch, name:v.name, phone:v.phone, email:v.email, zip:v.zip.trim(), answers, price_cents:price, max_buyers:+v.max, days:+v.days, callback:v.callback, consent_how:v.how, consent_day:v.day, note:v.note}}); }catch(e){ return err(e.message); }
     S.ast = 'all'; S.q = ''; await load().catch(() => {}); toast('Im Angebot: Score ' + r.score + ', ' + eur(r.price));
   }});
   const draw = () => { $('#mf', bg).innerHTML = body(); };
@@ -326,6 +397,73 @@ function topup(id){
   $('#am', bg).select();
 }
 
+/* Regeln für alle Käufe. Garantie-Bedingungen gelten ab dem nächsten Kauf, frühere behalten ihre. */
+function vaRules(){
+  const s = S.adm.settings, on = (k, t) => '<label class="tgl"><span><b>' + t + '</b></span><input type="checkbox" data-rule="' + k + '"' + (s[k] ? ' checked' : '') + '><span class="sw"></span></label>';
+  const pick = (k, l, o) => '<div class="fld"><label for="r-' + k + '">' + l + '</label><select class="inp" id="r-' + k + '" data-rule="' + k + '">' + (o.some(x => x[0] === s[k]) ? o : o.concat([[s[k], String(s[k])]])).map(x => '<option value="' + x[0] + '"' + (String(s[k]) === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>';
+  const n = (a, w) => a.map(x => [x, x + ' ' + w]), box = (ic, t, p, body) => '<section class="card hrv rule"><span class="hic t-brand">' + I(ic, 20) + '</span><div><h2>' + t + '</h2><p>' + p + '</p>' + body + '</div></section>', buyers = S.adm.push_devices || 0;
+  return ph('Regeln', 'Gilt für den ganzen Marktplatz. Änderungen sind sofort gespeichert.') + '<div class="rules">'
+    + box('undo', 'Erreichbarkeits-Garantie', 'Käufer tragen ihre Anrufe ein. Erreichen sie niemanden, kommt das Guthaben zurück.', on('guarantee', 'Garantie anbieten') + (s.guarantee ? '<div class="rrow">' + pick('g_tries', 'Anrufe', n([2, 3, 4, 5], 'Anrufe')) + pick('g_days', 'Verteilt auf', [[1, '1 Tag']].concat(n([2, 3], 'Tage')).filter(x => x[0] <= s.g_tries)) + pick('g_window', 'Frist nach dem Kauf', n([7, 14, 21, 30], 'Tage')) + '</div>' + on('g_auto', 'Sofort erstatten, ohne meine Prüfung') + '<div class="hint">' + (s.g_auto ? 'Das Guthaben geht automatisch zurück, sobald die Bedingungen erfüllt sind.' : 'Du siehst die Anrufzeiten unter „Verkäufe“ und entscheidest selbst.') + ' Geänderte Bedingungen gelten ab dem nächsten Kauf.</div>' : ''))
+    + box('bell', 'Mitteilungen an Käufer', 'Passt ein neuer Lead, meldet sich das Handy des Käufers sofort.', on('push', 'Mitteilungen senden') + '<div class="hint">' + (buyers === 1 ? '1 Gerät ist' : buyers + ' Geräte sind') + ' angemeldet. Jeder Käufer schaltet das selbst ein.</div>')
+    + box('shield', 'Nummern per SMS bestätigen', 'Nach dem Absenden bekommt die Person einen Code. Bestätigte Leads tragen ein Siegel.', on('sms', 'SMS-Codes senden') + (s.sms ? '<div class="rrow">' + pick('sms_day', 'Höchstens in 24 Stunden', n([20, 50, 100, 200, 500], 'SMS')) + '</div>' : '') + '<div class="hint">In den letzten 24 Stunden: ' + (S.adm.sms_24h || 0) + ' SMS. Je Funnel einschalten unter Editor → „Marktplatz“. Ohne hinterlegten SMS-Anbieter wird nichts verschickt.</div>') + '</div>';
+}
+
+/* ---------- App auf dem Handy und Mitteilungen ---------- */
+const PU = {st:'', bip:null, key:null}, DEMO = !!window.TTL_DEMO;
+const store = (k, v) => { try{ if(v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} return null; };
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSub = async () => (await navigator.serviceWorker.ready).pushManager.getSubscription();
+async function pushState(){
+  if(isIOS() && !isApp()) return 'ios'; if(!pushOk()) return 'no'; if(Notification.permission === 'denied') return 'denied';
+  if(DEMO) return store('tt.push.markt') ? 'on' : 'off';
+  try{ return store('tt.push.markt') && Notification.permission === 'granted' && await pushSub() ? 'on' : 'off'; }catch(e){ return 'off'; }
+}
+async function pushDraw(){ PU.st = await pushState(); const n = $('#npush'), c = $('#pcard'); if(n) n.innerHTML = pushPanel(); if(c) c.outerHTML = pushCard() || ''; else if(S.tab === 'markt' && !busy() && buyer() && pushCard()) paint(); }
+async function pushOn(){
+  const p = await Notification.requestPermission(); if(p !== 'granted') throw new Error(p === 'denied' ? 'Mitteilungen sind im Browser blockiert.' : 'Mitteilungen wurden nicht erlaubt.');
+  if(!DEMO){
+    const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription();
+    if(!s){
+      if(!PU.key){ const r = await sb.functions.invoke('lead-notify', {body:{action:'push-key'}}); if(r.error || !r.data || !r.data.key) throw new Error('Mitteilungen sind gerade nicht erreichbar.'); PU.key = r.data.key; }
+      const raw = atob((PU.key + '='.repeat((4 - PU.key.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); s = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:Uint8Array.from(raw, c => c.charCodeAt(0))}); store('tt.push.nur', '1');
+    }
+    const j = s.toJSON(); await call('market_push_save', {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_ua:navigator.userAgent.slice(0, 200)});
+  }
+  store('tt.push.markt', '1');
+}
+async function pushOff(){
+  if(!DEMO){ const s = await pushSub(); if(s && !(await call('market_push_off', {p_endpoint:s.endpoint}))){ await s.unsubscribe(); store('tt.push.nur', null); } }
+  store('tt.push.markt', null);
+}
+const IOSTIP = 'Tippe in Safari auf <b>Teilen</b>, dann auf <b>Zum Home-Bildschirm</b>. Öffne TapTell Leads danach über das neue Symbol.';
+/* Einmaliger Hinweis über den Angeboten, wegklickbar. Als Admin in der Kundenansicht nicht: Das Abo hinge am eigenen Konto. */
+function pushCard(){
+  if((S.as && !DEMO) || store('ttl-hint') || !['off', 'ios'].includes(PU.st)) return '';
+  return '<div class="pcard" id="pcard"><span class="pic p-brand" aria-hidden="true"><img src="/assets/icons3d/bell.webp" width="96" height="96" alt=""></span><div><b>Neue Leads sofort aufs Handy</b><p>' + (PU.st === 'ios' ? IOSTIP : 'Wir melden uns, sobald eine Anfrage zu deinem Gebiet passt.') + '</p></div>' + (PU.st === 'off' ? '<button class="btn pri" data-a="push" data-v="on">Einschalten</button>' : '') + '<button class="btn ghost sm ic" data-a="push" data-v="hide" aria-label="Hinweis ausblenden" title="Ausblenden">' + I('x') + '</button></div>';
+}
+function pushPanel(){
+  if(S.as && !DEMO) return '<div class="np"><div><h2>Mitteilungen</h2><p>Das schaltet der Käufer auf seinem Handy selbst ein.</p></div></div>';
+  const st = PU.st, m = +S.me.push_min || 0, T = {on:'An auf diesem Gerät. Ein Tipp auf die Mitteilung öffnet den Lead.', off:'Wir melden uns, sobald eine Anfrage zu deinem Gebiet passt.', ios:IOSTIP, denied:'Im Browser blockiert. Erlaube Mitteilungen für taptell.de in den Einstellungen.', no:'Dieser Browser kann keine Mitteilungen empfangen.'};
+  return '<div class="np"><div><h2>Mitteilungen</h2><p>' + (T[st] || 'Wird geprüft …') + '</p></div><span class="mact">' + (PU.bip && !isApp() ? '<button class="btn" data-a="push" data-v="app">Als App installieren</button>' : '') + (st === 'on' ? '<button class="btn" data-a="push" data-v="test">Testen</button><button class="btn" data-a="push" data-v="off">Ausschalten</button>' : st === 'off' ? '<button class="btn pri" data-a="push" data-v="on">' + I('bell', 15) + 'Einschalten</button>' : '') + '</span></div>'
+    + (st === 'on' ? '<div class="np npm"><label for="pmin">Nur bei einem Score ab</label><select class="inp" id="pmin" data-pmin>' + [[0, 'Alle Leads'], [60, '60'], [70, '70'], [80, '80'], [90, '90']].map(x => '<option value="' + x[0] + '"' + (m === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>' : '');
+}
+function appStart(){
+  if('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', e => { const m = e.data || {}; if(m.type === 'tt-open-lead' && m.offer) toOffer(m.offer); });
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PU.bip = e; pushDraw(); }); window.addEventListener('appinstalled', () => { PU.bip = null; pushDraw(); });
+  window.addEventListener('hashchange', fromHash); pushDraw();
+}
+/* Tipp auf eine Mitteilung: frisch laden und genau dieses Angebot öffnen */
+async function toOffer(id){
+  if(!S.me || !buyer()) return; try{ await load(true); }catch(e){ return oops(e); }
+  const s = $('.drw:not(.out)'); if(S.feed.some(o => o.id === id)){ S.tab = 'markt'; S.flt = 'alle'; S.q = ''; if(!s) paint(true); openOffer(id); } else toast('Dieser Lead ist leider schon vergeben.');
+}
+function fromHash(){ const m = /^#angebot=([\w-]+)/.exec(location.hash); if(!m) return; history.replaceState(null, '', location.pathname + location.search); toOffer(m[1]); }
+
 /* ---------- Laden, Abgleich, Anmeldung ---------- */
 async function load(quiet){
   const me = await call('market_me', asArg());
@@ -339,6 +477,7 @@ async function load(quiet){
   refresh(quiet); S.fresh = null;
   if(fresh.length) toast(fresh.length === 1 ? 'Neue Anfrage: ' + fresh[0].branch + ', ' + place(fresh[0].zip) : fresh.length + ' neue Anfragen', 'Ansehen', () => { const d = $('.drw'); if(d) d._close(); S.tab = 'markt'; S.sort = 'neu'; S.flt = 'alle'; S.q = ''; paint(true); });
 }
+try{ S.lay = localStorage.getItem('ttl-lay') || 'karten'; }catch(e){}
 let shell = null; function refresh(quiet){ const k = S.as || ''; if(shell !== k || !$('#main')){ shell = k; frame(); } else if(!busy()) paint(); else if(!quiet) paint(); }
 const gate = h => { $('#app').innerHTML = '<div class="login"><div class="lcard"><div class="lbrand"><img class="lg-m" src="' + MARK + '" alt="" aria-hidden="true"><img class="lg-l" src="' + LOGO + '" alt="TapTell"><img class="lg-d" src="' + LOGOW + '" alt="" aria-hidden="true"><span>Leads</span></div>' + h + '</div></div>'; };
 const toApp = '<a class="btn" style="width:100%;justify-content:center;margin-top:16px" href="/app">Zum Dashboard</a>';
@@ -349,13 +488,29 @@ function login(){
   $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lf .btn'); b.disabled = true; const r = await sb.auth.signInWithPassword({email:$('#lm').value.trim().toLowerCase(), password:$('#lp').value}); if(r.error){ b.disabled = false; $('.lerr').textContent = /Invalid login/.test(r.error.message) ? 'E-Mail oder Passwort falsch.' : r.error.message; return; } start(); };
 }
 async function start(){
-  try{ const als = /^#als=(.+)/.exec(location.hash); if(als){ S.as = decodeURIComponent(als[1]); history.replaceState(null, '', location.pathname); } await load(); poll(); }
+  try{ const als = /^#als=(.+)/.exec(location.hash); if(als){ S.as = decodeURIComponent(als[1]); history.replaceState(null, '', location.pathname); } await load(); poll(); appStart(); fromHash(); }
   catch(e){ gate('<h2>Gerade nicht erreichbar</h2><p class="lsub">' + (/market_me|schema cache/i.test(e.message) ? 'Der Marktplatz ist noch nicht eingerichtet.' : 'Bitte versuche es gleich noch einmal.') + '</p>' + toApp); }
 }
 const act = async (el, fn, a) => { el.disabled = true; try{ await call(fn, a); await load(); }catch(e){ el.disabled = false; oops(e); } };
 const show = id => { S.as = id || null; S.q = ''; S.tab = ''; seen = null; load().catch(oops); };
 const ACT = {
   tab(el){ S.tab = el.dataset.v; S.q = ''; paint(true); },
+  lay(el){ S.lay = el.dataset.v; store('ttl-lay', S.lay); paint(); },
+  /* Anruf oder WhatsApp startet der Link selbst, hier nur merken und danach fragen */
+  call(el){ const id = el.dataset.id, d = $('.drw.ld:not(.out)'); S.ask = id; S.kind = el.dataset.k; setTimeout(() => { if(d && d._called) d._called(); else openSale(id); const b = $('.drw .trs.ask'); if(b) b.scrollIntoView({block:'center', behavior:CALM.matches ? 'auto' : 'smooth'}); }, 600); },
+  async tried(el){ const yes = !!el.dataset.v, k = S.ask === el.dataset.id && S.kind || 'call'; S.ask = null; const x = await saleAct(el, 'market_attempt', {p_kind:k, p_reached:yes}); if(x) toast(yes ? 'Eingetragen, Status: ' + STATUS.find(s => s[0] === x.status)[1] : x.guarantee && x.guarantee.ready ? 'Garantie erfüllt' : 'Eingetragen'); },
+  untry(el){ saleAct(el, 'market_attempt_undo', {}); },
+  async refund(el){ const x = await saleAct(el, 'market_guarantee', {}); if(!x) return; if(x.claim === 'accepted'){ toast(eur(x.price) + ' sind zurück auf deinem Guthaben'); load(true).catch(() => {}); } else toast('Gemeldet. Wir prüfen das und erstatten dein Guthaben.'); },
+  value(el){ askValue(S.mine.sales.find(y => y.id === el.dataset.id)); },
+  async push(el){
+    const v = el.dataset.v; el.disabled = true;
+    try{
+      if(v === 'hide') store('ttl-hint', '1');
+      if(v === 'on'){ await pushOn(); toast('Mitteilungen sind an'); } if(v === 'off') await pushOff();
+      if(v === 'app' && PU.bip){ PU.bip.prompt(); await PU.bip.userChoice; PU.bip = null; }
+      if(v === 'test'){ if(DEMO) (await navigator.serviceWorker.ready).showNotification('Solar & Energie · Raum Nürnberg', {body:'Score 100 · 45 € · nur für dich', icon:'/assets/app/icon-192.png', tag:'markt-test', data:{url:location.pathname + '#angebot=o1', offer:'o1'}}); else { const r = await sb.functions.invoke('lead-notify', {body:{action:'push-test', app:'markt'}}); if(r.error || !r.data || !r.data.sent) throw new Error('Kein Gerät erreicht. Schalte die Mitteilungen aus und wieder ein.'); } }
+    }catch(e){ oops(e); } el.disabled = false; pushDraw();
+  },
   flt(el){ S.flt = el.dataset.v; paint(); }, st(el){ S.st = el.dataset.v; paint(); }, ast(el){ S.ast = el.dataset.v; paint(); },
   open(el){ openOffer(el.dataset.id); }, sale(el){ openSale(el.dataset.id); },
   theme(){ const d = document.documentElement, t = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = t; try{ localStorage.setItem('tt-theme', t); }catch(e){} S.pv ? preview() : paint(); },
@@ -374,7 +529,9 @@ document.addEventListener('input', e => { if(e.target.id === 'q'){ S.q = e.targe
 document.addEventListener('change', e => {
   const x = e.target;
   if(x.dataset.sort != null){ S.sort = x.value; paint(); } else if(x.dataset.as != null) show(x.value);
-  else if(x.dataset.sst){ const s = S.mine.sales.find(y => y.id === x.dataset.sst); s.status = x.value; storeSale(s); paint(); }
+  else if(x.dataset.sst){ const s = S.mine.sales.find(y => y.id === x.dataset.sst); s.status = x.value; storeSale(s); paint(); if(s.status === 'gewonnen' && !s.value) askValue(s); }
+  else if(x.dataset.pmin != null){ S.me.push_min = +x.value; call('market_push_min', {p_min:+x.value}).then(() => toast('Gespeichert'), oops); }
+  else if(x.dataset.rule){ const k = x.dataset.rule; call('market_settings_save', {p:{[k]:x.type === 'checkbox' ? x.checked : +x.value}}).then(() => load()).then(() => toast('Gespeichert'), e => { oops(e); load().catch(() => {}); }); }
 });
 /* Tabellenzeilen auch per Tastatur */
 new MutationObserver(() => $$('tr[data-a]:not([tabindex])').forEach(t => { t.tabIndex = 0; })).observe($('#app'), {childList:true, subtree:true});
@@ -397,7 +554,7 @@ function preview(first){
   const body = v.few ? '<div class="card hrv">' + empty('bell', 'Hier kommen bald Anfragen', 'Wir sammeln gerade die ersten für dein Gebiet. Wir sagen dir Bescheid, sobald es losgeht.', S.sent ? '' : '<button class="btn pri" style="margin-top:12px" data-a="join" data-v="few">Sag mir Bescheid</button>') + '</div>'
     : '<section class="hks">' + card('hi', 'brand', 'inbox', 'Im Angebot', v.open, 'jetzt verfügbar', num(v.open)) + card('', 'sky', 'calendar', 'In 30 Tagen', v.month, 'eingegangene Anfragen', num(v.month)) + card('', 'mint', 'star', 'Ø Score', v.score, 'Qualität der Daten bis 100', num(v.score)) + card('', 'apri', 'wallet', 'Preis pro Lead', 'ab ' + eur(v.from), 'du zahlst nur, was du freischaltest') + '</section>'
       + '<div class="card ctl hrv">' + table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], v.offers.map(o => '<tr data-a="join"><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + when(o.day) + '</small><span class="wm">' + ways(o) + '</span></div></div></td><td class="hm cans"><span class="csum two">' + o.preview.map(x => esc(x.value)).join(' · ') + '</span></td><td class="hm">' + ways(o) + '</td><td class="pr"><div class="mprice"><span><b>' + eur(o.price) + '</b><small>' + slots(o) + '</small></span><button class="btn pri sm" data-a="join" aria-label="' + esc(o.branch + ', ' + place(o.zip)) + ' freischalten">Freischalten</button></div></td></tr>')) + (v.open > v.offers.length ? '<div class="pvm">und ' + (v.open - v.offers.length) + ' weitere mit deinem Zugang</div>' : '') + '</div>'
-      + '<section class="pvs hrv">' + [['star', 'Anfrage aussuchen', 'Score, Region und Angaben siehst du vor dem Kauf.'], ['lock', 'Freischalten', 'Danach hast du Name, Telefon und E-Mail. Ohne Abo.'], ['undo', 'Falsche Daten?', 'Innerhalb von 3 Tagen reklamieren, berechtigte Fälle erstatten wir.']].map(x => '<div><span class="hic t-brand">' + I(x[0], 20) + '</span><b>' + x[1] + '</b><p>' + x[2] + '</p></div>').join('') + '</section>'
+      + '<section class="pvs hrv">' + [['star', 'Anfrage aussuchen', 'Score, Region und Angaben siehst du vor dem Kauf.'], ['lock', 'Freischalten', 'Danach hast du Name, Telefon und E-Mail. Ohne Abo.'], ['undo', v.guarantee ? 'Niemand erreicht?' : 'Falsche Daten?', v.guarantee ? 'Nach ' + v.guarantee + ' Anrufen ohne Erfolg bekommst du dein Guthaben zurück. Falsche Daten erstatten wir ebenfalls.' : 'Innerhalb von 3 Tagen reklamieren, berechtigte Fälle erstatten wir.']].map(x => '<div><span class="hic t-brand">' + I(x[0], 20) + '</span><b>' + x[1] + '</b><p>' + x[2] + '</p></div>').join('') + '</section>'
       + (S.sent ? '' : '<div class="pvc hrv"><button class="btn mgo" data-a="join">Zugang anfragen</button></div>');
   $('#app').innerHTML = '<div class="pv">' + head + '<main class="page v3 cts">' + note + sent + title + body + '</main><footer class="pvf"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></footer></div>';
   mount($('.pv .page'), first);

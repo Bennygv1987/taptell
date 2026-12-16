@@ -19,6 +19,9 @@ create index if not exists push_subscriptions_user_idx on public.push_subscripti
 alter table public.push_subscriptions enable row level security;
 drop policy if exists "own read" on public.push_subscriptions;
 create policy "own read" on public.push_subscriptions for select using (user_id = auth.uid());
+-- Dashboard und Marktplatz getrennt (siehe leadmarkt.sql)
+alter table public.push_subscriptions add column if not exists dash boolean not null default true;
+alter table public.push_subscriptions add column if not exists markt boolean not null default false;
 -- Schreiben nur über die Funktionen unten (gleiches Gerät kann den Besitzer wechseln, wenn sich jemand anderes anmeldet)
 
 -- Einstellungen je Person, z. B. {"mute": {"<client_id>": 1, "_none": 1}} = für diese Kunden keine Mitteilungen
@@ -28,12 +31,13 @@ create or replace function public.save_push_subscription(p_endpoint text, p_p256
 returns void language sql security definer set search_path = public as $$
   insert into push_subscriptions(user_id, endpoint, p256dh, auth, ua)
   values (auth.uid(), p_endpoint, p_p256dh, p_auth, left(p_ua, 200))
-  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth, ua = excluded.ua, created_at = now();
+  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth, ua = excluded.ua, dash = true, markt = push_subscriptions.markt and push_subscriptions.user_id = auth.uid(), created_at = now();
 $$;
 
 create or replace function public.delete_push_subscription(p_endpoint text)
 returns void language sql security definer set search_path = public as $$
-  delete from push_subscriptions where endpoint = p_endpoint and user_id = auth.uid();
+  update push_subscriptions set dash = false where endpoint = p_endpoint and user_id = auth.uid();
+  delete from push_subscriptions where endpoint = p_endpoint and user_id = auth.uid() and not markt;
 $$;
 
 create or replace function public.set_push_prefs(p_prefs jsonb)

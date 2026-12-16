@@ -2387,6 +2387,47 @@ FP.mount = function(root, f, opts){
     goTo: function(i){ if(typeof i === 'string'){ var id = HIDDEN[i] || i; i = pages.map(function(p){ return p.id; }).indexOf(id); } if(!pages[i]) return; st.i=i; st.hist=[]; render(); } };
 };
 
+/* Rufnummer per SMS-Code bestätigen (TapTell Leads). Die Anfrage ist da schon gespeichert, der Code ist freiwillig.
+   ask({action, lead, code}) → Promise mit der Antwort der Edge Function phone-check. Löst auf, sobald es weitergehen kann. */
+FP.needsPhoneCheck = function(f, lead){ return !!(f.settings || {}).sms && /^(\+49|0049|0)1[5-7]\d{8,9}$/.test(String(lead.phone || '').replace(/[^\d+]/g, '').replace(/^(\+49|0049)0/, '$1')); };
+FP.phoneCheck = function(el, ask, id){
+  return new Promise(function(done){
+    var t0 = setTimeout(done, 6000); /* antwortet der Server nicht, geht es ohne Code weiter */
+    ask({action:'send', lead:id}).then(function(r){
+      clearTimeout(t0); var host = el.querySelector('.fp') || el;
+      if(!r || !r.sent) return done();
+      var busy = false, again = r.again, box = document.createElement('div'); box.className = 'fp-sms';
+      box.innerHTML = '<form class="fp-smsc" role="dialog" aria-modal="true" aria-labelledby="fpsmsh" novalidate><h2 class="fp-h2" id="fpsmsh">Noch kurz bestätigen</h2><p class="fp-txt">Wir haben dir einen Code an die Nummer mit der Endung ' + r.last + ' geschickt. So wissen wir, dass wir dich erreichen.</p>'
+        + '<input class="fp-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" aria-label="Code aus der SMS" placeholder="000000"><p class="fp-smse" role="alert"></p><button class="fp-btn" type="submit">Bestätigen</button><div class="fp-smsf"><button type="button" class="fp-smsl" data-again>Neuen Code senden</button><button type="button" class="fp-smsl" data-skip>Überspringen</button></div></form>';
+      host.appendChild(box); if(box.scrollIntoView) box.scrollIntoView({block:'nearest'});
+      var inp = box.querySelector('input'), err = box.querySelector('.fp-smse'), ag = box.querySelector('[data-again]'), ok = box.querySelector('[type=submit]'), tick;
+      var hold = function(s){ clearInterval(tick); if(!again){ ag.hidden = true; return; } ag.disabled = true; (function t(){ ag.textContent = s > 0 ? 'Neuer Code in ' + s + ' s' : 'Neuen Code senden'; if(s-- <= 0){ clearInterval(tick); ag.disabled = false; } else if(!tick) tick = setInterval(t, 1000); })(); };
+      var end = function(){ clearInterval(tick); box.classList.add('out'); setTimeout(function(){ box.remove(); done(); }, 200); };
+      var check = function(){
+        var c = inp.value.replace(/\D/g, ''); if(busy) return; if(c.length < 6){ err.textContent = 'Der Code hat 6 Ziffern.'; return; }
+        busy = ok.disabled = true; err.textContent = '';
+        ask({action:'check', lead:id, code:c}).then(function(x){
+          busy = ok.disabled = false; x = x || {};
+          if(x.state === 'ok'){ box.querySelector('.fp-smsc').innerHTML = '<div class="fp-done"><div class="ok">' + IC.ok + '</div><h2 class="fp-h2">Nummer bestätigt</h2></div>'; return setTimeout(end, 1100); }
+          if(x.state === 'wrong'){ err.textContent = 'Der Code stimmt nicht. Bitte prüfe ihn noch einmal.'; inp.select(); }
+          else if(x.state === 'locked' || x.state === 'expired') err.textContent = 'Dieser Code gilt nicht mehr.' + (again ? ' Lass dir einen neuen schicken.' : '');
+          else err.textContent = 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
+        });
+      };
+      box.querySelector('form').addEventListener('submit', function(e){ e.preventDefault(); check(); });
+      inp.addEventListener('input', function(){ inp.value = inp.value.replace(/\D/g, '').slice(0, 6); err.textContent = ''; if(inp.value.length === 6) check(); });
+      box.querySelector('[data-skip]').addEventListener('click', end);
+      ag.addEventListener('click', function(){ ag.disabled = true; ask({action:'send', lead:id}).then(function(x){ x = x || {}; if(x.sent){ again = x.again; inp.value = ''; inp.focus(); err.textContent = 'Ein neuer Code ist unterwegs.'; tick = null; hold(30); } else { err.textContent = x.wait ? 'Bitte warte noch einen Moment.' : 'Gerade lässt sich kein neuer Code senden.'; ag.disabled = !x.wait; } }); });
+      hold(30); try{ inp.focus({preventScroll:true}); }catch(e){}
+    }, function(){ clearTimeout(t0); done(); });
+  });
+};
+/* Aufruf der Edge Function; jeder Fehler heißt: ohne Code weiter */
+FP.phoneAsk = function(url, key){
+  return function(body){ var h = {'Content-Type':'application/json', apikey:key}; if(/^eyJ/.test(key || '')) h.Authorization = 'Bearer ' + key;
+    return fetch(String(url).replace(/\/$/, '') + '/functions/v1/phone-check', {method:'POST', headers:h, body:JSON.stringify(body)}).then(function(r){ return r.json(); }).catch(function(){ return {}; }); };
+};
+
 /* Anfragen gehen nicht verloren: erst auf dem Gerät ablegen, dann senden, bei Netzfehlern mit
    wachsender Pause erneut. Was beim Schließen der Seite noch offen war, reicht flush() beim nächsten
    Aufruf nach. Die Kennung (cid) sorgt dafür, dass der Server jede Anfrage nur einmal speichert.
@@ -2425,7 +2466,8 @@ FP.outbox = function(post, store){
       var copy = JSON.parse(JSON.stringify(lead)), it = {slug:slug, cid:cid(), t:Date.now(), lead:copy};
       copy.cid = it.cid;
       write(read().concat([it]));
-      return send(it);
+      var sent = send(it); sent.cid = it.cid; /* Kennung der gespeicherten Anfrage, z. B. für den SMS-Code */
+      return sent;
     },
     flush: function(){
       var now = Date.now(), keep = read().filter(function(x){ return x && x.cid && x.slug && now - x.t < MAX_AGE; });

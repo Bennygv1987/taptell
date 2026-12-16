@@ -99,8 +99,52 @@ create table if not exists public.market_costs (
 );
 create index if not exists market_costs_funnel_idx on public.market_costs (funnel_id);
 
+-- Regeln für den ganzen Marktplatz, eine Zeile
+create table if not exists public.market_settings (
+  id            boolean primary key default true check (id),
+  guarantee     boolean not null default true,    -- Erreichbarkeits-Garantie für neue Käufe
+  g_tries       int not null default 3 check (g_tries between 2 and 6),
+  g_days        int not null default 2 check (g_days between 1 and 5),      -- an wie vielen verschiedenen Tagen
+  g_window      int not null default 14 check (g_window between 3 and 30),  -- Tage ab Kauf
+  g_auto        boolean not null default false,   -- sofort erstatten, sonst entscheidet der Admin
+  push          boolean not null default true,    -- Mitteilung an passende Käufer
+  sms           boolean not null default false,   -- Rufnummern per SMS bestätigen lassen (braucht SMS_API_KEY)
+  sms_day       int not null default 50 check (sms_day between 1 and 1000)  -- höchstens so viele SMS in 24 Stunden
+);
+insert into public.market_settings default values on conflict do nothing;
+alter table public.market_funnels add column if not exists callback_key text;                 -- Auswahlfrage „Wann erreichen wir dich?“
+alter table public.market_funnels add column if not exists sms boolean not null default false; -- Nummer nach dem Absenden per Code bestätigen
+alter table public.market_offers add column if not exists callback text;
+alter table public.market_offers add column if not exists phone_ok_at timestamptz;             -- Code aus der SMS stimmte
+alter table public.market_sales add column if not exists guarantee jsonb;                      -- Bedingungen zum Zeitpunkt des Kaufs
+alter table public.market_sales add column if not exists value_cents bigint check (value_cents between 0 and 10000000000);
+create table if not exists public.market_attempts (
+  id         bigint generated always as identity primary key,
+  sale_id    text not null references public.market_sales(id) on delete cascade,
+  kind       text not null check (kind in ('call','whatsapp','email')),
+  reached    boolean not null,
+  counts     boolean not null default false,  -- zählt für die Garantie: Anruf mit mindestens 2 Stunden Abstand
+  created_by uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists market_attempts_sale_idx on public.market_attempts (sale_id, created_at);
+-- Versendete Codes, nur als Prüfsumme
+create table if not exists public.market_sms (
+  id         bigint generated always as identity primary key,
+  lead_id    text not null references public.leads(id) on delete cascade,
+  phone_hash text not null,
+  code_hash  text not null,
+  tries      int not null default 0,
+  ok_at      timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists market_sms_at_idx on public.market_sms (created_at);
+-- Geräte: Mitteilungen vom Dashboard und vom Marktplatz sind getrennt wählbar
+alter table public.push_subscriptions add column if not exists dash boolean not null default true;
+alter table public.push_subscriptions add column if not exists markt boolean not null default false;
+
 do $$ declare t text; begin
-  foreach t in array array['market_funnels','market_buyers','market_offers','market_sales','market_ledger','market_links','market_costs'] loop
+  foreach t in array array['market_funnels','market_buyers','market_offers','market_sales','market_ledger','market_links','market_costs','market_settings','market_attempts','market_sms'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
@@ -137,7 +181,7 @@ create or replace function public.market_intake(p_lead text) returns void
 language plpgsql security definer set search_path = public as $$
 declare
   l leads; c market_funnels; tpl market_funnels; man jsonb; f funnels; fl jsonb; parts jsonb := '[]'::jsonb; prev jsonb := '[]'::jsonb;
-  z text; tel text; mail text; held text; ctext text; k text; v text; x jsonb; r record;
+  z text; tel text; mail text; held text; ctext text; cb text; k text; v text; x jsonb; r record;
   tel_ok boolean; mail_ok boolean; name_ok boolean; dur numeric;
   pts int; sum_p int := 0; sum_m int := 0; n_all int := 0; n_hit int := 0;
 begin
@@ -149,7 +193,7 @@ begin
   if l.funnel_id = 'taptell-manuell' then
     man := l.data->'market'; if man is null then return; end if;
     select * into tpl from market_funnels where funnel_id = man->>'template';
-    if found then c.signals := tpl.signals; c.preview_keys := tpl.preview_keys - coalesce(tpl.zip_key, ''); else c.signals := '{}'; c.preview_keys := man->'preview_keys'; end if;
+    if found then c.signals := tpl.signals; c.preview_keys := tpl.preview_keys - coalesce(tpl.zip_key, ''); c.callback_key := tpl.callback_key; else c.signals := '{}'; c.preview_keys := man->'preview_keys'; end if;
     c.branch := man->>'branch'; c.price_cents := (man->>'price_cents')::int; c.min_price_cents := (man->>'min_price_cents')::int;
     c.max_buyers := (man->>'max_buyers')::int; c.days := (man->>'days')::int; c.zip_key := 'plz'; c.consent_key := 'weitergabe';
   end if;
@@ -183,8 +227,12 @@ begin
       and ((tel_ok and market_phone(l2.phone) = tel) or (mail_ok and lower(trim(l2.email)) = mail))
   ) then held := 'Doppelte Anfrage'; end if;
 
+  -- Wunschzeit für den Rückruf: nur aus Auswahlfragen, damit nie eine Nummer oder ein Name hineinrutscht
+  select left(y->>'value', 80) into cb from jsonb_array_elements(fl) y where y->>'key' = c.callback_key and y->>'type' = 'choice' and coalesce(y->>'value', '') <> '' limit 1;
+  if man is not null and coalesce(man->>'callback', '') <> '' then cb := left(man->>'callback', 80); end if;
+
   -- Vorschau: nur Auswahl, Regler, Bewertung und Zahlen. Freitext und Kontaktfelder nie, auch nicht bei falscher Einstellung.
-  for r in select e.v as k, e.n from jsonb_array_elements_text(c.preview_keys) with ordinality e(v, n) order by e.n loop
+  for r in select e.v as k, e.n from jsonb_array_elements_text(c.preview_keys) with ordinality e(v, n) where e.v is distinct from c.callback_key order by e.n loop
     n_all := n_all + 1;
     select y into x from jsonb_array_elements(fl) y where y->>'key' = r.k and coalesce(y->>'value', '') <> '' limit 1;
     if found then
@@ -221,9 +269,9 @@ begin
     parts := parts || jsonb_build_array(jsonb_build_object('label', 'Kaufsignale', 'p', pts, 'm', 25, 'note', n_hit || ' von ' || n_all || ' treffen zu'));
   end if;
 
-  insert into market_offers (lead_id, funnel_id, branch, zip, preview, score, score_parts, price_cents, max_buyers, status, held_reason, consent_text, consent_at, expires_at)
+  insert into market_offers (lead_id, funnel_id, branch, zip, preview, score, score_parts, price_cents, max_buyers, status, held_reason, consent_text, consent_at, callback, expires_at)
   values (l.id, l.funnel_id, c.branch, z, prev, round(100.0 * sum_p / sum_m), parts, market_price(c.price_cents, c.min_price_cents, c.price_cents, round(100.0 * sum_p / sum_m)::int), c.max_buyers,
-          case when held is null then 'open' else 'held' end, held, left(ctext, 2000), coalesce((man->>'consent_at')::timestamptz, l.created_at), l.created_at + make_interval(days => c.days))
+          case when held is null then 'open' else 'held' end, held, left(ctext, 2000), coalesce((man->>'consent_at')::timestamptz, l.created_at), cb, l.created_at + make_interval(days => c.days))
   on conflict (lead_id) do nothing;
 end $$;
 
@@ -246,7 +294,9 @@ language plpgsql stable security definer set search_path = public as $$
 declare cid text := market_cid(p_client);
 begin
   if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
-  return jsonb_build_object('admin', is_admin(), 'client', (
+  return jsonb_build_object('admin', is_admin(),
+    'guarantee', (select jsonb_build_object('tries', s.g_tries, 'days', s.g_days, 'window', s.g_window) from market_settings s where s.guarantee),
+    'push_min', coalesce((select (p.push_prefs->>'marktMin')::int from profiles p where p.id = auth.uid() and p.push_prefs->>'marktMin' ~ '^\d{1,3}$'), 0), 'client', (
     select jsonb_build_object('id', c.id, 'name', c.name, 'enabled', b.enabled, 'balance', b.balance_cents, 'branches', b.branches, 'zips', b.zips)
     from market_buyers b join clients c on c.id = b.client_id where b.client_id = cid));
 end $$;
@@ -262,12 +312,22 @@ begin
       'id', o.id, 'branch', o.branch, 'zip', left(o.zip, 3), 'preview', o.preview, 'score', o.score, 'parts', o.score_parts,
       'price', market_offer_price(c, o, cid), 'by_score', c.min_price_cents is not null, 'max', o.max_buyers, 'sold', o.sold,
       'created_at', o.created_at, 'expires_at', o.expires_at,
-      'phone', coalesce(l.phone, '') <> '', 'email', coalesce(l.email, '') <> '') order by o.created_at desc)
+      'phone', coalesce(l.phone, '') <> '', 'email', coalesce(l.email, '') <> '', 'phone_ok', o.phone_ok_at is not null, 'callback', o.callback) order by o.created_at desc)
     from market_offers o join market_funnels c on c.funnel_id = o.funnel_id and c.enabled
       join funnels f on f.id = o.funnel_id and f.client_id is null join leads l on l.id = o.lead_id
     where o.status = 'open' and o.expires_at > now() and market_matches(b, o)
       and not exists (select 1 from market_sales s where s.offer_id = o.id and s.client_id = cid)), '[]'::jsonb);
 end $$;
+
+-- Stand der Erreichbarkeits-Garantie eines Kaufs. Es gelten immer die Bedingungen vom Kauftag.
+create or replace function public.market_guarantee_state(s public.market_sales) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when s.guarantee is null then null else (
+    select jsonb_build_object('need', g.need, 'need_days', g.days, 'until', g.until, 'done', a.n, 'days', a.d, 'reached', a.hit,
+      'ready', a.n >= g.need and a.d >= g.days and not a.hit and g.until > now() and s.claim is null and s.status in ('neu','kontaktiert'))
+    from (select (s.guarantee->>'tries')::int as need, (s.guarantee->>'days')::int as days, s.created_at + make_interval(days => (s.guarantee->>'window')::int) as until) g,
+      lateral (select count(*) filter (where t.counts) as n, count(distinct (t.created_at at time zone 'Europe/Berlin')::date) filter (where t.counts) as d, coalesce(bool_or(t.reached), false) as hit from market_attempts t where t.sale_id = s.id) a) end;
+$$;
 
 -- Gekaufter Lead mit Kontaktdaten. Nach einer erstatteten Reklamation sind sie wieder gesperrt.
 create or replace function public.market_sale_json(p_sale text) returns jsonb
@@ -276,6 +336,8 @@ language sql stable security definer set search_path = public as $$
     'id', s.id, 'branch', o.branch, 'zip', o.zip, 'price', s.price_cents, 'score', o.score, 'parts', o.score_parts, 'max', o.max_buyers,
     'created_at', s.created_at, 'lead_at', o.created_at, 'status', s.status, 'notes', s.notes,
     'claim', s.claim, 'claim_reason', s.claim_reason, 'claim_note', s.claim_note, 'claim_reply', s.claim_reply, 'claim_until', s.created_at + interval '3 days',
+    'phone_ok', o.phone_ok_at is not null, 'callback', o.callback, 'value', s.value_cents, 'guarantee', market_guarantee_state(s),
+    'attempts', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'kind', t.kind, 'reached', t.reached, 'counts', t.counts, 'at', t.created_at) order by t.id desc) from market_attempts t where t.sale_id = s.id), '[]'::jsonb),
     'consent_text', o.consent_text, 'consent_at', o.consent_at, 'gone', l.id is null,
     'contact', case when l.id is null or s.claim = 'accepted' then null else jsonb_build_object('name', l.name, 'email', l.email, 'phone', l.phone) end,
     'fields', case when l.id is null or s.claim = 'accepted' then '[]'::jsonb else coalesce((
@@ -300,7 +362,9 @@ begin
   price := market_offer_price(c, o, cid);
   if price is distinct from p_price then raise exception 'Der Preis hat sich geändert. Bitte prüfe ihn noch einmal.'; end if;
   if b.balance_cents < price then raise exception 'Dein Guthaben reicht nicht aus.'; end if;
-  insert into market_sales (offer_id, client_id, price_cents) values (o.id, cid, price) returning id into sid;
+  -- Garantie nur, wenn überhaupt eine brauchbare Nummer dabei ist
+  insert into market_sales (offer_id, client_id, price_cents, guarantee)
+  values (o.id, cid, price, (select jsonb_build_object('tries', g_tries, 'days', g_days, 'window', g_window) from market_settings where guarantee and market_way(o.score_parts, 'Telefon'))) returning id into sid;
   update market_buyers set balance_cents = balance_cents - price, updated_at = now() where client_id = cid;
   insert into market_ledger (client_id, amount_cents, kind, sale_id, created_by) values (cid, -price, 'purchase', sid, auth.uid());
   update market_offers set sold = sold + 1, status = case when sold + 1 >= max_buyers then 'sold' else status end where id = o.id;
@@ -321,10 +385,66 @@ begin
   if not found then raise exception 'Lead nicht gefunden'; end if;
 end $$;
 
+create or replace function public.market_sale_value(p_sale text, p_value bigint, p_client text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_value is not null and (p_value < 0 or p_value > 10000000000) then raise exception 'Bitte einen gültigen Auftragswert eingeben'; end if;
+  update market_sales set value_cents = p_value where id = p_sale and client_id = market_cid(p_client);
+  if not found then raise exception 'Lead nicht gefunden'; end if;
+end $$;
+
+-- Anrufversuch festhalten. Für die Garantie zählt nur, was mindestens 2 Stunden nach dem letzten gezählten Versuch liegt.
+create or replace function public.market_attempt(p_sale text, p_kind text, p_reached boolean, p_client text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s market_sales;
+begin
+  select * into s from market_sales where id = p_sale and client_id = market_cid(p_client) for update;
+  if not found or s.claim = 'accepted' then raise exception 'Lead nicht gefunden'; end if;
+  if (select count(*) from market_attempts where sale_id = s.id) >= 40 then raise exception 'Mehr Versuche lassen sich nicht eintragen.'; end if;
+  insert into market_attempts (sale_id, kind, reached, counts, created_by) values (s.id, p_kind, p_reached,
+    p_kind = 'call' and not p_reached and not exists (select 1 from market_attempts where sale_id = s.id and counts and created_at > now() - interval '2 hours'), auth.uid());
+  if p_reached and s.status = 'neu' then update market_sales set status = 'kontaktiert' where id = s.id; end if;
+  return market_sale_json(s.id);
+end $$;
+-- Vertippt: der letzte Eintrag lässt sich zehn Minuten lang zurücknehmen
+create or replace function public.market_attempt_undo(p_sale text, p_client text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from market_sales where id = p_sale and client_id = market_cid(p_client) and claim is null) then raise exception 'Lead nicht gefunden'; end if;
+  delete from market_attempts where id = (select id from market_attempts where sale_id = p_sale order by id desc limit 1) and created_at > now() - interval '10 minutes';
+  if not found then raise exception 'Der Eintrag lässt sich nicht mehr zurücknehmen.'; end if;
+  return market_sale_json(p_sale);
+end $$;
+
+-- Guthaben zurück, Kontaktdaten wieder gesperrt
+create or replace function public.market_refund(s public.market_sales, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if s.client_id is null then return; end if;
+  update market_buyers set balance_cents = balance_cents + s.price_cents, updated_at = now() where client_id = s.client_id;
+  insert into market_ledger (client_id, amount_cents, kind, sale_id, note, created_by) values (s.client_id, s.price_cents, 'refund', s.id, p_note, auth.uid());
+end $$;
+
+-- Garantie einlösen: je nach Einstellung sofort erstattet oder zur Prüfung beim Admin
+create or replace function public.market_guarantee(p_sale text, p_client text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s market_sales; auto boolean; log text;
+begin
+  select * into s from market_sales where id = p_sale and client_id = market_cid(p_client) for update;
+  if not found then raise exception 'Lead nicht gefunden'; end if;
+  if not coalesce((market_guarantee_state(s)->>'ready')::boolean, false) then raise exception 'Die Bedingungen der Garantie sind noch nicht erfüllt.'; end if;
+  select g_auto into auto from market_settings;
+  select string_agg(to_char(created_at at time zone 'Europe/Berlin', 'DD.MM. HH24:MI'), ', ' order by id) into log from market_attempts where sale_id = s.id and counts;
+  update market_sales set claim = case when auto then 'accepted' else 'open' end, claim_reason = 'Garantie: nicht erreicht', claim_note = left('Anrufe am ' || log, 1000), claim_at = now() where id = s.id;
+  if auto then perform market_refund(s, 'Garantie: nicht erreicht'); end if;
+  return market_sale_json(s.id);
+end $$;
+
 create or replace function public.market_claim(p_sale text, p_reason text, p_note text, p_client text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
   if coalesce(p_reason, '') not in ('Nummer falsch','Nicht erreichbar','Doppelt erhalten','Kein Interesse angefragt','Angaben falsch') then raise exception 'Bitte einen Grund wählen'; end if;
+  if p_reason = 'Nicht erreichbar' and exists (select 1 from market_sales where id = p_sale and guarantee is not null) then raise exception 'Dafür gibt es die Erreichbarkeits-Garantie: Trag deine Anrufversuche ein.'; end if;
   update market_sales set claim = 'open', claim_reason = p_reason, claim_note = left(coalesce(p_note, ''), 1000), claim_at = now()
   where id = p_sale and client_id = market_cid(p_client) and claim is null and created_at > now() - interval '3 days';
   if not found then raise exception 'Dieser Lead lässt sich nicht mehr reklamieren.'; end if;
@@ -346,12 +466,15 @@ begin
     begin perform market_intake(r.id); exception when others then raise warning 'TapTell Leads: %', sqlerrm; end;
   end loop;
   return jsonb_build_object(
-    'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'lead_id', o.lead_id, 'name', l.name, 'funnel', f.name, 'branch', o.branch, 'zip', o.zip, 'score', o.score, 'parts', o.score_parts, 'price', o.price_cents, 'max', o.max_buyers, 'sold', o.sold, 'status', o.status, 'held', o.held_reason, 'expired', o.expires_at <= now(), 'created_at', o.created_at) order by o.created_at desc)
+    'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'lead_id', o.lead_id, 'name', l.name, 'funnel', f.name, 'branch', o.branch, 'zip', o.zip, 'score', o.score, 'parts', o.score_parts, 'price', o.price_cents, 'max', o.max_buyers, 'sold', o.sold, 'status', o.status, 'held', o.held_reason, 'expired', o.expires_at <= now(), 'phone_ok', o.phone_ok_at is not null, 'callback', o.callback, 'created_at', o.created_at) order by o.created_at desc)
       from (select * from market_offers order by created_at desc limit 300) o left join leads l on l.id = o.lead_id left join funnels f on f.id = o.funnel_id), '[]'::jsonb),
     'sales', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'client', k.name, 'name', l.name, 'phone', l.phone, 'email', l.email, 'branch', o.branch, 'zip', o.zip, 'price', s.price_cents, 'status', s.status, 'claim', s.claim, 'claim_reason', s.claim_reason, 'claim_note', s.claim_note, 'claim_reply', s.claim_reply, 'created_at', s.created_at) order by s.created_at desc)
       from (select * from market_sales order by created_at desc limit 300) s join market_offers o on o.id = s.offer_id left join clients k on k.id = s.client_id left join leads l on l.id = o.lead_id), '[]'::jsonb),
     'buyers', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name, 'enabled', b.enabled, 'balance', b.balance_cents, 'branches', b.branches, 'zips', b.zips, 'bought', (select count(*) from market_sales s where s.client_id = k.id)) order by k.name)
       from market_buyers b join clients k on k.id = b.client_id), '[]'::jsonb),
+    'settings', (select to_jsonb(g) - 'id' from market_settings g),
+    'push_devices', (select count(*) from push_subscriptions u join profiles p on p.id = u.user_id join market_buyers b on b.client_id = p.client_id and b.enabled where u.markt),
+    'sms_24h', (select count(*) from market_sms where created_at > now() - interval '24 hours'),
     'funnels', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'enabled', c.enabled, 'branch', c.branch, 'price', c.price_cents, 'min', c.min_price_cents, 'public', c.is_public, 'live', f.status = 'live') order by f.name)
       from market_funnels c join funnels f on f.id = c.funnel_id), '[]'::jsonb),
     'links', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'branch', k.branch, 'zips', k.zips, 'enabled', k.enabled, 'views', k.views, 'last_at', k.last_at, 'created_at', k.created_at,
@@ -375,10 +498,7 @@ begin
   select * into s from market_sales where id = p_sale and claim = 'open' for update;
   if not found then raise exception 'Reklamation schon entschieden'; end if;
   update market_sales set claim = case when p_ok then 'accepted' else 'rejected' end, claim_reply = left(coalesce(p_reply, ''), 1000) where id = s.id;
-  if p_ok and s.client_id is not null then
-    update market_buyers set balance_cents = balance_cents + s.price_cents, updated_at = now() where client_id = s.client_id;
-    insert into market_ledger (client_id, amount_cents, kind, sale_id, note, created_by) values (s.client_id, s.price_cents, 'refund', s.id, 'Reklamation: ' || s.claim_reason, auth.uid());
-  end if;
+  if p_ok then perform market_refund(s, case when s.claim_reason like 'Garantie%' then s.claim_reason else 'Reklamation: ' || s.claim_reason end); end if;
 end $$;
 
 create or replace function public.market_topup(p_client text, p_amount int, p_note text default '') returns int
@@ -426,12 +546,12 @@ begin
   end if;
   if low is not null and (low < 100 or low >= coalesce((p->>'price_cents')::int, 0)) then raise exception 'Der Mindestpreis muss unter dem Höchstpreis liegen'; end if;
   if exists (select 1 from jsonb_each_text(coalesce(p->'client_prices', '{}'::jsonb)) e where e.value !~ '^\d{1,7}$') then raise exception 'Preis je Kunde ungültig'; end if;
-  insert into market_funnels as m (funnel_id, enabled, enabled_at, branch, price_cents, max_buyers, days, zip_key, consent_key, preview_keys, signals, client_prices, min_price_cents)
+  insert into market_funnels as m (funnel_id, enabled, enabled_at, branch, price_cents, max_buyers, days, zip_key, consent_key, preview_keys, signals, client_prices, min_price_cents, callback_key, sms)
   values (p_funnel, on_, case when on_ then now() end, trim(coalesce(p->>'branch', '')), coalesce((p->>'price_cents')::int, 0), coalesce((p->>'max_buyers')::int, 1), coalesce((p->>'days')::int, 7),
-          nullif(p->>'zip_key', ''), nullif(p->>'consent_key', ''), coalesce(p->'preview_keys', '[]'::jsonb), coalesce(p->'signals', '{}'::jsonb), coalesce(p->'client_prices', '{}'::jsonb), low)
+          nullif(p->>'zip_key', ''), nullif(p->>'consent_key', ''), coalesce(p->'preview_keys', '[]'::jsonb), coalesce(p->'signals', '{}'::jsonb), coalesce(p->'client_prices', '{}'::jsonb), low, nullif(p->>'callback_key', ''), coalesce((p->>'sms')::boolean, false))
   on conflict (funnel_id) do update set enabled = excluded.enabled, enabled_at = case when excluded.enabled and not m.enabled then now() else m.enabled_at end,
     branch = excluded.branch, price_cents = excluded.price_cents, max_buyers = excluded.max_buyers, days = excluded.days, zip_key = excluded.zip_key,
-    consent_key = excluded.consent_key, preview_keys = excluded.preview_keys, signals = excluded.signals, client_prices = excluded.client_prices, min_price_cents = excluded.min_price_cents, updated_at = now();
+    consent_key = excluded.consent_key, preview_keys = excluded.preview_keys, signals = excluded.signals, client_prices = excluded.client_prices, min_price_cents = excluded.min_price_cents, callback_key = excluded.callback_key, sms = excluded.sms, updated_at = now();
 end $$;
 
 -- Hat der Lead diesen Kontaktweg brauchbar angegeben? Ergebnis der Score-Prüfung, nie der Wert selbst
@@ -459,11 +579,11 @@ begin
   select count(*) into n_real from market_link_offers(k, false) o where o.status = 'open' and o.expires_at > now();
   select count(*) into n_open from market_link_offers(k, adm) o where o.status = 'open' and o.expires_at > now();
   if not adm and n_real < 5 then return jsonb_build_object('branch', k.branch, 'zips', k.zips, 'few', true); end if;
-  return jsonb_build_object('branch', k.branch, 'zips', k.zips, 'few', n_open = 0, 'admin', adm, 'real', case when adm then n_real end, 'open', n_open,
+  return jsonb_build_object('branch', k.branch, 'zips', k.zips, 'few', n_open = 0, 'admin', adm, 'real', case when adm then n_real end, 'guarantee', (select g_tries from market_settings where guarantee), 'open', n_open,
     'month', (select count(*) from market_link_offers(k, adm)),
     'score', (select round(avg(o.score)) from market_link_offers(k, adm) o where o.status = 'open' and o.expires_at > now()),
     'from', (select min(o.price_cents) from market_link_offers(k, adm) o where o.status = 'open' and o.expires_at > now()),
-    'offers', coalesce((select jsonb_agg(jsonb_build_object('branch', o.branch, 'zip', left(o.zip, 2), 'score', o.score, 'price', o.price_cents, 'max', o.max_buyers, 'sold', o.sold, 'phone', market_way(o.score_parts, 'Telefon'), 'email', market_way(o.score_parts, 'E-Mail'),
+    'offers', coalesce((select jsonb_agg(jsonb_build_object('branch', o.branch, 'zip', left(o.zip, 2), 'score', o.score, 'price', o.price_cents, 'max', o.max_buyers, 'sold', o.sold, 'phone', market_way(o.score_parts, 'Telefon'), 'email', market_way(o.score_parts, 'E-Mail'), 'phone_ok', o.phone_ok_at is not null,
         'day', (o.created_at at time zone 'Europe/Berlin')::date,
         'preview', (select coalesce(jsonb_agg(e.x order by e.n), '[]'::jsonb) from jsonb_array_elements(o.preview) with ordinality e(x, n) where e.n <= 3)) order by o.created_at desc)
       from (select * from market_link_offers(k, adm) m where m.status = 'open' and m.expires_at > now() order by m.created_at desc limit 8) o), '[]'::jsonb));
@@ -542,7 +662,7 @@ begin
   insert into leads (id, funnel_id, funnel_name, name, email, phone, status, notes, data) values (lid, 'taptell-manuell', 'Eingetragene Leads', nullif(nm, ''), nullif(mail, ''), nullif(tel, ''), 'neu', left(coalesce(p->>'note', ''), 2000),
     jsonb_build_object('fields', fl, 'items', '[]'::jsonb, 'source', 'manuell', 'market', jsonb_build_object('template', t.funnel_id, 'branch', br, 'price_cents', coalesce(own, t.price_cents), 'min_price_cents', case when own is null then t.min_price_cents end,
       'max_buyers', least(3, greatest(1, coalesce((p->>'max_buyers')::int, 1))), 'days', least(30, greatest(1, coalesce((p->>'days')::int, 7))), 'preview_keys', (select coalesce(jsonb_agg(x->'key'), '[]'::jsonb) from jsonb_array_elements(ans) x),
-      'consent_text', ct, 'consent_at', case when day = today then now() else day::timestamp at time zone 'Europe/Berlin' end)));
+      'callback', left(trim(coalesce(p->>'callback', '')), 80), 'consent_text', ct, 'consent_at', case when day = today then now() else day::timestamp at time zone 'Europe/Berlin' end)));
   select * into o from market_offers where lead_id = lid;
   if not found then raise exception 'Der Lead konnte nicht übernommen werden. Bitte prüfe die Angaben.'; end if;
   if o.status = 'held' then raise exception '%', case o.held_reason when 'Doppelte Anfrage' then 'Diese Person ist in den letzten 30 Tagen schon mit derselben Branche im Marktplatz.' when 'Keine brauchbaren Kontaktdaten' then 'Telefon und E-Mail wirken ungültig. Bitte prüfe sie.' else o.held_reason end; end if;
@@ -588,11 +708,98 @@ create or replace function public.market_cost_delete(p_id bigint) returns void
 language plpgsql security definer set search_path = public as $$
 begin perform market_need_admin(); delete from market_costs where id = p_id; end $$;
 
+-- ---------- Regeln (nur Admin) ----------
+create or replace function public.market_settings_save(p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform market_need_admin();
+  update market_settings set guarantee = coalesce((p->>'guarantee')::boolean, guarantee), g_tries = coalesce((p->>'g_tries')::int, g_tries), g_days = least(coalesce((p->>'g_days')::int, g_days), coalesce((p->>'g_tries')::int, g_tries)),
+    g_window = coalesce((p->>'g_window')::int, g_window), g_auto = coalesce((p->>'g_auto')::boolean, g_auto), push = coalesce((p->>'push')::boolean, push), sms = coalesce((p->>'sms')::boolean, sms), sms_day = coalesce((p->>'sms_day')::int, sms_day) where id;
+end $$;
+
+-- ---------- Mitteilungen an passende Käufer ----------
+create or replace function public.market_push_save(p_endpoint text, p_p256dh text, p_auth text, p_ua text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  -- gleiches Gerät, andere Person: der alte Dashboard-Empfang endet
+  insert into push_subscriptions as s (user_id, endpoint, p256dh, auth, ua, dash, markt) values (auth.uid(), p_endpoint, p_p256dh, p_auth, left(p_ua, 200), false, true)
+  on conflict (endpoint) do update set dash = s.dash and s.user_id = auth.uid(), markt = true, user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth, ua = excluded.ua;
+end $$;
+create or replace function public.market_push_off(p_endpoint text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update push_subscriptions set markt = false where endpoint = p_endpoint and user_id = auth.uid();
+  delete from push_subscriptions where endpoint = p_endpoint and user_id = auth.uid() and not dash;
+  return exists (select 1 from push_subscriptions where endpoint = p_endpoint and user_id = auth.uid()); -- true: das Dashboard nutzt das Gerät noch
+end $$;
+create or replace function public.market_push_min(p_min int) returns void
+language sql security definer set search_path = public as $$
+  update profiles set push_prefs = coalesce(push_prefs, '{}'::jsonb) || jsonb_build_object('marktMin', least(100, greatest(0, coalesce(p_min, 0)))) where id = auth.uid();
+$$;
+-- Wer wird benachrichtigt, und zu welchem Preis? Nur für die Edge Function.
+create or replace function public.market_push_targets(p_offer text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('user', p.id, 'price', market_offer_price(c, o, b.client_id), 'branch', o.branch, 'zip', left(o.zip, 2), 'score', o.score, 'max', o.max_buyers, 'callback', o.callback)), '[]'::jsonb)
+  from market_offers o join market_funnels c on c.funnel_id = o.funnel_id and c.enabled join market_buyers b on b.enabled and market_matches(b, o) join profiles p on p.client_id = b.client_id
+  where o.id = p_offer and o.status = 'open' and o.expires_at > now() and (select push from market_settings)
+    and o.score >= coalesce(case when p.push_prefs->>'marktMin' ~ '^\d{1,3}$' then (p.push_prefs->>'marktMin')::int end, 0);
+$$;
+create or replace function public.market_push_offer() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare secret text;
+begin
+  begin
+    if not (select push from market_settings) then return new; end if;
+    select decrypted_secret into secret from vault.decrypted_secrets where name = 'lead_notify_secret' limit 1;
+    if secret is null then return new; end if;
+    perform net.http_post(url := 'https://ounjoeqznxlnnvcvyaoj.supabase.co/functions/v1/lead-notify', headers := jsonb_build_object('Content-Type', 'application/json', 'x-taptell-secret', secret), body := jsonb_build_object('action', 'market', 'offer_id', new.id));
+  exception when others then raise warning 'TapTell Leads: keine Mitteilung zu %: %', new.id, sqlerrm; -- das Angebot bleibt immer bestehen
+  end;
+  return new;
+end $$;
+drop trigger if exists market_offers_push on public.market_offers;
+create trigger market_offers_push after insert on public.market_offers for each row when (new.status = 'open') execute function public.market_push_offer();
+
+-- ---------- Rufnummer per SMS-Code bestätigen ----------
+-- Aufruf nur aus der Edge Function „phone-check“. Grenzen gegen Missbrauch: nur deutsche Handynummern, frische Anfragen, 2 SMS je Anfrage, 3 je Nummer und Tag, Tagesgrenze insgesamt.
+create or replace function public.market_sms_begin(p_lead text, p_hash text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare g market_settings; l leads; tel text; h text; n int; last timestamptz;
+begin
+  select * into g from market_settings;
+  select * into l from leads where id = p_lead and created_at > now() - interval '15 minutes';
+  if not g.sms or not found then return jsonb_build_object('off', true); end if;
+  if not exists (select 1 from market_funnels c join market_offers o on o.lead_id = l.id where c.funnel_id = l.funnel_id and c.enabled and c.sms and o.status <> 'held' and o.phone_ok_at is null) then return jsonb_build_object('off', true); end if;
+  tel := market_phone(l.phone); if tel !~ '^01[5-7]\d{8,9}$' then return jsonb_build_object('off', true); end if;
+  perform pg_advisory_xact_lock(hashtext('market_sms')); -- Grenzen gelten auch bei gleichzeitigen Aufrufen
+  h := encode(sha256(convert_to(tel, 'UTF8')), 'hex');
+  select count(*), max(created_at) into n, last from market_sms where lead_id = l.id;
+  if n >= 2 then return jsonb_build_object('off', true); end if;
+  if last > now() - interval '30 seconds' then return jsonb_build_object('wait', true); end if;
+  if (select count(*) from market_sms where phone_hash = h and created_at > now() - interval '24 hours') >= 3 or (select count(*) from market_sms where created_at > now() - interval '24 hours') >= g.sms_day then return jsonb_build_object('off', true); end if;
+  insert into market_sms (lead_id, phone_hash, code_hash) values (l.id, h, p_hash);
+  return jsonb_build_object('to', '+49' || substr(tel, 2), 'last', right(tel, 3), 'again', n = 0);
+end $$;
+create or replace function public.market_sms_check(p_lead text, p_hash text) returns text
+language plpgsql security definer set search_path = public as $$
+declare m market_sms;
+begin
+  select * into m from market_sms where lead_id = p_lead and created_at > now() - interval '15 minutes' order by id desc limit 1 for update;
+  if not found then return 'expired'; end if;
+  if m.ok_at is not null then return 'ok'; end if;
+  if m.tries >= 5 then return 'locked'; end if;
+  update market_sms set tries = tries + 1, ok_at = case when code_hash = p_hash then now() end where id = m.id;
+  if m.code_hash is distinct from p_hash then return case when m.tries >= 4 then 'locked' else 'wrong' end; end if;
+  update market_offers set phone_ok_at = now(), score_parts = (select jsonb_agg(case when x.v->>'label' = 'Telefon' then x.v || '{"note":"Per SMS bestätigt"}'::jsonb else x.v end order by x.n) from jsonb_array_elements(score_parts) with ordinality x(v, n)) where lead_id = p_lead;
+  return 'ok';
+end $$;
+
 -- ---------- Rechte: nur Angemeldete (Ausnahme: die Vorschau), interne Funktionen gar nicht von außen ----------
 do $$ declare r record; begin
   for r in select p.oid::regprocedure as sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'market\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
-    if r.proname in ('market_me','market_feed','market_buy','market_mine','market_sale_update','market_claim','market_admin','market_withdraw','market_claim_decide','market_topup','market_buyer_save','market_funnel_get','market_funnel_save','market_link_save','market_link_set','market_link_delete','market_funnel_public','market_manual_form','market_manual_save','market_margin','market_cost_save','market_cost_delete','market_preview') then
+    if r.proname in ('market_me','market_feed','market_buy','market_mine','market_sale_update','market_claim','market_admin','market_withdraw','market_claim_decide','market_topup','market_buyer_save','market_funnel_get','market_funnel_save','market_link_save','market_link_set','market_link_delete','market_funnel_public','market_manual_form','market_manual_save','market_margin','market_cost_save','market_cost_delete','market_preview','market_sale_value','market_attempt','market_attempt_undo','market_guarantee','market_settings_save','market_push_save','market_push_off','market_push_min') then
       execute format('grant execute on function %s to authenticated', r.sig);
     end if;
     -- einzige Funktion ohne Anmeldung

@@ -122,9 +122,10 @@ function pushReady() {
   webpush.setVapidDetails(env('VAPID_SUBJECT') || 'mailto:anfragen@taptell.de', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
   return true;
 }
-async function pushTo(admin: any, userIds: string[], payload: (uid: string) => unknown) {
+// app: Geräte melden sich für Dashboard („dash“) und Marktplatz („markt“) getrennt an
+async function pushTo(admin: any, userIds: string[], payload: (uid: string) => unknown, app: 'dash' | 'markt' = 'dash') {
   if (!userIds.length || !pushReady()) return { sent: 0, failed: 0, devices: 0 };
-  const { data: subs } = await admin.from('push_subscriptions').select('*').in('user_id', userIds);
+  const { data: subs } = await admin.from('push_subscriptions').select('*').in('user_id', userIds).eq(app, true);
   let sent = 0, failed = 0;
   await Promise.all((subs ?? []).map(async (s: any) => {
     try {
@@ -148,6 +149,23 @@ async function pushLead(admin: any, lead: any, funnel: any) {
   if (cid) { const { data: c } = await admin.from('clients').select('name').eq('id', cid).maybeSingle(); clientName = c?.name ?? ''; }
   const forAdmin = pushPayload(lead, funnel, clientName), forClient = pushPayload(lead, funnel, '');
   return pushTo(admin, [...admins, ...clients], (uid) => (admins.includes(uid) ? forAdmin : forClient));
+}
+
+// ---------- TapTell Leads: neues Angebot an passende Käufer ----------
+// Gleiche Liste wie in src/markt/markt.js (ein Test vergleicht beide)
+const REGION: Record<string, string> = {'01':'Dresden','02':'Görlitz','03':'Cottbus','04':'Leipzig','06':'Halle','07':'Gera','08':'Zwickau','09':'Chemnitz',10:'Berlin',12:'Berlin',13:'Berlin',14:'Potsdam',15:'Frankfurt (Oder)',16:'Oranienburg',17:'Neubrandenburg',18:'Rostock',19:'Schwerin',20:'Hamburg',21:'Lüneburg',22:'Hamburg',23:'Lübeck',24:'Kiel',25:'Husum',26:'Oldenburg',27:'Bremerhaven',28:'Bremen',29:'Celle',30:'Hannover',31:'Hildesheim',32:'Herford',33:'Bielefeld',34:'Kassel',35:'Gießen',36:'Fulda',37:'Göttingen',38:'Braunschweig',39:'Magdeburg',40:'Düsseldorf',41:'Mönchengladbach',42:'Wuppertal',44:'Dortmund',45:'Essen',46:'Oberhausen',47:'Duisburg',48:'Münster',49:'Osnabrück',50:'Köln',51:'Köln',52:'Aachen',53:'Bonn',54:'Trier',55:'Mainz',56:'Koblenz',57:'Siegen',58:'Hagen',59:'Hamm',60:'Frankfurt',61:'Bad Homburg',63:'Offenbach',64:'Darmstadt',65:'Wiesbaden',66:'Saarbrücken',67:'Ludwigshafen',68:'Mannheim',69:'Heidelberg',70:'Stuttgart',71:'Ludwigsburg',72:'Tübingen',73:'Esslingen',74:'Heilbronn',75:'Pforzheim',76:'Karlsruhe',77:'Offenburg',78:'Villingen-Schwenningen',79:'Freiburg',80:'München',81:'München',82:'Starnberg',83:'Rosenheim',84:'Landshut',85:'Ingolstadt',86:'Augsburg',87:'Kempten',88:'Ravensburg',89:'Ulm',90:'Nürnberg',91:'Erlangen',92:'Amberg',93:'Regensburg',94:'Passau',95:'Bayreuth',96:'Bamberg',97:'Würzburg',98:'Suhl',99:'Erfurt'};
+async function pushMarket(admin: any, offerId: string) {
+  const { data, error } = await admin.rpc('market_push_targets', { p_offer: offerId });
+  if (error) throw new Error(error.message);
+  const by = new Map((data ?? []).map((t: any) => [t.user, t]));
+  return pushTo(admin, [...by.keys()] as string[], (uid) => {
+    const t: any = by.get(uid), place = REGION[t.zip];
+    return {
+      title: t.branch + (place ? ' · Raum ' + place : ''),
+      body: [`Score ${t.score}`, money(t.price / 100), t.max === 1 ? 'nur für dich' : '', t.callback ? `Rückruf: ${t.callback}` : ''].filter(Boolean).join(' · '),
+      url: `/leads#angebot=${offerId}`, offer: offerId, tag: `markt-${offerId}`, ts: Date.now(),
+    };
+  }, 'markt');
 }
 
 // ---------- Ablauf ----------
@@ -313,6 +331,7 @@ Deno.serve(async (req) => {
       if (!env('LEAD_NOTIFY_SECRET') || secret !== env('LEAD_NOTIFY_SECRET')) return json({ error: 'Ungültig' }, 401);
       if (body.action === 'due') return json({ ok: true, sent: await sendDue(admin) });
       if (body.action === 'monthly') return json({ ok: true, reports: await sendMonthly(admin) });
+      if (body.action === 'market') return json({ ok: true, ...(await pushMarket(admin, String(body.offer_id || ''))) });
       const { data: lead } = await admin.from('leads').select('*').eq('id', body.lead_id).single();
       if (!lead) return json({ error: 'Lead nicht gefunden' }, 404);
       if (lead.data?.test) return json({ ok: true, skipped: 'Testlead' });
@@ -332,7 +351,9 @@ Deno.serve(async (req) => {
     // Test-Mitteilung an die eigenen Geräte (jede angemeldete Person)
     if (body.action === 'push-test') {
       if (!pushReady()) return json({ error: 'Push ist noch nicht eingerichtet (VAPID-Schlüssel fehlen).' }, 400);
-      const r = await pushTo(admin, [user.id], () => ({ title: 'TapTell', body: 'So sieht eine Mitteilung zu einem neuen Eingang aus.', url: '/app#home', tag: 'tt-test' }));
+      const r = body.app === 'markt'
+        ? await pushTo(admin, [user.id], () => ({ title: 'TapTell Leads', body: 'So meldet sich ein neuer Lead aus deinem Gebiet.', url: '/leads', tag: 'markt-test' }), 'markt')
+        : await pushTo(admin, [user.id], () => ({ title: 'TapTell', body: 'So sieht eine Mitteilung zu einem neuen Eingang aus.', url: '/app#home', tag: 'tt-test' }));
       return json({ ok: true, ...r });
     }
     const { data: me } = await admin.from('profiles').select('role, email').eq('id', user.id).single();

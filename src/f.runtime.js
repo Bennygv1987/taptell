@@ -98,9 +98,11 @@
         /* text/plain: einfacher Request ohne CORS-Vorabprüfung, der Inhalt ist trotzdem JSON */
         if(S.webhook){ try{ fetch(S.webhook, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(lead.onepage || {type:'lead', funnelId:F.id, funnel:F.name, ts:new Date().toISOString(), lead:lead})}).catch(function(){}); }catch(e){} }
         FP.fbLead(eid, {value:lead.total || 0, currency:S.currency || 'EUR'});
+        /* TapTell Leads: Nummer per Code bestätigen, sobald die Anfrage gespeichert ist */
+        var check = outbox && FP.needsPhoneCheck(F, lead) ? sent.then(function(ok){ return ok && FP.phoneCheck(document.body, FP.phoneAsk(C.supabaseUrl, C.supabaseAnonKey), sent.cid); }) : null;
         /* Weiterleitung erst, wenn die Anfrage angekommen ist (höchstens 5 s warten, sie bleibt sonst im Speicher) */
         if(S.redirect){ var t0 = Date.now(), left = false, leave = function(){ if(left) return; left = true; location.href = S.redirect; };
-          setTimeout(leave, 5000); sent.then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }
+          setTimeout(function(){ if(!document.querySelector('.fp-sms')) leave(); }, 5000); sent.then(function(){ (check || Promise.resolve()).then(function(){ setTimeout(leave, Math.max(0, 1500 - (Date.now() - t0))); }); }); }
       }});
   });
   }

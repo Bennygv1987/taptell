@@ -1599,3 +1599,15 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
   animation:ttTestIn .3s cubic-bezier(.23,1,.32,1) both}
 @keyframes ttTestIn{from{transform:translateY(-100%)}}
 @media (prefers-reduced-motion:reduce){.tt-testbar{animation:ttTestFade .2s ease both}@keyframes ttTestFade{from{opacity:0}}}
+
+/* Rufnummer per SMS-Code bestätigen (FP.phoneCheck). Oben statt mittig: darunter öffnet sich die Tastatur */
+.fp-sms{position:absolute;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:max(24px,10%) 16px 24px;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:fpFade 200ms ease}
+.fp-smsc{width:100%;max-width:380px;padding:26px 22px 14px;border-radius:calc(var(--r) + 8px);background:var(--bg);color:var(--tx);text-align:center;box-shadow:0 0 0 1px color-mix(in srgb,var(--tx) 8%,transparent),0 24px 60px -20px color-mix(in srgb,var(--tx) 35%,transparent);animation:fpUp 340ms var(--ease-out)}
+.fp-smsc .fp-h2{margin:0 0 8px}.fp-smsc .fp-txt{margin:0 0 18px}
+.fp-code{display:block;width:100%;height:60px;border:0;border-radius:var(--r);background:var(--sf);box-shadow:inset 0 0 0 1.5px transparent;color:var(--tx);font:600 28px/1 var(--ff);letter-spacing:.32em;text-indent:.32em;text-align:center;font-variant-numeric:tabular-nums;outline:0;transition:box-shadow 160ms ease}
+.fp-code::placeholder{color:color-mix(in srgb,var(--tx) 18%,transparent)}.fp-code:focus{box-shadow:inset 0 0 0 1.5px var(--p)}
+.fp-smse{min-height:20px;margin:8px 0 10px;font-size:13.5px;line-height:20px;color:var(--tx)}
+.fp-smsf{display:flex;justify-content:space-between;margin-top:6px}
+.fp-smsl{appearance:none;border:0;background:none;padding:12px 6px;color:var(--mt);font:500 14px/1.2 var(--ff);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;transition:transform 160ms var(--ease-out)}.fp-smsl:active{transform:scale(.97)}.fp-smsl:disabled{opacity:.6;cursor:default}
+.fp-sms.out{opacity:0;transition:opacity 200ms ease}
+@media (prefers-reduced-motion:reduce){.fp-smsc{animation:fpFade 200ms ease}.fp-smsl:active{transform:none}}

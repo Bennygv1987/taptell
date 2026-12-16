@@ -1,0 +1,24 @@
+{
+  "id": "/leads",
+  "name": "TapTell Leads",
+  "short_name": "Leads",
+  "description": "Anfragen aus deiner Region freischalten und direkt anrufen.",
+  "lang": "de",
+  "start_url": "/leads",
+  "scope": "/leads",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#fafafa",
+  "icons": [
+    {
+      "src": "/assets/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
