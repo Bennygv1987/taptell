@@ -1709,19 +1709,22 @@ FP.dockSet = function(d, open){
    die Antwort erscheint als eigene Nachricht. Pro Antwort: say = so schreibt es der Besucher, re = Reaktion, em = Emoji-Reaktion.
    Logik, Preise, Absenden und Auswertung laufen über dieselbe Technik wie in jedem Funnel. */
 FP.isDlg = function(f){ return !!(((f || {}).settings) || {}).dialog; };
+/* b1/b2 = Verlauf außen, g = Verlauf im Fenster (entfällt, wenn ein eigener Hintergrund gesetzt ist) */
 FP.DLG_SKINS = {
-  flieder:{n:'Flieder', b1:'#e6d8f8', b2:'#f7dbe8', bg:'#f3f1f8', bot:'#f5dfe4', me:'#d2efb7', ac:'#2b1244'},
-  himmel: {n:'Himmel',  b1:'#d5e0ff', b2:'#ffe2d2', bg:'#eef5fb', bot:'#ffffff', me:'#b7e1f2', ac:'#12364d'},
-  minze:  {n:'Minze',   b1:'#cfeee0', b2:'#eaf1c8', bg:'#f1f7f4', bot:'#ffffff', me:'#bdead2', ac:'#113629'},
-  pfirsich:{n:'Pfirsich',b1:'#ffe1cb', b2:'#ffd3dc', bg:'#fcf5f1', bot:'#ffffff', me:'#ffd2b8', ac:'#4a2013'},
-  pur:    {n:'Pur',     b1:'#f1f1f4', b2:'#e5e5ec', bg:'#ffffff', bot:'#f2f2f5', me:'#f1c0ff', ac:'#17141f'}
+  aurora: {n:'Aurora',  b1:'#f8cdbe', b2:'#d9cef9', bg:'#f3f8fb', bot:'#f4fdf8', me:'#b7e1ef', ac:'#17323f', g:['#d5e6fc','#fdecd3','#def7e9']},
+  flieder:{n:'Flieder', b1:'#e6d8f8', b2:'#f7dbe8', bg:'#f7f5fb', bot:'#ffffff', me:'#dccdf8', ac:'#2f1a4a', g:['#e6dcfb','#fce4ec','#eef0fd']},
+  himmel: {n:'Himmel',  b1:'#d5e0ff', b2:'#ffe2d2', bg:'#f2f7fc', bot:'#ffffff', me:'#bfe0f8', ac:'#12364d', g:['#d3e5ff','#fff0e4','#dff2fb']},
+  minze:  {n:'Minze',   b1:'#cfeee0', b2:'#eaf1c8', bg:'#f3f9f6', bot:'#ffffff', me:'#bdead2', ac:'#113629', g:['#d2f1e4','#f5f8dc','#dcf5ea']},
+  pfirsich:{n:'Pfirsich',b1:'#ffe1cb', b2:'#ffd3dc', bg:'#fdf7f4', bot:'#ffffff', me:'#ffd6bf', ac:'#4a2013', g:['#ffe6d6','#ffe6ea','#fff3e0']},
+  pur:    {n:'Pur',     b1:'#f1f1f4', b2:'#e5e5ec', bg:'#ffffff', bot:'#f3f3f6', me:'#e2e2ea', ac:'#17141f'}
 };
-FP.dlgCol = function(t, k){ t = t || {}; var c = t['dlg_' + k]; return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : (FP.DLG_SKINS[t.dlgSkin] || FP.DLG_SKINS.flieder)[k]; };
+FP.dlgCol = function(t, k){ t = t || {}; var c = t['dlg_' + k]; return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : (FP.DLG_SKINS[t.dlgSkin] || FP.DLG_SKINS.aurora)[k]; };
 FP.inkOn = function(c){ var h = String(c || '').replace('#', ''); if(h.length < 6) h = h.split('').map(function(x){ return x + x; }).join(''); var n = [0, 2, 4].map(function(i){ var v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2] > .36 ? '#1d1729' : '#ffffff'; };
 FP.dlgVars = function(t){
-  var c = function(k){ return FP.dlgCol(t, k); };
-  return FP.themeVars(Object.assign({}, t, {primary:c('ac'), primaryText:FP.inkOn(c('ac')), bg:'#ffffff', surface:c('bg'), text:'#1d1729', muted:'#736c80', radius:16, btnRadius:16, scale:t.scale || 100}))
-    + '--b1:'+c('b1')+';--b2:'+c('b2')+';--cbg:'+c('bg')+';--bot:'+c('bot')+';--bott:'+FP.inkOn(c('bot'))+';--me:'+c('me')+';--met:'+FP.inkOn(c('me'))+';';
+  var c = function(k){ return FP.dlgCol(t, k); }, g = t.dlg_bg && c('bg') === t.dlg_bg ? null : (FP.DLG_SKINS[t.dlgSkin] || FP.DLG_SKINS.aurora).g;
+  g = g || [c('bg'), c('bg'), c('bg')];
+  return FP.themeVars(Object.assign({}, t, {primary:c('ac'), primaryText:FP.inkOn(c('ac')), bg:'#ffffff', surface:c('bg'), text:'#1d1729', muted:'#5f586c', radius:14, btnRadius:14, scale:t.scale || 100}))
+    + '--b1:'+c('b1')+';--b2:'+c('b2')+';--g1:'+g[0]+';--g2:'+g[1]+';--g3:'+g[2]+';--cbg:'+c('bg')+';--bot:'+c('bot')+';--bott:'+FP.inkOn(c('bot'))+';--me:'+c('me')+';--met:'+FP.inkOn(c('me'))+';';
 };
 FP.DLG_INP = {text:1, email:1, tel:1, number:1, textarea:1};
 FP.dlgAi = function(f){ return FP.isDlg(f) && !!f.settings.dlgAi; };
@@ -1795,7 +1798,7 @@ FP.dlgBot = function(b, ctx, first){
   if(b.type === 'image') b2 = Object.assign({}, b, {props:Object.assign({}, b.props, {height:'', radius:'', bleed:false})});
   h = FP.renderBlock(b2, ctx); if(!h) return '';
   var tm = card || b.type === 'image' ? '' : '<span class="dl-tm">'+FP.dlgTime()+'</span>';
-  return h.replace('class="fp-b', 'class="dl-m dl-bot'+(card ? ' dl-card' : b.type === 'image' ? ' dl-pic' : '')+(first ? ' first' : '')+' fp-b').replace(/<\/div>$/, tm + (first ? FP.dlgWho(ctx.f.theme) : '') + '</div>');
+  return h.replace('class="fp-b', 'class="dl-m dl-bot'+(card ? ' dl-card' : b.type === 'image' ? ' dl-pic' : '')+(first ? ' first' : '')+' fp-b').replace(/<\/div>$/, tm + FP.dlgWho(ctx.f.theme) + '</div>');
 };
 FP.dlgLine = function(text, ctx, first){ return FP.dlgBot({id:'', type:'text', props:{text:text}}, ctx, first).replace(' data-bid=""', '').replace(' draggable="true"', ''); };
 FP.dlgMe = function(html, o){
@@ -1829,7 +1832,7 @@ FP.dlgShell = function(f, o){
   var css = t.customCss ? '<style>'+(o.scope ? '@scope ([data-fs="'+String(f.id || 'f').replace(/[^\w-]/g, '')+'"]) {\n' : '')+String(t.customCss).replace(/<\/style/gi, '')+(o.scope ? '\n}' : '')+'</style>' : '';
   return css + '<div class="fp dlg'+(o.edit ? ' is-edit' : '')+(o.still ? ' dl-still' : '')+(o.inline ? ' inl' : '')+(t.dlgFrame === 'full' ? ' full' : '')+'"'+(o.scope ? ' data-fs="'+String(f.id || 'f').replace(/[^\w-]/g, '')+'"' : '')+' style="'+FP.dlgVars(t)+'"><div class="dl-app">'
     + '<header class="dl-h"><span class="dl-avs">'+(av.length ? av.map(function(a){ return '<span class="dl-av" style="background-image:url(&quot;'+esc(FP.io(a, 128))+'&quot;)"></span>'; }).join('') : FP.dlgAv(t))+'</span><span class="dl-nm"><b>'+esc(FP.dlgName(t))+'</b><small class="dl-st" aria-live="off">'+esc(t.chatRole || (ai ? 'Digitale Assistenz' : 'Online'))+'</small></span>'
-    + (o.edit ? '<span class="dl-ib">'+dots+'</span>' : '<button type="button" class="dl-ib" data-act="dmenu" aria-label="Menü" aria-expanded="false">'+dots+'</button>'+(o.close ? '<button type="button" class="dl-ib x" data-act="dclose" aria-label="Chat schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>' : '')+'<div class="dl-mn" inert><button type="button" data-act="dnew">Neu starten</button>'+links.join('')+'</div>')
+    + '<span class="dl-hb">' + (o.edit ? '<span class="dl-ib">'+dots+'</span>' : '<button type="button" class="dl-ib" data-act="dmenu" aria-label="Menü" aria-expanded="false">'+dots+'</button>'+(o.close ? '<button type="button" class="dl-ib x" data-act="dclose" aria-label="Chat schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>' : '')) + '</span>' + (o.edit ? '' : '<div class="dl-mn" inert><button type="button" data-act="dnew">Neu starten</button>'+links.join('')+'</div>')
     + (t.progress === 'none' ? '' : '<i class="dl-pr"><b style="transform:scaleX('+(o.pct || 0)+')"></b></i>')+'</header>'
     + '<div class="dl-sc" tabindex="-1">'+(o.body || '<div class="dl-log" role="log" aria-live="polite"></div><div class="dl-tray"></div>')+'</div>'
     + '<footer class="dl-f"><div class="dl-er" role="alert"></div><form class="dl-c"><label class="dl-sr" for="dl-in">Nachricht</label>'+(o.edit ? '<span class="dl-ph">'+esc(t.dlgPh || 'Nachricht schreiben …')+'</span><span class="dl-snd">'+IC_SEND+'</span>' : '<input id="dl-in" class="dl-in" placeholder="'+esc(t.dlgPh || 'Nachricht schreiben …')+'" autocomplete="off" enterkeyhint="send"><button class="dl-snd" aria-label="Senden" disabled>'+IC_SEND+'</button>')+'</form>'
@@ -2262,7 +2265,7 @@ FP.mount = function(root, f, opts){
   function dlgMenu(on){ var m = D.app.querySelector('.dl-mn'); D.app.classList.toggle('mn', on); m.toggleAttribute('inert', !on); D.app.querySelector('.dl-ib').setAttribute('aria-expanded', on); }
   function dlgCtx(){ return {f:f, answers:st.answers, errors:{}, live:opts.live, noAnim:true, startedAt:st.startedAt}; }
   function dlgDown(keep){ if(opts.still) return; var s = D.sc; requestAnimationFrame(function(){ var l = D.log.lastElementChild, top = s.scrollHeight;
-    if(keep && l) top = Math.min(top, l.offsetTop - (l.classList.contains('first') ? 54 : 20)); /* hohe Antwortfelder: die Frage bleibt sichtbar */
+    if(keep && l) top = Math.min(top, l.offsetTop - 22); /* hohe Antwortfelder: die Frage bleibt sichtbar */
     s.scrollTo({top:top, behavior:fxRM() || D.replay ? 'auto' : 'smooth'}); }); }
   function dlgErr(t){ D.er.textContent = t || ''; D.er.classList.toggle('on', !!t); if(t){ D.form.classList.remove('shake'); void D.form.offsetWidth; D.form.classList.add('shake'); fxBuzz([14, 40, 14]); } }
   function dlgPut(html){

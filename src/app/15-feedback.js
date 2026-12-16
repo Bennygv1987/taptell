@@ -126,7 +126,7 @@ function viewFeedback(){
   else h += '<div class="fbk-list">'+ls.slice(0, F0.n || 20).map(function(l){
     var r = leadRate(l), c = fbCmts(l), tg = fbTags(l), st = fbSt(l);
     return '<article class="fbk-i" data-a="lead" data-id="'+l.id+'">'+leadAv(l)
-      + '<div class="fbk-m"><div class="fbk-h"><button class="fbk-n" data-a="lead" data-id="'+l.id+'">'+esc(l.name || l.email || 'Anonym')+'</button>'+(l.test ? '<span class="tag a">Test</span>' : '')+(l.demo ? '<span class="tag">Demo</span>' : '')+(FF.length > 1 ? '<span class="fbk-f">'+esc(l.funnelName || '')+'</span>' : '')+(leadRef(l) ? '<span class="horg">'+I('qr', 12)+esc(leadOrigin(l))+'</span>' : '')+(l.email || l.phone ? '<span class="horg">'+I(l.phone ? 'tel' : 'mail', 12)+'Kontakt hinterlassen</span>' : '')+'</div>'
+      + '<div class="fbk-m"><div class="fbk-h"><button class="fbk-n" data-a="lead" data-id="'+l.id+'">'+esc(l.name || l.email || 'Anonym')+'</button>'+readMark(l)+(l.test ? '<span class="tag a">Test</span>' : '')+(l.demo ? '<span class="tag">Demo</span>' : '')+(FF.length > 1 ? '<span class="fbk-f">'+esc(l.funnelName || '')+'</span>' : '')+(leadRef(l) ? '<span class="horg">'+I('qr', 12)+esc(leadOrigin(l))+'</span>' : '')+(l.email || l.phone ? '<span class="horg">'+I(l.phone ? 'tel' : 'mail', 12)+'Kontakt hinterlassen</span>' : '')+'</div>'
       + '<div class="fbk-s">'+(r ? starsHtml(r) : '<span class="dim">ohne Sterne</span>')+'</div>'
       + (c.length ? '<p>'+esc(c.join(' · '))+'</p>' : '')
       + (tg.length ? '<div class="fbk-tags">'+tg.slice(0, 5).map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+(tg.length > 5 ? '<span>+'+(tg.length - 5)+'</span>' : '')+'</div>' : '')+'</div>'

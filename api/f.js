@@ -156,8 +156,8 @@ function html(body, cache, tag) {
 }
 
 /* Chat-Funnel: Grundfarbe der Farbwelt, damit beim Laden nichts aufblitzt (gleich wie FP.DLG_SKINS, geprüft in tests/chat.test.mjs) */
-const CHAT_BG = {flieder: '#f3f1f8', himmel: '#eef5fb', minze: '#f1f7f4', pfirsich: '#fcf5f1', pur: '#ffffff'};
-const chatBg = (F) => F.settings?.dialog ? F.theme?.dlg_bg || CHAT_BG[F.theme?.dlgSkin] || CHAT_BG.flieder : '';
+const CHAT_BG = {aurora: '#f3f8fb', flieder: '#f7f5fb', himmel: '#f2f7fc', minze: '#f3f9f6', pfirsich: '#fdf7f4', pur: '#ffffff'};
+const chatBg = (F) => F.settings?.dialog ? F.theme?.dlg_bg || CHAT_BG[F.theme?.dlgSkin] || CHAT_BG.aurora : '';
 
 export default async function handler(req) {
   const url = new URL(req.url);

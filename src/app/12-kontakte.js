@@ -42,7 +42,7 @@ function viewContacts(){
     ls.forEach(function(l){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
-        + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
+        + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
         + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span></td>'
         + '<td class="hm"><span class="hfn">'+esc(l.funnelName||'')+'</span><span class="horg">'+I(leadRef(l) ? 'qr' : 'link', 12)+esc(leadOrg(l))+'</span></td>'
@@ -104,7 +104,7 @@ function openLead(id, swap){
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
-  h += '<div class="ldhero"'+D()+'>'+leadAv(l)+'<h2>'+esc(l.name || (fb ? l.email || 'Anonym' : 'Unbekannt'))+(l.test ? ' <span class="tag a">Test</span>' : '')+(l.demo ? ' <span class="tag">Demo</span>' : '')+'</h2>'
+  h += '<div class="ldhero"'+D()+'>'+leadAv(l)+'<h2>'+esc(l.name || (fb ? l.email || 'Anonym' : 'Unbekannt'))+(l.test ? ' <span class="tag a">Test</span>' : '')+(l.demo ? ' <span class="tag">Demo</span>' : '')+readMark(l)+'</h2>'
     + '<div class="ldmeta"><span class="ldk t-'+tone+'">'+I(kic, 13)+KL[kind]+'</span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</span>'+(l.total ? '<span class="dot"></span><b>'+FP.money(l.total)+'</b>' : '')+'</div>';
   var acts = [];
   if(l.phone) acts.push('<a class="lda pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel')+'Anrufen</a>', '<a class="lda" href="'+esc(waLink(l.phone))+'" target="_blank" rel="noopener">'+I('wa')+'WhatsApp</a>');
@@ -135,6 +135,7 @@ function openLead(id, swap){
   else h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
   /* Details */
   var det = [['Eingang', fmtDT(l.createdAt)], ['Herkunft', leadOrg(l)]];
+  if(l.confirmedAt) det.splice(1, 0, ['Als gelesen markiert', fmtDT(l.confirmedAt)]);
   if(l.ab && f) Object.keys(l.ab).forEach(function(id){ var ap = f.pages.filter(function(p){ return p.ab && p.ab.id === id; })[0]; det.push(['A/B-Test', 'Version ' + String(l.ab[id]).toUpperCase() + (ap ? ' · ' + ap.name : '')]); });
   if(leadDev(l)) det.push(['Gerät', leadDev(l)]);
   if(leadPlace(l)) det.push(['Standort (ungefähr)', leadPlace(l)]);

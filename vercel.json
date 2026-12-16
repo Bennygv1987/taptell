@@ -88,6 +88,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/lead",
+      "destination": "/lead.html"
+    },
+    {
       "source": "/leads",
       "destination": "/leads.html"
     },
@@ -128,7 +132,7 @@
       "destination": "/api/f?slug=:slug"
     },
     {
-      "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|use-cases|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public|fuer|branchen|leads|leads-demo)$)[a-z0-9][a-z0-9-]*)",
+      "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|use-cases|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public|fuer|branchen|lead|leads|leads-demo)$)[a-z0-9][a-z0-9-]*)",
       "destination": "/api/f?slug=:slug"
     }
   ],
@@ -375,6 +379,64 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        }
+      ]
+    },
+    {
+      "source": "/lead",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/lead.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     },

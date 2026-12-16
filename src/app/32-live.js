@@ -9,7 +9,7 @@ function liveMerge(rows, had){
     var l = rowToLead(r), h = JSON.stringify(leadToRow(l)), mine = by[l.id], snap = SNAP.leads[l.id];
     if(had[l.id] !== snap) return;
     if(!mine){ if(snap) return; db.leads.push(l); SNAP.leads[l.id] = h; fresh.push(l); }
-    else if(snap !== h && JSON.stringify(leadToRow(mine)) === snap){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, l); SNAP.leads[l.id] = h; changed++; }
+    else if((snap !== h || (mine.confirmedAt || 0) !== (l.confirmedAt || 0)) && JSON.stringify(leadToRow(mine)) === snap){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, l); SNAP.leads[l.id] = h; changed++; }
   });
   if(fresh.length) db.leads.sort(function(a, b){ return b.createdAt - a.createdAt; });
   return {fresh:fresh, changed:changed};

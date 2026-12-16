@@ -1307,7 +1307,7 @@ var chatContact = function(cta, first, phoneQ){ return P('Kontakt', [
 function tChatAngebot(){
   var done = chatDone('Geschafft, {{vorname}}! Deine Anfrage ist da. Wir schauen sie uns persönlich an und melden uns innerhalb von 24 Stunden bei dir.');
   return {name:'Chat: Beratung und Angebot', desc:'Führt wie ein Berater durch drei Fragen und holt am Ende die Kontaktdaten.', cats:['Leads'], chat:true,
-    theme:chatTheme('flieder', {chatAvatar2:'@2'}), settings:{currency:'EUR', dialog:true},
+    theme:chatTheme('aurora', {chatAvatar2:'@2'}), settings:{currency:'EUR', dialog:true},
     pages:[
       P('Begrüßung', [B('text', {text:'Hi, schön, dass du da bist!'}), B('text', {text:'Ich stelle dir drei kurze Fragen. Danach bekommst du ein Angebot, das wirklich zu dir passt.'}),
         B('choice', {question:'Worum geht es bei dir?', key:'vorhaben', options:[
@@ -1344,7 +1344,7 @@ function tChatJob(){
       kontakt, chatDone('Danke, {{vorname}}! Deine Bewerbung ist angekommen. Wir melden uns innerhalb von zwei Werktagen bei dir.')]};
 }
 function tChatLeer(){
-  return {name:'Eigener Chat', desc:'Begrüßung, eine Frage und Kontakt als Grundgerüst.', cats:[], chat:true, theme:chatTheme('flieder'), settings:{currency:'EUR', dialog:true},
+  return {name:'Eigener Chat', desc:'Begrüßung, eine Frage und Kontakt als Grundgerüst.', cats:[], chat:true, theme:chatTheme('aurora'), settings:{currency:'EUR', dialog:true},
     pages:[P('Begrüßung', [B('text', {text:'Hallo! Schön, dass du da bist.'}), B('choice', {question:'Wobei kann ich dir helfen?', key:'thema', options:[A('Ich habe eine Frage', 'Ich habe eine Frage', 'Gern, dafür bin ich da.'), A('Ich möchte ein Angebot', 'Ich möchte ein Angebot', 'Sehr gern, das bekommen wir hin.')]})]),
       P('Anliegen', [B('input', {label:'Erzähl mir kurz mehr darüber.', placeholder:'Deine Nachricht', inputType:'text', key:'nachricht', required:true, re:'Danke, das gebe ich weiter.'})]),
       chatContact('Absenden', 'Wie heißt du?'), chatDone('Danke, {{vorname}}! Wir melden uns bei dir.')]};

@@ -35,7 +35,7 @@ function chatDesign(){
     + '<div class="fld"><label>Zweiter Avatar (optional)</label>'+face('chatAvatar2', 1)+'</div>'
     + (t.chatAvatar2 ? '<div class="fld"><label>Dritter Avatar (optional)</label>'+face('chatAvatar3', 2)+'</div>' : '')
     + '<div class="hint">Zeig echte Gesichter nur von Menschen, die wirklich zum Betrieb gehören.</div></div>';
-  h += '<div class="psec"><h5>Farbwelt</h5><div class="chsk" role="radiogroup" aria-label="Farbwelt">'+Object.keys(FP.DLG_SKINS).map(function(k){ var s = FP.DLG_SKINS[k], on = (t.dlgSkin || 'flieder') === k;
+  h += '<div class="psec"><h5>Farbwelt</h5><div class="chsk" role="radiogroup" aria-label="Farbwelt">'+Object.keys(FP.DLG_SKINS).map(function(k){ var s = FP.DLG_SKINS[k], on = (t.dlgSkin || 'aurora') === k;
       return '<button role="radio" aria-checked="'+on+'" class="'+(on ? 'on' : '')+'" data-a="chSkin" data-v="'+k+'"><span style="background:linear-gradient(160deg,'+s.b1+','+s.b2+')"><i style="background:'+s.bot+'"></i><i style="background:'+s.me+'"></i><i style="background:'+s.ac+'"></i></span>'+s.n+'</button>'; }).join('')+'</div><div class="hint">Textfarben passen sich an, damit alles lesbar bleibt.</div></div>';
   h += '<div class="psec"><h5>Eigene Farben</h5>' + [['bot','Nachrichten des Chats'],['me','Nachrichten des Besuchers'],['bg','Chat-Hintergrund'],['ac','Akzent und Senden'],['b1','Verlauf außen von'],['b2','Verlauf außen bis']].map(function(x){ var k = 'dlg_' + x[0]; return field([k, 'color', x[1]], t, 't'); }).join('')
     + '<div class="hint">Leer = Farbe der Farbwelt. Eine andere Farbwelt setzt eigene Farben zurück.</div></div>';

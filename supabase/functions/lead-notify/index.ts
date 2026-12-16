@@ -16,7 +16,7 @@
 // Meta Conversions API braucht keine Secrets hier: Pixel-ID und Zugriffsschlüssel stehen pro Funnel
 // in settings.pixel bzw. settings.automation.meta (siehe _shared/meta-capi.mjs).
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
-import { automationMessage, sampleLead, varsFor, renderText } from '../_shared/automation-mail.mjs';
+import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink } from '../_shared/automation-mail.mjs';
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
@@ -241,6 +241,19 @@ async function sendMonthly(admin: any) {
   return out;
 }
 
+// Schlüssel für „Lead öffnen“ / „Als gelesen markieren“ ohne Login: in der Mail im Klartext, in der Datenbank nur die Prüfsumme.
+// Klappt das Anlegen nicht (SQL fehlt), geht die Mail ohne diese Buttons raus.
+async function leadToken(admin: any, config: any, lead: any, test: boolean) {
+  if (!wantsLeadLink(config)) return '';
+  if (test) return 'demo';
+  const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const token_hash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))));
+  const { error } = await admin.from('lead_links').insert({ token_hash, lead_id: lead.id });
+  if (error) { console.error('Lead-Link nicht angelegt:', error.message); return ''; }
+  return token;
+}
+
 async function processLead(admin: any, lead: any, funnel: any, only?: { kind: string; hookId?: string; to?: string[] }) {
   const a: Automation = funnel.settings?.automation ?? {};
   const vars = varsFor(lead, funnel, env('APP_URL'));
@@ -264,7 +277,7 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     to = [...new Set(to.map((x) => x.toLowerCase()))];
     if (to.length) {
       const subject = renderText(a.notify?.subject ?? 'Neue Anfrage: {{funnel}}', vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
-      const message = automationMessage({ config:a.notify, vars, kind:'notify', fields, funnel, origin:env('APP_URL'), subject });
+      const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), await leadToken(admin, a.notify, lead, !!only)), kind:'notify', fields, funnel, origin:env('APP_URL'), subject });
       await log('email', to.join(', '), await sendMail(to, subject, message, lead.email || undefined));
     }
   }

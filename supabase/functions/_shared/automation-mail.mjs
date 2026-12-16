@@ -56,6 +56,18 @@ export function varsFor(lead, funnel, origin) {
 export function renderText(tpl, vars) {
   return String(tpl ?? '').replace(/\{\{\s*([\w.-]+)\s*(?:\|([^}]*))?\}\}/g, (_m, k, fb) => (vars[k] ? vars[k] : (fb ?? '').trim()));
 }
+/* Link zum Eingang ohne Login (supabase/lead-link.sql). Der Schlüssel steht hinter dem #, damit ihn kein Server mitschreibt.
+   Nur für die Mail an den Betrieb, nie für die Bestätigung an den Interessenten. */
+export const wantsLeadLink = (config) => !!(config?.leadLink || config?.confirmBtn);
+export function withLeadLink(vars, config, origin, token) {
+  const v = Object.assign(Object.create(null), vars);
+  let base = ''; try { base = new URL(origin).origin; } catch { return v; }
+  if (token && config?.leadLink) v.lead_link = `${base}/lead#${token}`;
+  if (token && config?.confirmBtn) v.gelesen_link = `${base}/lead#${token}.ok`;
+  return v;
+}
+const leadLinks = (config, vars) => [[vars.lead_link, config.leadText || 'Lead öffnen'], [vars.gelesen_link, config.confirmText || 'Als gelesen markieren']].filter((x) => x[0]);
+const mailButton = (href, label, color, solid) => `<a href="${esc(href)}" style="display:inline-block;${solid ? `background:${esc(color)};color:#fff;border:1px solid ${esc(color)}` : 'background:#ffffff;color:#12141a;border:1px solid #d5d8de'};text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:8px;margin:0 6px 8px 0">${esc(label)}</a>`;
 function assetUrl(src, origin) {
   if (!src) return '';
   try {
@@ -99,9 +111,16 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
   const answerTable = rows ? `<table width="100%" cellpadding="0" cellspacing="0">${rows}</table>` : '';
   const total = (config.total ?? (config.fields !== false)) ? vars.total : '';
   const totalBlock = total ? `<div style="background:#f5f6f8;border-radius:8px;padding:12px 14px;font-size:14px;color:#3d424d">Gesamt: <b style="color:#12141a">${esc(total)}</b></div>` : '';
+  const leadHtml = kind === 'notify' ? leadLinks(config, vars).map((x, i) => mailButton(x[0], x[1], p, !i)).join('') : '';
   if (config.customLayout) {
-    const slots = {nachricht_html:introHtml, antworten_html:answerTable, preis_html:totalBlock};
-    return String(config.layoutHtml ?? '{{nachricht_html}}').replace(/\{\{\s*([\w.-]+)\s*(?:\|([^}]*))?\}\}/g,
+    const slots = {nachricht_html:introHtml, antworten_html:answerTable, preis_html:totalBlock, lead_html:leadHtml};
+    let layout = String(config.layoutHtml ?? '{{nachricht_html}}');
+    // Buttons eingeschaltet, im eigenen Layout aber nicht eingebaut: ans Ende setzen, damit sie nicht fehlen
+    if (leadHtml && !/\{\{\s*(lead_html|lead_link|gelesen_link)\b/.test(layout + (config.html ?? ''))) {
+      const box = '<div style="padding:16px">{{lead_html}}</div>', at = layout.search(/<\/body>/i);
+      layout = at < 0 ? layout + box : layout.slice(0, at) + box + layout.slice(at);
+    }
+    return layout.replace(/\{\{\s*([\w.-]+)\s*(?:\|([^}]*))?\}\}/g,
       (_, key, fallback) => Object.hasOwn(slots, key) ? slots[key] : esc(key === 'betreff' ? subject : (vars[key] || (fallback || '').trim())));
   }
   const layoutVars = {...vars, betreff:subject};
@@ -117,7 +136,7 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
       <div style="font-size:15px;line-height:1.6;color:#3d424d">${introHtml}</div></td></tr>
     ${answerTable ? `<tr><td style="padding:16px 32px 4px">${answerTable}</td></tr>` : ''}
     ${totalBlock ? `<tr><td style="padding:12px 32px 0">${totalBlock}</td></tr>` : ''}
-    ${kind === 'notify' && button && vars.link ? `<tr><td style="padding:24px 32px 0"><a href="${esc(vars.link)}" style="display:inline-block;background:${esc(p)};color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:8px">${esc(button)}</a></td></tr>` : ''}
+    ${kind === 'notify' && (leadHtml || (button && vars.link)) ? `<tr><td style="padding:24px 32px 0">${leadHtml}${button && vars.link ? mailButton(vars.link, button, p, !leadHtml) : ''}</td></tr>` : ''}
     ${footer ? `<tr><td style="padding:28px 32px;font-size:12px;color:#9aa0ab">${esc(footer)}</td></tr>` : ''}
   </table></td></tr></table></body></html>`;
 }
@@ -126,7 +145,8 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
 export function automationMessage(options) {
   const config = options.config || {};
   if (config.format === 'plain') {
-    return {text:renderText(config.plainBody ?? config.body ?? '', options.vars)};
+    const body = config.plainBody ?? config.body ?? '', links = options.kind === 'notify' && !/\{\{\s*(lead_link|gelesen_link)\b/.test(body) ? leadLinks(config, options.vars) : [];
+    return {text:renderText(body, options.vars) + links.map((x) => `\n\n${x[1]}:\n${x[0]}`).join('')};
   }
   return {html:renderAutomationEmail(options)};
 }

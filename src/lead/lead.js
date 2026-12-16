@@ -1,0 +1,93 @@
+/* Lead ohne Login: taptell.de/lead#<schlüssel>, mit „.ok“ am Ende gleich als gelesen markieren.
+   Der Schlüssel steht hinter dem #, er landet also in keinem Server-Protokoll. Daten nur über supabase/lead-link.sql. */
+var C = window.FS_CONFIG || {}, app = document.getElementById('app'), L = null, busy = false;
+var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo)(\.ok)?$/), KEY = m && m[1], AUTO = !!(m && m[2]), DEMO = KEY === 'demo';
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
+var IC = {tel:'<path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>', wa:'<path d="M20 11.800a8 8 0 0 1-11.800 7L4 20l1.200-4.100A8 8 0 1 1 20 11.800z"/>', mail:'<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="m4.500 8 7.500 5 7.500-5"/>', ok:'<path d="m5 12.500 4.500 4.500L19 7.500"/>'};
+var I = function(n){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; };
+var when = function(t){ return new Date(t).toLocaleString('de-DE', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}).replace(' um ', ', ') + ' Uhr'; };
+var money = function(n){ try{ return new Intl.NumberFormat('de-DE', {style:'currency', currency:L.currency || 'EUR', maximumFractionDigits:0}).format(+n || 0); }catch(e){ return (+n || 0) + ' €'; } };
+var pic = function(u){ return /^(https:\/\/|data:image\/(png|jpe?g|webp|gif|avif);base64,)/i.test(u || '') ? u : ''; };
+var digits = function(p){ p = String(p || '').replace(/[^\d+]/g, ''); return p; };
+var wa = function(p){ p = digits(p); return 'https://wa.me/' + (p[0] === '+' ? p.slice(1) : p.slice(0, 2) === '00' ? p.slice(2) : p[0] === '0' ? '49' + p.slice(1) : p); };
+var lum = function(h){ var n = [1, 3, 5].map(function(i){ var v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2]; };
+
+function call(fn, body){
+  if(DEMO) return Promise.resolve(demo(fn, body));
+  return fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, {method:'POST', headers:{'Content-Type':'application/json', apikey:C.supabaseAnonKey}, body:JSON.stringify(Object.assign({p_token:KEY}, body)), cache:'no-store', referrerPolicy:'no-referrer'})
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); });
+}
+function note(t, p){ app.innerHTML = '<div class="card empty in"><h1>' + t + '</h1><p>' + p + '</p></div>'; }
+function confirmHtml(){
+  return L.confirmed_at ? '<div class="done" role="status">' + I('ok') + '<div>Als gelesen markiert<span>' + when(L.confirmed_at) + '</span></div><button class="undo" data-do="undo">Rückgängig</button></div>'
+    : '<button class="go" data-do="confirm">' + I('ok') + 'Als gelesen markieren</button>';
+}
+function stHtml(){
+  var now = L.feedback && L.status !== 'neu' && L.status !== 'kontaktiert' ? 'erledigt' : L.status || 'neu';
+  return (L.feedback ? [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']] : [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']])
+    .map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + s[1] + '</button>'; }).join('');
+}
+function paint(){ app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); }
+function view(){
+  var b = L.brand || {}, name = L.name || (L.feedback ? 'Anonym' : 'Unbekannt'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
+  /* Markenfarbe nur, wenn sich der Knopf damit von der Karte abhebt */
+  var dark = matchMedia('(prefers-color-scheme: dark)').matches, lu = /^#[0-9a-f]{6}$/i.test(b.color || '') ? lum(b.color) : -1, rs = document.documentElement.style;
+  if(lu >= 0 && (dark ? lu > .07 : lu < .6)){ rs.setProperty('--ac', b.color); rs.setProperty('--aci', lu > .3 ? '#16161a' : '#ffffff'); }
+  var acts = (L.phone ? '<a href="tel:' + esc(digits(L.phone)) + '">' + I('tel') + 'Anrufen</a><a href="' + esc(wa(L.phone)) + '" target="_blank" rel="noopener noreferrer">' + I('wa') + 'WhatsApp</a>' : '') + (L.email ? '<a href="mailto:' + esc(L.email) + '">' + I('mail') + 'E-Mail</a>' : '');
+  var rows = (L.fields || []).filter(function(x){ return x.value || pic(x.image); }).map(function(x){
+    var v = esc(x.value), img = pic(x.image);
+    if(x.inputType === 'email') v = '<a href="mailto:' + v + '">' + v + '</a>'; else if(x.inputType === 'tel') v = '<a href="tel:' + esc(digits(x.value)) + '">' + v + '</a>';
+    return '<div><dt>' + esc(x.label) + '</dt><dd>' + (x.type === 'signature' && img ? '' : v) + (img ? '<img src="' + esc(img) + '" alt="' + (x.type === 'signature' ? 'Unterschrift' : 'Hochgeladenes Bild') + '">' : '') + '</dd></div>'; }).join('');
+  var bill = (L.items || []).map(function(x){ return '<div><dt>' + esc(x.label) + (x.detail ? '<small>' + esc(x.detail) + '</small>' : '') + '</dt><dd>' + money(x.amount) + '</dd></div>'; }).join('');
+  document.title = name + ' · ' + (L.feedback ? 'Feedback' : 'Anfrage');
+  app.innerHTML = (DEMO ? '<div class="test">Testansicht mit Beispieldaten. Hier wird nichts gespeichert.</div>' : '')
+    + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time></div>'
+    + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + esc(name.split(/\s+/).slice(0, 2).map(function(x){ return x[0] || ''; }).join('').toUpperCase()) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
+    + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
+    + '<section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section>'
+    + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
+    + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>'
+    + '<p class="foot">Wer diesen Link hat, sieht diesen Eingang. Bitte nur im Team weitergeben.</p>';
+  paint();
+}
+/* Sofort anzeigen, bei einem Fehler zurück auf den alten Stand */
+function act(a, st){
+  if(busy) return; busy = true;
+  var old = {status:L.status, confirmed_at:L.confirmed_at}, err = app.querySelector('.msg'); err.classList.remove('on');
+  if(a === 'confirm'){ L.before = L.status; L.confirmed_at = new Date().toISOString(); if((L.status || 'neu') === 'neu') L.status = 'kontaktiert'; }
+  if(a === 'undo'){ L.confirmed_at = null; st = L.before && L.status === 'kontaktiert' ? L.before : null; if(st) L.status = st; }
+  if(a === 'status'){ L.status = st; if(st !== 'neu' && !L.confirmed_at) L.confirmed_at = new Date().toISOString(); }
+  paint();
+  var keep = app.querySelector(a === 'status' ? '[data-st="' + st + '"]' : '.cf button'); if(keep && a !== 'auto') keep.focus({preventScroll:true});
+  call('lead_link_set', {p_action:a, p_status:st || null}).then(function(r){
+    if(r.gone) return note('Dieser Link gilt nicht mehr', 'Er ist abgelaufen oder wurde ausgeschaltet. Frag im Betrieb nach einem aktuellen Zugang.');
+    L.status = r.status; L.confirmed_at = r.confirmed_at; paint();
+  }).catch(function(){ Object.assign(L, old); paint(); err.textContent = 'Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.'; err.classList.add('on'); }).then(function(){ busy = false; });
+}
+app.addEventListener('click', function(e){
+  var b = e.target.closest('[data-do]'), s = e.target.closest('[data-st]');
+  if(b) act(b.getAttribute('data-do')); else if(s && s.getAttribute('aria-checked') !== 'true') act('status', s.getAttribute('data-st'));
+});
+/* Aus der Mail heraus: erst markieren, wenn die Seite wirklich bei jemandem auf dem Bildschirm ist. Mail-Scanner rufen Links vorab auf und sollen nichts auslösen. */
+function auto(){
+  if(!AUTO) return; AUTO = false; history.replaceState(null, '', location.pathname + '#' + KEY);
+  if(L.confirmed_at || navigator.webdriver) return;
+  var go = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', go); setTimeout(function(){ if(!L.confirmed_at && !busy) act('confirm'); }, 900); };
+  document.addEventListener('visibilitychange', go); go();
+}
+function load(){
+  if(!KEY) return note('Dieser Link ist nicht vollständig', 'Öffne ihn am besten noch einmal direkt aus der E-Mail.');
+  app.innerHTML = '<div class="card sk" aria-label="Lädt"><i></i><i></i><i></i><i></i></div>';
+  call('lead_link_get', {}).then(function(r){
+    if(r.gone) return note('Dieser Link gilt nicht mehr', 'Er ist abgelaufen oder wurde ausgeschaltet. Frag im Betrieb nach einem aktuellen Zugang.');
+    L = r; view(); auto();
+  }).catch(function(){ note('Gerade keine Verbindung', 'Die Daten konnten nicht geladen werden.'); app.querySelector('.card').insertAdjacentHTML('beforeend', '<button class="go" style="margin-top:20px" id="again">Noch einmal versuchen</button>'); document.getElementById('again').onclick = load; });
+}
+function demo(fn, b){
+  if(fn === 'lead_link_get') return {name:'Max Mustermann', email:'max@beispiel.de', phone:'+49 170 1234567', total:12900, status:'neu', created_at:new Date(Date.now() - 6e5).toISOString(), confirmed_at:null, funnel:'Badplaner', feedback:false, currency:'EUR', brand:{name:'Muster GmbH'},
+    fields:[{label:'Was planst du?', value:'Neues Bad'}, {label:'Wann soll es losgehen?', value:'So bald wie möglich'}, {label:'Telefon', value:'+49 170 1234567', inputType:'tel'}, {label:'E-Mail', value:'max@beispiel.de', inputType:'email'}, {label:'Nachricht', value:'Wir möchten die Wanne durch eine bodengleiche Dusche ersetzen.'}],
+    items:[{label:'Komplettbad', detail:'8 m²', amount:11400}, {label:'Bodengleiche Dusche', amount:1500}]};
+  return {status:L.status, confirmed_at:L.confirmed_at};
+}
+window.addEventListener('hashchange', function(){ location.reload(); });
+load();

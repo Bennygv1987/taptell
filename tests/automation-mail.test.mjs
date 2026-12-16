@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {automationMessage, renderAutomationEmail, sampleLead, varsFor} from '../supabase/functions/_shared/automation-mail.mjs';
+import {automationMessage, renderAutomationEmail, sampleLead, varsFor, withLeadLink} from '../supabase/functions/_shared/automation-mail.mjs';
 
 const funnel = {name:'Beispiel',settings:{basePrice:2490},pages:[]};
 const vars = varsFor(sampleLead(funnel),funnel,'https://example.com');
@@ -46,4 +46,20 @@ for(const kind of ['notify','confirm']){
 test('Bestehende formatierte Vorlagen behalten ihre Versandart',()=>{
   const result=automationMessage({config:{body:'Hallo {{vorname}}'},kind:'notify',vars,funnel,subject:'Test'});
   assert.deepEqual(Object.keys(result),['html']);assert.match(result.html,/Hallo Max/);
+});
+
+test('Buttons ohne Login: nur eingeschaltet, nur in der Mail an den Betrieb', () => {
+  const f = {name:'Bad', theme:{primary:'#123456'}, settings:{}, pages:[]}, lead = sampleLead(f), vars = varsFor(lead, f, 'https://taptell.de/app');
+  const mail = (config, kind = 'notify', t = 'a'.repeat(64)) => automationMessage({config, vars:kind === 'notify' ? withLeadLink(vars, config, 'https://taptell.de/app', t) : vars, kind, fields:[], funnel:f, origin:'https://taptell.de/app', subject:'S'});
+  const url = 'https://taptell.de/lead#' + 'a'.repeat(64);
+  assert.ok(!mail({}).html.includes('/lead#'));
+  assert.ok(!mail({leadLink:true}, 'notify', '').html.includes('/lead#'));
+  assert.ok(!mail({leadLink:true, confirmBtn:true}, 'confirm').html.includes('/lead#'));
+  const both = mail({leadLink:true, confirmBtn:true}).html;
+  assert.ok(both.includes(`href="${url}"`) && both.includes(`href="${url}.ok"`));
+  assert.ok(!mail({confirmBtn:true}).html.includes(`href="${url}"`));
+  const own = mail({leadLink:true, customLayout:true, layoutHtml:'<body><p>x</p></body>'}).html;
+  assert.ok(own.indexOf(url) > 0 && own.indexOf(url) < own.indexOf('</body>'));
+  assert.equal(mail({leadLink:true, customLayout:true, layoutHtml:'<a href="{{lead_link}}">x</a>'}).html, `<a href="${url}">x</a>`);
+  assert.ok(mail({leadLink:true, format:'plain', plainBody:'Hallo'}).text.endsWith('Lead öffnen:\n' + url));
 });

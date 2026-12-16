@@ -14,7 +14,7 @@ _m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", APP
 SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
 app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark)
 mail_module = (d.parent/'supabase/functions/_shared/automation-mail.mjs').read_text()
-mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ') + '\nreturn {automationMessage, sampleLead, varsFor, renderText};})();'
+mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {automationMessage, sampleLead, varsFor, renderText, withLeadLink};})();'
 report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()
 mail_script += '\nvar TTReport = (function(){\n' + report_module.replace('export function ', 'function ') + '\nreturn {reportData, reportMail, monthKey, monthBefore, monthName, funnelKind};})();'
 def page(config_tag):
@@ -182,6 +182,32 @@ def _leads(demo):
 """
 (d.parent/'leads.html').write_text(_leads(False)); (d.parent/'leads-demo.html').write_text(_leads(True))
 print('leads.html erzeugt')
+
+# ---- lead.html: ein Eingang ohne Login (taptell.de/lead#…, Link aus der Benachrichtigungs-Mail) aus src/lead/ ----
+(d.parent/'lead.html').write_text(f"""<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Anfrage</title>
+<link rel="icon" href="{mark}">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0e">
+<link rel="preconnect" href="{_cu}" crossorigin>
+<style>
+{(d/'lead/lead.css').read_text()}</style>
+</head>
+<body>
+<main id="app"></main>
+<script>window.FS_CONFIG={FCFG};</script>
+<script>(function(){{
+{(d/'lead/lead.js').read_text()}}})();</script>
+</body>
+</html>
+""")
+print('lead.html erzeugt')
 
 # ---- embed.js: Einbetten auf Kunden-Websites (Player + CSS + Laufzeit in einer Datei) ----
 (d.parent/'embed.js').write_text('/* TapTell Embed – automatisch erzeugt aus src/embed.runtime.js, src/player.js, src/player.css */\n'
