@@ -6,13 +6,14 @@ import vm from 'node:vm';
 const source = appSrc;
 const functions = source.slice(source.indexOf('async function syncFunnels()'), source.indexOf('async function syncTable('));
 test('A rename sends no embedded images or live copy, including on timeout retry', async () => {
-  const calls = [];
+  const calls = [], fresh = [];
   let fail = true;
   const previous = {id:'f', name:'Alt', pages:[{img:'data:image/png;base64,abc'}], published:{at:1}};
   const ctx = {
     SNAP:{funnels:{f:JSON.stringify(previous)}}, db:{funnels:[{...previous, name:'Neu'}]},
     funnelToRow: f => f,
     liftImages: async () => 0,
+    pubFresh: id => fresh.push(id),
     sb:{from:() => ({update: patch => ({eq:() => ({select:() => ({single(){
       calls.push(JSON.parse(JSON.stringify(patch)));
       return {error: fail ? Error('statement timeout') : null};
@@ -25,8 +26,10 @@ test('A rename sends no embedded images or live copy, including on timeout retry
   await ctx.syncFunnels();
   await ctx.syncFunnels();
   assert.deepEqual(calls, [{name:'Neu'}, {name:'Neu'}]);
+  assert.deepEqual(fresh, [], 'Autospeichern löscht nichts aus dem CDN');
   ctx.db.funnels[0].published = {at:2};
   await ctx.syncFunnels();
+  assert.deepEqual(fresh, ['f'], 'Veröffentlichen schon');
   assert.deepEqual(calls[2], {published:{at:2}});
 });
 

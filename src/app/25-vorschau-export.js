@@ -39,7 +39,8 @@ function openPreview(f, startIdx){
     /* Vorschau einer ausgeblendeten Seite: nur hier einblenden, sonst ließe sie sich nicht ansehen */
     var sp = startIdx ? f.pages[startIdx] : null, pf = sp && sp.hidden ? Object.assign({}, f, {pages:f.pages.map(function(p){ return p === sp ? Object.assign({}, p, {hidden:false}) : p; })}) : f;
     if(pf !== f) toast('„'+sp.name+'“ ist ausgeblendet – Besucher sehen diese Seite nicht');
-    var inst = FP.mount(host, pf, {scrollEl: w.querySelector('.scr'), consentPreview:FP.consentOn(f), ccContainer:w.querySelector('.phone'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
+    /* Ab einer späteren Seite getestet: für die übersprungenen Seiten Beispielantworten einsetzen */
+    var inst = FP.mount(host, pf, {answers:sp ? FP.sampleAnswers(f, null, startIdx) : null, scrollEl: w.querySelector('.scr'), consentPreview:FP.consentOn(f), ccContainer:w.querySelector('.phone'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
       onSubmit:function(lead){ if(!isAdmin()){ toast('Vorschau – es wurde nichts gespeichert'); return; } db.leads.unshift(Object.assign({id:uid(), funnelId:f.id, funnelName:f.name, createdAt:Date.now(), status:'neu', notes:'', test:true}, lead)); save(); toast('Test-Lead gespeichert'); },
       onUrl:function(u){ toast('Link: ' + u); }});
     if(sp) inst.goTo(sp.id);

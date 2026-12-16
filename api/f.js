@@ -12,7 +12,8 @@ const CFG = (() => { const m = TPL.match(/window\.FS_CONFIG=(\{[^<]*?\});/); try
 const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const DATA_IMG = /data:image\/(png|jpe?g|webp|gif|svg\+xml|avif);base64,[A-Za-z0-9+/=]+/g;
 
-/* HTML: kurz im CDN, danach sofort den alten Stand ausliefern und im Hintergrund erneuern */
+/* HTML: kurz im CDN, danach sofort den alten Stand ausliefern und im Hintergrund erneuern.
+   Beim Veröffentlichen löscht api/frisch.js die Seite gezielt, dann gilt der neue Stand sofort. */
 const HTML_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=604800, stale-if-error=604800';
 const IMG_CACHE = 'public, max-age=31536000, immutable';
 
@@ -106,7 +107,7 @@ async function servePage(req, url) {
   const F = await rpc('get_public_funnel', {p_slug: slug}, 3500);
   if (!F) {
     /* Nicht gefunden oder Supabase nicht erreichbar: normale Seite, der Browser versucht es selbst */
-    return html(TPL.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', '<script>window.__TT_SLUG=' + JSON.stringify(slug) + ';</script>\n'), 'public, max-age=0, s-maxage=5');
+    return html(TPL.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', '<script>window.__TT_SLUG=' + JSON.stringify(slug) + ';</script>\n'), 'public, max-age=0, s-maxage=5', tags(null, slug));
   }
   const t = F.theme || {};
   /* Vercels Bild-CDN gibt es nur auf Vercel, nicht beim lokalen Testen */
@@ -121,7 +122,7 @@ async function servePage(req, url) {
     .replace('<!--TT_HEAD-->\n', head)
     .replace('<div id="funnel"><div class="tt-msg">Lädt …</div></div>', '<div id="funnel"></div>')
     .replace('<!--TT_DATA-->\n', '<script>' + (IO ? 'window.__TT_IO=1;' : '') + 'window.__TT_SLUG=' + JSON.stringify(slug) + ';window.__TT_F=' + safe + ';</script>\n');
-  return html(out, HTML_CACHE);
+  return html(out, HTML_CACHE, tags(F.id, slug));
 }
 
 async function serveImage(url) {
@@ -148,8 +149,10 @@ async function serveImage(url) {
   return new Response('Nicht gefunden', {status: 404, headers: {'Cache-Control': 'public, max-age=0, s-maxage=30'}});
 }
 
-function html(body, cache) {
-  return new Response(body, {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff'}});
+/* Marken fürs CDN: api/frisch.js löscht darüber beim Veröffentlichen genau diesen Funnel */
+const tags = (id, slug) => (/^[\w-]{1,64}$/.test(id || '') ? 'fn-' + id + ',' : '') + 'fs-' + slug;
+function html(body, cache, tag) {
+  return new Response(body, {headers: Object.assign({'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff'}, tag ? {'Vercel-Cache-Tag': tag} : {})});
 }
 
 export default async function handler(req) {

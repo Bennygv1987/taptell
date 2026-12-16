@@ -233,6 +233,20 @@ async function liftSrc(d){
   if(!REMOTE || !sb || !isAdmin() || LIFT_OK === false || typeof d !== 'string' || d.length < LIFT_MIN || !LIFT_RX.test(d)) return d;
   try{ return await liftOne(d); }catch(e){ return d; }
 }
+/* ---- Sofort live: nach dem Speichern die Funnel-Seite gezielt aus dem CDN löschen (api/frisch.js) ----
+   PUB_MSG: Meldung, die erst erscheint, wenn der neue Stand wirklich ausgeliefert wird. */
+var PUB_MSG = {};
+function pubToast(f, msg){ if(REMOTE) PUB_MSG[f.id] = msg; else toast(msg); }
+async function pubFresh(id){
+  var msg = PUB_MSG[id], ok = false; delete PUB_MSG[id];
+  if(/^https:/.test(location.protocol)) try{
+    var s = await sb.auth.getSession(), tk = s.data && s.data.session && s.data.session.access_token;
+    var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 6000);
+    var r = await fetch('/api/frisch', {method:'POST', signal:ctl.signal, headers:{'Content-Type':'application/json', Authorization:'Bearer '+tk}, body:JSON.stringify({id:id})});
+    clearTimeout(t); ok = r.ok && (await r.json()).ok === true;
+  }catch(e){}
+  if(msg) toast(ok ? msg : 'Veröffentlicht. Überall sichtbar in etwa einer Minute.');
+}
 async function syncFunnels(){
   var snapshots = SNAP.funnels;
   for(var f of db.funnels.concat(db.trash || [])){
@@ -252,7 +266,9 @@ async function syncFunnels(){
       result = await sb.from('funnels').upsert(row);
     }
     if(result.error) throw result.error;
-    snapshots[id] = next;
+    var known = !!snapshots[id]; snapshots[id] = next;
+    /* Nur wenn sich für Besucher etwas ändert, nicht bei jedem Autospeichern */
+    if(known ? patch.published !== undefined || patch.status || patch.slug : row.status === 'live') pubFresh(id);
   }
   var seen = new Set(db.funnels.concat(db.trash || []).map(function(f){ return f.id; }));
   var removed = Object.keys(snapshots).filter(function(id){ return !seen.has(id); });

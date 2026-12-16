@@ -143,10 +143,9 @@ var ACT = {
     var f = F(); if(!f || el.classList.contains('done')) return;
     if(f.status === 'live' && !PUB_PENDING && !pubDirty(f)){ toast('Schon alles online'); return; }
     if(funnelChecks(f).some(function(c){ return c.lvl === 'err'; })){ toast('Erst die markierten Probleme beheben'); publishModal(f); return; }
-    var was = f.status; publishNow(f); pubUi();
+    var was = f.status; pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); pubUi();
     el.classList.add('done'); el.setAttribute('aria-label', 'Veröffentlicht');
     setTimeout(function(){ if(el.isConnected){ el.classList.remove('done'); el.setAttribute('aria-label', 'Sofort veröffentlichen'); } }, 1600);
-    toast(was === 'live' ? 'Änderungen sind online' : 'Funnel ist live');
   },
   versions:function(){ versionsModal(F()); },
   addLib:function(el){ addFromLibClick(el.getAttribute('data-lib')); },

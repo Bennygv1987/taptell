@@ -5709,7 +5709,8 @@ function openPreview(f, startIdx){
     /* Vorschau einer ausgeblendeten Seite: nur hier einblenden, sonst ließe sie sich nicht ansehen */
     var sp = startIdx ? f.pages[startIdx] : null, pf = sp && sp.hidden ? Object.assign({}, f, {pages:f.pages.map(function(p){ return p === sp ? Object.assign({}, p, {hidden:false}) : p; })}) : f;
     if(pf !== f) toast('„'+sp.name+'“ ist ausgeblendet – Besucher sehen diese Seite nicht');
-    var inst = FP.mount(host, pf, {scrollEl: w.querySelector('.scr'), consentPreview:FP.consentOn(f), ccContainer:w.querySelector('.phone'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
+    /* Ab einer späteren Seite getestet: für die übersprungenen Seiten Beispielantworten einsetzen */
+    var inst = FP.mount(host, pf, {answers:sp ? FP.sampleAnswers(f, null, startIdx) : null, scrollEl: w.querySelector('.scr'), consentPreview:FP.consentOn(f), ccContainer:w.querySelector('.phone'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
       onSubmit:function(lead){ if(!isAdmin()){ toast('Vorschau – es wurde nichts gespeichert'); return; } db.leads.unshift(Object.assign({id:uid(), funnelId:f.id, funnelName:f.name, createdAt:Date.now(), status:'neu', notes:'', test:true}, lead)); save(); toast('Test-Lead gespeichert'); },
       onUrl:function(u){ toast('Link: ' + u); }});
     if(sp) inst.goTo(sp.id);
@@ -6454,7 +6455,7 @@ function publishModal(f, opts0){
       });
       el.addEventListener('click', function(e){
         var pt = e.target.closest('[data-pt]'); if(pt){ adv = pt.getAttribute('data-pt'); el.querySelector('#advb').innerHTML = advBody(); if(adv === 'qr') drawQR(el.querySelector('#qrurl').value); return; }
-        var ps = e.target.closest('[data-ps]'); if(ps){ var pv = ps.getAttribute('data-ps'), was = f.status; if(pv === 'draft'){ f.status = 'draft'; save(true); toast('Funnel ist offline (Entwurf)'); } else { publishNow(f); toast(was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); } pubUi(); rerender(); return; }
+        var ps = e.target.closest('[data-ps]'); if(ps){ var pv = ps.getAttribute('data-ps'), was = f.status; if(pv === 'draft'){ f.status = 'draft'; save(true); toast('Funnel ist offline (Entwurf)'); } else { pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); } pubUi(); rerender(); return; }
         if(e.target.closest('[data-pvers]')){ close(); versionsModal(f); return; }
         var g = e.target.closest('[data-goto]'); if(g){ close(); if(S.view === 'editor' && S.fid === f.id){ selectPage(+g.getAttribute('data-goto')); } else { go('editor', f.id); S.pi = +g.getAttribute('data-goto'); renderEditor(); } return; }
         var gt = e.target.closest('[data-gotab]'); if(gt){ close(); if(!(S.view === 'editor' && S.fid === f.id)) go('editor', f.id); S.rtab = 'set'; renderRight(); return; }
@@ -7428,6 +7429,20 @@ async function liftSrc(d){
   if(!REMOTE || !sb || !isAdmin() || LIFT_OK === false || typeof d !== 'string' || d.length < LIFT_MIN || !LIFT_RX.test(d)) return d;
   try{ return await liftOne(d); }catch(e){ return d; }
 }
+/* ---- Sofort live: nach dem Speichern die Funnel-Seite gezielt aus dem CDN löschen (api/frisch.js) ----
+   PUB_MSG: Meldung, die erst erscheint, wenn der neue Stand wirklich ausgeliefert wird. */
+var PUB_MSG = {};
+function pubToast(f, msg){ if(REMOTE) PUB_MSG[f.id] = msg; else toast(msg); }
+async function pubFresh(id){
+  var msg = PUB_MSG[id], ok = false; delete PUB_MSG[id];
+  if(/^https:/.test(location.protocol)) try{
+    var s = await sb.auth.getSession(), tk = s.data && s.data.session && s.data.session.access_token;
+    var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 6000);
+    var r = await fetch('/api/frisch', {method:'POST', signal:ctl.signal, headers:{'Content-Type':'application/json', Authorization:'Bearer '+tk}, body:JSON.stringify({id:id})});
+    clearTimeout(t); ok = r.ok && (await r.json()).ok === true;
+  }catch(e){}
+  if(msg) toast(ok ? msg : 'Veröffentlicht. Überall sichtbar in etwa einer Minute.');
+}
 async function syncFunnels(){
   var snapshots = SNAP.funnels;
   for(var f of db.funnels.concat(db.trash || [])){
@@ -7447,7 +7462,9 @@ async function syncFunnels(){
       result = await sb.from('funnels').upsert(row);
     }
     if(result.error) throw result.error;
-    snapshots[id] = next;
+    var known = !!snapshots[id]; snapshots[id] = next;
+    /* Nur wenn sich für Besucher etwas ändert, nicht bei jedem Autospeichern */
+    if(known ? patch.published !== undefined || patch.status || patch.slug : row.status === 'live') pubFresh(id);
   }
   var seen = new Set(db.funnels.concat(db.trash || []).map(function(f){ return f.id; }));
   var removed = Object.keys(snapshots).filter(function(id){ return !seen.has(id); });
@@ -7980,10 +7997,9 @@ var ACT = {
     var f = F(); if(!f || el.classList.contains('done')) return;
     if(f.status === 'live' && !PUB_PENDING && !pubDirty(f)){ toast('Schon alles online'); return; }
     if(funnelChecks(f).some(function(c){ return c.lvl === 'err'; })){ toast('Erst die markierten Probleme beheben'); publishModal(f); return; }
-    var was = f.status; publishNow(f); pubUi();
+    var was = f.status; pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); pubUi();
     el.classList.add('done'); el.setAttribute('aria-label', 'Veröffentlicht');
     setTimeout(function(){ if(el.isConnected){ el.classList.remove('done'); el.setAttribute('aria-label', 'Sofort veröffentlichen'); } }, 1600);
-    toast(was === 'live' ? 'Änderungen sind online' : 'Funnel ist live');
   },
   versions:function(){ versionsModal(F()); },
   addLib:function(el){ addFromLibClick(el.getAttribute('data-lib')); },
