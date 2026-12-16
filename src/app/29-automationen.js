@@ -120,7 +120,7 @@ function emailPreview(f, kind){
   var c = auto(f)[kind], lead = TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, feedback:fKind(f) === 'feedback'});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -132,13 +132,13 @@ function autoModal(f, tab){
   var tgl = function(k, on, label){ return '<label class="tgl"><span>'+label+'</span><input type="checkbox" data-au="'+k+'" data-bool'+(on?' checked':'')+'><span class="sw"></span></label>'; };
   function messageEditor(kind){
     var c = a[kind], plain = c.format === 'plain';
-    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain?'':' selected')+'>Formatiert</option><option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
+    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || c.format === 'card'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option>' : '')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
     if(!plain) return format + fld('Nachricht', rte(kind, c.html ?? plainToMail(c.body), f));
     return format + '<div class="fld"><div class="flh"><label for="plain-mail-'+kind+'">Nachricht</label><button type="button" class="varbtn" data-mail-var>Platzhalter</button></div>'
       + '<textarea class="inp" rows="8" id="plain-mail-'+kind+'" data-au="'+kind+'.plainBody">'+esc((c.plainBody ?? c.body ?? '').replace(/^\n/,'\n\n'))+'</textarea></div>';
   }
   function layoutControls(kind){
-    var c = a[kind];
+    var c = a[kind], card = kind === 'notify' && c.format === 'card';
     function textOption(key,label,fallback){
       return fld(label,'<input class="inp" data-au="'+kind+'.'+key+'" value="'+esc(c[key] ?? fallback)+'">','Zum Ausblenden leer lassen.');
     }
@@ -147,12 +147,12 @@ function autoModal(f, tab){
     return tgl(kind+'.fields', c.fields !== false, 'Antworten anhängen')
       + tgl(kind+'.total', c.total ?? (c.fields !== false), 'Gesamtpreis anhängen')
       + ruleSubject
-      + tgl(kind+'.customLayout', !!c.customLayout, 'Eigenes HTML-Layout verwenden')
-      + (!c.customLayout ? tgl(kind+'.showLogo',c.showLogo !== false,'Funnel-Logo anzeigen')
-        + textOption('headingText','Überschrift','{{betreff}}')
+      + (card ? '' : tgl(kind+'.customLayout', !!c.customLayout, 'Eigenes HTML-Layout verwenden'))
+      + (card || !c.customLayout ? tgl(kind+'.showLogo',c.showLogo !== false,'Funnel-Logo anzeigen')
+        + (card ? '' : textOption('headingText','Überschrift','{{betreff}}'))
         + textOption('footerText','Fußzeile',kind === 'confirm' ? '{{funnel}}' : 'Gesendet mit TapTell')
         + (kind === 'notify' ? textOption('buttonText','Dashboard-Button','Im Dashboard öffnen') : '') : '')
-      + (c.customLayout ? fld('HTML der gesamten E-Mail', '<textarea class="inp" rows="8" data-au="'+kind+'.layoutHtml">'+esc(c.layoutHtml ?? '{{nachricht_html}}')+'</textarea>',
+      + (c.customLayout && !card ? fld('HTML der gesamten E-Mail', '<textarea class="inp" rows="8" data-au="'+kind+'.layoutHtml">'+esc(c.layoutHtml ?? '{{nachricht_html}}')+'</textarea>',
         'Eigene Texte, Links, Bilder und Inline-CSS. Verfügbar sind deine Variablen sowie {{betreff}}, {{nachricht_html}}, {{antworten_html}}, {{preis_html}}'+(kind === 'notify' ? ' und {{lead_html}} für die Buttons ohne Login' : '')+'. Nur eingefügte Bausteine erscheinen.') : '');
   }
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
@@ -166,7 +166,7 @@ function autoModal(f, tab){
         + fld('Empfängerlisten', listChips(a.notify.lists, 'notify.lists'))
         + flds('Betreff', '<input class="inp" data-au="notify.subject" value="'+esc(a.notify.subject||'')+'">')
         + messageEditor('notify')
-        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „Lead öffnen“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“')
+        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „Lead öffnen“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (a.notify.format === 'card' ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') : '')
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'

@@ -277,7 +277,7 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     to = [...new Set(to.map((x) => x.toLowerCase()))];
     if (to.length) {
       const subject = renderText(a.notify?.subject ?? 'Neue Anfrage: {{funnel}}', vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
-      const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), await leadToken(admin, a.notify, lead, !!only)), kind:'notify', fields, funnel, origin:env('APP_URL'), subject });
+      const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), await leadToken(admin, a.notify, lead, !!only)), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, feedback: funnelKind(funnel) === 'feedback' });
       await log('email', to.join(', '), await sendMail(to, subject, message, lead.email || undefined));
     }
   }

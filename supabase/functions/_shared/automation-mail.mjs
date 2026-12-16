@@ -58,12 +58,14 @@ export function renderText(tpl, vars) {
 }
 /* Link zum Eingang ohne Login (supabase/lead-link.sql). Der Schlüssel steht hinter dem #, damit ihn kein Server mitschreibt.
    Nur für die Mail an den Betrieb, nie für die Bestätigung an den Interessenten. */
-export const wantsLeadLink = (config) => !!(config?.leadLink || config?.confirmBtn);
+const statusOn = (config) => config?.format === 'card' && config.statusBtns !== false;
+export const wantsLeadLink = (config) => !!(config?.leadLink || config?.confirmBtn || statusOn(config));
 export function withLeadLink(vars, config, origin, token) {
   const v = Object.assign(Object.create(null), vars);
   let base = ''; try { base = new URL(origin).origin; } catch { return v; }
   if (token && config?.leadLink) v.lead_link = `${base}/lead#${token}`;
   if (token && config?.confirmBtn) v.gelesen_link = `${base}/lead#${token}.ok`;
+  if (token && statusOn(config)) v.status_link = `${base}/lead#${token}.s-`;
   return v;
 }
 const leadLinks = (config, vars) => [[vars.lead_link, config.leadText || 'Lead öffnen'], [vars.gelesen_link, config.confirmText || 'Als gelesen markieren']].filter((x) => x[0]);
@@ -89,6 +91,64 @@ function mailRender(html, v, primary) {
     .replace(/<hr>/g, '<hr style="border:0;border-top:1px solid #e6e8ec;margin:18px 0">')
     .replace(/<a data-btn="[^"]*" href="([^"]*)">|<a href="([^"]*)" data-btn="[^"]*">/g, (_m, h1, h2) => `<a href="${h1 || h2}" style="display:inline-block;background:${P};color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:8px;margin:4px 0 12px">`)
     .replace(/<a href="([^"]*)">/g, `<a href="$1" style="color:${P}">`);
+}
+
+/* ---------- Kartenansicht: die Lead-Seite (src/lead/) als E-Mail, ohne Bilder, Skripte oder Schriften ---------- */
+const PASTEL = ['#ffc4b8', '#ffd6b0', '#f6e3c6', '#fdeea0', '#e6f5a6', '#c8efb4', '#b3ecd0', '#aeeee6', '#b4e2f7', '#bdd3ff', '#c8c6ff', '#d9c2ff', '#ecc0f7', '#fcc0e6', '#ffc0d2', '#ffcac4'];
+// Gleiche Farbe wie der Avatar im Dashboard (boringAvatar)
+const pastel = (s) => { let n = 2166136261; for (let i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0; return PASTEL[(n % 1000003) % PASTEL.length]; };
+const luminance = (h) => { const n = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2]; };
+export const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
+export const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']];
+export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false}) {
+  const raw = funnel.theme?.primary || '', lu = /^#[0-9a-f]{6}$/i.test(raw) ? luminance(raw) : 1;
+  const main = lu < .6 ? raw : '#16161a', ink = lu < .6 && lu > .3 ? '#16161a' : '#ffffff';
+  const name = lead.name || vars.name || (feedback ? 'Anonym' : 'Unbekannt');
+  const initials = name.split(/\s+/).slice(0, 2).map((x) => [...x][0] || '').join('').toUpperCase();
+  const phone = String(lead.phone || vars.telefon || '').replace(/[^\d+]/g, ''), email = lead.email || vars.email || '';
+  const wa = phone[0] === '+' ? phone.slice(1) : phone.startsWith('00') ? phone.slice(2) : phone[0] === '0' ? '49' + phone.slice(1) : phone;
+  const showAnswers = config.fields !== false, total = (config.total ?? showAnswers) ? vars.total : '';
+  const logo = config.showLogo !== false ? assetUrl(funnel.theme?.logoImg, origin) : '', brand = funnel.theme?.logoText || funnel.name || '';
+  const font = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
+  const acts = [phone && ['Anrufen', `tel:${phone}`], phone && ['WhatsApp', `https://wa.me/${wa}`], email && ['E-Mail', `mailto:${email}`]].filter(Boolean);
+  const gap = '<td style="width:8px;font-size:0;line-height:0">&nbsp;</td>';
+  const soft = (label, href) => `<td align="center" bgcolor="#f5f5f8" style="background:#f5f5f8;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:14px 4px;font-size:13px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${label}</a></td>`;
+  const big = (label, href, solid) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px"><tr><td align="center" bgcolor="${solid ? main : '#f5f5f8'}" style="background:${solid ? main : '#f5f5f8'};border-radius:16px"><a href="${esc(href)}" style="display:block;padding:16px 12px;font-size:15px;line-height:20px;font-weight:600;color:${solid ? ink : '#16161a'};text-decoration:none">${esc(label)}</a></td></tr></table>`;
+  const h2 = (t) => `<div style="padding:26px 0 8px;font-size:12.5px;line-height:18px;color:#65656e">${t}</div>`;
+  const line = (i) => (i ? 'border-top:1px solid #ececf0;' : '');
+  // Reihenfolge: gelesen, öffnen, Dashboard. Der erste vorhandene Button ist der kräftige.
+  const dash = renderText(config.buttonText ?? 'Im Dashboard öffnen', {...vars, betreff:subject});
+  const links = [[vars.gelesen_link, config.confirmText || 'Als gelesen markieren'], [vars.lead_link, config.leadText || 'Lead öffnen'], [dash && vars.link, dash]].filter((x) => x[0]);
+  const now = lead.status || 'neu';
+  const pills = vars.status_link ? (feedback ? FEEDBACK_STATUS : LEAD_STATUS).map(([id, label]) => {
+    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:12px 14px;border-radius:13px;font-size:13px;line-height:18px;font-weight:500;${on ? 'background:#16161a;color:#ffffff' : 'background:#f5f5f8;color:#16161a'};text-decoration:none`;
+    return on ? `<span style="${box}">${label}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${label}</a>`;
+  }).join('') : '';
+  const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature').map((f, i) => {
+    const href = f.inputType === 'email' ? `mailto:${f.value}` : f.inputType === 'tel' ? `tel:${String(f.value).replace(/[^\d+]/g, '')}` : '', val = esc(f.value).replace(/\n/g, '<br>');
+    return `<tr><td width="40%" style="${line(i)}padding:11px 12px 11px 0;font-size:13px;line-height:20px;color:#65656e;vertical-align:top">${esc(f.label)}</td><td style="${line(i)}padding:11px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;vertical-align:top;word-break:break-word">${href ? `<a href="${esc(href)}" style="color:#16161a">${val}</a>` : val}</td></tr>`;
+  }).join('') : '';
+  const items = total ? (lead.data?.items ?? []).map((x, i) => `<tr><td style="${line(i)}padding:11px 12px 11px 0;font-size:13px;line-height:20px;color:#65656e">${esc(x.label)}${x.detail ? `<br><span style="font-size:12px">${esc(x.detail)}</span>` : ''}</td><td align="right" style="${line(i)}padding:11px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;white-space:nowrap">${esc(money(+x.amount, funnel.settings?.currency))}</td></tr>`).join('') : '';
+  const when = new Date(lead.created_at ?? Date.now()).toLocaleString('de-DE', {timeZone:'Europe/Berlin', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}).replace(' um ', ', ') + ' Uhr';
+  const body = config.html ?? esc(config.body ?? '').replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main) : '';
+  const footer = renderText(config.footerText ?? 'Gesendet mit TapTell', {...vars, betreff:subject});
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:#f5f5f7;color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#f5f5f7" style="background:#f5f5f7"><tr><td align="center" style="padding:24px 12px 32px">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${font}">
+<tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td><td align="right" style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
+${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
+<tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:22px 20px 18px">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px"><div style="width:46px;height:46px;border-radius:23px;background:${pastel(String(lead.name || lead.email || lead.id || '?'))};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540">${esc(initials)}</div></td>
+<td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a">${esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
+${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
+${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1])).join(gap)}</tr></table>` : ''}
+${links.map((x, i) => big(x[1], x[0], !i)).join('')}
+${pills ? h2('Status ändern') + `<div style="font-size:0;line-height:0">${pills}</div>` : ''}
+${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}
+${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}
+</td></tr>
+${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;line-height:18px;color:#65656e">${esc(footer)}</td></tr>` : ''}
+</table></td></tr></table></body></html>`;
 }
 
 export function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, origin, subject}) {
@@ -148,5 +208,5 @@ export function automationMessage(options) {
     const body = config.plainBody ?? config.body ?? '', links = options.kind === 'notify' && !/\{\{\s*(lead_link|gelesen_link)\b/.test(body) ? leadLinks(config, options.vars) : [];
     return {text:renderText(body, options.vars) + links.map((x) => `\n\n${x[1]}:\n${x[0]}`).join('')};
   }
-  return {html:renderAutomationEmail(options)};
+  return {html:config.format === 'card' && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
 }

@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {automationMessage, renderAutomationEmail, sampleLead, varsFor, withLeadLink} from '../supabase/functions/_shared/automation-mail.mjs';
 
 const funnel = {name:'Beispiel',settings:{basePrice:2490},pages:[]};
@@ -62,4 +63,20 @@ test('Buttons ohne Login: nur eingeschaltet, nur in der Mail an den Betrieb', ()
   assert.ok(own.indexOf(url) > 0 && own.indexOf(url) < own.indexOf('</body>'));
   assert.equal(mail({leadLink:true, customLayout:true, layoutHtml:'<a href="{{lead_link}}">x</a>'}).html, `<a href="${url}">x</a>`);
   assert.ok(mail({leadLink:true, format:'plain', plainBody:'Hallo'}).text.endsWith('Lead öffnen:\n' + url));
+});
+
+test('Kartenansicht: Status-Links nur mit Schlüssel, keine Bilder, Inhalte maskiert', () => {
+  const f = {name:'Bad', theme:{primary:'#123456'}, settings:{}, pages:[]}, lead = {...sampleLead(f), name:'<b>Kim</b> Test', total:500, data:{items:[{label:'Dusche', amount:500}]}}, vars = varsFor(lead, f, 'https://taptell.de/app');
+  const fields = [{label:'Frage', value:'<script>x</script>'}], t = 'a'.repeat(64);
+  const mail = (config, token = t, feedback = false) => automationMessage({config, vars:withLeadLink(vars, config, 'https://taptell.de/app', token), kind:'notify', fields, funnel:f, origin:'https://taptell.de/app', subject:'S', lead, feedback}).html;
+  const h = mail({format:'card'});
+  for (const s of ['kontaktiert', 'angebot', 'gewonnen', 'verloren']) assert.ok(h.includes(`href="https://taptell.de/lead#${t}.s-${s}"`));
+  assert.ok(!/<img|<script|<b>Kim/.test(h) && h.includes('Dusche') && h.includes('wa.me/491701234567'));
+  assert.ok(!mail({format:'card', statusBtns:false}).includes('/lead#') && !mail({format:'card'}, '').includes('/lead#'));
+  assert.ok(mail({format:'card'}, t, true).includes('.s-erledigt') && !mail({format:'card'}, t, true).includes('.s-gewonnen'));
+  assert.ok(!mail({format:'card', fields:false}).includes('Frage'));
+});
+test('Pastellfarben der Karte sind die der Avatare im Dashboard', () => {
+  const cols = (file, name) => readFileSync(new URL('../' + file, import.meta.url), 'utf8').match(new RegExp(name + ' = \\[([^\\]]+)\\]'))[1];
+  assert.equal(cols('supabase/functions/_shared/automation-mail.mjs', 'PASTEL'), cols('src/app/10-uebersicht.js', 'BA_COLORS'));
 });

@@ -14,7 +14,7 @@ _m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", APP
 SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
 app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark)
 mail_module = (d.parent/'supabase/functions/_shared/automation-mail.mjs').read_text()
-mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {automationMessage, sampleLead, varsFor, renderText, withLeadLink};})();'
+mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LEAD_STATUS, FEEDBACK_STATUS, automationMessage, sampleLead, varsFor, renderText, withLeadLink};})();'
 report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()
 mail_script += '\nvar TTReport = (function(){\n' + report_module.replace('export function ', 'function ') + '\nreturn {reportData, reportMail, monthKey, monthBefore, monthName, funnelKind};})();'
 def page(config_tag):

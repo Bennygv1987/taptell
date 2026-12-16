@@ -1,6 +1,6 @@
 -- Lead ohne Login: Link aus der Benachrichtigungs-Mail (taptell.de/lead#…). Mehrfach ausführbar.
 -- Der Schlüssel steht nur in der Mail, hier liegt seine Prüfsumme. Er öffnet genau einen Eingang und gilt 90 Tage.
--- Schaltet man „Lead öffnen“ und „Als gelesen markieren“ im Funnel aus, sind alle seine Links sofort gesperrt.
+-- Schaltet man „Lead öffnen“, „Als gelesen markieren“ und die Status-Buttons im Funnel aus, sind alle seine Links sofort gesperrt.
 alter table public.leads add column if not exists confirmed_at timestamptz;
 
 create table if not exists public.lead_links (
@@ -28,7 +28,8 @@ create or replace function public.lead_link_find(p_token text) returns text
 language sql stable security definer set search_path = public as $$
   select l.id from lead_links k join leads l on l.id = k.lead_id join funnels f on f.id = l.funnel_id
   where p_token ~ '^[0-9a-f]{64}$' and k.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex') and k.expires_at > now()
-    and ('true' in (f.settings#>>'{automation,notify,leadLink}', f.settings#>>'{automation,notify,confirmBtn}'));
+    and ('true' in (f.settings#>>'{automation,notify,leadLink}', f.settings#>>'{automation,notify,confirmBtn}')
+      or (f.settings#>>'{automation,notify,format}' = 'card' and coalesce(f.settings#>>'{automation,notify,statusBtns}', 'true') <> 'false')); -- Status-Buttons der Kartenansicht
 $$;
 
 -- Nur was ein Betrieb zum Bearbeiten braucht: keine Notizen, keine Herkunfts- oder Technikdaten

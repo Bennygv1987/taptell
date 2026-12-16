@@ -65,9 +65,10 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
 <script>window.FS_CONFIG={"supabaseUrl": "https://ounjoeqznxlnnvcvyaoj.supabase.co", "supabaseAnonKey": "sb_publishable_5kz1mHsR5VuaCPaVDeS_GQ_oFogNWXb"};</script>
 <script>(function(){
 /* Lead ohne Login: taptell.de/lead#<schlüssel>, mit „.ok“ am Ende gleich als gelesen markieren.
+   Mit „.s-gewonnen“ setzt die Seite gleich den Status (Buttons in der Kartenansicht der E-Mail).
    Der Schlüssel steht hinter dem #, er landet also in keinem Server-Protokoll. Daten nur über supabase/lead-link.sql. */
 var C = window.FS_CONFIG || {}, app = document.getElementById('app'), L = null, busy = false;
-var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo)(\.ok)?$/), KEY = m && m[1], AUTO = !!(m && m[2]), DEMO = KEY === 'demo';
+var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo)(\.ok|\.s-[a-z]+)?$/), KEY = m && m[1], AUTO = (m && m[2] || '').slice(1), DEMO = KEY === 'demo';
 var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
 var IC = {tel:'<path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>', wa:'<path d="M20 11.800a8 8 0 0 1-11.800 7L4 20l1.200-4.100A8 8 0 1 1 20 11.800z"/>', mail:'<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="m4.500 8 7.500 5 7.500-5"/>', ok:'<path d="m5 12.500 4.500 4.500L19 7.500"/>'};
 var I = function(n){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; };
@@ -104,13 +105,16 @@ function call(fn, body){
 }
 function note(t, p){ app.innerHTML = '<div class="card empty in"><h1>' + t + '</h1><p>' + p + '</p></div>'; }
 function confirmHtml(){
+  if(L.ask) return '<button class="go" data-do="ask">' + I('ok') + 'Status auf „' + esc(label(L.ask)) + '“ setzen</button>';
+  if(L.flash) return '<div class="done" role="status">' + I('ok') + '<div>Status: ' + esc(label(L.status)) + '<span>Gerade geändert</span></div><button class="undo" data-do="back">Rückgängig</button></div>';
   return L.confirmed_at ? '<div class="done" role="status">' + I('ok') + '<div>Als gelesen markiert<span>' + when(L.confirmed_at) + '</span></div><button class="undo" data-do="undo">Rückgängig</button></div>'
     : '<button class="go" data-do="confirm">' + I('ok') + 'Als gelesen markieren</button>';
 }
+function states(){ return L.feedback ? [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']] : [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']]; }
+function label(id){ var s = states().filter(function(x){ return x[0] === id; })[0]; return s ? s[1] : id; }
 function stHtml(){
   var now = L.feedback && L.status !== 'neu' && L.status !== 'kontaktiert' ? 'erledigt' : L.status || 'neu';
-  return (L.feedback ? [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']] : [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']])
-    .map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + s[1] + '</button>'; }).join('');
+  return states().map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + s[1] + '</button>'; }).join('');
 }
 function paint(){ app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); }
 function view(){
@@ -136,14 +140,14 @@ function view(){
   paint();
 }
 /* Sofort anzeigen, bei einem Fehler zurück auf den alten Stand */
-function act(a, st){
-  if(busy) return; busy = true;
+function act(a, st, flash){
+  if(busy) return; busy = true; L.ask = ''; L.flash = flash ? {status:L.status, read:!!L.confirmed_at} : null;
   var old = {status:L.status, confirmed_at:L.confirmed_at}, err = app.querySelector('.msg'); err.classList.remove('on');
   if(a === 'confirm'){ L.before = L.status; L.confirmed_at = new Date().toISOString(); if((L.status || 'neu') === 'neu') L.status = 'kontaktiert'; }
-  if(a === 'undo'){ L.confirmed_at = null; st = L.before && L.status === 'kontaktiert' ? L.before : null; if(st) L.status = st; }
+  if(a === 'undo'){ L.confirmed_at = null; st = st || (L.before && L.status === 'kontaktiert' ? L.before : null); if(st) L.status = st; }
   if(a === 'status'){ L.status = st; if(st !== 'neu' && !L.confirmed_at) L.confirmed_at = new Date().toISOString(); }
   paint();
-  var keep = app.querySelector(a === 'status' ? '[data-st="' + st + '"]' : '.cf button'); if(keep && a !== 'auto') keep.focus({preventScroll:true});
+  var keep = app.querySelector(a === 'status' ? '[data-st="' + st + '"]' : '.cf button'); if(keep && !flash) keep.focus({preventScroll:true});
   call('lead_link_set', {p_action:a, p_status:st || null}).then(function(r){
     if(r.gone) return note('Dieser Link gilt nicht mehr', 'Er ist abgelaufen oder wurde ausgeschaltet. Frag im Betrieb nach einem aktuellen Zugang.');
     L.status = r.status; L.confirmed_at = r.confirmed_at; paint();
@@ -151,13 +155,20 @@ function act(a, st){
 }
 app.addEventListener('click', function(e){
   var b = e.target.closest('[data-do]'), s = e.target.closest('[data-st]');
-  if(b) act(b.getAttribute('data-do')); else if(s && s.getAttribute('aria-checked') !== 'true') act('status', s.getAttribute('data-st'));
+  if(b && b.getAttribute('data-do') === 'ask') act('status', L.ask, true);
+  else if(b && b.getAttribute('data-do') === 'back') act(L.flash.read ? 'status' : 'undo', L.flash.status || 'neu');
+  else if(b) act(b.getAttribute('data-do')); else if(s && s.getAttribute('aria-checked') !== 'true') act('status', s.getAttribute('data-st'));
 });
 /* Aus der Mail heraus: erst markieren, wenn die Seite wirklich bei jemandem auf dem Bildschirm ist. Mail-Scanner rufen Links vorab auf und sollen nichts auslösen. */
 function auto(){
-  if(!AUTO) return; AUTO = false; history.replaceState(null, '', location.pathname + '#' + KEY);
-  if(L.confirmed_at || navigator.webdriver) return;
-  var go = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', go); setTimeout(function(){ if(!L.confirmed_at && !busy) act('confirm'); }, 900); };
+  if(!AUTO) return; var want = AUTO === 'ok' ? '' : AUTO.slice(2); AUTO = ''; history.replaceState(null, '', location.pathname + '#' + KEY);
+  if(want){
+    if(L.status === want || !states().some(function(s){ return s[0] === want; })) return;
+    /* Scanner öffnen gleich nach der Zustellung gern alle Links einer Mail. In den ersten Minuten braucht der Status darum einen Tipp auf der Seite. */
+    if(navigator.webdriver || !DEMO && Date.now() - Date.parse(L.created_at) < 18e4){ L.ask = want; paint(); return; }
+  }
+  if(!want && L.confirmed_at || navigator.webdriver) return;
+  var go = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', go); setTimeout(function(){ if(busy) return; if(want) act('status', want, true); else if(!L.confirmed_at) act('confirm'); }, want ? 500 : 900); };
   document.addEventListener('visibilitychange', go); go();
 }
 function load(){
