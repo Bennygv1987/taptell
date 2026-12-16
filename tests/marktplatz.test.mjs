@@ -69,3 +69,22 @@ test('SMS-Code nur bei deutscher Handynummer und eingeschaltetem Funnel', () => 
 test('App: eigenes Manifest, Service Worker öffnet das Angebot', () => {
   const m = JSON.parse(read('leads.webmanifest')); assert.equal(m.scope, '/leads'); assert.ok(read('leads.html').includes('rel="manifest" href="/leads.webmanifest"')); assert.ok(read('sw.js').includes('offer:data.offer'));
 });
+const T = await import('../supabase/functions/_shared/ticket-mail.mjs');
+test('Tickets: Nummer und Mitteilung kommen aus der Datenbank, Kontaktdaten nur für Admins', () => {
+  const body = n => sql.split(`function public.${n}(`)[1].split('$$;')[0], open = sql.split('if r.proname in (')[1].split(')')[0];
+  for(const n of ['market_ticket', 'market_ticket_check']){ assert.ok(body(n).includes('market_need_admin()'), n); assert.ok(open.includes(`'${n}'`), n); }
+  for(const n of ['market_ticket_json', 'market_ticket_new', 'market_ticket_send']) assert.ok(!open.includes(`'${n}'`), n);
+  assert.ok(body('market_ticket_send').includes('exception when others'));
+  assert.ok(/when \(old\.claim is null and new\.claim = 'open'\)/.test(sql));
+});
+test('Garantie: endet mit „Angebot“ oder „Gewonnen“, auch wenn der Status zurückgesetzt wird', () => {
+  assert.ok(sql.split('function public.market_guarantee_state(')[1].split('$$;')[0].includes('s.progressed_at is null'));
+  assert.ok(/p_status in \('angebot','gewonnen'\) then coalesce\(progressed_at, now\(\)\)/.test(sql));
+});
+test('Ticket-Mail: kein Name und keine Nummer des Interessenten, Eingaben entschärft, gleiche Grenze wie im Marktplatz', () => {
+  const t = {id:'abc', ticket:12, client:'Müller <b>GmbH</b>', branch:'Elektro', zip:'90419', price:2950, reason:'Garantie: nicht erreicht', note:'Anrufe am 14.12.', bought_at:'2026-12-10T10:00:00Z', bought:10, refunded:3, contact:{name:'Petra Winkler', phone:'01713920014', email:'p@beispiel.de'}, attempts:[{kind:'call', reached:false, at:'2026-12-11T10:00:00Z'}]};
+  const m = T.ticketMail(t, 'https://taptell.de'), p = T.ticketPush(t), all = JSON.stringify([m, p]);
+  assert.ok(!/Petra|3920014|p@beispiel/.test(all)); assert.ok(!m.html.includes('<b>GmbH')); assert.ok(m.html.includes('https://taptell.de/leads#ticket=abc') && m.html.includes('Genau hinschauen') && m.subject.includes('29,50'));
+  const shady = new Function(/const shady = [^;]+;/.exec(mjs)[0] + 'return shady;')();
+  for(const x of [[4, 4], [5, 1], [5, 2], [10, 3], [10, 2], [0, 0]]) assert.equal(shady({bought:x[0], refunded:x[1]}), T.suspicious({bought:x[0], refunded:x[1]}), x.join());
+});

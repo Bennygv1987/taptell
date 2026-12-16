@@ -19,6 +19,7 @@
 import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink } from '../_shared/automation-mail.mjs';
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
+import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -166,6 +167,19 @@ async function pushMarket(admin: any, offerId: string) {
       url: `/leads#angebot=${offerId}`, offer: offerId, tag: `markt-${offerId}`, ts: Date.now(),
     };
   }, 'markt');
+}
+
+// ---------- TapTell Leads: neue Reklamation als Ticket an die Admins ----------
+async function sendTicket(admin: any, saleId: string) {
+  const { data: t, error } = await admin.rpc('market_ticket_json', { p_sale: saleId });
+  if (error) throw new Error(error.message);
+  if (!t || t.claim !== 'open') return { skipped: 'Kein offenes Ticket' };
+  const { data: profs } = await admin.from('profiles').select('id, email').eq('role', 'admin');
+  const ids = (profs ?? []).map((p: any) => p.id), to = splitMails((profs ?? []).map((p: any) => p.email).join(',')), m = ticketMail(t, 'https://taptell.de');
+  const mail = to.length ? await sendMail(to, m.subject, { html: m.html }) : { status: 'skipped' };
+  let push = await pushTo(admin, ids, () => ticketPush(t));
+  if (!push.devices) push = await pushTo(admin, ids, () => ticketPush(t), 'markt'); // nur der Marktplatz ist als App eingerichtet
+  return { mail: mail.status, push };
 }
 
 // ---------- Ablauf ----------
@@ -345,6 +359,7 @@ Deno.serve(async (req) => {
       if (body.action === 'due') return json({ ok: true, sent: await sendDue(admin) });
       if (body.action === 'monthly') return json({ ok: true, reports: await sendMonthly(admin) });
       if (body.action === 'market') return json({ ok: true, ...(await pushMarket(admin, String(body.offer_id || ''))) });
+      if (body.action === 'market-ticket') return json({ ok: true, ...(await sendTicket(admin, String(body.sale_id || ''))) });
       const { data: lead } = await admin.from('leads').select('*').eq('id', body.lead_id).single();
       if (!lead) return json({ error: 'Lead nicht gefunden' }, 404);
       if (lead.data?.test) return json({ ok: true, skipped: 'Testlead' });

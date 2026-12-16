@@ -244,7 +244,10 @@ function contact(x, fresh){
 }
 
 /* ---------- Meine Leads ---------- */
-const CL = {open:['Reklamation läuft', 'mid'], accepted:['Erstattet', 'top'], rejected:['Reklamation abgelehnt', 'low']};
+const CL = {open:['In Prüfung', 'mid'], accepted:['Erstattet', 'top'], rejected:['Abgelehnt', 'low']};
+/* Vor und nach dem Einreichen derselbe Satz: geprüft wird von Hand, bei Bedarf mit Rückfrage beim Interessenten */
+const who = x => x.contact && x.contact.name || 'der Person', CHECKED = x => 'Wir prüfen jede Meldung persönlich und fragen bei Bedarf auch bei ' + who(x) + ' nach.';
+const claimBox = x => '<div class="tks"><b>' + (x.ticket ? 'Ticket ' + x.ticket + ', ' : '') + esc(x.claim_reason) + '</b>' + pill(tone(CL[x.claim][1]), CL[x.claim][0]) + '<p>' + (x.claim_reply ? esc(x.claim_reply) : x.claim === 'open' ? esc(CHECKED(x)) + ' Das Ergebnis steht dann hier.' : x.claim === 'accepted' ? eur(x.price) + ' sind zurück auf deinem Guthaben.' : 'Deine Meldung wurde geprüft und abgelehnt.') + '</p></div>';
 const pill = (cls, t) => '<span class="hst ' + cls + '">' + esc(t) + '</span>';
 const mineList = () => S.mine.sales.filter(x => (S.st === 'all' || x.status === S.st) && hit([x.contact && x.contact.name, x.contact && x.contact.phone, x.contact && x.contact.email, x.branch, place(x.zip), x.zip]));
 function vMine(){
@@ -255,6 +258,12 @@ function vMine(){
       + (x.claim ? pill(tone(CL[x.claim][1]), CL[x.claim][0]) : '<select class="hst hsel s-' + x.status + '" data-sst="' + esc(x.id) + '" aria-label="Status">' + STATUS.map(s => '<option value="' + s[0] + '"' + (x.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select>') + '<small class="hwhen">' + ago(x.created_at) + '</small>' + (x.contact && x.contact.phone ? '<a class="qcall" data-a="call" data-id="' + esc(x.id) + '" data-k="call" href="tel:' + esc(tel(x.contact.phone)) + '" aria-label="' + esc(x.contact.name || 'Lead') + ' anrufen">' + I('tel', 18) + '</a>' : '') + '</td></tr>'))
       : l.length ? empty('inbox', 'Nichts gefunden', 'Probier einen anderen Filter.') : empty('lock', 'Noch nichts freigeschaltet', 'Such dir auf dem Marktplatz eine passende Anfrage aus.', '<button class="btn pri" style="margin-top:10px" data-a="tab" data-v="markt">Zum Marktplatz</button>')) + '</div>';
 }
+/* „Angebot“ und „Gewonnen“ beenden die Garantie. Verklickt: zehn Minuten lang folgenlos, genau wie in der Datenbank. */
+function setStatus(x, s){
+  const g = x.guarantee; x.status = s; if(!g) return;
+  if(s === 'angebot' || s === 'gewonnen'){ if(!g.progressed){ g.progressed = true; x.pg = Date.now(); } g.ready = false; }
+  else if(x.pg && Date.now() - x.pg < 6e5){ g.progressed = false; x.pg = 0; g.ready = g.done >= g.need && g.days >= g.need_days && !g.reached && s !== 'verloren'; }
+}
 const storeSale = x => call('market_sale_update', Object.assign({p_sale:x.id, p_status:x.status, p_notes:x.notes}, asArg())).catch(oops);
 const day2 = t => new Date(t).toLocaleString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
 /* Anrufe festhalten. Zählen genug davon, gibt es das Guthaben zurück (Regeln legt der Admin fest). */
@@ -262,7 +271,8 @@ function tries(x){
   const g = x.guarantee, a = x.attempts || [], K = {call:'Anruf', whatsapp:'WhatsApp', email:'E-Mail'}, live = !x.claim && x.contact, ask = S.ask === x.id, last = a[0];
   const over = g && Date.parse(g.until) < Date.now(), act = live && x.status !== 'gewonnen' && x.status !== 'verloren';
   return '<div class="trs' + (ask ? ' ask' : '') + '">' + (ask ? '<b class="trq">Hast du ' + esc(x.contact.name || 'die Person') + ' erreicht?</b>' : '')
-    + (g && !g.reached && !over && live ? '<div class="trg"><span class="trd" role="img" aria-label="' + g.done + ' von ' + g.need + ' Anrufen">' + Array.from({length:g.need}, (_, i) => '<i class="' + (i < g.done ? 'on' : '') + '"></i>').join('') + '</span><p>' + (g.ready ? '<b>Garantie erfüllt.</b> Du bekommst ' + eur(x.price) + ' zurück.' : '<b>' + g.done + ' von ' + g.need + ' Anrufen.</b> Niemanden erreicht, an mindestens ' + (g.need_days === 1 ? 'einem Tag' : g.need_days + ' verschiedenen Tagen') + '? Dann bekommst du ' + eur(x.price) + ' zurück. Gilt bis ' + date(g.until) + '.') + '</p></div>' : '')
+    + (g && g.progressed && !g.reached && live ? '<p class="ldnone">Die Garantie ist beendet, weil dieser Lead schon auf „Angebot“ oder „Gewonnen“ stand.</p>' : '')
+    + (g && !g.progressed && !g.reached && !over && live ? '<div class="trg"><span class="trd" role="img" aria-label="' + g.done + ' von ' + g.need + ' Anrufen">' + Array.from({length:g.need}, (_, i) => '<i class="' + (i < g.done ? 'on' : '') + '"></i>').join('') + '</span><p>' + (g.ready ? '<b>Bedingungen erfüllt.</b> Du kannst ' + eur(x.price) + ' zurückholen.' : '<b>' + g.done + ' von ' + g.need + ' Anrufen.</b> Niemanden erreicht, an mindestens ' + (g.need_days === 1 ? 'einem Tag' : g.need_days + ' verschiedenen Tagen') + '? Dann bekommst du ' + eur(x.price) + ' zurück. Gilt bis ' + date(g.until) + '.') + '</p></div>' : '')
     + (act ? '<div class="trb">' + (g && g.ready ? '<button class="btn pri" data-a="refund" data-id="' + esc(x.id) + '">Guthaben zurückholen</button>' : '<button class="btn" data-a="tried" data-id="' + esc(x.id) + '" data-v="">Nicht erreicht</button>') + '<button class="btn" data-a="tried" data-id="' + esc(x.id) + '" data-v="1">' + I('check', 15) + 'Erreicht</button></div>' : '')
     + (a.length ? '<ul class="trl">' + a.map((t, i) => '<li><span>' + K[t.kind] + ', ' + (t.reached ? 'erreicht' : 'nicht erreicht') + (g && t.kind === 'call' && !t.reached && !t.counts ? '<small>zählt nicht, unter 2 Stunden Abstand</small>' : '') + '</span><time>' + day2(t.at) + '</time>' + (i === 0 && live && Date.now() - Date.parse(last.at) < 54e4 ? '<button class="btn ghost sm" data-a="untry" data-id="' + esc(x.id) + '">Zurücknehmen</button>' : '') + '</li>').join('') + '</ul>' : '') + '</div>';
 }
@@ -279,7 +289,7 @@ function openSale(id){
   const can = !x.claim && x.contact && Date.parse(x.claim_until) > Date.now(); let t = null;
   const flds = x.fields.filter(y => !x.contact || ![x.contact.email, x.contact.phone, x.contact.name].includes(y.value)), ct = x.contact;
   const d = drawer(hero(avatar(ct ? ct.name || ct.email : x.id), ct ? ct.name || 'Ohne Namen' : 'Gesperrt', ['<span class="ldk t-brand">' + esc(x.branch) + '</span>', '<span>' + esc([x.zip, region(x.zip)].filter(Boolean).join(' ')) + '</span>', '<span>' + ago(x.created_at) + '</span>', '<b>' + eur(x.price) + '</b>'], contact(x) + (ct && (x.phone_ok || x.callback) ? '<div class="trust">' + seal(x, 16) + reachHtml(x, 16) + '</div>' : ''))
-    + (x.claim ? sec('Reklamation', '<div class="ldans"><div><span class="k">' + esc(x.claim_reason) + '</span><span class="v">' + CL[x.claim][0] + (x.claim_reply ? '<br>' + esc(x.claim_reply) : '') + '</span></div></div>', 1) : '')
+    + (x.claim ? sec('Deine Meldung', claimBox(x), 1) : '')
     + (ct && ct.phone ? sec('Erreichbarkeit', tries(x), 1) : '')
     + (ct ? sec('Status', '<div class="ldst" role="radiogroup" aria-label="Status">' + STATUS.map(s => '<button role="radio" aria-checked="' + (x.status === s[0]) + '" data-st="' + s[0] + '" class="' + (x.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>').join('') + '</div>' + (x.status === 'gewonnen' ? '<button class="btn oval" data-a="value" data-id="' + esc(x.id) + '">' + (x.value ? 'Auftragswert: ' + eur(x.value) : I('plus', 15) + 'Auftragswert eintragen') + '</button>' : ''), 1)
       + sec('Kontakt', answers([['Telefon', ct.phone], ['E-Mail', ct.email]].filter(y => y[1]).map(y => ({label:y[0], value:y[1]}))), 2) : '')
@@ -287,11 +297,11 @@ function openSale(id){
     + sec('Einwilligung', '<p class="ldnone">' + esc(String(x.consent_text || 'Kein Wortlaut gespeichert').replace(/\*\*|==|\[([^\]]+)\]\([^)]+\)/g, '$1')) + '</p><p class="ldnone" style="margin-top:6px">Erteilt am ' + date(x.consent_at) + '</p>', 6)
     + (can ? '<div class="ldfoot"><button class="btn sm" id="cl">' + I('flag', 13) + 'Reklamieren</button><span class="ldnone">' + left(x.claim_until) + ' möglich</span></div>' : ''),
     {id, ids:mineList().map(y => y.id), open:openSale, label:ct ? ct.name : x.branch, leave:() => { if(t){ clearTimeout(t); t = null; storeSale(x); } }});
-  $$('[data-st]', d).forEach(b => { b.onclick = () => { x.status = b.dataset.st; $$('[data-st]', d).forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-checked', y === b); }); storeSale(x); redo(x); if(x.status === 'gewonnen' && !x.value) askValue(x); }; });
+  $$('[data-st]', d).forEach(b => { b.onclick = () => { setStatus(x, b.dataset.st); $$('[data-st]', d).forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-checked', y === b); }); storeSale(x); redo(x); if(x.status === 'gewonnen' && !x.value) askValue(x); }; });
   if($('#nt', d)) $('#nt', d).oninput = e => { x.notes = e.target.value; clearTimeout(t); t = setTimeout(() => { t = null; storeSale(x); }, 900); };
-  if($('#cl', d)) $('#cl', d).onclick = () => dialog({title:'Lead reklamieren', sub:'Berechtigte Fälle erstatten wir auf dein Guthaben. Danach sind die Kontaktdaten wieder gesperrt.', ok:'Reklamation senden',
-    body:'<div class="fld"><label>Grund</label><select class="inp" id="cr"><option value="">Bitte wählen</option>' + REASONS.filter(r => !x.guarantee || r !== 'Nicht erreichbar').map(r => '<option>' + r + '</option>').join('') + '</select>' + (x.guarantee ? '<div class="hint">Niemanden erreicht? Dafür gibt es die Garantie: Trag deine Anrufe unter „Erreichbarkeit“ ein.</div>' : '') + '</div><div class="fld"><label>Was ist passiert? (optional)</label><textarea class="inp" id="cn" rows="3" maxlength="1000"></textarea></div>',
-    run:async bg => { if(!$('#cr', bg).value){ toast('Bitte einen Grund wählen'); return false; } Object.assign(x, await call('market_claim', Object.assign({p_sale:x.id, p_reason:$('#cr', bg).value, p_note:$('#cn', bg).value}, asArg()))); toast('Reklamation gesendet'); openSale(x.id); }});
+  if($('#cl', d)) $('#cl', d).onclick = () => dialog({title:'Lead reklamieren', sub:'Berechtigte Fälle erstatten wir auf dein Guthaben. Danach sind die Kontaktdaten wieder gesperrt.', ok:'Zur Prüfung senden',
+    body:'<div class="fld"><label>Grund</label><select class="inp" id="cr"><option value="">Bitte wählen</option>' + REASONS.filter(r => !x.guarantee || r !== 'Nicht erreichbar').map(r => '<option>' + r + '</option>').join('') + '</select>' + (x.guarantee ? '<div class="hint">Niemanden erreicht? Dafür gibt es die Garantie: Trag deine Anrufe unter „Erreichbarkeit“ ein.</div>' : '') + '</div><div class="fld"><label>Was ist passiert? (optional)</label><textarea class="inp" id="cn" rows="3" maxlength="1000"></textarea></div><div class="callout">' + I('info', 15) + '<div>' + esc(CHECKED(x)) + '</div></div>',
+    run:async bg => { if(!$('#cr', bg).value){ toast('Bitte einen Grund wählen'); return false; } Object.assign(x, await call('market_claim', Object.assign({p_sale:x.id, p_reason:$('#cr', bg).value, p_note:$('#cn', bg).value}, asArg()))); toast('Ticket ' + x.ticket + ' ist bei uns. Wir prüfen es.'); openSale(x.id); }});
 }
 
 /* ---------- Guthaben ---------- */
@@ -306,18 +316,49 @@ function vKonto(){
 const ost = o => o.status === 'held' ? ['held', 'Zurückgehalten', 'low'] : o.status === 'withdrawn' ? ['off', 'Pausiert', 'mid'] : o.status === 'sold' ? ['sold', 'Verkauft', 'top'] : o.expired ? ['old', 'Abgelaufen', ''] : ['open', o.sold ? o.sold + ' von ' + o.max + ' verkauft' : 'Im Angebot', 'good'];
 function vaLeads(){
   const a = S.adm.offers, c = k => a.filter(o => ost(o)[0] === k).length, l = a.filter(o => (S.ast === 'all' || ost(o)[0] === S.ast) && hit([o.name, o.funnel, o.zip, o.branch])), net = S.adm.sales.filter(s => s.claim !== 'accepted').reduce((n, s) => n + s.price, 0);
-  return ph('Alle Leads', 'Was aus deinen Funnels auf den Marktplatz kommt. Zum Testen oben links die Ansicht eines Käufers wählen.', '<button class="btn pri" data-a="manual">' + I('plus') + 'Lead eintragen</button>') + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Im Angebot', '0', 'für Käufer sichtbar', num(c('open'))) + card('', 'mint', 'check', 'Verkauft', '0', 'Freischaltungen', num(S.adm.sales.length)) + card('', 'apri', 'wallet', 'Umsatz', eur(net), 'Testguthaben') + card('', 'rose', 'flag', 'Reklamationen', '0', 'warten auf dich', num(S.adm.sales.filter(s => s.claim === 'open').length)) + '</section>'
+  return ph('Alle Leads', 'Was aus deinen Funnels auf den Marktplatz kommt. Zum Testen oben links die Ansicht eines Käufers wählen.', '<button class="btn pri" data-a="manual">' + I('plus') + 'Lead eintragen</button>') + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Im Angebot', '0', 'für Käufer sichtbar', num(c('open'))) + card('', 'mint', 'check', 'Verkauft', '0', 'Freischaltungen', num(S.adm.sales.length)) + card('', 'apri', 'wallet', 'Umsatz', eur(net), 'Testguthaben') + card('', 'rose', 'flag', 'Offene Tickets', '0', 'warten auf dich', num(S.adm.sales.filter(s => s.claim === 'open').length)) + '</section>'
     + '<div class="card ctl hrv"><div class="ctb">' + seg('ast', S.ast, [['all', 'Alle', a.length], ['open', 'Im Angebot', c('open')], ['sold', 'Verkauft', c('sold')], ['held', 'Zurückgehalten', c('held')]]) + search('Name, Funnel, PLZ …') + '</div>'
     + (l.length ? table([['Lead'], ['Kontakt', 'hm'], ['Funnel', 'hm'], ['Preis', 'hm'], ['Status'], ['', 'hm r']], l.map(o => { const t = ost(o); return '<tr class="still"><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.name || 'Ohne Namen') + '</b><small>' + esc([o.zip, region(o.zip)].filter(Boolean).join(' ')) + '</small><span class="wm">' + ways(o) + '</span></div></div></td><td class="hm">' + ways(o) + '</td><td class="hm"><span class="hfn">' + esc(o.funnel || '–') + '</span><span class="horg">' + esc(o.branch) + '</span></td><td class="hm"><span class="hval">' + eur(o.price) + '</span></td><td>' + pill(tone(t[2]), t[1]) + '<small class="hwhen">' + esc(o.status === 'held' ? o.held : ago(o.created_at)) + '</small></td><td class="hm r">' + (t[0] === 'open' || t[0] === 'off' ? '<button class="btn sm" data-a="wd" data-id="' + esc(o.id) + '" data-v="' + (t[0] === 'open' ? 1 : '') + '">' + (t[0] === 'open' ? 'Pausieren' : 'Anbieten') + '</button>' : '') + '</td></tr>'; }))
       : empty('inbox', a.length ? 'Nichts gefunden' : 'Noch keine Leads', a.length ? 'Probier einen anderen Filter.' : 'Sobald ein Funnel mit eingeschaltetem Verkauf ausgefüllt wird, steht der Lead hier.')) + '</div>';
 }
 function vaSales(){
   const l = S.adm.sales.filter(s => hit([s.client, s.name, s.phone, s.zip])).sort((a, b) => (b.claim === 'open') - (a.claim === 'open'));
-  return ph('Verkäufe', 'Wer welchen Lead gekauft hat. Offene Reklamationen stehen oben.') + '<div class="card ctl hrv"><div class="ctb">' + search('Käufer, Name, PLZ …') + '</div>' + (l.length ? table([['Käufer'], ['Lead', 'hm'], ['Preis', 'hm'], ['Status'], ['', 'r']], l.map(s => '<tr class="still"><td><div class="hwho">' + avatar(s.client) + '<div><b>' + esc(s.client || 'Gelöschter Kunde') + '</b><small>' + ago(s.created_at) + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(s.name || 'Gelöscht') + '</span><span class="horg">' + esc(s.phone || s.email || '–') + '</span></td><td class="hm"><span class="hval">' + eur(s.price) + '</span></td><td>' + (s.claim ? pill(tone(CL[s.claim][1]), CL[s.claim][0]) + '<small class="hwhen" title="' + esc(s.claim_note || '') + '">' + esc([s.claim_reason, s.claim_note].filter(Boolean).join(': ').slice(0, 110)) + '</small>' : pill('s-' + s.status, (STATUS.find(x => x[0] === s.status) || ['', 'Neu'])[1])) + '</td><td class="r">' + (s.claim === 'open' ? '<span class="mact"><button class="btn sm" data-a="dec" data-id="' + esc(s.id) + '" data-v="">Ablehnen</button><button class="btn pri sm" data-a="dec" data-id="' + esc(s.id) + '" data-v="1">Erstatten</button></span>' : '') + '</td></tr>')) : empty('receipt', 'Noch keine Verkäufe', 'Sobald ein Käufer einen Lead freischaltet, steht er hier.')) + '</div>';
+  return ph('Verkäufe', 'Wer welchen Lead gekauft hat. Offene Tickets stehen oben.') + '<div class="card ctl hrv"><div class="ctb">' + search('Käufer, Name, PLZ …') + '</div>' + (l.length ? table([['Käufer'], ['Lead', 'hm'], ['Preis', 'hm'], ['Status'], ['', 'r']], l.map(s => '<tr class="still"><td><div class="hwho">' + avatar(s.client) + '<div><b>' + esc(s.client || 'Gelöschter Kunde') + '</b><small>' + ago(s.created_at) + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(s.name || 'Gelöscht') + '</span><span class="horg">' + esc(s.phone || s.email || '–') + '</span></td><td class="hm"><span class="hval">' + eur(s.price) + '</span></td><td>' + (s.claim ? pill(tone(CL[s.claim][1]), CL[s.claim][0]) + '<small class="hwhen">' + esc((s.ticket ? 'Ticket ' + s.ticket + ', ' : '') + s.claim_reason) + '</small>' : pill('s-' + s.status, (STATUS.find(x => x[0] === s.status) || ['', 'Neu'])[1])) + '</td><td class="r">' + (s.claim ? '<button class="btn sm' + (s.claim === 'open' ? ' pri' : '') + '" data-a="ticket" data-id="' + esc(s.id) + '">' + (s.claim === 'open' ? 'Prüfen' : 'Ansehen') + '</button>' : '') + '</td></tr>')) : empty('receipt', 'Noch keine Verkäufe', 'Sobald ein Käufer einen Lead freischaltet, steht er hier.')) + '</div>';
+}
+/* Auffällig ab 5 Käufen und 30 % Erstattungen. Gleiche Grenze wie in supabase/functions/_shared/ticket-mail.mjs */
+const shady = t => t.bought >= 5 && t.refunded / t.bought >= 0.3;
+const ASKED = [['gefragt', 'Nachgefragt, noch keine Antwort'], ['gesprochen', 'Ja, sie haben gesprochen'], ['kein_gespraech', 'Nein, kein Gespräch']];
+/* Ticket prüfen: Fall, Anrufe, Quote des Käufers, Rückfrage beim Interessenten, Entscheidung */
+async function openTicket(id){
+  let t; try{ t = await call('market_ticket', {p_sale:id}); }catch(e){ return oops(e); } if(!t) return toast('Dieses Ticket gibt es nicht mehr');
+  const c = t.contact, open = t.claim === 'open', K = {call:'Anruf', whatsapp:'WhatsApp', email:'E-Mail'}, st = (STATUS.find(s => s[0] === t.status) || ['', 'Neu'])[1];
+  const ask = 'Guten Tag' + (c && c.name ? ' ' + c.name : '') + ', hier ist TapTell. Sie haben eine Anfrage zum Thema ' + t.branch + ' gestellt. Konnten Sie schon mit der Firma ' + (t.client || '') + ' sprechen? Ein kurzes Ja oder Nein genügt. Vielen Dank!';
+  const warn = [shady(t) && 'Auffällig viele Erstattungen: ' + t.refunded + ' von ' + t.bought + ' Käufen.', t.progressed && 'Der Lead stand schon auf „Angebot“ oder „Gewonnen“.', t.others_reached > 0 && 'Ein anderer Käufer hat diese Person erreicht.', t.phone_ok && /falsch/i.test(t.reason) && 'Die Nummer wurde per SMS bestätigt.'].filter(Boolean);
+  const d = drawer(hero(avatar(t.client), t.client || 'Gelöschter Kunde', ['<span class="ldk t-brand">Ticket ' + t.ticket + '</span>', '<span>' + ago(t.at) + '</span>', '<b>' + eur(t.price) + '</b>'], warn.length ? '<div class="callout warn" style="width:100%;margin-top:14px;text-align:left">' + I('info', 15) + '<div>' + warn.map(esc).join('<br>') + '</div></div>' : '')
+    + sec('Meldung', answers([['Grund', t.reason], ['Anmerkung', /^Anrufe am /.test(t.note) ? '' : t.note], ['Lead', t.branch + ', ' + place(t.zip)], ['Gekauft', date(t.bought_at)], ['Status beim Käufer', st], ['Käufer bisher', t.refunded + ' von ' + t.bought + ' erstattet' + (t.open > 1 ? ', ' + t.open + ' offen' : '')]].filter(x => x[1]).map(x => ({label:x[0], value:x[1]}))), 1)
+    + sec('Eingetragene Versuche', t.attempts.length ? '<ul class="trl">' + t.attempts.map(a => '<li><span>' + K[a.kind] + ', ' + (a.reached ? 'erreicht' : 'nicht erreicht') + '</span><time>' + day2(a.at) + '</time></li>').join('') + '</ul>' : '<p class="ldnone">Keine eingetragen.</p>', 2, t.attempts.length)
+    + (open ? sec('Beim Interessenten nachfragen', c && (c.phone || c.email) ? '<p class="tkp"><b>' + esc(c.name || 'Ohne Namen') + '</b>' + (t.callback ? '<span>Erreichbar: ' + esc(t.callback) + '</span>' : '') + '</p><p class="tkq">' + esc(ask) + '</p><div class="tka">' + (c.phone ? '<a class="btn" href="tel:' + esc(tel(c.phone)) + '">' + I('tel', 15) + 'Anrufen</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + tel(c.phone).replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '49') + '?text=' + encodeURIComponent(ask) + '">WhatsApp</a>' : '') + (c.email ? '<a class="btn" href="mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent('Kurze Frage zu Ihrer Anfrage') + '&body=' + encodeURIComponent(ask) + '">E-Mail</a>' : '') + '</div>' + (/nachfrag|rückfrag/i.test(t.consent_text || '') ? '' : '<p class="ldnone" style="margin-top:10px">Die Einwilligung dieser Person nennt keine Rückfrage durch TapTell.</p>')
+        + '<div class="mkch tkc" role="group" aria-label="Antwort der Person">' + ASKED.map(a => '<button type="button" data-ck="' + a[0] + '" aria-pressed="' + (t.check === a[0]) + '">' + a[1] + '</button>').join('') + '</div>' : '<p class="ldnone">Die Kontaktdaten wurden gelöscht.</p>', 3)
+      + sec('Antwort an den Käufer', '<textarea class="inp ldnote" id="tr" maxlength="1000" aria-label="Antwort an den Käufer" placeholder="Beim Ablehnen nötig, sonst freiwillig"></textarea><div class="lerr" role="alert"></div>', 4)
+      : sec('Entscheidung', answers([{label:'Ergebnis', value:CL[t.claim][0]}].concat(t.check ? [{label:'Rückfrage', value:ASKED.find(a => a[0] === t.check)[1]}] : [], t.reply ? [{label:'Antwort', value:t.reply}] : [], t.done_at ? [{label:'Entschieden', value:date(t.done_at)}] : [])), 3)),
+    {id, label:'Ticket ' + t.ticket, open:openTicket, foot:open ? '<button class="btn tkb" data-no>Ablehnen</button><button class="btn pri tkb" data-yes>' + eur(t.price) + ' erstatten</button>' : ''});
+  if(!open) return;
+  $$('[data-ck]', d).forEach(b => { b.onclick = async () => {
+    const was = t.check, v = was === b.dataset.ck ? '' : b.dataset.ck, set = k => { t.check = k; $$('[data-ck]', d).forEach(y => y.setAttribute('aria-pressed', y.dataset.ck === k)); }; set(v);
+    if(v === 'gesprochen' && !$('#tr', d).value.trim()){ $('.lerr', d).textContent = ''; $('#tr', d).value = 'Wir haben nachgefragt: Laut der Person habt ihr bereits miteinander gesprochen. Deshalb greift die Garantie hier nicht.'; }
+    try{ await call('market_ticket_check', {p_sale:id, p_check:v}); }catch(e){ set(was); oops(e); }
+  }; });
+  $('#tr', d).oninput = () => { $('.lerr', d).textContent = ''; };
+  const done = async ok => {
+    const r = $('#tr', d).value.trim(); if(!ok && !r){ $('.lerr', d).textContent = 'Bitte schreib kurz, warum du ablehnst.'; $('#tr', d).focus(); return; }
+    $$('.tkb', d).forEach(b => { b.disabled = true; });
+    try{ await call('market_claim_decide', {p_sale:id, p_ok:ok, p_reply:r}); await load(true).catch(() => {}); d._close(); toast(ok ? 'Erstattet' : 'Abgelehnt'); }catch(e){ $$('.tkb', d).forEach(b => { b.disabled = false; }); oops(e); }
+  };
+  $('[data-no]', d).onclick = () => done(false); $('[data-yes]', d).onclick = () => done(true);
 }
 function vaBuyers(){
   const l = S.adm.buyers;
-  return ph('Käufer', 'Zugang, Branchen und Gebiet stellst du im Dashboard beim Kunden unter „Marktplatz“ ein.') + '<div class="card ctl hrv">' + (l.length ? table([['Käufer'], ['Sucht', 'hm'], ['Guthaben'], ['Zugang', 'hm'], ['', 'r']], l.map(b => '<tr class="still"><td><div class="hwho">' + avatar(b.name) + '<div><b>' + esc(b.name) + '</b><small>' + b.bought + ' gekauft</small></div></div></td><td class="hm"><span class="hfn">' + esc(b.branches.join(', ') || 'Alle Branchen') + '</span><span class="horg">' + I('pin', 12) + (b.zips.length ? 'PLZ ' + esc(b.zips.join(', ')) : 'Bundesweit') + '</span></td><td><span class="hval">' + eur(b.balance) + '</span></td><td class="hm">' + pill(b.enabled ? 's-gewonnen' : '', b.enabled ? 'Aktiv' : 'Aus') + '</td><td class="r"><span class="mact"><button class="btn sm" data-a="top0" data-id="' + esc(b.id) + '">Aufladen</button><button class="btn pri sm" data-a="as" data-id="' + esc(b.id) + '"' + (b.enabled ? '' : ' disabled') + '>Ansehen</button></span></td></tr>')) : empty('folder', 'Noch keine Käufer', 'Im Dashboard unter Kunden → Kunde → „Marktplatz“ einschalten.')) + '</div>';
+  return ph('Käufer', 'Zugang, Branchen und Gebiet stellst du im Dashboard beim Kunden unter „Marktplatz“ ein.') + '<div class="card ctl hrv">' + (l.length ? table([['Käufer'], ['Sucht', 'hm'], ['Guthaben'], ['Zugang', 'hm'], ['', 'r']], l.map(b => '<tr class="still"><td><div class="hwho">' + avatar(b.name) + '<div><b>' + esc(b.name) + '</b><small' + (shady(b) ? ' class="warnt"' : '') + '>' + b.bought + ' gekauft' + (b.refunded ? ', ' + b.refunded + ' erstattet' : '') + '</small></div></div></td><td class="hm"><span class="hfn">' + esc(b.branches.join(', ') || 'Alle Branchen') + '</span><span class="horg">' + I('pin', 12) + (b.zips.length ? 'PLZ ' + esc(b.zips.join(', ')) : 'Bundesweit') + '</span></td><td><span class="hval">' + eur(b.balance) + '</span></td><td class="hm">' + pill(b.enabled ? 's-gewonnen' : '', b.enabled ? 'Aktiv' : 'Aus') + '</td><td class="r"><span class="mact"><button class="btn sm" data-a="top0" data-id="' + esc(b.id) + '">Aufladen</button><button class="btn pri sm" data-a="as" data-id="' + esc(b.id) + '"' + (b.enabled ? '' : ' disabled') + '>Ansehen</button></span></td></tr>')) : empty('folder', 'Noch keine Käufer', 'Im Dashboard unter Kunden → Kunde → „Marktplatz“ einschalten.')) + '</div>';
 }
 const span = f => f.min ? eur(f.min) + ' bis ' + eur(f.price) : eur(f.price);
 const MANUAL = 'taptell-manuell', isTest = f => String(f.id).startsWith('demo-');
@@ -454,7 +495,7 @@ function pushPanel(){
 function appStart(){
   if('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
     navigator.serviceWorker.register('/sw.js').catch(() => {});
-    navigator.serviceWorker.addEventListener('message', e => { const m = e.data || {}; if(m.type === 'tt-open-lead' && m.offer) toOffer(m.offer); });
+    navigator.serviceWorker.addEventListener('message', e => { const m = e.data || {}; if(m.type !== 'tt-open-lead') return; if(m.offer) toOffer(m.offer); else if(m.ticket) toTicket(m.ticket); });
   }
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PU.bip = e; pushDraw(); }); window.addEventListener('appinstalled', () => { PU.bip = null; pushDraw(); });
   window.addEventListener('hashchange', fromHash); pushDraw();
@@ -464,7 +505,12 @@ async function toOffer(id){
   if(!S.me || !buyer()) return; try{ await load(true); }catch(e){ return oops(e); }
   const s = $('.drw:not(.out)'); if(S.feed.some(o => o.id === id)){ S.tab = 'markt'; S.flt = 'alle'; S.q = ''; if(!s) paint(true); openOffer(id); } else toast('Dieser Lead ist leider schon vergeben.');
 }
-function fromHash(){ const m = /^#angebot=([\w-]+)/.exec(location.hash); if(!m) return; history.replaceState(null, '', location.pathname + location.search); toOffer(m[1]); }
+/* Ticket aus Mail oder Mitteilung: nur für Admins, notfalls zurück aus der Käufer-Ansicht */
+async function toTicket(id){
+  if(!S.me || !S.me.admin) return; if(S.as){ S.as = null; S.tab = ''; await load(); }
+  const d = $('.drw'); if(d) d._close(); S.tab = 'a-sales'; S.q = ''; paint(true); openTicket(id);
+}
+function fromHash(){ const m = /^#(angebot|ticket)=([\w-]+)/.exec(location.hash); if(!m) return; history.replaceState(null, '', location.pathname + location.search); (m[1] === 'ticket' ? toTicket : toOffer)(m[2]); }
 
 /* ---------- Laden, Abgleich, Anmeldung ---------- */
 async function load(quiet){
@@ -502,7 +548,13 @@ const ACT = {
   call(el){ const id = el.dataset.id, d = $('.drw.ld:not(.out)'); S.ask = id; S.kind = el.dataset.k; setTimeout(() => { if(d && d._called) d._called(); else openSale(id); const b = $('.drw .trs.ask'); if(b) b.scrollIntoView({block:'center', behavior:CALM.matches ? 'auto' : 'smooth'}); }, 600); },
   async tried(el){ const yes = !!el.dataset.v, k = S.ask === el.dataset.id && S.kind || 'call'; S.ask = null; const x = await saleAct(el, 'market_attempt', {p_kind:k, p_reached:yes}); if(x) toast(yes ? 'Eingetragen, Status: ' + STATUS.find(s => s[0] === x.status)[1] : x.guarantee && x.guarantee.ready ? 'Garantie erfüllt' : 'Eingetragen'); },
   untry(el){ saleAct(el, 'market_attempt_undo', {}); },
-  async refund(el){ const x = await saleAct(el, 'market_guarantee', {}); if(!x) return; if(x.claim === 'accepted'){ toast(eur(x.price) + ' sind zurück auf deinem Guthaben'); load(true).catch(() => {}); } else toast('Gemeldet. Wir prüfen das und erstatten dein Guthaben.'); },
+  refund(el){
+    const x = S.mine.sales.find(y => y.id === el.dataset.id), auto = S.me.guarantee && S.me.guarantee.auto;
+    const bg = dialog({title:'Guthaben zurückholen', sub:eur(x.price) + ' für ' + (x.contact.name || x.branch), ok:auto ? 'Guthaben zurückholen' : 'Zur Prüfung senden',
+      body:'<ul class="trl">' + x.attempts.filter(t => t.counts).map(t => '<li><span>Anruf, nicht erreicht</span><time>' + day2(t.at) + '</time></li>').join('') + '</ul><div class="callout" style="margin:16px 0">' + I('info', 15) + '<div>' + esc(auto ? 'Wir prüfen stichprobenartig und fragen dabei auch bei ' + who(x) + ' nach.' : CHECKED(x)) + ' Danach sind die Kontaktdaten wieder gesperrt.</div></div><label class="pvk"><input type="checkbox" id="gok"><span>Ich habe an diesen Terminen angerufen und niemanden erreicht.</span></label><div class="lerr" role="alert"></div>',
+      run:async bg => { if(!$('#gok', bg).checked){ $('.lerr', bg).textContent = 'Bitte bestätige deine Anrufe.'; return false; } Object.assign(x, await call('market_guarantee', Object.assign({p_sale:x.id}, asArg()))); redo(x); if(x.claim === 'accepted'){ toast(eur(x.price) + ' sind zurück auf deinem Guthaben'); load(true).catch(() => {}); } else toast('Ticket ' + x.ticket + ' ist bei uns. Wir prüfen es.'); }});
+    $('#gok', bg).focus({preventScroll:true});
+  },
   value(el){ askValue(S.mine.sales.find(y => y.id === el.dataset.id)); },
   async push(el){
     const v = el.dataset.v; el.disabled = true;
@@ -524,7 +576,7 @@ const ACT = {
   delLink(el){ act(el, 'market_link_delete', {p_id:el.dataset.id}); },
   delCost(el){ act(el, 'market_cost_delete', {p_id:+el.dataset.id}); },
   async wd(el){ el.disabled = true; try{ await call('market_withdraw', {p_offer:el.dataset.id, p_off:!!el.dataset.v}); await load(); }catch(e){ el.disabled = false; oops(e); } },
-  async dec(el){ $$('button', el.parentNode).forEach(b => { b.disabled = true; }); try{ await call('market_claim_decide', {p_sale:el.dataset.id, p_ok:!!el.dataset.v, p_reply:''}); await load(); toast(el.dataset.v ? 'Erstattet' : 'Abgelehnt'); }catch(e){ oops(e); load().catch(() => {}); } }
+  ticket(el){ openTicket(el.dataset.id); }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if(el && e.target.closest('[data-stop]') && !el.closest('[data-stop]')) return; if(el && ACT[el.dataset.a]) ACT[el.dataset.a](el, e); });
 document.addEventListener('input', e => { if(e.target.id === 'q'){ S.q = e.target.value; paint(); } });

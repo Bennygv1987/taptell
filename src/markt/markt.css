@@ -104,6 +104,14 @@ a.nav,.mtop a{text-decoration:none;color:inherit}a.nav{color:var(--ink2)}
 .trb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.trb .btn{height:44px;justify-content:center}
 .trl{display:grid;gap:10px;margin:0;padding:0;list-style:none;font-size:var(--fs-13)}.trl li{display:flex;align-items:center;gap:10px}.trl li span{flex:1}.trl small{display:block;color:var(--mut);font-size:var(--fs-12)}.trl time{color:var(--mut);font-variant-numeric:tabular-nums}
 .oval{margin-top:12px}.qcall{display:none}
+/* Fenster aus der Lead-Ansicht heraus liegen über ihr */
+.drw~.mbg{z-index:170}
+/* ---------- Tickets ---------- */
+.tks{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:16px;border-radius:var(--r-xl);background:var(--n100)}.tks b{font-weight:650}.tks p{flex:1 0 100%;margin:0;color:var(--ink2);font-size:var(--fs-13);line-height:1.5}
+.tkp{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px}.tkp b{font-weight:650}.tkp span{color:var(--mut);font-size:var(--fs-13)}
+.tkq{margin:0;padding:14px 16px;border-radius:var(--r-xl);background:var(--n100);font-size:var(--fs-13);line-height:1.5;user-select:text}
+.tka{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:10px}.tka .btn{height:44px;justify-content:center;color:var(--ink);text-decoration:none}
+.tkc{margin-top:14px}.mbuy .tkb{flex:1;height:48px;justify-content:center}.hwho small.warnt{color:var(--badT)}
 /* ---------- Mitteilungen, Regeln ---------- */
 .pcard{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:18px;border-radius:var(--r-xl);background:var(--card);box-shadow:0 0 0 1px var(--line)}.pcard>div{flex:1;min-width:0}.pcard b{font-weight:650}.pcard p{margin:2px 0 0;color:var(--mut);font-size:var(--fs-13)}.pcard p b{color:var(--ink);font-weight:600}
 .npush{padding:18px 20px;margin-bottom:16px}.np{display:flex;align-items:center;justify-content:space-between;gap:16px}.np h2,.rule h2{margin:0;font-size:var(--fs-16);font-weight:650}.np p,.rule p{margin:3px 0 0;color:var(--mut);font-size:var(--fs-13);line-height:1.5}.npm{margin-top:14px;padding-top:14px;border-top:1px solid var(--line2);font-size:var(--fs-13)}.npm select{width:auto}

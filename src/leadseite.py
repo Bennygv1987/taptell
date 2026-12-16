@@ -52,7 +52,8 @@ FAQ = [
   ('Wie bezahle ich?', 'Über ein Guthaben. In der Beta lädt es dein Ansprechpartner bei TapTell für dich auf. Jede Freischaltung wird davon abgezogen, und du siehst jede Buchung in deinem Konto.'),
   ('Bekommt noch jemand dieselbe Anfrage?', 'Das steht an jeder Anfrage. Exklusive bekommt nur ein Betrieb, alle anderen gehen an höchstens drei.'),
   ('Woher kommen die Anfragen?', 'Aus TapTell-Funnels, in denen Menschen ihr Vorhaben Schritt für Schritt beschreiben. Einzelne tragen wir nach einem persönlichen Kontakt selbst ein. In beiden Fällen muss die Person der Weitergabe an einen Fachbetrieb zugestimmt haben.'),
-  ('Wann greift die Garantie?', f'Wenn du innerhalb von {GAR["window"]} Tagen nach dem Kauf {GAR["tries"]} Anrufe an mindestens {GAR["days"]} verschiedenen Tagen einträgst und niemanden erreichst. Dann bekommst du den Preis als Guthaben zurück. Sie gilt für Anfragen mit plausibler Telefonnummer. Die Bedingungen stehen vor dem Kauf an der Anfrage.'),
+  ('Wann greift die Garantie?', f'Wenn du innerhalb von {GAR["window"]} Tagen nach dem Kauf {GAR["tries"]} Anrufe an mindestens {GAR["days"]} verschiedenen Tagen einträgst und niemanden erreichst. Dann bekommst du den Preis als Guthaben zurück. Sie gilt für Anfragen mit plausibler Telefonnummer. Sobald der Lead bei dir auf „Angebot“ oder „Gewonnen“ stand, endet sie. Die Bedingungen stehen vor dem Kauf an der Anfrage.'),
+  ('Wie prüft ihr Erstattungen?', 'Jede Meldung bekommt eine Ticketnummer und wird von einem Menschen geprüft. Bei Bedarf fragen wir beim Interessenten nach, ob ihr schon gesprochen habt. Das Ergebnis siehst du direkt am Lead.'),
   ('Und wenn aus der Anfrage kein Auftrag wird?', 'Dann gibt es kein Geld zurück. Du kaufst die Chance auf ein Gespräch, nicht den Auftrag. Plan deshalb mehrere Anfragen ein und rechne mit deiner eigenen Abschlussquote.'),
   ('Darf ich die Leute anrufen und anschreiben?', 'Verkauft werden nur Anfragen, bei denen die Person zugestimmt hat, dass ein Fachbetrieb sie zu ihrem Vorhaben kontaktiert. Wortlaut und Zeitpunkt der Zustimmung sind gespeichert. Für Newsletter oder andere Werbung gilt sie nicht.'),
   ('Gibt es schon Anfragen für mein Gewerk?', 'Das hängt von Gewerk und Gebiet ab, denn wir sind in der Beta. Wir sagen dir vor dem Start ehrlich, was gerade da ist. Ist es noch zu wenig, melden wir uns, sobald es losgeht.'),
@@ -236,7 +237,7 @@ def build():
         <li class="ok">{ico(IC["undo"])}<span><b>29 € Guthaben zurück</b><small>Beispiel</small></span></li>
       </ol>
     </div>
-    <p class="lnote" data-r>Gilt {GAR["window"]} Tage ab Kauf für Anfragen mit plausibler Telefonnummer. Stimmen die Daten nicht, reklamierst du innerhalb von {GAR["claim"]} Tagen. Berechtigte Fälle erstatten wir ebenfalls als Guthaben.</p>
+    <p class="lnote" data-r>Gilt {GAR["window"]} Tage ab Kauf für Anfragen mit plausibler Telefonnummer. Stimmen die Daten nicht, reklamierst du innerhalb von {GAR["claim"]} Tagen. Wir prüfen jede Meldung persönlich und fragen bei Bedarf beim Interessenten nach. Berechtigte Fälle erstatten wir als Guthaben.</p>
   </div>
 </section>
 

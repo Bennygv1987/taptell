@@ -26,7 +26,7 @@ function mkOpen(){ location.href = (REMOTE ? 'leads' : 'leads-demo.html') + (S.a
 var mkCents = function(v){ var n = Math.round(parseFloat(String(v).replace(/\.(?=\d{3})/g, '').replace(',', '.')) * 100); return isFinite(n) ? n : 0; };
 var mkEur = function(c){ return (c / 100).toLocaleString('de-DE', {minimumFractionDigits:c % 100 ? 2 : 0, maximumFractionDigits:2}); };
 var mkPasses = function(t){ return /weiterge|weitergabe|weiterleit/i.test(t || ''); };
-var MK_TEXT = 'Ich bin einverstanden, dass meine Angaben an einen passenden Fachbetrieb aus meiner Region weitergegeben werden und dieser mich telefonisch oder per E-Mail zu meiner Anfrage kontaktiert. Die Einwilligung kann ich jederzeit widerrufen.';
+var MK_TEXT = 'Ich bin einverstanden, dass meine Angaben an einen passenden Fachbetrieb aus meiner Region weitergegeben werden und dieser mich telefonisch oder per E-Mail zu meiner Anfrage kontaktiert. TapTell darf bei mir nachfragen, ob sich der Betrieb gemeldet hat. Die Einwilligung kann ich jederzeit widerrufen.';
 
 /* gleiche Rechnung wie market_price in supabase/leadmarkt.sql */
 function mkPrice(top, min, score){ return !min || min >= top ? top : Math.max(100, Math.round((min + (top - min) * Math.min(1, Math.max(0, score - 40) / 60)) / 100) * 100); }
