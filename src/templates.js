@@ -1292,10 +1292,69 @@ function tGlueckslos(){
     pages:[start, win, lose]};
 }
 
+/* ---------- Chat-Funnels: eigene Gesprächsvorlagen ----------
+   say = so schreibt es der Besucher, re = Reaktion des Chats, em = Emoji-Reaktion auf die Antwort */
+var A = function(label, say, re, extra){ return O(label, '', Object.assign({say:say || '', re:re || ''}, extra || {})); };
+var chatTheme = function(skin, x){ return theme('clean', Object.assign({dlgSkin:skin, chatName:'Dein Team', chatRole:'Antwortet sofort', chatAvatar:'@1', logoText:'', footBadge:true}, x || {})); };
+var chatDone = function(text){ return P('Geschafft', [B('text', {text:text}), B('text', {text:'Bis bald!'})], {confetti:true, hideProgress:true}); };
+var chatContact = function(cta, first, phoneQ){ return P('Kontakt', [
+  B('input', {label:first, placeholder:'Vor- und Nachname', inputType:'text', key:'name', required:true, re:'Freut mich, {{vorname}}!'}),
+  B('input', {label:phoneQ || 'Unter welcher Nummer erreichen wir dich am besten?', placeholder:'Deine Telefonnummer', inputType:'tel', key:'telefon', required:true}),
+  B('input', {label:'Und deine E-Mail-Adresse? Dann hast du alles auch schriftlich.', placeholder:'name@beispiel.de', inputType:'email', key:'email', required:false, skipLabel:'Ohne E-Mail weiter', skipSay:'Telefon reicht mir'}),
+  B('text', {text:'Danke! Ein kurzer Haken noch, dann leite ich alles weiter.'}),
+  B('checkbox', {}), B('button', {label:cta, action:'submit'})
+]); };
+function tChatAngebot(){
+  var done = chatDone('Geschafft, {{vorname}}! Deine Anfrage ist da. Wir schauen sie uns persönlich an und melden uns innerhalb von 24 Stunden bei dir.');
+  return {name:'Chat: Beratung und Angebot', desc:'Führt wie ein Berater durch drei Fragen und holt am Ende die Kontaktdaten.', cats:['Leads'], chat:true,
+    theme:chatTheme('flieder', {chatAvatar2:'@2'}), settings:{currency:'EUR', dialog:true},
+    pages:[
+      P('Begrüßung', [B('text', {text:'Hi, schön, dass du da bist!'}), B('text', {text:'Ich stelle dir drei kurze Fragen. Danach bekommst du ein Angebot, das wirklich zu dir passt.'}),
+        B('choice', {question:'Worum geht es bei dir?', key:'vorhaben', options:[
+          A('Neues Bad', 'Ich möchte ein neues Bad', 'Schön! Ein Bad macht jeden Morgen einen Unterschied.', {img:U(IMG.bath, 700), em:'😍'}),
+          A('Neue Küche', 'Es geht um eine neue Küche', 'Gute Idee, da verbringt man ja die halbe Zeit.', {img:U(IMG.kitchen, 700), em:'🙌'}),
+          A('Garten', 'Mein Garten ist dran', 'Da freut man sich gleich auf den Sommer.', {img:U(IMG.garden, 700), em:'🌿'}),
+          A('Haus und Dach', 'Am Haus muss etwas passieren', 'Alles klar, das schauen wir uns genau an.', {img:U(IMG.houseModern, 700), em:'👍'})]})]),
+      P('Zeitpunkt', [B('choice', {question:'Wann soll es losgehen?', key:'zeitpunkt', options:[
+          A('So bald wie möglich', 'Am liebsten so bald wie möglich', 'Dann verlieren wir keine Zeit.'), A('In 1 bis 3 Monaten', 'So in ein bis drei Monaten', 'Perfekt, das lässt sich gut planen.'),
+          A('Später', 'Das hat noch Zeit', 'Kein Stress, ein Überblick hilft trotzdem.'), A('Ich schaue mich nur um', 'Ich schaue mich erst mal um', 'Völlig in Ordnung, dafür bin ich da.')]})]),
+      P('Wünsche', [B('choice', {question:'Was ist dir dabei wichtig? Du kannst mehreres antippen.', key:'wichtig', multi:true, autoNext:false, required:true, re:'Verstanden, darauf achten wir.', options:[A('Fester Preis', 'ein fester Preis'), A('Schnelle Umsetzung', 'eine schnelle Umsetzung'), A('Alles aus einer Hand', 'alles aus einer Hand'), A('Gute Beratung', 'eine gute Beratung'), A('Nachhaltigkeit', 'Nachhaltigkeit')]}),
+        B('input', {label:'Magst du noch kurz beschreiben, was du dir vorstellst?', placeholder:'Ein, zwei Sätze reichen', inputType:'text', key:'beschreibung', required:false, skipSay:'Besprechen wir lieber persönlich', re:'Danke, das hilft uns sehr.'})]),
+      chatContact('Anfrage absenden', 'Das klingt richtig gut. Wie heißt du?'), done]};
+}
+function tChatTermin(){
+  return {name:'Chat: Termin buchen', desc:'Anliegen klären, Wunschtermin wählen, fertig. Für Studio, Praxis und Werkstatt.', cats:['Termine'], chat:true,
+    theme:chatTheme('himmel', {chatAvatar:'@3'}), settings:{currency:'EUR', dialog:true},
+    pages:[
+      P('Begrüßung', [B('text', {text:'Hallo und willkommen! In einer Minute hast du deinen Termin.'}),
+        B('choice', {question:'Was dürfen wir für dich tun?', key:'anliegen', options:[A('Erstes Kennenlernen', 'Ich möchte euch kennenlernen', 'Wie schön, wir freuen uns auf dich.', {em:'👋', sub:'30 Minuten, kostenlos'}), A('Beratung', 'Ich brauche eine Beratung', 'Gern, dafür nehmen wir uns Zeit.', {sub:'45 Minuten'}), A('Folgetermin', 'Ich brauche einen Folgetermin', 'Schön, dass du wiederkommst!', {em:'🙌', sub:'30 Minuten'})]})]),
+      P('Termin', [B('calendar', {label:'Wann passt es dir?', re:'Den Termin merke ich für dich vor.'})]),
+      chatContact('Termin anfragen', 'Auf welchen Namen darf ich ihn eintragen?', 'Und deine Nummer, falls sich etwas verschiebt?'),
+      chatDone('Danke, {{vorname}}! Wir bestätigen dir den Termin {{termin}} in Kürze.')]};
+}
+function tChatJob(){
+  var kontakt = chatContact('Bewerbung abschicken', 'Das passt richtig gut. Wie heißt du?', 'Unter welcher Nummer dürfen wir uns melden?');
+  return {name:'Chat: Bewerbung', desc:'Bewerben wie im Messenger: ohne Anschreiben und ohne Lebenslauf.', cats:['Recruiting'], chat:true,
+    theme:chatTheme('minze', {chatAvatar:'@4', chatAvatar2:'@3', chatAvatar3:'@1'}), settings:{currency:'EUR', dialog:true},
+    pages:[
+      P('Begrüßung', [B('text', {text:'Hey! Cool, dass du dich für uns interessierst.'}), B('text', {text:'Kein Anschreiben, kein Lebenslauf. Nur ein paar Fragen, dann sprechen wir.'}),
+        B('choice', {question:'Welcher Bereich reizt dich?', key:'bereich', options:[A('Handwerk und Montage', 'Handwerk und Montage ist genau meins', 'Stark, gute Leute mit Händchen suchen wir immer.', {em:'💪'}), A('Büro und Planung', 'Ich sehe mich eher im Büro', 'Super, da laufen bei uns alle Fäden zusammen.', {em:'👍'}), A('Ausbildung', 'Ich suche eine Ausbildung', 'Toll, bei uns lernst du von Anfang an richtig mit.', {em:'🚀'}), A('Bin noch offen', 'Da bin ich noch offen', 'Auch gut, dann finden wir es gemeinsam heraus.')]})]),
+      P('Erfahrung', [B('choice', {question:'Wie viel Erfahrung bringst du mit?', key:'erfahrung', options:[A('Ich fange neu an', 'Ich fange gerade erst an', 'Jeder fängt mal an. Wir arbeiten dich in Ruhe ein.'), A('1 bis 3 Jahre', 'Ein bis drei Jahre', 'Eine richtig gute Grundlage.'), A('Mehr als 3 Jahre', 'Mehr als drei Jahre', 'Wow, davon profitiert das ganze Team.', {em:'🔥'})]}),
+        B('choice', {question:'Was ist dir im Job besonders wichtig?', key:'wichtig', multi:true, autoNext:false, required:true, re:'Das passt gut zu uns.', options:[A('Gutes Team', 'ein gutes Team'), A('Faires Gehalt', 'ein faires Gehalt'), A('Pünktlich Feierabend', 'pünktlich Feierabend'), A('Weiterbildung', 'Weiterbildung')]})]),
+      kontakt, chatDone('Danke, {{vorname}}! Deine Bewerbung ist angekommen. Wir melden uns innerhalb von zwei Werktagen bei dir.')]};
+}
+function tChatLeer(){
+  return {name:'Eigener Chat', desc:'Begrüßung, eine Frage und Kontakt als Grundgerüst.', cats:[], chat:true, theme:chatTheme('flieder'), settings:{currency:'EUR', dialog:true},
+    pages:[P('Begrüßung', [B('text', {text:'Hallo! Schön, dass du da bist.'}), B('choice', {question:'Wobei kann ich dir helfen?', key:'thema', options:[A('Ich habe eine Frage', 'Ich habe eine Frage', 'Gern, dafür bin ich da.'), A('Ich möchte ein Angebot', 'Ich möchte ein Angebot', 'Sehr gern, das bekommen wir hin.')]})]),
+      P('Anliegen', [B('input', {label:'Erzähl mir kurz mehr darüber.', placeholder:'Deine Nachricht', inputType:'text', key:'nachricht', required:true, re:'Danke, das gebe ich weiter.'})]),
+      chatContact('Absenden', 'Wie heißt du?'), chatDone('Danke, {{vorname}}! Wir melden uns bei dir.')]};
+}
+
 var TEMPLATES = [
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
-  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank}
+  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank},
+  {id:'chat-angebot', make:tChatAngebot}, {id:'chat-termin', make:tChatTermin}, {id:'chat-job', make:tChatJob}, {id:'chat-leer', make:tChatLeer}
 ];
 /* Branchen-Beispiele (taptell.de/fuer/…) automatisch aus BRANCH_FB, direkt nach Extrablatt */
 (function(){
@@ -1332,7 +1391,7 @@ function centerPages(d){
   (d && d.pages || []).forEach(function(pg){ (pg.blocks || []).forEach(function(b){ if(CENTER[b.type] && b.props && b.props.align !== 'right') b.props.align = 'center'; }); });
   return d;
 }
-TEMPLATES.forEach(function(tp){ var mk = tp.make; tp.make = function(){ var d = mk(); liftCss(d.theme); if(tp.id !== 'blank') centerPages(d); return d; }; });
+TEMPLATES.forEach(function(tp){ var mk = tp.make; tp.make = function(){ var d = mk(); liftCss(d.theme); if(tp.id !== 'blank' && !d.chat) centerPages(d); return d; }; });
 
 function newFunnel(tplId, overrides){
   var t = TEMPLATES.filter(function(x){return x.id===tplId;})[0] || TEMPLATES[TEMPLATES.length-1];

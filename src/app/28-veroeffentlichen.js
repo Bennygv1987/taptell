@@ -26,12 +26,12 @@ function funnelChecks(f){
   return out;
 }
 function publishModal(f, opts0){
-  var adv = REMOTE ? 'qr' : 'html', open = false, share = opts0 && opts0.share || 'link', em = {mode:'inline', width:'', offset:'', label:'Jetzt starten'};
+  var adv = REMOTE ? 'qr' : 'html', open = false, share = opts0 && opts0.share || 'link', em = {open:'auto', mode:FP.isDlg(f) ? 'chat' : 'inline', width:'', offset:'', label:'Jetzt starten'};
   var ck = {kind:'tisch', label:'Tisch', n:20, start:1, names:''};
   /* Einbetten-Code: Container + Skript – der Funnel erscheint direkt im Seiteninhalt (Shadow DOM, kein iFrame) */
   var embedCode = function(){
-    var at = em.mode === 'popup' ? ' data-mode="popup" data-label="'+esc(em.label||'Jetzt starten')+'"' : em.mode === 'iframe' ? ' data-mode="iframe"' : '';
-    if(em.mode !== 'popup' && +em.width) at += ' data-max-width="'+(+em.width)+'"';
+    var at = em.mode === 'popup' ? ' data-mode="popup" data-label="'+esc(em.label||'Jetzt starten')+'"' : em.mode === 'iframe' ? ' data-mode="iframe"' : em.mode === 'chat' ? ' data-mode="chat"' + (em.open === 'click' ? ' data-open="click"' : '') : '';
+    if(em.mode !== 'popup' && em.mode !== 'chat' && +em.width) at += ' data-max-width="'+(+em.width)+'"';
     if(em.mode === 'inline' && +em.offset) at += ' data-offset="'+(+em.offset)+'"';
     return '<div data-taptell="'+(f.slug||slug(f.name))+'"'+at+'></div>\n<script src="'+linkBase()+'/embed.js" async><\/script>';
   };
@@ -49,8 +49,8 @@ function publishModal(f, opts0){
       t = '<div class="optcards"><div class="optc"><b>'+I('globe',14)+'Eigene Subdomain</b><span>z. B. <code>konfigurator.kunde.de</code> – der Funnel läuft unter der Adresse des Kunden, inklusive SSL. Der Kunde setzt einmal einen DNS-Eintrag (CNAME).</span><button class="btn sm" data-share-domain>'+I('settings',13)+'Domain verbinden</button></div>'
         + '<div class="optc"><b>'+I('link',14)+'Pfad auf der Kunden-Website</b><span>z. B. <code>kunde.de/konfigurator</code> – dafür den Funnel auf dieser Seite <b>einbinden</b> oder die Seite auf den TapTell-Link weiterleiten.</span><button class="btn sm" data-share="embed">'+I('code',13)+'Einbinden</button></div></div>';
     } else {
-      t = '<div class="modes">'+[['inline','Im Seiteninhalt','Fügt sich nahtlos in die Website ein – wie bei Tischtrend. Empfohlen.'],['popup','Button mit Popup','Ein Button öffnet den Funnel als Fenster, auf dem Handy als Vollbild.'],['iframe','iFrame','Klassisch, passt die Höhe automatisch an. Für Baukästen ohne Skripte.']].map(function(x){ return '<button class="mode'+(em.mode===x[0]?' on':'')+'" data-emode="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'; }).join('')+'</div>'
-        + '<div class="row3" style="margin-top:12px">'+(em.mode==='popup' ? '<div class="fld" style="grid-column:1/-1"><label>Button-Text</label><input class="inp" data-em="label" value="'+esc(em.label)+'"></div>' : '<div class="fld"><label>Max. Breite (px)</label><input class="inp" type="number" data-em="width" value="'+esc(em.width)+'" placeholder="volle Breite"></div>'+(em.mode==='inline'?'<div class="fld"><label>Abstand oben (px)</label><input class="inp" type="number" data-em="offset" value="'+esc(em.offset)+'" placeholder="16"><div class="hint">Höhe einer fixen Kopfzeile</div></div>':''))+'</div>'
+      t = '<div class="modes">'+(FP.isDlg(f) ? [['chat','Chat in der Ecke','Öffnet sich beim Besuch von selbst, wie ein Support-Chat. Geschlossen bleibt ein kleiner Knopf.']] : []).concat([['inline','Im Seiteninhalt','Fügt sich nahtlos in die Website ein – wie bei Tischtrend. Empfohlen.'],['popup','Button mit Popup','Ein Button öffnet den Funnel als Fenster, auf dem Handy als Vollbild.'],['iframe','iFrame','Klassisch, passt die Höhe automatisch an. Für Baukästen ohne Skripte.']]).map(function(x){ return '<button class="mode'+(em.mode===x[0]?' on':'')+'" data-emode="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'; }).join('')+'</div>'
+        + '<div class="row3" style="margin-top:12px">'+(em.mode==='chat' ? '<div class="fld" style="grid-column:1/-1"><label>Beim Besuch der Seite</label><div class="segf">'+[['auto','Von selbst öffnen'],['click','Erst auf Klick']].map(function(x){ return '<button data-emopen="'+x[0]+'" class="'+(em.open===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div></div>' : em.mode==='popup' ? '<div class="fld" style="grid-column:1/-1"><label>Button-Text</label><input class="inp" data-em="label" value="'+esc(em.label)+'"></div>' : '<div class="fld"><label>Max. Breite (px)</label><input class="inp" type="number" data-em="width" value="'+esc(em.width)+'" placeholder="volle Breite"></div>'+(em.mode==='inline'?'<div class="fld"><label>Abstand oben (px)</label><input class="inp" type="number" data-em="offset" value="'+esc(em.offset)+'" placeholder="16"><div class="hint">Höhe einer fixen Kopfzeile</div></div>':''))+'</div>'
         + '<textarea class="code" readonly id="embcode" style="height:74px">'+esc(embedCode())+'</textarea><div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="hint" style="margin:0;flex:1">WordPress: Block „Individuelles HTML“ · Wix/Jimdo: Element „HTML/Code einbetten“.</span><button class="btn sm" data-embcopy>'+I('copy',13)+'Code kopieren</button></div>';
     }
     return tabs + '<div id="shareb">' + t + '</div>';
@@ -114,6 +114,7 @@ function publishModal(f, opts0){
         if(e.target.closest('[data-callcopy]')){ copyText(codesOf(f).map(function(x){ return x.name + '\t' + codeUrl(f, x); }).join('\n'), codesOf(f).length + ' Links kopiert – Name und Link je Zeile'); return; }
         var cpn = e.target.closest('[data-cpng]'); if(cpn){ codePng(f, cpn.getAttribute('data-cpng')); return; }
         if(e.target.closest('[data-cprint]')){ printCodes(f); return; }
+        var emo = e.target.closest('[data-emopen]'); if(emo){ em.open = emo.getAttribute('data-emopen'); el.querySelector('#sharewrap').innerHTML = shareBody(); return; }
         var emb = e.target.closest('[data-emode]'); if(emb){ em.mode = emb.getAttribute('data-emode'); el.querySelector('#sharewrap').innerHTML = shareBody(); return; }
         if(e.target.closest('[data-embcopy]')){ copyText(embedCode(), 'Einbinde-Code kopiert'); return; }
         if(e.target.closest('[data-share-domain]')){ close(); autoModal(f, 'domain'); return; }

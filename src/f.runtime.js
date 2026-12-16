@@ -49,8 +49,8 @@
     /* Eigenes Gerät: keine Besuche und kein Pixel, Anfragen laufen normal */
     var OWN = FP.ownDevice(qs), QUIET = TEST || OWN.on;
     if(OWN.asked && !TEST){ var ob = document.createElement('div'); ob.className = 'tt-testbar'; ob.setAttribute('role', 'status'); ob.textContent = OWN.on ? 'Dieses Gerät wird ab jetzt nicht mehr mitgezählt' : 'Dieses Gerät wird wieder mitgezählt'; document.documentElement.classList.add('tt-test'); document.body.appendChild(ob); }
-    document.title = F.name; document.body.style.background = t.bg || '#fff';
-    var mt = document.querySelector('meta[name=theme-color]'); if(mt) mt.content = t.bg || '#fff';
+    document.title = F.name; document.body.style.background = FP.baseBg(F);
+    var mt = document.querySelector('meta[name=theme-color]'); if(mt) mt.content = FP.baseBg(F);
     FP.usedFonts(F).forEach(function(n){ var u = FP.fontLink(n); if(u && !(F.fonts || []).some(function(x){ return x.name === n; })){ var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); } });
     if((F.fonts || []).length){ var st = document.createElement('style'); st.textContent = FP.fontFaceCss(F.fonts); document.head.appendChild(st); }
     /* Meta-Pixel erst nach Einwilligung in Marketing. Mit Pixel-ID ist das Cookie-Banner immer aktiv (FP.consentOn). */
@@ -73,7 +73,7 @@
     var idle = function(){ (window.requestIdleCallback || function(cb){ setTimeout(cb, 1200); })(warm, {timeout:3000}); };
     if(document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
     var PLACE = FP.placeFor(F, '/');
-    FP.mount(el, F, {live:true, history:true,
+    FP.mount(el, F, {live:true, history:true, ask:TEST ? null : FP.chatAsk(C.supabaseUrl, C.supabaseAnonKey, slug),
       onConsent:function(v){ if(v && v.mkt){ if(window.fbq) fbq('consent', 'grant'); else initPixel(); } else if(window.fbq){ fbq('consent', 'revoke'); FP.dropFb(); } },
       onEvent:function(type, d){
         d = d || {};

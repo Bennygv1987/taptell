@@ -12,20 +12,21 @@ function newFunnelModal(){
   var tplList = T.TEMPLATES.map(function(t){ return {id:t.id, d:t.make()}; });
   var m = modal({title:'Neuen Funnel erstellen', size:'wide wiz', body:'', foot:'<span></span>'});
   var el = m.el, mb = el.querySelector('.mb'), mf = el.querySelector('.mf'), mh = el.querySelector('.mh > div');
-  var steps = function(){ if(!W.step) return '<p>Wie möchtest du starten?</p>'; var cur = W.step === 'ai' ? 1 : W.step; return '<div class="wsteps">'+[['1', W.step === 'ai' || W.tpl === 'ai' ? 'Mit KI beschreiben' : W.tpl === 'blank' ? 'Leer starten' : 'Vorlage wählen'],['2','Details & Vorschau']].map(function(s, i){ return '<span class="ws'+(cur===i+1?' on':'')+(cur>i+1?' done':'')+'"><b>'+(cur>i+1?I('check',12):s[0])+'</b>'+s[1]+'</span>'; }).join('<i></i>')+'</div>'; };
+  var steps = function(){ if(!W.step) return '<p>Wie möchtest du starten?</p>'; var cur = W.step === 'ai' ? 1 : W.step; return '<div class="wsteps">'+[['1', W.step === 'ai' || W.tpl === 'ai' ? 'Mit KI beschreiben' : W.tpl === 'blank' ? 'Leer starten' : W.chat ? 'Gespräch wählen' : 'Vorlage wählen'],['2','Details & Vorschau']].map(function(s, i){ return '<span class="ws'+(cur===i+1?' on':'')+(cur>i+1?' done':'')+'"><b>'+(cur>i+1?I('check',12):s[0])+'</b>'+s[1]+'</span>'; }).join('<i></i>')+'</div>'; };
   /* Einstieg: Vorlage, KI oder leer. Die Vorschau zeigt echte Vorlagen */
   function renderStart(){
     var pv = ['terrasse','restaurant','strategy'].map(function(id){ return tplList.filter(function(x){ return x.id === id; })[0]; }).filter(Boolean);
     mb.innerHTML = '<div class="wstart">'
-      + '<div role="button" tabindex="0" data-w="tpls"><span class="wsv tpl" aria-hidden="true">'+pv.map(function(x){ return '<i>'+mini({pages:x.d.pages, theme:x.d.theme, settings:x.d.settings || {}})+'</i>'; }).join('')+'</span><b>Mit Vorlage starten</b><small>'+(tplList.length - 1)+' fertige Funnels nach Branche, alles frei anpassbar.</small></div>'
+      + '<div role="button" tabindex="0" data-w="tpls"><span class="wsv tpl" aria-hidden="true">'+pv.map(function(x){ return '<i>'+mini({pages:x.d.pages, theme:x.d.theme, settings:x.d.settings || {}})+'</i>'; }).join('')+'</span><b>Mit Vorlage starten</b><small>'+(tplList.filter(function(x){ return !x.d.chat; }).length - 1)+' fertige Funnels nach Branche, alles frei anpassbar.</small></div>'
       + '<div role="button" tabindex="0" data-w="ai"><span class="wsv ai" aria-hidden="true"><em>'+I('sparkles', 15)+'Konfigurator für Carports, Preise ab 3.900 €</em><i></i><i></i><i></i></span><b>Mit KI erstellen</b><small>Beschreibe in einem Satz, was der Funnel können soll.</small></div>'
-      + '<div role="button" tabindex="0" data-w="pick" data-id="blank"><span class="wsv leer" aria-hidden="true"><i>'+I('plus', 20)+'</i></span><b>Leer starten</b><small>Eine leere Seite, du baust alles selbst auf.</small></div></div>';
+      + '<div role="button" tabindex="0" data-w="pick" data-id="blank"><span class="wsv leer" aria-hidden="true"><i>'+I('plus', 20)+'</i></span><b>Leer starten</b><small>Eine leere Seite, du baust alles selbst auf.</small></div>'
+      + '<div role="button" tabindex="0" data-w="chats"><span class="wsv chat" aria-hidden="true"><i></i><i></i><i></i></span><b>Als Chat starten</b><small>Ein Gespräch wie im Messenger, mit schnellen Antworten.</small></div></div>';
     mf.innerHTML = '<button class="btn" data-close>Abbrechen</button>';
     setTimeout(function(){ var b = mb.querySelector('.wstart [role=button]'); if(b) b.focus({preventScroll:true}); }, 30);
   }
   function grid(){
     var q = W.q.toLowerCase();
-    var shown = tplList.filter(function(x){ return (S.tcat === 'Alle' || x.d.cats.indexOf(S.tcat) >= 0) && x.id !== 'blank' && (!q || (x.d.name+' '+x.d.desc).toLowerCase().indexOf(q) >= 0); });
+    var shown = tplList.filter(function(x){ return (S.tcat === 'Alle' || x.d.cats.indexOf(S.tcat) >= 0) && x.id !== 'blank' && !x.d.chat && (!q || (x.d.name+' '+x.d.desc).toLowerCase().indexOf(q) >= 0); });
     return shown.length ? '<div class="tgrid">' + shown.map(function(x){ var f = {pages:x.d.pages, theme:x.d.theme, settings:x.d.settings||{}}; TPLPREV[x.id] = f; return '<div class="tcard" role="button" tabindex="0" data-w="pick" data-id="'+x.id+'"><div class="thumb">'+mini(f)+'</div><div class="tm"><b>'+esc(x.d.name)+'</b><span>'+esc(x.d.desc)+'</span><div class="tags">'+x.d.cats.map(function(c){ return '<span class="tag'+(c==='Konfigurator'?' a':'')+'">'+c+'</span>'; }).join('')+'<span class="tag">'+x.d.pages.length+' Seiten</span></div></div></div>'; }).join('') + '</div>'
       : '<div class="wempty">Keine Vorlage gefunden. <button class="btn sm" data-w="pick" data-id="blank">Leer starten</button></div>';
   }
@@ -34,6 +35,11 @@ function newFunnelModal(){
     el.firstChild.classList.toggle('wst', !W.step);
     if(!W.step){ renderStart(); return; }
     if(W.step === 'ai'){ renderAi(); return; }
+    if(W.step === 1 && W.chat){
+      mb.innerHTML = '<div class="tgrid">' + tplList.filter(function(x){ return x.d.chat; }).map(function(x){ var f = {pages:x.d.pages, theme:x.d.theme, settings:x.d.settings}; TPLPREV[x.id] = f; return '<div class="tcard" role="button" tabindex="0" data-w="pick" data-id="'+x.id+'"><div class="thumb">'+mini(f)+'</div><div class="tm"><b>'+esc(x.d.name.replace(/^Chat: /, ''))+'</b><span>'+esc(x.d.desc)+'</span></div></div>'; }).join('') + '</div>';
+      mf.innerHTML = '<span class="hint" style="margin:0 auto 0 0">Texte, Antworten, Reaktionen und Farben passt du danach an.</span><button class="btn" data-w="start">'+I('left',14)+'Zurück</button>';
+      return;
+    }
     if(W.step === 1){
       mb.innerHTML = ''
         + '<div class="wbar"><label class="search" style="min-width:0;flex:1;max-width:320px;height:36px">'+I('search')+'<input id="wq" placeholder="Vorlage suchen …" value="'+esc(W.q)+'"></label><div class="tfil" style="margin:0">'+T.CATS.map(function(c){ return '<button class="chip'+(S.tcat===c?' on':'')+'" data-w="cat" data-v="'+c+'">'+c+'</button>'; }).join('')+'</div></div><div id="wgrid">'+grid()+'</div>';
@@ -43,7 +49,7 @@ function newFunnelModal(){
     }
     var d = W.d, f = {pages:d.pages, theme:d.theme, settings:d.settings||{}};
     var serr = slugError(W.slug);
-    mb.innerHTML = '<div class="wz2"><div class="wzprev"><div class="wzph"><span>'+I('play',13)+'Vorschau – klick dich durch</span><button class="btn ghost sm" data-w="restart">'+I('refresh',13)+'Neu starten</button></div><div class="phone wzphone"><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(d.theme.bg)+'"><div class="sbar" style="color:'+esc(d.theme.text)+'"><span>9:41</span><i></i></div><div class="fp-host" id="wzhost"></div></div></div></div>'
+    mb.innerHTML = '<div class="wz2"><div class="wzprev"><div class="wzph"><span>'+I('play',13)+'Vorschau – klick dich durch</span><button class="btn ghost sm" data-w="restart">'+I('refresh',13)+'Neu starten</button></div><div class="phone wzphone"><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(FP.baseBg(f))+'"><div class="sbar" style="color:'+esc(d.theme.text)+'"><span>9:41</span><i></i></div><div class="fp-host" id="wzhost"></div></div></div></div>'
       + '<div class="wzform"><div class="wztpl"><span class="tag a">'+(W.tpl === 'ai' ? 'KI-Entwurf' : W.tpl === 'blank' ? 'Leer' : 'Vorlage')+'</span><b>'+esc(d.name)+'</b><p>'+esc(d.desc)+'</p><div class="wzpages">'+d.pages.map(function(p, i){ return '<span>'+(i+1)+' · '+esc(p.name)+'</span>'; }).join('')+'</div></div>'
       + '<div class="fld"><label>Name des Funnels</label><input class="inp" id="wname" value="'+esc(W.name)+'" placeholder="z. B. Tischkonfigurator Frühjahr"><div class="hint">Nur intern sichtbar – im Dashboard und im Kundenportal.</div></div>'
       + '<div class="fld"><label>Kunde</label><select class="inp" id="wclient"><option value="">– Intern (kein Kunde) –</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(W.clientId===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>'
@@ -131,8 +137,9 @@ function newFunnelModal(){
     var a = w.getAttribute('data-w');
     if(a === 'cat'){ S.tcat = w.getAttribute('data-v'); $$('[data-w="cat"]', el).forEach(function(b){ b.classList.toggle('on', b === w); }); mb.querySelector('#wgrid').innerHTML = grid(); }
     else if(a === 'pick') pick(w.getAttribute('data-id'));
-    else if(a === 'start'){ W.step = 0; W.tpl = null; render(); }
-    else if(a === 'tpls'){ W.step = 1; W.tpl = null; render(); mb.scrollTop = 0; }
+    else if(a === 'start'){ W.step = 0; W.tpl = null; W.chat = false; render(); }
+    else if(a === 'chats'){ W.step = 1; W.tpl = null; W.chat = true; render(); mb.scrollTop = 0; }
+    else if(a === 'tpls'){ W.step = 1; W.chat = false; W.tpl = null; render(); mb.scrollTop = 0; }
     else if(a === 'back'){ W.step = W.tpl === 'ai' ? 'ai' : W.tpl === 'blank' ? 0 : 1; render(); }
     else if(a === 'ai'){ W.step = 'ai'; W.tpl = null; W.ai.err = ''; render(); }
     else if(a === 'aiex'){ W.ai.prompt = w.getAttribute('data-v'); render(); }

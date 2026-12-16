@@ -174,6 +174,8 @@ var ACT = {
     toast(p.hidden ? '„'+p.name+'“ ausgeblendet – im Funnel übersprungen' : '„'+p.name+'“ wieder sichtbar'); },
   autoOpen:function(){ autoModal(F()); },
   listAdd:function(){ lists().push({id:uid(), name:'Neue Liste', clientId:'', emails:[]}); save(); render(); },
+  chSkin:function(el){ var t = F().theme; snap(); t.dlgSkin = el.getAttribute('data-v'); Object.keys(t).forEach(function(k){ if(/^dlg_/.test(k)) delete t[k]; }); touch(); renderCanvas(true); renderRight(); renderLeft(); },
+  chFace:function(el){ var t = F().theme, k = el.getAttribute('data-k'), v = el.getAttribute('data-v'); snap(); t[k] = t[k] === v ? '' : v; touch(); renderCanvas(true); renderRight(); },
   listDel:function(el){ var i = +el.getAttribute('data-i'); confirmBox('Liste löschen?', '„'+lists()[i].name+'“ wird aus allen Funnels entfernt.', 'Löschen', function(){ var id = lists()[i].id; lists().splice(i,1); db.funnels.forEach(function(f){ var a = f.settings.automation; if(!a) return; if(a.notify && a.notify.lists) a.notify.lists = a.notify.lists.filter(function(x){ return x !== id; }); (a.rules||[]).forEach(function(r){ r.lists = (r.lists||[]).filter(function(x){ return x !== id; }); }); }); save(); render(); }, true); },
   emoSet:function(el){ var b = selBlock(); if(!b) return; snap(true); b.props.emojis = el.getAttribute('data-v'); touch(); renderCanvas(true); renderRight(); },
   rrAdd:function(){ var b = selBlock(); if(!b) return; snap(true); var mx = FP.rateMax(b.props), r = b.props.routes || []; b.props.routes = r.concat([r.length ? {min:Math.min(mx, (+r[r.length-1].max||0)+1), max:mx, goto:''} : {min:1, max:Math.max(1, Math.floor(mx*0.6)), goto:''}]); touch(); renderRight(); renderLeft(); renderCanvas(true); },
@@ -331,6 +333,7 @@ document.addEventListener('input', function(e){
   if(el.hasAttribute('data-brand')){ var k0 = el.getAttribute('data-brand'), v0 = readVal(el); db.brand[k0] = v0; syncColor(el, 'brand', k0, v0); rangeLabel(el); save(); return; }
   if(el.hasAttribute('data-def')){ db.defaults[el.getAttribute('data-def')] = el.value; save(); return; }
   /* Meta Conversions API: liegt unter settings.automation, damit es nie an Besucher ausgeliefert wird */
+  if(el.hasAttribute('data-chat')){ chatInput(el); return; }
   if(el.hasAttribute('data-capi')){ var cf = F(), ck = el.getAttribute('data-capi'); snap(); cf.settings.automation = cf.settings.automation || {}; cf.settings.automation.meta = cf.settings.automation.meta || {}; cf.settings.automation.meta[ck] = el.value.trim(); touch(); if(ck === 'token' && $('#capi-test')) $('#capi-test').hidden = !el.value.trim(); return; }
   var scope = ['p','pp','t','s'].filter(function(s){ return el.hasAttribute('data-'+s); })[0];
   if(scope){

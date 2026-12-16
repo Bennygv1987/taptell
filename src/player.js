@@ -1552,6 +1552,7 @@ FP.fxSent = function(btn, host, contained, vars, done, noOverlay){
 FP.renderPage = function(f, idx, ctx){
   var page = f.pages[idx]; if(!page) return '';
   ctx = ctx || {}; ctx.f = f; ctx.answers = ctx.answers || {};
+  if(FP.isDlg(f)) return FP.dlgPage(f, idx, ctx);
   var t = f.theme || {};
   var blocks = page.blocks || [], stickyId = null, last = blocks[blocks.length-1];
   var dkOn = FP.dockOn(f, idx), dkB = dkOn ? FP.dockBtn(page) : null, dkH = dkB ? FP.renderBlock(dkB, ctx) : '', dkL = dkB ? dkB.props.label : '';
@@ -1702,6 +1703,158 @@ FP.dockSet = function(d, open){
   d.classList.remove('drag'); d.classList.toggle('open', open); void d.offsetWidth; FP.dockO(d, open ? 1 : 0);
   d.querySelector('.dk-m').setAttribute('aria-expanded', open); w.toggleAttribute('inert', !open); if(!open) i.scrollTop = 0;
 };
+/* ---------- Chat-Funnel ----------
+   Eigene Funnel-Art (settings.dialog): Der Funnel läuft als durchgehendes Gespräch statt Seite für Seite.
+   Jede Seite ist ein Abschnitt des Gesprächs. Überschrift, Text und Bild sind Nachrichten, Fragen stellt der Chat einzeln,
+   die Antwort erscheint als eigene Nachricht. Pro Antwort: say = so schreibt es der Besucher, re = Reaktion, em = Emoji-Reaktion.
+   Logik, Preise, Absenden und Auswertung laufen über dieselbe Technik wie in jedem Funnel. */
+FP.isDlg = function(f){ return !!(((f || {}).settings) || {}).dialog; };
+FP.DLG_SKINS = {
+  flieder:{n:'Flieder', b1:'#e6d8f8', b2:'#f7dbe8', bg:'#f3f1f8', bot:'#f5dfe4', me:'#d2efb7', ac:'#2b1244'},
+  himmel: {n:'Himmel',  b1:'#d5e0ff', b2:'#ffe2d2', bg:'#eef5fb', bot:'#ffffff', me:'#b7e1f2', ac:'#12364d'},
+  minze:  {n:'Minze',   b1:'#cfeee0', b2:'#eaf1c8', bg:'#f1f7f4', bot:'#ffffff', me:'#bdead2', ac:'#113629'},
+  pfirsich:{n:'Pfirsich',b1:'#ffe1cb', b2:'#ffd3dc', bg:'#fcf5f1', bot:'#ffffff', me:'#ffd2b8', ac:'#4a2013'},
+  pur:    {n:'Pur',     b1:'#f1f1f4', b2:'#e5e5ec', bg:'#ffffff', bot:'#f2f2f5', me:'#f1c0ff', ac:'#17141f'}
+};
+FP.dlgCol = function(t, k){ t = t || {}; var c = t['dlg_' + k]; return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : (FP.DLG_SKINS[t.dlgSkin] || FP.DLG_SKINS.flieder)[k]; };
+FP.inkOn = function(c){ var h = String(c || '').replace('#', ''); if(h.length < 6) h = h.split('').map(function(x){ return x + x; }).join(''); var n = [0, 2, 4].map(function(i){ var v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2] > .36 ? '#1d1729' : '#ffffff'; };
+FP.dlgVars = function(t){
+  var c = function(k){ return FP.dlgCol(t, k); };
+  return FP.themeVars(Object.assign({}, t, {primary:c('ac'), primaryText:FP.inkOn(c('ac')), bg:'#ffffff', surface:c('bg'), text:'#1d1729', muted:'#736c80', radius:16, btnRadius:16, scale:t.scale || 100}))
+    + '--b1:'+c('b1')+';--b2:'+c('b2')+';--cbg:'+c('bg')+';--bot:'+c('bot')+';--bott:'+FP.inkOn(c('bot'))+';--me:'+c('me')+';--met:'+FP.inkOn(c('me'))+';';
+};
+FP.DLG_INP = {text:1, email:1, tel:1, number:1, textarea:1};
+FP.dlgAi = function(f){ return FP.isDlg(f) && !!f.settings.dlgAi; };
+FP.dlgName = function(t){ t = t || {}; return t.chatName || t.logoText || 'Dein Team'; };
+/* Gezeichnete Avatare (@1 bis @4), solange kein echtes Foto hochgeladen ist */
+FP.DLG_FACES = {'@1':['#e2d3f6','#3a2440','#f1c3a4','#7a5bd0','<path d="M18 30c-3-17 8-22 15-21 10 0 17 8 14 24 2 6 1 12-2 15H19c-3-4-3-11-1-18z"/>','<path d="M20 29c6-1 11-4 14-9 2 5 6 8 11 9-1-10-5-15-12-15s-12 5-13 15z"/>'],
+  '@2':['#cfe6f7','#5b3a26','#e9b48f','#2f6f96','','<path d="M19 28c-2-12 5-18 14-17 8-1 14 5 12 17-2-5-4-8-7-9-5 2-11 2-15 1-2 2-3 5-4 8z"/>'],
+  '@3':['#d3efdf','#1f1a1c','#a9714f','#e08a5c','<circle cx="32" cy="9" r="6.5"/>','<path d="M19 29c-2-13 5-18 13-18s15 5 13 18c-3-6-7-9-13-9s-10 3-13 9z"/>'],
+  '@4':['#ffdccb','#b98a52','#f5cfb2','#35485f','','<path d="M19 27c-1-10 5-16 14-15 8 0 13 6 12 15-2-3-3-5-4-8-7 1-14 0-18-1-2 3-3 6-4 9z"/><path d="M20 35c1 10 6 14 12 14s11-4 12-14c-3 4-7 5-12 5s-9-1-12-5z"/>']};
+FP.dlgFace = function(v){ var c = FP.DLG_FACES[v]; if(!c) return v;
+  return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="'+c[0]+'"/><g fill="'+c[1]+'">'+c[4]+'</g><path d="M10 66c0-13 9-19 22-19s22 6 22 19z" fill="'+c[3]+'"/><path d="M27 40h10v8c0 3-2 5-5 5s-5-2-5-5z" fill="'+c[2]+'"/><ellipse cx="32" cy="31" rx="12.5" ry="14.5" fill="'+c[2]+'"/><g fill="'+c[1]+'">'+c[5]+'</g><g fill="#2a1b24"><circle cx="27" cy="31" r="1.5"/><circle cx="37" cy="31" r="1.5"/></g><path d="M28 37.5c2.5 2.4 5.500 2.4 8 0" fill="none" stroke="#2a1b24" stroke-width="1.600" stroke-linecap="round"/></svg>').replace(/'/g, '%27'); };
+FP.dlgAvs = function(t){ t = t || {}; return [t.chatAvatar, t.chatAvatar2, t.chatAvatar3].filter(Boolean).map(FP.dlgFace); };
+FP.baseBg = function(f){ return FP.isDlg(f) ? FP.dlgCol(f.theme, 'bg') : ((f || {}).theme || {}).bg || '#fff'; };
+FP.dlgAv = function(t){ var a = FP.dlgAvs(t)[0]; return a ? '<span class="dl-av" style="background-image:url(&quot;'+esc(FP.io(a, 128))+'&quot;)"></span>' : '<span class="dl-av ini">'+esc(FP.chatIni(FP.dlgName(t)))+'</span>'; };
+FP.dlgWho = function(t){ return '<span class="dl-who">'+FP.dlgAv(t)+'<b>'+esc(FP.dlgName(t))+'</b></span>'; };
+/* Frage des Elements: die Beschriftung stellt der Chat als Nachricht */
+FP.dlgQ = function(b){ var p = b.props || {}; return b.type === 'choice' ? [p.question, p.desc].filter(Boolean).join('\n') : (p.label || ''); };
+FP.DLG_ASK = {choice:1, rating:1, slider:1, calendar:1, upload:1, signature:1, input:1};
+FP.DLG_SKIP = {spacer:1, divider:1, box:1, arrow:1, cover:1, countdown:1, lottery:1};
+/* Reihenfolge eines Abschnitts: Nachrichten, einzelne Fragen, zum Schluss Einwilligung und Button zusammen */
+FP.dlgSteps = function(page){
+  var out = [], cbs = [], asks = 0;
+  (page.blocks || []).forEach(function(b){
+    var p = b.props || {};
+    if(FP.DLG_SKIP[b.type]) return;
+    if(b.type === 'checkbox'){ cbs.push(b); return; }
+    if(FP.DLG_ASK[b.type]){ asks++; out.push({k:'ask', b:b}); return; }
+    if(b.type === 'button'){
+      var a = p.action || 'next';
+      if(a === 'url' || a === 'wa'){ out.push({k:'bot', b:b}); return; }
+      if(a === 'next' && asks && !cbs.length) return; /* nach einer Antwort geht es von selbst weiter */
+      out.push({k:'act', b:b, cbs:cbs}); cbs = []; return;
+    }
+    out.push({k:b.type === 'loader' ? 'wait' : 'bot', b:b});
+  });
+  if(cbs.length) out.push({k:'act', b:null, cbs:cbs});
+  return out;
+};
+/* So liest sich die Antwort als Nachricht des Besuchers */
+FP.dlgSayOf = function(f, b, answers){
+  var p = b.props || {}, v = answers[keyOf(b)], none = v == null || v === '' || (Array.isArray(v) && !v.length);
+  if(none) return p.skipSay || 'Das lasse ich offen';
+  if(b.type === 'choice'){
+    var os = [].concat(v).map(function(id){ return (p.options || []).filter(function(o){ return o.id === id; })[0]; }).filter(Boolean);
+    var ts = os.map(function(o){ return o.say || o.label; });
+    return ts.length < 2 ? (ts[0] || '') : ts.slice(0, -1).join(', ') + ' und ' + ts[ts.length - 1];
+  }
+  if(b.type === 'rating') return v + ' von ' + FP.rateMax(p) + (p.style === 'stars' || !p.style ? ' Sternen' : '');
+  if(b.type === 'signature') return 'Unterschrieben';
+  if(b.type === 'upload') return (v && v.name) || 'Datei';
+  var r = FP.readable({pages:[{blocks:[b]}]}, answers)[0]; return r ? String(r.value) : String(v);
+};
+/* Freitext einer Antwort zuordnen, ohne KI. Unsicheres bleibt unzugeordnet */
+FP.dlgMatch = function(text, opts2, multi){
+  var norm = function(s){ return stripInk(String(s || '')).toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/[^a-z0-9²]+/g, ' ').trim(); };
+  var raw = String(text || ''), t = norm(raw); if(!t || /\?/.test(raw) || raw.length > 80) return null;
+  var os = (opts2 || []).filter(function(o){ return o.label; }), hit = os.filter(function(o){ return norm(o.label) === t || norm(o.say) === t; }); if(hit.length) return [hit[0].id];
+  if(/\b(nicht|kein|keine|keinen|ohne|weder)\b/.test(t)) return null;
+  var pad = ' ' + t + ' '; hit = os.filter(function(o){ var l = norm(o.label); return l.length > 1 && pad.indexOf(' ' + l + ' ') >= 0; });
+  if(!hit.length && t.length > 2) hit = os.filter(function(o){ return (' ' + norm(o.label) + ' ').indexOf(pad) >= 0 || norm(o.label).indexOf(t) === 0; });
+  if(!hit.length) hit = os.filter(function(o){ var l = norm(o.label).split(' ')[0]; return (l === 'ja' || l === 'nein') && t.split(' ')[0] === l; });
+  return hit.length === 1 || (multi && hit.length) ? hit.map(function(o){ return o.id; }) : null;
+};
+/* E-Mail-Adressen und Telefonnummern gehen nie an die KI */
+FP.dlgMask = function(s){ return String(s || '').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[E-Mail]').replace(/(\+|00|\b0)[\d\s\/().-]{6,}\d/g, '[Telefon]').slice(0, 400); };
+var DL_TICK = '<svg class="dl-tk" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5.4 4 8.4 10.4 1.6"/><path d="m7.6 7.6.9.8 6.4-6.8"/></svg>';
+FP.dlgTime = function(d){ d = d || new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+/* Eine Nachricht des Chats. Der äußere Block bleibt .fp-b, damit der Editor ihn auswählen kann */
+FP.dlgBot = function(b, ctx, first){
+  var b2 = b, card = !(b.type === 'heading' || b.type === 'text' || b.type === 'image' || b.type === 'badge'), h;
+  if(b.type === 'image') b2 = Object.assign({}, b, {props:Object.assign({}, b.props, {height:'', radius:'', bleed:false})});
+  h = FP.renderBlock(b2, ctx); if(!h) return '';
+  var tm = card || b.type === 'image' ? '' : '<span class="dl-tm">'+FP.dlgTime()+'</span>';
+  return h.replace('class="fp-b', 'class="dl-m dl-bot'+(card ? ' dl-card' : b.type === 'image' ? ' dl-pic' : '')+(first ? ' first' : '')+' fp-b').replace(/<\/div>$/, tm + (first ? FP.dlgWho(ctx.f.theme) : '') + '</div>');
+};
+FP.dlgLine = function(text, ctx, first){ return FP.dlgBot({id:'', type:'text', props:{text:text}}, ctx, first).replace(' data-bid=""', '').replace(' draggable="true"', ''); };
+FP.dlgMe = function(html, o){
+  o = o || {};
+  return '<div class="dl-m dl-me'+(o.cls ? ' '+o.cls : '')+'"'+(o.turn != null ? ' data-turn="'+o.turn+'" role="button" tabindex="0" data-act="dedit" title="Antwort ändern"' : '')+'><p class="fp-txt">'+html+'</p><span class="dl-tm">'+FP.dlgTime()+DL_TICK+'</span>'+(o.em ? '<span class="dl-em">'+esc(o.em)+'</span>' : '')+'</div>';
+};
+/* Antwortmöglichkeiten: Bilder als Karten, Antworten mit Zusatz als Zeilen, sonst kurze Blasen */
+FP.dlgOpts = function(b, ctx){
+  var p = b.props || {}, os = p.options || [], v = (ctx.answers || {})[keyOf(b)], sel = p.multi ? [].concat(v == null ? [] : v) : [], cur = (ctx.f.settings || {}).currency;
+  var price = function(o){ return p.showPrices && (+o.price || +o.unitPrice) ? (+o.price ? '+ '+FP.money(o.price, cur) : FP.money(o.unitPrice, cur)+(o.unitLabel ? ' / '+esc(o.unitLabel) : '')) : ''; };
+  var pic = os.some(function(o){ return o.img; }), row = !pic && os.some(function(o){ return o.sub || price(o) || String(o.label || '').length > 30; });
+  return '<div class="dl-os '+(pic ? 'o-pic' : row ? 'o-row' : 'o-chip')+(p.multi ? ' o-multi' : '')+'" role="group">' + os.map(function(o, i){
+    var ic = o.ic && FP.ICONS[o.ic] ? FP.ICONS[o.ic] : o.icon ? esc(o.icon) : '', on = sel.indexOf(o.id) >= 0, pr = price(o);
+    return '<button type="button" class="dl-o'+(on ? ' sel' : '')+'" style="--d:'+i+'" data-act="dopt" data-bid="'+esc(b.id)+'" data-oid="'+esc(o.id)+'"'+(p.multi ? ' aria-pressed="'+on+'"' : '')+'>'
+      + (pic ? '<span class="dl-im"'+(o.img ? ' style="background-image:url(&quot;'+esc(FP.io(o.img, 384))+'&quot;)"' : '')+'>'+(o.img ? '' : ic)+'</span>' : ic ? '<span class="dl-ic">'+ic+'</span>' : '')
+      + '<span class="dl-ol"><b>'+esc(o.label)+'</b>'+(o.sub ? '<small>'+esc(o.sub)+'</small>' : '')+(pr ? '<em>'+pr+'</em>' : '')+'</span>'+(p.multi ? '<i class="dl-ck">'+IC.check+'</i>' : '')+'</button>'; }).join('') + '</div>';
+};
+FP.dlgSkip = function(b){ var p = b.props || {}; return p.required || b.type === 'slider' ? '' : '<button type="button" class="dl-sk" data-act="dskip" data-bid="'+esc(b.id)+'">'+esc(p.skipLabel || 'Überspringen')+'</button>'; };
+FP.dlgOk = function(label, b, off){ return '<button type="button" class="dl-ok" data-act="dok"'+(b ? ' data-bid="'+esc(b.id)+'"' : '')+(off ? ' disabled' : '')+'><span>'+esc(label)+'</span>'+IC_SEND+'</button>'; };
+var IC_SEND = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 3.4a1.3 1.3 0 0 0-1.4-.3L3.7 8.9a1.3 1.3 0 0 0 0 2.5l6 2.3c.3.1.6 0 .8-.2l4.3-4.3-4.3 4.3a.8.8 0 0 0-.2.8l2.3 6a1.3 1.3 0 0 0 2.5 0l5.8-15.5a1.3 1.3 0 0 0-.3-1.4z"/></svg>';
+FP.dlgTray = function(s, ctx){
+  var b = s.b, p = b ? b.props || {} : {};
+  if(s.k === 'act') return s.cbs.map(function(c){ return FP.renderBlock(c, ctx); }).join('') + '<button type="button" class="dl-go" data-act="dact"'+(b ? ' data-bid="'+esc(b.id)+'"' : '')+'><span>'+(b ? md(FP.interp(p.label || 'Weiter', ctx.f, ctx.answers)) : 'Weiter')+'</span>'+IC_SEND+'</button>';
+  if(b.type === 'choice') return FP.dlgOpts(b, ctx) + '<div class="dl-bar">' + FP.dlgSkip(b) + (p.multi ? FP.dlgOk(p.okLabel || 'Senden', b, p.required && ![].concat(ctx.answers[keyOf(b)] || []).length) : '') + '</div>';
+  if(b.type === 'input' && FP.DLG_INP[p.inputType || 'text']) return ctx.edit ? '<div class="dl-fk"><span>'+esc(p.placeholder || 'Nachricht schreiben …')+'</span>'+IC_SEND+'</div>' : FP.dlgSkip(b) ? '<div class="dl-bar">'+FP.dlgSkip(b)+'</div>' : '';
+  return '<div class="dl-box">'+FP.renderBlock(Object.assign({}, b, {props:Object.assign({}, p, {label:''})}), ctx)+'</div><div class="dl-bar">'+FP.dlgSkip(b)+(b.type === 'rating' && p.autoNext ? '' : FP.dlgOk(p.okLabel || 'Senden', b))+'</div>';
+};
+FP.dlgShell = function(f, o){
+  o = o || {}; var t = f.theme || {}, av = FP.dlgAvs(t), links = FP.footLinks(f, o.edit), ai = FP.dlgAi(f);
+  var dots = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  var css = t.customCss ? '<style>'+(o.scope ? '@scope ([data-fs="'+String(f.id || 'f').replace(/[^\w-]/g, '')+'"]) {\n' : '')+String(t.customCss).replace(/<\/style/gi, '')+(o.scope ? '\n}' : '')+'</style>' : '';
+  return css + '<div class="fp dlg'+(o.edit ? ' is-edit' : '')+(o.still ? ' dl-still' : '')+(o.inline ? ' inl' : '')+(t.dlgFrame === 'full' ? ' full' : '')+'"'+(o.scope ? ' data-fs="'+String(f.id || 'f').replace(/[^\w-]/g, '')+'"' : '')+' style="'+FP.dlgVars(t)+'"><div class="dl-app">'
+    + '<header class="dl-h"><span class="dl-avs">'+(av.length ? av.map(function(a){ return '<span class="dl-av" style="background-image:url(&quot;'+esc(FP.io(a, 128))+'&quot;)"></span>'; }).join('') : FP.dlgAv(t))+'</span><span class="dl-nm"><b>'+esc(FP.dlgName(t))+'</b><small class="dl-st" aria-live="off">'+esc(t.chatRole || (ai ? 'Digitale Assistenz' : 'Online'))+'</small></span>'
+    + (o.edit ? '<span class="dl-ib">'+dots+'</span>' : '<button type="button" class="dl-ib" data-act="dmenu" aria-label="Menü" aria-expanded="false">'+dots+'</button>'+(o.close ? '<button type="button" class="dl-ib x" data-act="dclose" aria-label="Chat schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>' : '')+'<div class="dl-mn" inert><button type="button" data-act="dnew">Neu starten</button>'+links.join('')+'</div>')
+    + (t.progress === 'none' ? '' : '<i class="dl-pr"><b style="transform:scaleX('+(o.pct || 0)+')"></b></i>')+'</header>'
+    + '<div class="dl-sc" tabindex="-1">'+(o.body || '<div class="dl-log" role="log" aria-live="polite"></div><div class="dl-tray"></div>')+'</div>'
+    + '<footer class="dl-f"><div class="dl-er" role="alert"></div><form class="dl-c"><label class="dl-sr" for="dl-in">Nachricht</label>'+(o.edit ? '<span class="dl-ph">'+esc(t.dlgPh || 'Nachricht schreiben …')+'</span><span class="dl-snd">'+IC_SEND+'</span>' : '<input id="dl-in" class="dl-in" placeholder="'+esc(t.dlgPh || 'Nachricht schreiben …')+'" autocomplete="off" enterkeyhint="send"><button class="dl-snd" aria-label="Senden" disabled>'+IC_SEND+'</button>')+'</form>'
+    + '<div class="dl-l">'+(ai ? '<span>KI-Assistenz, Antworten können Fehler enthalten</span>' : '')+(links.length ? '<nav>'+links.join('')+'</nav>' : '')+(t.footBadge && !ai ? '<span class="dl-tt">Chat von TapTell</span>' : '')+'</div></footer></div></div>';
+};
+/* Feste Ansicht eines Abschnitts: Editor und kleine Vorschaubilder. Mit Beispielantwort davor, damit der Zusammenhang stimmt */
+FP.dlgPage = function(f, idx, ctx){
+  var page = f.pages[idx], h = '', bot = false, c = Object.assign({}, ctx, {f:f, noAnim:true}), es = FP.endStart(f);
+  var put = function(x){ h += x; };
+  if(idx > 0){
+    var sa = FP.sampleAnswers(f, null, idx), pq = null; for(var i = idx - 1; i >= 0 && !pq; i--) pq = (f.pages[i].blocks || []).filter(function(b){ return FP.DLG_ASK[b.type] && sa[keyOf(b)] != null; }).pop();
+    if(pq){ var o = pq.type === 'choice' && (pq.props.options || []).filter(function(x){ return x.id === [].concat(sa[keyOf(pq)])[0]; })[0], re = (o && o.re) || pq.props.re;
+      put('<div class="dl-prev">'+FP.dlgMe(esc(FP.dlgSayOf(f, pq, sa)), {em:o && o.em}) + (re ? FP.dlgLine(FP.interp(re, f, sa), Object.assign({}, c, {edit:false}), true) : '')+'</div>'); bot = !!re; }
+  }
+  (page.blocks || []).forEach(function(b){
+    if(FP.DLG_SKIP[b.type]){ if(ctx.edit) put('<div class="fp-b dl-off" data-bid="'+b.id+'" data-type="'+b.type+'" draggable="true">Erscheint im Chat nicht</div>'); return; }
+    if(FP.DLG_ASK[b.type] || b.type === 'checkbox' || (b.type === 'button' && ['url','wa'].indexOf(b.props.action) < 0)){
+      var q = FP.DLG_ASK[b.type] ? FP.dlgQ(b) : '', s = b.type === 'checkbox' ? null : {k:b.type === 'button' ? 'act' : 'ask', b:b, cbs:[]};
+      put('<div class="fp-b dl-ask" data-bid="'+b.id+'" data-type="'+b.type+'"'+(ctx.edit ? ' draggable="true"' : '')+'>'+(q ? FP.dlgLine(q, c, !bot).replace('fp-txt', b.type === 'choice' ? 'fp-q' : 'fp-txt') : '')+'<div class="dl-tray in">'+(s ? FP.dlgTray(s, Object.assign({}, c, {answers:{}, edit:true})) : FP.renderBlock(b, c).replace(/ data-bid="[^"]*"/, '').replace(' draggable="true"', ''))+'</div></div>'); bot = false; return;
+    }
+    put(FP.dlgBot(b, c, !bot)); bot = true;
+  });
+  return FP.dlgShell(f, {edit:true, still:true, scope:!!ctx.scope, pct:es ? Math.min(1, idx / es) : 1, body:'<div class="fp-page dl-log" data-page="'+page.id+'">'+h+(page.blocks && page.blocks.length ? '' : '<div class="fp-empty-drop">Nachricht oder Frage hierher ziehen</div>')+'</div>'});
+};
+
 /* ---------- interactive runtime ---------- */
 /* ================= Cookie-Banner (DSGVO) =================
    Einstellungen in f.settings (flach): ccOn, ccTitle, ccText, ccAccept, ccDecline, ccEdit, ccSave, ccPrivacy,
@@ -1913,7 +2066,9 @@ FP.mount = function(root, f, opts){
   var ldStop = null, ldTimer = null, aiStop = null;
   /* Erste Seite beim Öffnen ohne Seiten-Übergang: sonst startet der Inhalt unsichtbar und der erste sichtbare Moment verschiebt sich um die Animationsdauer */
   var firstPaint = !!opts.live;
+  var DLG = FP.isDlg(f), D = null;
   function render(stay, quiet){
+    if(DLG) return dlgRender(stay);
     var page = pages[st.i];
     /* Zurück auf eine Ladeseite: überspringen, sonst ginge es sofort wieder vorwärts */
     if(FP.loaderOf(page) && st.dir === 'back' && st.hist.length){
@@ -2078,6 +2233,207 @@ FP.mount = function(root, f, opts){
     fxBuzz(8);
   }
 
+  /* ===== Chat-Funnel: Ablauf des Gesprächs =====
+     D.step = Position im Abschnitt, D.tok macht laufende Wartezeiten ungültig, D.marks merkt sich jede Frage zum Zurückspringen */
+  function dlgInit(){
+    root.innerHTML = FP.dlgShell(f, {inline:opts.inline, scope:!!opts.scope, still:opts.still, close:!!opts.onClose});
+    var q = function(s){ return root.querySelector(s); };
+    D = {el:q('.dlg'), app:q('.dl-app'), sc:q('.dl-sc'), log:q('.dl-log'), tray:q('.dl-tray'), inp:q('.dl-in'), snd:q('.dl-snd'), er:q('.dl-er'), st:q('.dl-st'), form:q('.dl-c'), marks:[], step:0, tok:0, qs:[], hist:[], aiN:0, cur:null};
+    D.stt = D.st.textContent;
+    D.form.addEventListener('submit', function(e){ e.preventDefault(); dlgSend(); });
+    D.inp.addEventListener('input', function(){ D.snd.disabled = !D.inp.value.trim(); dlgErr(''); });
+    /* In die Nachrichten tippen überspringt das Warten */
+    D.sc.addEventListener('click', function(e){ if(D.pend && !e.target.closest('button,a,[data-act]')) D.pend(); });
+    document.addEventListener('click', function(e){ if(D.app.classList.contains('mn') && !(e.composedPath ? e.composedPath() : []).some(function(x){ return x.classList && (x.classList.contains('dl-mn') || x.classList.contains('dl-ib')); })) dlgMenu(false); });
+    dlgSize();
+  }
+  /* Höhe: ganze sichtbare Fläche, auf dem Handy auch bei offener Tastatur; in Vorschauen die Fläche des Rahmens */
+  function dlgSize(){
+    var box = opts.scrollEl || (root.closest && root.closest('[data-fp-scroll]')), vv = window.visualViewport;
+    if(box){
+      var fit = function(){ if(!D.el.isConnected) return; var r = box.getBoundingClientRect(), z = FP.zoomOf(box); D.el.style.setProperty('--dlh', Math.max(320, box.clientHeight - (D.el.getBoundingClientRect().top - r.top) / z - box.scrollTop) + 'px'); };
+      fit(); if(window.ResizeObserver) new ResizeObserver(fit).observe(box);
+    } else if(opts.live && !opts.inline && vv && !document.documentElement.classList.contains('tt-embed')){
+      D.el.classList.add('fix');
+      var vf = function(){ if(!D.el.isConnected || vv.scale > 1.05) return; D.el.style.setProperty('--dlh', vv.height + 'px'); D.el.style.top = vv.offsetTop + 'px'; dlgDown(); };
+      vf(); vv.addEventListener('resize', vf); vv.addEventListener('scroll', function(){ if(vv.scale <= 1.05) D.el.style.top = vv.offsetTop + 'px'; });
+    }
+  }
+  function dlgMenu(on){ var m = D.app.querySelector('.dl-mn'); D.app.classList.toggle('mn', on); m.toggleAttribute('inert', !on); D.app.querySelector('.dl-ib').setAttribute('aria-expanded', on); }
+  function dlgCtx(){ return {f:f, answers:st.answers, errors:{}, live:opts.live, noAnim:true, startedAt:st.startedAt}; }
+  function dlgDown(keep){ if(opts.still) return; var s = D.sc; requestAnimationFrame(function(){ var l = D.log.lastElementChild, top = s.scrollHeight;
+    if(keep && l) top = Math.min(top, l.offsetTop - (l.classList.contains('first') ? 54 : 20)); /* hohe Antwortfelder: die Frage bleibt sichtbar */
+    s.scrollTo({top:top, behavior:fxRM() || D.replay ? 'auto' : 'smooth'}); }); }
+  function dlgErr(t){ D.er.textContent = t || ''; D.er.classList.toggle('on', !!t); if(t){ D.form.classList.remove('shake'); void D.form.offsetWidth; D.form.classList.add('shake'); fxBuzz([14, 40, 14]); } }
+  function dlgPut(html){
+    var w = document.createElement('div'); w.innerHTML = html; var n = w.firstElementChild; if(!n) return null;
+    if(!opts.still && !D.replay) n.classList.add('in');
+    D.log.appendChild(n); dlgDown(); return n;
+  }
+  function dlgFirst(){ var l = D.log.lastElementChild; while(l && l.classList.contains('dl-typ')) l = l.previousElementSibling; return !l || !l.classList.contains('dl-bot'); }
+  function dlgType(on, text){
+    if(D.typ){ D.typ.remove(); D.typ = null; }
+    D.st.textContent = on ? (text || 'schreibt …') : D.stt; D.st.classList.toggle('on', !!on);
+    if(!on) return;
+    [].forEach.call(D.log.querySelectorAll('.dl-me:not(.read)'), function(x){ x.classList.add('read'); });
+    D.typ = document.createElement('div'); D.typ.className = 'dl-m dl-bot dl-typ in' + (dlgFirst() ? ' first' : ''); D.typ.setAttribute('aria-hidden', 'true');
+    D.typ.innerHTML = '<i></i><i></i><i></i>' + (dlgFirst() ? FP.dlgWho(f.theme) : ''); D.log.appendChild(D.typ); dlgDown();
+  }
+  function dlgWait(ms, cb){
+    var tok = D.tok, run = function(){ clearTimeout(D.tm); D.pend = null; if(tok === D.tok && root.isConnected) cb(); };
+    if(opts.still || D.replay || !ms) return run();
+    D.pend = run; D.tm = setTimeout(run, ms);
+  }
+  /* Nachricht mit Tippanzeige. Dauer wächst mit der Länge, bleibt aber kurz */
+  function dlgSay(make, len, cb){
+    var sp = {fast:.55, slow:1.5}[(f.theme || {}).dlgSpeed] || 1;
+    if(!opts.still && !D.replay) dlgType(true);
+    dlgWait(Math.min(1500, 480 + len * 13) * sp * (D.log.children.length < 2 ? .6 : 1), function(){
+      dlgType(false); var n = dlgPut(make(dlgFirst())); if(n && n.matches('.dl-card')) dlgAfter();
+      dlgWait(220 * sp, cb);
+    });
+  }
+  function dlgAfter(){ initSignatures(); initCountdown(); initPills(); FP.tlWatch(root); if(aiStop) aiStop(); aiStop = root.querySelector('[data-lot],[data-ail]') ? FP.playAnims(root, f) : null; }
+  /* Verlauf für die KI: eingesetzte Angaben (z. B. der Name) bleiben draußen */
+  function dlgNote(who, text){ text = FP.dlgMask(stripInk(String(text || '')).replace(/\{\{[^}]*\}\}/g, '…')); if(!text) return; D.hist.push({r:who, t:text}); if(D.hist.length > 10) D.hist.shift(); }
+  function dlgText(text, cb){ var tx = FP.interp(text, f, st.answers); dlgNote('b', text); dlgSay(function(first){ return FP.dlgLine(text, dlgCtx(), first); }, tx.length, cb); }
+  function dlgCut(n){ while(D.log.children.length > n) D.log.lastElementChild.remove(); D.typ = null; }
+  function dlgHide(){ D.cur = null; D.tray.classList.remove('in'); D.tray.innerHTML = ''; dlgErr(''); }
+
+  function dlgRender(stay){
+    if(!D || !root.contains(D.el)) dlgInit();
+    if(stay){ if(D.cur) dlgShow(D.cur, true); return; }
+    D.tok++; clearTimeout(D.tm); D.pend = null; dlgType(false); dlgHide();
+    if(st.resume && !st.started){ /* Wiederkehrer: bisheriges Gespräch sofort zeigen, weiter bei der ersten offenen Frage */
+      Object.assign(st.answers, st.resume.answers || {}); st.resume = null; D.replay = true; }
+    if(st.done && st.dir === 'back' && !D.want && st.hist.length) return; /* nach dem Absenden bleibt das Gespräch stehen */
+    var w = D.want; D.want = null;
+    if(w){ dlgCut(w.n); D.marks = D.marks.slice(0, w.ix); D.step = w.step; return dlgRun(true); }
+    if(!st.hist.length){ dlgCut(0); D.marks = []; }
+    else if(st.dir === 'back'){ var m = D.marks.filter(function(x){ return x.i === st.i && x.len === st.hist.length; })[0]; if(m){ dlgCut(m.n); D.marks = D.marks.slice(0, m.ix); D.step = m.step; return dlgRun(true); } }
+    D.step = 0; dlgRun();
+  }
+  function dlgRun(asked){
+    var tok = ++D.tok, page = pages[st.i], steps = FP.dlgSteps(page), es = FP.endStart(f), pr = D.app.querySelector('.dl-pr b');
+    if(pr) pr.style.transform = 'scaleX(' + (FP.isEnd(f, st.i) ? 1 : es ? Math.max(.04, Math.min(1, (st.i + D.step / Math.max(1, steps.length)) / es)) : 1) + ')';
+    if(!st.done) lapTo(page.id);
+    (function next(){
+      if(tok !== D.tok || !root.isConnected) return;
+      var s = steps[D.step], more = function(){ if(tok !== D.tok) return; D.step++; next(); };
+      if(!s) return dlgEnd(page);
+      if(s.k === 'wait'){ if(D.replay) return more(); var tx = (s.b.props.texts || [])[0]; dlgType(true, tx); dlgWait(Math.max(1, Math.min(8, +s.b.props.duration || 3)) * 1000, function(){ dlgType(false); more(); }); return; }
+      if(s.k === 'bot'){ var bt = FP.interp((s.b.props || {}).text || '', f, st.answers); dlgNote('b', (s.b.props || {}).text); dlgSay(function(first){ return FP.dlgBot(s.b, dlgCtx(), first); }, bt.length || 30, more); return; }
+      if(D.replay){ /* Wiederkehrer: beantwortete Fragen sofort zeigen, vor der ersten offenen kurz begrüßen */
+        var av = s.k === 'ask' ? st.answers[keyOf(s.b)] : null, has = av != null && av !== '' && !(Array.isArray(av) && !av.length);
+        if(!has){ D.replay = false; if(st.hist.length || D.marks.length) return dlgText((f.settings || {}).address === 'sie' ? 'Schön, dass Sie wieder da sind. Wir machen genau hier weiter.' : 'Schön, dass du wieder da bist. Wir machen genau hier weiter.', function(){ if(tok === D.tok) next(); }); }
+      }
+      var q = s.k === 'ask' && !asked ? FP.dlgQ(s.b) : ''; asked = false;
+      var show = function(){
+        if(tok !== D.tok) return;
+        if(D.replay){ dlgMark(s); dlgPut(FP.dlgMe(esc(FP.dlgSayOf(f, s.b, st.answers)), {turn:D.marks.length - 1})); return more(); }
+        dlgMark(s); dlgShow(s);
+      };
+      if(q) dlgText(q, show); else show();
+    })();
+  }
+  function dlgMark(s){ D.marks.push({ix:D.marks.length, i:st.i, len:st.hist.length, hist:st.hist.slice(), step:D.step, n:D.log.children.length - (D.typ ? 1 : 0)}); }
+  function dlgEnd(page){
+    if(FP.isEnd(f, st.i) || st.hist.length > 200){
+      D.app.classList.add('over'); D.inp.disabled = true; D.inp.placeholder = 'Gespräch beendet';
+      if(page.confetti && st.done && !opts.still) FP.confetti(D.app, f, {contained:true});
+      return;
+    }
+    var tg = D.target || null; D.target = null; D.in = true; go(tg, true);
+  }
+  function dlgShow(s, stay){
+    var b = s.b, p = b ? b.props || {} : {}, comp = s.k === 'ask' && b.type === 'input' && FP.DLG_INP[p.inputType || 'text'], it = comp ? p.inputType || 'text' : '';
+    if(s.k === 'ask' && b.type === 'slider' && st.answers[keyOf(b)] == null) st.answers[keyOf(b)] = +(p.def != null ? p.def : p.min);
+    D.cur = s; D.tray.innerHTML = FP.dlgTray(s, dlgCtx()); D.tray.classList.toggle('in', true); D.tray.classList.toggle('stay', !!stay || !!opts.still);
+    dlgAfter(); D.app.classList.remove('over');
+    var free = comp || (s.k === 'ask' && b.type === 'choice') || FP.dlgAi(f), k = (p.key || '') + ' ' + (p.label || '') + ' ' + (p.placeholder || '');
+    D.inp.disabled = !free; D.form.classList.toggle('ask', !!comp);
+    D.inp.type = it === 'email' || it === 'tel' ? it : 'text'; D.inp.inputMode = it === 'number' ? 'decimal' : it === 'email' ? 'email' : it === 'tel' ? 'tel' : /plz|postleitzahl/i.test(k) ? 'numeric' : 'text';
+    D.inp.autocomplete = it === 'email' ? 'email' : it === 'tel' ? 'tel' : /vorname/i.test(k) && !/nach/i.test(k) ? 'given-name' : /name/i.test(k) ? 'name' : /plz|postleitzahl/i.test(k) ? 'postal-code' : 'off';
+    D.inp.name = it === 'email' ? 'email' : it === 'tel' ? 'tel' : /name/i.test(k) ? 'name' : 'nachricht';
+    D.inp.placeholder = comp ? p.placeholder || 'Antwort schreiben …' : free ? (f.theme || {}).dlgPh || (b && b.type === 'choice' ? 'Oder schreib einfach …' : 'Frage stellen …') : 'Wähle oben eine Antwort';
+    if(comp && !D.inp.value && st.answers[keyOf(b)]){ D.inp.value = st.answers[keyOf(b)]; } D.snd.disabled = !D.inp.value.trim();
+    if(comp && !stay && D.marks.length > 1 && !opts.still && matchMedia('(hover: hover) and (pointer: fine)').matches) D.inp.focus({preventScroll:true});
+    if(!stay) dlgDown(true); else if(s.b && s.b.type === 'calendar') dlgDown();
+  }
+  function dlgCheck(b){ var e = check()[b.id]; if(e) ux('e:' + b.id); return e; }
+  /* Antwort auf die aktuelle Frage senden. text = selbst geschrieben, sonst die hinterlegte Formulierung */
+  function dlgAnswer(text, quiet){
+    var s = D.cur; if(!s || s.k !== 'ask') return; var b = s.b, p = b.props || {}, er = dlgCheck(b); if(er) return dlgErr(er);
+    clearTimeout(timer); if(FX.fxMicro !== false) fxBuzz(8);
+    var v = st.answers[keyOf(b)], o = b.type === 'choice' && v != null ? (p.options || []).filter(function(x){ return [].concat(v).indexOf(x.id) >= 0; }) : [], one = o.length === 1 ? o[0] : null;
+    var none = v == null || v === '' || (Array.isArray(v) && !v.length), say = text || FP.dlgSayOf(f, b, st.answers), img = b.type === 'upload' && v && v.data;
+    uxPicks(pages[st.i]); saveResume(); var typed = D.typ; D.tok++; dlgType(false); dlgHide(); D.inp.value = ''; D.snd.disabled = true;
+    if(!st.started){ st.started = true; emit('start'); }
+    if(!quiet){ var n = dlgPut(FP.dlgMe((img ? '<img class="dl-up" src="'+esc(v.data)+'" alt="">' : '') + esc(say), {turn:D.marks.length - 1}));
+      var em = (one && one.em) || (!none && p.em); if(em && n) setTimeout(function(){ if(n.isConnected){ n.insertAdjacentHTML('beforeend', '<span class="dl-em">'+esc(em)+'</span>'); dlgDown(); } }, opts.still ? 0 : 620); }
+    if(b.type !== 'input') dlgNote('u', say);
+    var re = none ? '' : (one && one.re) || p.re, cont = function(){ D.step++; dlgRun(); };
+    if(re) dlgText(re, cont); else dlgWait(160, cont);
+  }
+  function dlgSend(){
+    var v = D.inp.value.trim(), s = D.cur; if(!v || !s) return;
+    var b = s.b, p = b ? b.props || {} : {}, k = b && keyOf(b);
+    if(s.k === 'ask' && b.type === 'input'){
+      if(FP.dlgAi(f) && /\?/.test(v) && v.length < 200 && p.inputType !== 'textarea') return dlgFree(v);
+      setAns(b, v); return dlgAnswer(v);
+    }
+    if(s.k === 'ask' && b.type === 'choice'){ var m = FP.dlgMatch(v, p.options, p.multi); if(m){ setAns(b, p.multi ? m : m[0]); return dlgAnswer(v); } }
+    var num = /^\D{0,12}(\d+(?:[.,]\d+)?)\D{0,12}$/.exec(v);
+    if(s.k === 'ask' && num && !/\?/.test(v) && (b.type === 'slider' || b.type === 'rating')){ var x = +num[1].replace(',', '.'), lo = b.type === 'slider' ? +p.min || 0 : 1, hi = b.type === 'slider' ? +p.max || 100 : FP.rateMax(p); if(x >= lo && x <= hi){ setAns(b, x); return dlgAnswer(v); } }
+    dlgFree(v);
+  }
+  /* Freie Nachricht: KI beantwortet sie mit dem Wissen des Betriebs, danach geht es bei derselben Frage weiter */
+  function dlgFree(v){
+    var s = D.cur, sie = (f.settings || {}).address === 'sie', b = s.b; D.inp.value = ''; D.snd.disabled = true; dlgErr('');
+    dlgPut(FP.dlgMe(esc(v.slice(0, 400)))); if(D.qs.length < 20) D.qs.push(v.slice(0, 300));
+    var miss = (f.settings || {}).dlgMiss || (s.k === 'ask' && b.type === 'choice' ? (sie ? 'Das gebe ich mit Ihrer Anfrage weiter. Tippen Sie hier am besten auf eine der Antworten.' : 'Das gebe ich mit deiner Anfrage weiter. Tipp hier am besten auf eine der Antworten.') : (sie ? 'Das gebe ich mit Ihrer Anfrage weiter.' : 'Das gebe ich mit deiner Anfrage weiter.'));
+    var tok = ++D.tok, hist = D.hist.slice(-8); dlgNote('u', v);
+    var say = function(t, opt){ if(tok !== D.tok) return; dlgType(false); dlgNote('b', t); dlgPut(FP.dlgLine(String(t).replace(/\{\{|\}\}/g, ''), dlgCtx(), dlgFirst()));
+      if(opt && D.cur === s){ setAns(b, b.props.multi ? [opt] : opt); dlgAnswer(null, true); } };
+    dlgType(true);
+    if(!FP.dlgAi(f) || !opts.ask || D.aiN >= 15) return dlgWait(800, function(){ say(FP.dlgAi(f) && !opts.live ? 'In der Vorschau antwortet die KI nicht. Live beantwortet sie Fragen wie diese.' : miss); });
+    D.aiN++;
+    Promise.resolve(opts.ask({page:pages[st.i].id, block:s.k === 'ask' ? b.id : '', text:FP.dlgMask(v), hist:hist})).then(function(r){
+      r = r || {}; var ok = s.k === 'ask' && b.type === 'choice' && (b.props.options || []).some(function(o){ return o.id === r.option; });
+      say(r.reply ? String(r.reply).slice(0, 700) : miss, ok ? r.option : null);
+    }, function(){ say(miss); });
+  }
+  function dlgAct(act, el, b){
+    if(act === 'dmenu'){ dlgMenu(!D.app.classList.contains('mn')); return true; }
+    if(act === 'dclose'){ if(opts.onClose) opts.onClose(); return true; }
+    if(act === 'dnew'){ dlgMenu(false); clearTimeout(timer); st.i = 0; st.hist = []; st.answers = {}; st.errors = {}; st.done = false; st.started = false; st.resume = null; st.startedAt = Date.now(); lap.t = {}; lap.id = null; D.qs = []; D.hist = []; D.target = null;
+      try{ localStorage.removeItem(resumeKey); }catch(x){} if(opts.history) try{ history.replaceState(Object.assign({}, history.state, {fpI:0, fpD:0}), ''); }catch(x){}
+      D.inp.value = ''; render(); return true; }
+    if(act === 'dopt'){
+      if(!D.cur || D.cur.b !== b) return true; var oid = el.getAttribute('data-oid'), p = b.props;
+      if(!p.multi){ el.classList.add('sel'); setAns(b, oid); dlgAnswer(); return true; }
+      var a = [].concat(st.answers[keyOf(b)] || []), ix = a.indexOf(oid); if(ix >= 0) a.splice(ix, 1); else { if(+p.maxSelect && a.length >= +p.maxSelect) a.shift(); a.push(oid); }
+      setAns(b, a); [].forEach.call(D.tray.querySelectorAll('.dl-o'), function(x){ var on = a.indexOf(x.getAttribute('data-oid')) >= 0; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', on); });
+      var ok = D.tray.querySelector('.dl-ok'); if(ok){ ok.disabled = !!p.required && !a.length; ok.querySelector('span').textContent = (p.okLabel || 'Senden') + (a.length ? ' (' + a.length + ')' : ''); } fxBuzz(8); return true;
+    }
+    if(act === 'dok'){ dlgAnswer(); return true; }
+    if(act === 'dskip'){ delete st.answers[keyOf(b)]; D.inp.value = ''; dlgAnswer(); return true; }
+    if(act === 'dact'){
+      var s = D.cur; if(!s || s.k !== 'act') return true; var er = null; s.cbs.forEach(function(c){ er = er || dlgCheck(c); }); if(er){ dlgErr(er); return true; }
+      var bp = b ? b.props : {}, lab = stripInk(bp.say || FP.interp(bp.label || 'Weiter', f, st.answers)).replace(/\*\*|==|__/g, '');
+      if(bp.action === 'page' || bp.action === 'submit') D.target = bp.target || null;
+      if(bp.action === 'submit'){ if(!st.started){ st.started = true; emit('start'); } submit(true); D.marks = []; [].forEach.call(D.log.querySelectorAll('[data-turn]'), function(x){ ['data-turn','data-act','role','tabindex','title'].forEach(function(k){ x.removeAttribute(k); }); }); }
+      D.tok++; dlgType(false); dlgHide(); dlgPut(FP.dlgMe(esc(lab))); dlgNote('u', lab); fxBuzz(8);
+      dlgWait(200, function(){ D.step++; dlgRun(); }); return true;
+    }
+    if(act === 'dedit'){
+      var m = D.marks[+el.getAttribute('data-turn')]; if(!m || st.done) return true; D.want = m; D.target = null; var back = st.hist.length - m.len;
+      if(opts.history && back > 0 && history.state && history.state.fpD === st.hist.length){ history.go(-back); return true; }
+      st.i = m.i; st.hist = m.hist.slice(); st.dir = 'back'; render(); return true;
+    }
+    return false;
+  }
+
   function resolveTarget(target){
     var page = pages[st.i];
     if(target) return target;
@@ -2085,6 +2441,7 @@ FP.mount = function(root, f, opts){
   }
 
   function go(target, skipValidate){
+    if(DLG){ if(!D.in){ dlgAnswer(); return true; } D.in = false; } /* Automatisch weiter heißt im Chat: diese eine Antwort senden */
     if(!skipValidate && !validate()){ render(true); fxShake(); var e = root.querySelector('.fp-err'); if(e && e.scrollIntoView) e.scrollIntoView({block:'center',behavior:'smooth'}); return false; }
     st.errors = {};
     uxPicks(pages[st.i]);
@@ -2107,6 +2464,7 @@ FP.mount = function(root, f, opts){
     if((FP.isEnd(f, ni) || pages[ni].submitOnEnter) && !st.done) submit(true);
     var mo = morphFrom(ni);
     var paint = function(){
+      if(DLG) return render();
       render(false, !!mo);
       /* Eingebettet (inline): nur bis zum Funnel-Anfang scrollen, nie die ganze Seite nach oben */
       if(opts.inline){ var rt = root.getBoundingClientRect(); if(rt.top < 0) window.scrollTo({top: window.scrollY + rt.top - (opts.scrollOffset || 16), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
@@ -2134,7 +2492,7 @@ FP.mount = function(root, f, opts){
   }
   function morphFrom(ni){
     var t = f.theme || {};
-    if(!t.morph || t.chat || !opts.live || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    if(DLG || !t.morph || t.chat || !opts.live || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     if(root.getRootNode && root.getRootNode() !== document) return null; /* Shadow DOM (Einbettung): normaler Übergang */
     var src = root.querySelector('.fp-opt.sel .im'); if(!src || !src.style.backgroundImage) return null;
     return (pages[ni].blocks || []).some(function(b){ return b.type === 'image' && b.props && b.props.src; }) ? src : null;
@@ -2165,6 +2523,7 @@ FP.mount = function(root, f, opts){
     var ans = FP.pathAnswers(f, st.answers, path);
     var r = FP.readable(f, ans), tot = FP.computeTotal(f, ans);
     var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(f, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000), times:lapTimes()};
+    if(D && D.qs.length) r.push({key:'chatfragen', label:'Fragen im Chat', value:D.qs.join(' · '), type:'input', inputType:'textarea'});
     r.forEach(function(x){
       if(x.inputType === 'email' && !lead.email) lead.email = x.value;
       else if(x.inputType === 'tel' && !lead.phone) lead.phone = x.value;
@@ -2315,7 +2674,7 @@ FP.mount = function(root, f, opts){
     if(act === 'consent') return; /* eigener Handler unten */
     if(act === 'vidload'){ e.preventDefault(); var vf = document.createElement('iframe'); vf.src = el.getAttribute('data-src'); vf.allow = 'autoplay; fullscreen; picture-in-picture'; vf.allowFullscreen = true; var vb = el.parentNode; vb.innerHTML = ''; vb.appendChild(vf); return; }
     if(act === 'cb' && e.target.closest('a')) return; /* Link in der Einwilligung öffnet sich, ohne das Häkchen zu setzen */
-    if(!b && ['next','back','logo','fab','resume','fresh','dkt','dkx','dkgo'].indexOf(act) < 0) return; /* Element gehört nicht (mehr) zu diesem Funnel */
+    if(!b && ['next','back','logo','fab','resume','fresh','dkt','dkx','dkgo'].indexOf(act) < 0 && !(DLG && act.charAt(0) === 'd')) return; /* Element gehört nicht (mehr) zu diesem Funnel */
     if(act !== 'sigclr') e.preventDefault();
     if((act === 'next' || act === 'btn') && !elx && !slid && !st.busy){
       var tcb = tapOf(act === 'btn' ? b : null, true), ba = act === 'btn' ? (b.props.action || 'next') : 'next';
@@ -2324,6 +2683,7 @@ FP.mount = function(root, f, opts){
         if(ba === 'next' || ba === 'page' || ba === 'submit'){ if(st.tapGo) return; st.tapGo = true; setTimeout(function(){ st.tapGo = false; if(el.isConnected) onAct(e, el); }, Math.min(FP.tapWait(tcb), 420)); return; }
       }
     }
+    if(DLG && dlgAct(act, el, b, e)) return;
     if(act === 'next') go();
     else if(act === 'back') back();
     else if(act === 'logo') toStart();
@@ -2513,6 +2873,7 @@ FP.mount = function(root, f, opts){
   });
 
   root.addEventListener('keydown', function(e){
+    if(DLG){ if(e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.target.classList.contains('dl-in')){ e.preventDefault(); dlgAnswer(); } return; }
     if(e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); var page = pages[st.i]; var btn = page.blocks.filter(function(b){return b.type==='button';})[0]; if(btn){ var bel = root.querySelector('[data-act="btn"][data-bid="'+btn.id+'"]'); if(bel) bel.click(); } else go(); }
   });
 
@@ -2690,6 +3051,13 @@ FP.phoneCheck = function(el, ask, id){
       hold(30); try{ inp.focus({preventScroll:true}); }catch(e){}
     }, function(){ clearTimeout(t0); done(); });
   });
+};
+/* Chat-Funnel: freie Frage an die KI-Assistenz (Edge Function chat-reply). Jeder Fehler heißt: Standardantwort */
+FP.chatAsk = function(url, key, slug){
+  if(!url) return null;
+  return function(x){ var h = {'Content-Type':'application/json', apikey:key}; if(/^eyJ/.test(key || '')) h.Authorization = 'Bearer ' + key;
+    var c = window.AbortController ? new AbortController() : null, t = c && setTimeout(function(){ c.abort(); }, 22000);
+    return fetch(String(url).replace(/\/$/, '') + '/functions/v1/chat-reply', {method:'POST', headers:h, body:JSON.stringify({slug:slug, block:x.block, text:x.text, hist:x.hist}), signal:c ? c.signal : undefined}).then(function(r){ return r.json(); }).catch(function(){ return {}; }).then(function(r){ clearTimeout(t); return r; }); };
 };
 /* Aufruf der Edge Function; jeder Fehler heißt: ohne Code weiter */
 FP.phoneAsk = function(url, key){

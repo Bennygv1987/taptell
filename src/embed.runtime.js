@@ -7,6 +7,7 @@
      inline (Standard) – Funnel direkt im Seiteninhalt, natürliche Höhe, kein iFrame
      popup             – Button öffnet den Funnel als Fenster (auf dem Handy als Vollbild)
      iframe            – klassischer iFrame mit automatischer Höhe
+     chat              – Chat-Funnel als Fenster unten rechts (data-open="auto|click", data-delay="2", data-side="right|left", data-label="Fragen?")
    Optionen: data-max-width="640"  data-label="Jetzt anfragen"  data-offset="80" (fixe Kopfzeile der Website)
    Der Funnel läuft im Shadow DOM: Die Website-Gestaltung wirkt nicht hinein und umgekehrt.
    ========================================================= */
@@ -59,7 +60,7 @@
   /* Funnel in einen abgeschirmten Bereich (Shadow DOM) setzen */
   function mountInto(target, F, slug, C, extra){
     var root = target.attachShadow ? target.attachShadow({mode:'open'}) : target;
-    var bg = (F.theme && F.theme.bg) || '#fff';
+    var bg = FP.baseBg(F);
     root.innerHTML = '<style>:host{all:initial;display:block}' + CSS + '.tt-wrap{background:' + bg + ';border-radius:' + (extra.radius || 0) + 'px;overflow:hidden}</style><div class="tt-wrap"><div class="tt-fp"></div></div>';
     var el = root.querySelector('.tt-fp');
     var S = F.settings || {};
@@ -78,7 +79,7 @@
         .then(function(r){ if(!r.ok){ V2 = false; old(); } }).catch(function(){});
     };
     var PLACE = FP.placeFor(F, BASE);
-    FP.mount(el, F, {live:true, inline:!extra.scrollEl, scrollEl:extra.scrollEl, scrollOffset:extra.offset,
+    FP.mount(el, F, {live:true, ask:FP.chatAsk(C.supabaseUrl, C.supabaseAnonKey, slug), onClose:extra.onClose, inline:!extra.scrollEl, scrollEl:extra.scrollEl, scrollOffset:extra.offset,
       onEvent:function(type, d){
         d = d || {};
         if(type === 'start' || (type === 'page' && d.index > 0)) PLACE.ask();
@@ -118,7 +119,7 @@
         + '.sheet{position:relative;width:min(560px,100%);height:min(860px,100%);border-radius:20px;overflow:hidden;background:' + (t.bg || '#fff') + ';box-shadow:0 30px 80px -20px rgba(0,0,0,.5);transform:translateY(16px) scale(.98);transition:transform 260ms cubic-bezier(.23,1,.32,1)}.bg.on .sheet{transform:none}'
         + '.scr{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.x{all:unset;position:absolute;top:12px;right:12px;z-index:5;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.06);color:#111;cursor:pointer;font:500 20px/1 system-ui}'
         + '@media (max-width:640px){.bg{padding:0}.sheet{width:100%;height:100%;border-radius:0}}@media (prefers-reduced-motion:reduce){.sheet{transition:none;transform:none}}</style>'
-        + '<div class="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + String(F.name).replace(/"/g,'') + '"><button class="x" aria-label="Schließen">×</button><div class="scr"><div class="slot"></div></div></div></div>';
+        + '<div class="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + String(F.name).replace(/"/g,'') + '"><button class="x" aria-label="Schließen"'+(FP.isDlg(F) ? ' style="display:none"' : '')+'>×</button><div class="scr"><div class="slot"></div></div></div></div>';
       var bgEl = sh.querySelector('.bg'), scr = sh.querySelector('.scr'), slot = sh.querySelector('.slot');
       var close = function(){ bgEl.classList.remove('on'); document.documentElement.style.overflow = prevOverflow; document.removeEventListener('keydown', onk); setTimeout(function(){ ov.remove(); }, 200); };
       var onk = function(e){ if(e.key === 'Escape') close(); };
@@ -126,9 +127,34 @@
       bgEl.addEventListener('click', function(e){ if(e.target === bgEl) close(); });
       document.addEventListener('keydown', onk);
       document.documentElement.style.overflow = 'hidden';
-      mountInto(slot, F, slug, C, {scrollEl:scr});
+      mountInto(slot, F, slug, C, {scrollEl:scr, onClose:FP.isDlg(F) ? close : null});
       requestAnimationFrame(function(){ bgEl.classList.add('on'); });
     });
+  }
+  /* Chat unten in der Ecke: öffnet sich beim Besuch von selbst. Einmal geschlossen, bleibt er für diesen Besuch zu. */
+  function chat(box, F, slug, C){
+    var t = F.theme || {}, dlg = FP.isDlg(F), ac = dlg ? FP.dlgCol(t, 'ac') : t.primary || '#111', ink = FP.inkOn(ac), left = box.getAttribute('data-side') === 'left', label = box.getAttribute('data-label') || '';
+    var host = document.createElement('div'); host.setAttribute('data-taptell-chat', ''); document.body.appendChild(host);
+    var sh = host.attachShadow({mode:'open'}), KEY = 'tt-chat-' + slug, mounted = false, on = false, s = left ? 'left' : 'right';
+    sh.innerHTML = '<style>:host{all:initial}*{box-sizing:border-box}.w{position:fixed;z-index:2147483000;' + s + ':20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));font-family:system-ui,sans-serif}'
+      + '.b{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:10px;height:60px;min-width:60px;justify-content:center;padding:' + (label ? '0 20px 0 18px' : '0') + ';border-radius:30px;background:' + ac + ';color:' + ink + ';font:600 15px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 14px 34px -12px rgba(30,16,50,.55);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1)}.b:active{transform:scale(.97)}.b:focus-visible{outline:2px solid ' + ac + ';outline-offset:3px}.b svg{width:26px;height:26px}'
+      + '.p{position:absolute;' + s + ':0;bottom:0;width:400px;height:min(680px,calc(100vh - 40px));border-radius:32px;overflow:hidden;background:' + FP.baseBg(F) + ';box-shadow:0 30px 80px -24px rgba(30,16,50,.5),0 0 0 1px rgba(30,16,50,.06);transform-origin:calc(' + (left ? '0% + 30px' : '100% - 30px') + ') calc(100% - 30px);transform:scale(.94) translateY(10px);opacity:0;visibility:hidden;transition:transform 260ms cubic-bezier(.23,1,.32,1),opacity 180ms ease,visibility 0s 260ms}'
+      + '.w.on .p{transform:none;opacity:1;visibility:visible;transition-delay:0s}.w.on .b{visibility:hidden}.s{position:absolute;inset:0;overflow:hidden}'
+      + '@media (max-width:520px){.w.on{left:0;right:0;bottom:0}.p{left:0;right:0;width:auto;height:min(82vh,82dvh);border-radius:28px 28px 0 0;transform-origin:50% 100%;transform:translateY(100%);opacity:1;transition:transform 420ms cubic-bezier(.32,.72,0,1),visibility 0s 420ms}.w:not(.on) .p{display:none}}'
+      + '@media (prefers-reduced-motion:reduce){.p{transform:none!important;transition:opacity 180ms ease}.b{transition:none}}</style>'
+      + '<div class="w"><div class="p" role="dialog" aria-label="Chat" inert><div class="s"><div class="slot"></div></div></div><button class="b" aria-label="' + (label ? '' : 'Chat öffnen') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500a7.500 7.500 0 0 1-11 6.600L4 19.500l1.400-4.600A7.500 7.500 0 1 1 20 11.500z"/></svg><span></span></button></div>';
+    var w = sh.querySelector('.w'), p = sh.querySelector('.p'), b = sh.querySelector('.b'), sp = b.querySelector('span');
+    if(label){ sp.textContent = label; b.removeAttribute('aria-label'); } else sp.remove();
+    var remember = function(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} };
+    var close = function(){ on = false; w.classList.remove('on'); p.setAttribute('inert', ''); remember('zu'); b.focus({preventScroll:true}); };
+    var open = function(){
+      if(on) return; on = true; p.removeAttribute('inert'); w.classList.add('on');
+      if(!mounted){ mounted = true; mountInto(sh.querySelector('.slot'), F, slug, C, {scrollEl:sh.querySelector('.s'), onClose:dlg ? close : null}); }
+    };
+    b.addEventListener('click', function(){ remember('auf'); open(); });
+    host.addEventListener('keydown', function(e){ if(e.key === 'Escape' && on) close(); });
+    var was = ''; try{ was = sessionStorage.getItem(KEY) || ''; }catch(e){}
+    if(box.getAttribute('data-open') !== 'click' && was !== 'zu') setTimeout(open, Math.max(0, +(box.getAttribute('data-delay') || 1)) * 1000);
   }
   /* iFrame mit automatischer Höhe (der Funnel meldet seine Höhe per postMessage) */
   function iframe(box, slug){
@@ -154,6 +180,7 @@
         if(!F){ return; }
         fonts(F);
         if(mode === 'popup') popup(box, F, slug, C);
+        else if(mode === 'chat') chat(box, F, slug, C);
         else mountInto(box, F, slug, C, {offset:+box.getAttribute('data-offset') || 16, radius:+box.getAttribute('data-radius') || 0});
       });
     });

@@ -33,7 +33,7 @@ function openPreview(f, startIdx){
   var w = document.createElement('div'); w.className = 'pvw';
   var build = function(){
     w.innerHTML = '<div class="pbar"><b style="margin-right:8px">'+esc(f.name)+'</b><div class="seg"><button class="'+(dev==='mobile'?'on':'')+'" data-pd="mobile">'+I('mobile',14)+'</button><button class="'+(dev==='desk'?'on':'')+'" data-pd="desk">'+I('monitor',14)+'</button></div><button class="btn sm" data-prs>'+I('refresh',14)+'Neu starten</button><button class="btn sm" data-pcl>'+I('x',14)+'Schließen</button></div>'
-      + '<div '+phoneAttrs(dev==='desk')+'><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(f.theme.bg)+'"><div class="sbar" style="color:'+esc(f.theme.text)+';background:'+esc(f.theme.bg)+'"><span>9:41</span><i></i></div><div class="fp-host" id="pvhost"></div></div></div>'
+      + '<div '+phoneAttrs(dev==='desk')+'><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(FP.baseBg(f))+'"><div class="sbar" style="color:'+esc(FP.isDlg(f) ? '#1d1729' : f.theme.text)+';background:'+esc(FP.baseBg(f))+'"><span>9:41</span><i></i></div><div class="fp-host" id="pvhost"></div></div></div>'
       + '<div class="note">Testmodus · Eingaben landen als „Test“ in deinen Kontakten · Videos werden nur im veröffentlichten Funnel abgespielt</div>';
     var host = w.querySelector('#pvhost');
     /* Vorschau einer ausgeblendeten Seite: nur hier einblenden, sonst ließe sie sich nicht ansehen */
@@ -57,7 +57,7 @@ function openPreview(f, startIdx){
 /* ---- publish / export ---- */
 function exportHtml(f){
   /* Empfänger, Zugriffsschlüssel und interne Notizen (settings.automation) gehören nie in eine öffentliche Datei */
-  var xs = Object.assign({}, f.settings); delete xs.automation;
+  var xs = Object.assign({}, f.settings); delete xs.automation; delete xs.dlgAi; /* ohne Server keine KI-Antworten */
   var data = JSON.stringify({id:f.id, name:f.name, theme:f.theme, settings:xs, pages:f.pages}).replace(/</g,'\\u003c').split(String.fromCharCode(8232)).join('\\u2028').split(String.fromCharCode(8233)).join('\\u2029');
   var css = $('#player-css').textContent, js = $('#player-js').textContent, s = f.settings || {};
   var up = (db.fonts && db.fonts.uploaded) || [], used = FP.usedFonts(f);

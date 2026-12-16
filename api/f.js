@@ -109,16 +109,16 @@ async function servePage(req, url) {
     /* Nicht gefunden oder Supabase nicht erreichbar: normale Seite, der Browser versucht es selbst */
     return html(TPL.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', '<script>window.__TT_SLUG=' + JSON.stringify(slug) + ';</script>\n'), 'public, max-age=0, s-maxage=5', tags(null, slug));
   }
-  const t = F.theme || {};
+  const t = F.theme || {}, bg = cssColor(chatBg(F) || t.bg);
   /* Vercels Bild-CDN gibt es nur auf Vercel, nicht beim lokalen Testen */
   const IO = !/^(localhost|127\.0\.0\.1)$/.test(url.hostname);
   const {json} = await externalize(JSON.stringify(F), url.origin, slug);
   const safe = json.replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const head = '<link rel="preconnect" href="' + esc(CFG.supabaseUrl) + '">\n' + preloads(JSON.parse(json), url.origin, IO)
-    + '\n<style>html,body{background:' + cssColor(t.bg) + '}</style>\n';
+    + '\n<style>html,body{background:' + bg + '}</style>\n';
   const out = TPL
     .replace('<title>Funnel</title>', '<title>' + esc(F.name || 'Funnel') + '</title>')
-    .replace('<meta name="theme-color" content="#ffffff">', '<meta name="theme-color" content="' + esc(cssColor(t.bg)) + '">')
+    .replace('<meta name="theme-color" content="#ffffff">', '<meta name="theme-color" content="' + esc(bg) + '">')
     .replace('<!--TT_HEAD-->\n', head)
     .replace('<div id="funnel"><div class="tt-msg">Lädt …</div></div>', '<div id="funnel"></div>')
     .replace('<!--TT_DATA-->\n', '<script>' + (IO ? 'window.__TT_IO=1;' : '') + 'window.__TT_SLUG=' + JSON.stringify(slug) + ';window.__TT_F=' + safe + ';</script>\n');
@@ -154,6 +154,10 @@ const tags = (id, slug) => (/^[\w-]{1,64}$/.test(id || '') ? 'fn-' + id + ',' : 
 function html(body, cache, tag) {
   return new Response(body, {headers: Object.assign({'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff'}, tag ? {'Vercel-Cache-Tag': tag} : {})});
 }
+
+/* Chat-Funnel: Grundfarbe der Farbwelt, damit beim Laden nichts aufblitzt (gleich wie FP.DLG_SKINS, geprüft in tests/chat.test.mjs) */
+const CHAT_BG = {flieder: '#f3f1f8', himmel: '#eef5fb', minze: '#f1f7f4', pfirsich: '#fcf5f1', pur: '#ffffff'};
+const chatBg = (F) => F.settings?.dialog ? F.theme?.dlg_bg || CHAT_BG[F.theme?.dlgSkin] || CHAT_BG.flieder : '';
 
 export default async function handler(req) {
   const url = new URL(req.url);

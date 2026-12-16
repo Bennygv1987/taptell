@@ -1292,10 +1292,69 @@ function tGlueckslos(){
     pages:[start, win, lose]};
 }
 
+/* ---------- Chat-Funnels: eigene Gesprächsvorlagen ----------
+   say = so schreibt es der Besucher, re = Reaktion des Chats, em = Emoji-Reaktion auf die Antwort */
+var A = function(label, say, re, extra){ return O(label, '', Object.assign({say:say || '', re:re || ''}, extra || {})); };
+var chatTheme = function(skin, x){ return theme('clean', Object.assign({dlgSkin:skin, chatName:'Dein Team', chatRole:'Antwortet sofort', chatAvatar:'@1', logoText:'', footBadge:true}, x || {})); };
+var chatDone = function(text){ return P('Geschafft', [B('text', {text:text}), B('text', {text:'Bis bald!'})], {confetti:true, hideProgress:true}); };
+var chatContact = function(cta, first, phoneQ){ return P('Kontakt', [
+  B('input', {label:first, placeholder:'Vor- und Nachname', inputType:'text', key:'name', required:true, re:'Freut mich, {{vorname}}!'}),
+  B('input', {label:phoneQ || 'Unter welcher Nummer erreichen wir dich am besten?', placeholder:'Deine Telefonnummer', inputType:'tel', key:'telefon', required:true}),
+  B('input', {label:'Und deine E-Mail-Adresse? Dann hast du alles auch schriftlich.', placeholder:'name@beispiel.de', inputType:'email', key:'email', required:false, skipLabel:'Ohne E-Mail weiter', skipSay:'Telefon reicht mir'}),
+  B('text', {text:'Danke! Ein kurzer Haken noch, dann leite ich alles weiter.'}),
+  B('checkbox', {}), B('button', {label:cta, action:'submit'})
+]); };
+function tChatAngebot(){
+  var done = chatDone('Geschafft, {{vorname}}! Deine Anfrage ist da. Wir schauen sie uns persönlich an und melden uns innerhalb von 24 Stunden bei dir.');
+  return {name:'Chat: Beratung und Angebot', desc:'Führt wie ein Berater durch drei Fragen und holt am Ende die Kontaktdaten.', cats:['Leads'], chat:true,
+    theme:chatTheme('flieder', {chatAvatar2:'@2'}), settings:{currency:'EUR', dialog:true},
+    pages:[
+      P('Begrüßung', [B('text', {text:'Hi, schön, dass du da bist!'}), B('text', {text:'Ich stelle dir drei kurze Fragen. Danach bekommst du ein Angebot, das wirklich zu dir passt.'}),
+        B('choice', {question:'Worum geht es bei dir?', key:'vorhaben', options:[
+          A('Neues Bad', 'Ich möchte ein neues Bad', 'Schön! Ein Bad macht jeden Morgen einen Unterschied.', {img:U(IMG.bath, 700), em:'😍'}),
+          A('Neue Küche', 'Es geht um eine neue Küche', 'Gute Idee, da verbringt man ja die halbe Zeit.', {img:U(IMG.kitchen, 700), em:'🙌'}),
+          A('Garten', 'Mein Garten ist dran', 'Da freut man sich gleich auf den Sommer.', {img:U(IMG.garden, 700), em:'🌿'}),
+          A('Haus und Dach', 'Am Haus muss etwas passieren', 'Alles klar, das schauen wir uns genau an.', {img:U(IMG.houseModern, 700), em:'👍'})]})]),
+      P('Zeitpunkt', [B('choice', {question:'Wann soll es losgehen?', key:'zeitpunkt', options:[
+          A('So bald wie möglich', 'Am liebsten so bald wie möglich', 'Dann verlieren wir keine Zeit.'), A('In 1 bis 3 Monaten', 'So in ein bis drei Monaten', 'Perfekt, das lässt sich gut planen.'),
+          A('Später', 'Das hat noch Zeit', 'Kein Stress, ein Überblick hilft trotzdem.'), A('Ich schaue mich nur um', 'Ich schaue mich erst mal um', 'Völlig in Ordnung, dafür bin ich da.')]})]),
+      P('Wünsche', [B('choice', {question:'Was ist dir dabei wichtig? Du kannst mehreres antippen.', key:'wichtig', multi:true, autoNext:false, required:true, re:'Verstanden, darauf achten wir.', options:[A('Fester Preis', 'ein fester Preis'), A('Schnelle Umsetzung', 'eine schnelle Umsetzung'), A('Alles aus einer Hand', 'alles aus einer Hand'), A('Gute Beratung', 'eine gute Beratung'), A('Nachhaltigkeit', 'Nachhaltigkeit')]}),
+        B('input', {label:'Magst du noch kurz beschreiben, was du dir vorstellst?', placeholder:'Ein, zwei Sätze reichen', inputType:'text', key:'beschreibung', required:false, skipSay:'Besprechen wir lieber persönlich', re:'Danke, das hilft uns sehr.'})]),
+      chatContact('Anfrage absenden', 'Das klingt richtig gut. Wie heißt du?'), done]};
+}
+function tChatTermin(){
+  return {name:'Chat: Termin buchen', desc:'Anliegen klären, Wunschtermin wählen, fertig. Für Studio, Praxis und Werkstatt.', cats:['Termine'], chat:true,
+    theme:chatTheme('himmel', {chatAvatar:'@3'}), settings:{currency:'EUR', dialog:true},
+    pages:[
+      P('Begrüßung', [B('text', {text:'Hallo und willkommen! In einer Minute hast du deinen Termin.'}),
+        B('choice', {question:'Was dürfen wir für dich tun?', key:'anliegen', options:[A('Erstes Kennenlernen', 'Ich möchte euch kennenlernen', 'Wie schön, wir freuen uns auf dich.', {em:'👋', sub:'30 Minuten, kostenlos'}), A('Beratung', 'Ich brauche eine Beratung', 'Gern, dafür nehmen wir uns Zeit.', {sub:'45 Minuten'}), A('Folgetermin', 'Ich brauche einen Folgetermin', 'Schön, dass du wiederkommst!', {em:'🙌', sub:'30 Minuten'})]})]),
+      P('Termin', [B('calendar', {label:'Wann passt es dir?', re:'Den Termin merke ich für dich vor.'})]),
+      chatContact('Termin anfragen', 'Auf welchen Namen darf ich ihn eintragen?', 'Und deine Nummer, falls sich etwas verschiebt?'),
+      chatDone('Danke, {{vorname}}! Wir bestätigen dir den Termin {{termin}} in Kürze.')]};
+}
+function tChatJob(){
+  var kontakt = chatContact('Bewerbung abschicken', 'Das passt richtig gut. Wie heißt du?', 'Unter welcher Nummer dürfen wir uns melden?');
+  return {name:'Chat: Bewerbung', desc:'Bewerben wie im Messenger: ohne Anschreiben und ohne Lebenslauf.', cats:['Recruiting'], chat:true,
+    theme:chatTheme('minze', {chatAvatar:'@4', chatAvatar2:'@3', chatAvatar3:'@1'}), settings:{currency:'EUR', dialog:true},
+    pages:[
+      P('Begrüßung', [B('text', {text:'Hey! Cool, dass du dich für uns interessierst.'}), B('text', {text:'Kein Anschreiben, kein Lebenslauf. Nur ein paar Fragen, dann sprechen wir.'}),
+        B('choice', {question:'Welcher Bereich reizt dich?', key:'bereich', options:[A('Handwerk und Montage', 'Handwerk und Montage ist genau meins', 'Stark, gute Leute mit Händchen suchen wir immer.', {em:'💪'}), A('Büro und Planung', 'Ich sehe mich eher im Büro', 'Super, da laufen bei uns alle Fäden zusammen.', {em:'👍'}), A('Ausbildung', 'Ich suche eine Ausbildung', 'Toll, bei uns lernst du von Anfang an richtig mit.', {em:'🚀'}), A('Bin noch offen', 'Da bin ich noch offen', 'Auch gut, dann finden wir es gemeinsam heraus.')]})]),
+      P('Erfahrung', [B('choice', {question:'Wie viel Erfahrung bringst du mit?', key:'erfahrung', options:[A('Ich fange neu an', 'Ich fange gerade erst an', 'Jeder fängt mal an. Wir arbeiten dich in Ruhe ein.'), A('1 bis 3 Jahre', 'Ein bis drei Jahre', 'Eine richtig gute Grundlage.'), A('Mehr als 3 Jahre', 'Mehr als drei Jahre', 'Wow, davon profitiert das ganze Team.', {em:'🔥'})]}),
+        B('choice', {question:'Was ist dir im Job besonders wichtig?', key:'wichtig', multi:true, autoNext:false, required:true, re:'Das passt gut zu uns.', options:[A('Gutes Team', 'ein gutes Team'), A('Faires Gehalt', 'ein faires Gehalt'), A('Pünktlich Feierabend', 'pünktlich Feierabend'), A('Weiterbildung', 'Weiterbildung')]})]),
+      kontakt, chatDone('Danke, {{vorname}}! Deine Bewerbung ist angekommen. Wir melden uns innerhalb von zwei Werktagen bei dir.')]};
+}
+function tChatLeer(){
+  return {name:'Eigener Chat', desc:'Begrüßung, eine Frage und Kontakt als Grundgerüst.', cats:[], chat:true, theme:chatTheme('flieder'), settings:{currency:'EUR', dialog:true},
+    pages:[P('Begrüßung', [B('text', {text:'Hallo! Schön, dass du da bist.'}), B('choice', {question:'Wobei kann ich dir helfen?', key:'thema', options:[A('Ich habe eine Frage', 'Ich habe eine Frage', 'Gern, dafür bin ich da.'), A('Ich möchte ein Angebot', 'Ich möchte ein Angebot', 'Sehr gern, das bekommen wir hin.')]})]),
+      P('Anliegen', [B('input', {label:'Erzähl mir kurz mehr darüber.', placeholder:'Deine Nachricht', inputType:'text', key:'nachricht', required:true, re:'Danke, das gebe ich weiter.'})]),
+      chatContact('Absenden', 'Wie heißt du?'), chatDone('Danke, {{vorname}}! Wir melden uns bei dir.')]};
+}
+
 var TEMPLATES = [
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
-  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank}
+  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank},
+  {id:'chat-angebot', make:tChatAngebot}, {id:'chat-termin', make:tChatTermin}, {id:'chat-job', make:tChatJob}, {id:'chat-leer', make:tChatLeer}
 ];
 /* Branchen-Beispiele (taptell.de/fuer/…) automatisch aus BRANCH_FB, direkt nach Extrablatt */
 (function(){
@@ -1332,7 +1391,7 @@ function centerPages(d){
   (d && d.pages || []).forEach(function(pg){ (pg.blocks || []).forEach(function(b){ if(CENTER[b.type] && b.props && b.props.align !== 'right') b.props.align = 'center'; }); });
   return d;
 }
-TEMPLATES.forEach(function(tp){ var mk = tp.make; tp.make = function(){ var d = mk(); liftCss(d.theme); if(tp.id !== 'blank') centerPages(d); return d; }; });
+TEMPLATES.forEach(function(tp){ var mk = tp.make; tp.make = function(){ var d = mk(); liftCss(d.theme); if(tp.id !== 'blank' && !d.chat) centerPages(d); return d; }; });
 
 function newFunnel(tplId, overrides){
   var t = TEMPLATES.filter(function(x){return x.id===tplId;})[0] || TEMPLATES[TEMPLATES.length-1];
@@ -4455,8 +4514,8 @@ function renderLeft(){
   if(S.ltab === 'elements'){
     var q = S.libq.toLowerCase();
     h += '<label class="search libsearch" style="min-width:0;height:34px;box-shadow:none">'+I('search')+'<input id="libq" placeholder="Element suchen …" value="'+esc(S.libq)+'"></label>';
-    var groups = {}; T.LIB.forEach(function(l){ if(q && l.n.toLowerCase().indexOf(q) < 0) return; (groups[l.g] = groups[l.g] || []).push(l); });
-    if(!q || 'sektion'.indexOf(q) >= 0 || T.SECTIONS.some(function(s){ return s.n.toLowerCase().indexOf(q) >= 0; })) h += '<div class="libg"><h4>Fertige Seiten</h4><div class="lib">' + T.SECTIONS.filter(function(s){ return !q || s.n.toLowerCase().indexOf(q) >= 0 || 'sektion'.indexOf(q) >= 0; }).map(function(s){ return '<div class="li wide" draggable="true" data-lib="'+s.id+'" data-a="addLib" title="Klick: als neue Seite einfügen · Ziehen: Inhalte in die aktuelle Seite übernehmen">'+'<span class="lic">'+I(s.ic)+'</span>'+esc(s.n)+'<span class="li-new">'+I('plus',12)+'Seite</span></div>'; }).join('') + '</div></div>';
+    var groups = {}; T.LIB.forEach(function(l){ if(isChat() && !CHAT_LIB[l.id]) return; if(q && l.n.toLowerCase().indexOf(q) < 0) return; (groups[l.g] = groups[l.g] || []).push(l); });
+    if(isChat()) h += '<p class="hint">Texte und Bilder werden zu Nachrichten. Fragen stellt der Chat einzeln, Besucher antworten mit einem Tipp.</p>'; else if(!q || 'sektion'.indexOf(q) >= 0 || T.SECTIONS.some(function(s){ return s.n.toLowerCase().indexOf(q) >= 0; })) h += '<div class="libg"><h4>Fertige Seiten</h4><div class="lib">' + T.SECTIONS.filter(function(s){ return !q || s.n.toLowerCase().indexOf(q) >= 0 || 'sektion'.indexOf(q) >= 0; }).map(function(s){ return '<div class="li wide" draggable="true" data-lib="'+s.id+'" data-a="addLib" title="Klick: als neue Seite einfügen · Ziehen: Inhalte in die aktuelle Seite übernehmen">'+'<span class="lic">'+I(s.ic)+'</span>'+esc(s.n)+'<span class="li-new">'+I('plus',12)+'Seite</span></div>'; }).join('') + '</div></div>';
     Object.keys(groups).forEach(function(g){ h += '<div class="libg"><h4>'+g+'</h4><div class="lib">' + groups[g].map(function(l){ return '<div class="li" draggable="true" data-lib="'+l.id+'" data-a="addLib" title="Klicken oder ziehen"><span class="lic">'+I(l.ic)+'</span>'+esc(l.n)+'</div>'; }).join('') + '</div></div>'; });
     h += '<p class="hint" style="text-align:center">Ziehe Elemente auf das Handy oder klicke, um sie unter dem markierten Element einzufügen.</p>';
   } else {
@@ -4487,7 +4546,7 @@ function renderCanvas(keepScroll){
   var t = f.theme;
   var html = FP.renderPage(f, S.pi, {edit:true, answers:{}});
   cv.innerHTML = nav
-    + '<div '+phoneAttrs(S.device==='desk')+'><div class="notch"></div><div class="scr" id="scr" style="background:'+esc(t.bg)+'"><div class="sbar" style="color:'+esc(t.text)+';background:'+esc(curPage().bg||t.bg)+'"><span>9:41</span><i></i></div><div class="fp-host">'+html+'</div></div></div>'
+    + '<div '+phoneAttrs(S.device==='desk')+'><div class="notch"></div><div class="scr" id="scr" style="background:'+esc(FP.baseBg(f))+'"><div class="sbar" style="color:'+esc(FP.isDlg(f)?'#1d1729':t.text)+';background:'+esc(FP.isDlg(f)?FP.baseBg(f):curPage().bg||t.bg)+'"><span>9:41</span><i></i></div><div class="fp-host">'+html+'</div></div></div>'
     + '<div class="canvas-hint"><span><kbd>Entf</kbd> löschen</span><span><kbd>⌘D</kbd> duplizieren</span><span><kbd>⌘Z</kbd> rückgängig</span><span><kbd>↑</kbd><kbd>↓</kbd> verschieben</span></div>';
   var scr = $('#scr');
   if(keepScroll) scr.scrollTop = st;
@@ -4524,7 +4583,7 @@ function renderRight(){
   var rp = $('#rp'); if(!rp) return;
   var b = selBlock();
   if(S.rtab === 'el' && !b) S.rtab = 'page';
-  var tabs = [['el','Element','pointer'],['page','Seite','file'],['design','Design','palette'],['set','Funnel','settings'],['beta','Beta','sparkles']];
+  var tabs = [['el','Element','pointer'],['page','Seite','file'],['design','Design','palette'],['set','Funnel','settings'],['beta','Beta','sparkles']]; if(isChat()){ tabs.pop(); if(S.rtab === 'beta') S.rtab = 'design'; }
   var h = '<div class="ptabs">' + tabs.map(function(t){ return '<button class="'+(S.rtab===t[0]?'on':'')+'" data-a="rtab" data-v="'+t[0]+'"'+(t[0]==='el'&&!b?' style="opacity:.45"':'')+'>'+t[1]+'</button>'; }).join('') + '</div><div class="pscroll" id="rps">';
   if(S.rtab === 'el') h += panelElement(b);
   else if(S.rtab === 'page') h += panelPage();
@@ -4541,10 +4600,10 @@ function renderRight(){
    Häufiges oben und offen, Seltenes darunter und zu. Der Zustand bleibt pro Abschnitt gespeichert. */
 var PANEL_GROUPS = {
   page:[['', ['Seite', 'Weiterleitung', 'Hintergrund']]],
-  design:[['Grundlagen', ['Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten', 'Tipp-Effekte']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
-  set:[['Funnel', ['Allgemein', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Besucherdaten', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
+  design:[['Grundlagen', ['Gegenüber', 'Farbwelt', 'Eigene Farben', 'Schrift', 'Verhalten', 'Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten', 'Tipp-Effekte']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
+  set:[['Funnel', ['Allgemein', 'KI-Assistenz', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Besucherdaten', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
 };
-var PANEL_OPEN = {page:{'Seite':1}, design:{'Stil-Pakete':1, 'Farben':1, 'Tipp-Effekte':1}, set:{'Allgemein':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
+var PANEL_OPEN = {page:{'Seite':1}, design:{'Gegenüber':1, 'Farbwelt':1, 'Stil-Pakete':1, 'Farben':1, 'Tipp-Effekte':1}, set:{'Allgemein':1, 'KI-Assistenz':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
 function enhancePanel(rp, tab){
   if(tab === 'el') return;
   var body = rp.querySelector('#rps') || rp, secs = [].slice.call(body.querySelectorAll('.psec')).filter(function(x){ return x.querySelector(':scope > h5'); });
@@ -4788,14 +4847,14 @@ function optionsEditor(p){
       + (o.goto?'<span title="Springt zu Seite" style="color:var(--a)">'+I('branch',13)+'</span>':'')
       + ((+o.price||+o.unitPrice)?'<span class="opr" title="'+(p.showPrices?'Preis wird angezeigt':'Preis nur intern')+'">'+(+o.price?'+'+FP.money(o.price,(F().settings||{}).currency):FP.money(o.unitPrice,(F().settings||{}).currency)+'/'+(o.unitLabel||'Einh.'))+(p.showPrices?'':' '+I('eye',11))+'</span>':'')
       + '<button class="ibtn" data-a="optToggle" data-oid="'+o.id+'" title="Details, Preis & Logik">'+I('settings')+'</button><button class="ibtn" data-a="optMove" data-i="'+i+'" data-d="-1" title="Nach oben">'+I('chevUp')+'</button><button class="ibtn" data-a="optDel" data-i="'+i+'" title="Entfernen">'+I('x')+'</button></div>'
-      + '<div class="ob"><div class="fld"><label>Untertitel</label><input class="inp" data-o="sub" data-oi="'+i+'" value="'+esc(o.sub||'')+'"></div>'
+      + '<div class="ob">'+(isChat() ? chatOption(o, i) : '')+'<div class="fld"><label>Untertitel</label><input class="inp" data-o="sub" data-oi="'+i+'" value="'+esc(o.sub||'')+'"></div>'
       + '<div class="row2"><div class="fld"><label>Festpreis (+)</label><input class="inp" type="number" data-o="price" data-oi="'+i+'" data-num value="'+(o.price||'')+'" placeholder="0"></div><div class="fld"><label>Preis pro Einheit</label><input class="inp" type="number" data-o="unitPrice" data-oi="'+i+'" data-num value="'+(o.unitPrice||'')+'" placeholder="0"></div></div>'
       + '<div class="row2"><div class="fld"><label>Einheit (Anzeige)</label><input class="inp" data-o="unitLabel" data-oi="'+i+'" value="'+esc(o.unitLabel||'')+'" placeholder="m²"></div><div class="fld"><label>Punkte (Quiz)</label><input class="inp" type="number" data-o="score" data-oi="'+i+'" data-num value="'+(o.score||'')+'" placeholder="0"></div></div>'
       + (openSet[o.id] ? '<div class="fld"><label>Icon</label><div class="icgrid">' + [''].concat(Object.keys(FP.ICONS)).map(function(nm){ return '<button class="icb'+((o.ic||'')===nm?' on':'')+'" data-a="optIc" data-i="'+i+'" data-v="'+nm+'" title="'+(nm||'Kein Icon')+'" aria-label="'+(nm||'Kein Icon')+'">'+(nm ? FP.ICONS[nm] : I('x',12))+'</button>'; }).join('') + '</div><div class="hint">Ersetzt das Emoji. Die Farbe kommt aus dem Theme.</div></div>' : '')
       + '<div class="fld"><label>Bei Auswahl springen zu</label><select class="inp" data-o="goto" data-oi="'+i+'">'+pageOptions(o.goto,'Keine Verzweigung')+'</select></div>'
       + ((p.layout==='image'||p.layout==='cover')&&o.img?'<div class="fld"><label>Bildausschnitt</label><select class="inp" data-o="pos" data-oi="'+i+'">'+[['','Mitte'],['top','Oben'],['bottom','Unten'],['left','Links'],['right','Rechts']].map(function(x){ return '<option value="'+x[0]+'"'+((o.pos||'')===x[0]?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select></div>':'')
-      + (p.layout==='chips'?'<div class="row3">'+[['col','Farbe'],['cbg','Hintergrund'],['ctx','Text']].map(function(x){ return '<div class="fld"><label>'+x[1]+'</label><div class="colr"><input type="color" data-o="'+x[0]+'" data-oi="'+i+'" value="'+esc(toHex(o[x[0]]||'#7c3aed'))+'"><input type="text" data-o="'+x[0]+'" data-oi="'+i+'" value="'+esc(o[x[0]]||'')+'" placeholder="Theme"></div></div>'; }).join('')+'</div><div class="hint" style="margin:-4px 0 10px">„Farbe“ färbt Icon und Text und ergibt einen hellen Hintergrund. Hintergrund und Text überschreiben das einzeln.</div>':'')
-      + ((p.layout==='image'||p.layout==='cover')?'<div class="fld"><label>Bild</label><div class="upl"><div class="pv" style="'+(o.img?'background-image:url(&quot;'+esc(o.img)+'&quot;)':'')+'">'+(o.img?'':I('image'))+'</div><label class="btn sm">'+I('upload',13)+'Hochladen<input type="file" accept="image/*" data-optimg="'+i+'"></label>'+libraryButton()+(o.img?'<button class="ibtn" data-a="optImgDel" data-i="'+i+'">'+I('trash')+'</button>':'')+'</div></div>':'')
+      + (p.layout==='chips'&&!isChat()?'<div class="row3">'+[['col','Farbe'],['cbg','Hintergrund'],['ctx','Text']].map(function(x){ return '<div class="fld"><label>'+x[1]+'</label><div class="colr"><input type="color" data-o="'+x[0]+'" data-oi="'+i+'" value="'+esc(toHex(o[x[0]]||'#7c3aed'))+'"><input type="text" data-o="'+x[0]+'" data-oi="'+i+'" value="'+esc(o[x[0]]||'')+'" placeholder="Theme"></div></div>'; }).join('')+'</div><div class="hint" style="margin:-4px 0 10px">„Farbe“ färbt Icon und Text und ergibt einen hellen Hintergrund. Hintergrund und Text überschreiben das einzeln.</div>':'')
+      + ((isChat()||p.layout==='image'||p.layout==='cover')?'<div class="fld"><label>Bild</label><div class="upl"><div class="pv" style="'+(o.img?'background-image:url(&quot;'+esc(o.img)+'&quot;)':'')+'">'+(o.img?'':I('image'))+'</div><label class="btn sm">'+I('upload',13)+'Hochladen<input type="file" accept="image/*" data-optimg="'+i+'"></label>'+libraryButton()+(o.img?'<button class="ibtn" data-a="optImgDel" data-i="'+i+'">'+I('trash')+'</button>':'')+'</div></div>':'')
       + '</div></div>';
   }).join('') + '<button class="btn sm" data-a="optAdd">'+I('plus',13)+'Antwort hinzufügen</button>';
 }
@@ -4859,12 +4918,14 @@ function panelElement(b){
   if(b.type === 'steps') b.props.items = (b.props.items || []).map(FP.tlItem); /* ältere Schritte „Titel | Beschreibung“ bearbeitbar machen */
   var p = b.props, tab = S.etab || 'c', fs = splitFields(FIELDS[b.type] || [], b.type), F_ = function(list, vals){ return list.map(function(sp){ return field(sp, vals || p, 'p'); }).join(''); };
   var h = '<div class="bhead"><span class="lic">'+I(BICON[b.type]||'grid')+'</span><div><b>'+esc(BNAME[b.type]||b.type)+'</b><small>Seite '+(S.pi+1)+' · '+esc(curPage().name)+'</small></div><span style="flex:1"></span><button class="ibtn" data-a="bdup" title="Duplizieren (⌘D)">'+I('dup')+'</button><button class="ibtn" data-a="bcopy" title="Kopieren (⌘C)">'+I('copy')+'</button><button class="ibtn" data-a="bdel" title="Löschen">'+I('trash')+'</button></div>';
-  var tabs = [['c','Inhalt'],['d','Design'],['a','Mehr']];
+  var chat = isChat(); if(chat){ if(tab === 'd') tab = 'c'; fs.c = chatFields(fs.c, b.type); }
+  var tabs = chat ? [['c','Inhalt'],['a','Mehr']] : [['c','Inhalt'],['d','Design'],['a','Mehr']];
   h += '<div class="etabs" role="tablist" style="--i:'+tabs.map(function(t){ return t[0]; }).indexOf(tab)+'">'+tabs.map(function(t){ return '<button role="tab" aria-selected="'+(tab===t[0])+'" class="'+(tab===t[0]?'on':'')+'" data-a="etab" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'<i class="etab-ind" aria-hidden="true"></i></div>';
   if(tab === 'c'){
     h += '<div class="epane">' + (fs.c.length ? F_(fs.c) : '<p class="hint">Dieses Element hat keinen eigenen Inhalt. Aussehen und Verhalten findest du unter „Design“ und „Mehr“.</p>');
+    if(chat) h += chatBlock(b);
     if(b.type === 'button' && p.slide) h += '<button class="btn sm" data-a="slideTry" style="width:100%;justify-content:center;margin:4px 0 10px">'+I('play',13)+'Ende-Animation ansehen</button>';
-    if(FP.foldable(b)) h += '<button class="btn sm" data-a="foldTry" style="width:100%;justify-content:center;margin:4px 0 10px">'+I('play',13)+'Aufklappen ansehen</button>';
+    if(!chat && FP.foldable(b)) h += '<button class="btn sm" data-a="foldTry" style="width:100%;justify-content:center;margin:4px 0 10px">'+I('play',13)+'Aufklappen ansehen</button>';
     if(b.type === 'choice' || b.type === 'button') h += '<div class="einfo">'+I('branch',13)+'<span>'+(b.type==='choice'?'Verzweigung, Preis und Punkte stellst du pro Antwort über '+I('settings',11)+' ein.':'„Absenden“ speichert die Anfrage und leitet zur Zielseite weiter.')+'</span></div>';
     return h + '</div>';
   }
@@ -4902,28 +4963,28 @@ function optStylePicker(v){
     + '</div><div class="hint">Gilt für Antworten, Smileys, Bildkacheln, NPS, Termine und Checkboxen.'+(v==='soft'?' Wirkt am stärksten auf hellgrauem Hintergrund.':v==='glass'?' Wirkt am stärksten über Farbe oder einem Hintergrundbild.':'')+'</div></div>';
 }
 function panelPage(){
-  var f = F(), pg = curPage();
+  var f = F(), pg = curPage(), chat = isChat();
   var h = '<div class="psec"><h5>Seite '+(S.pi+1)+' von '+f.pages.length+'</h5>'
     + '<div class="fld"><label>Name</label><input class="inp" data-pp="name" value="'+esc(pg.name)+'"></div>'
     + (f.theme.split ? field(['splitImg','image','Bild am Rechner (nur diese Seite)'], pg, 'pp') : '')
     + (function(){ var end = isEndPage(f, S.pi), fixed = end && !pg.end; return '<label class="tgl"><span>Ende-Seite</span><input type="checkbox" data-a="pEnd"'+(end?' checked':'')+(fixed?' disabled':'')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 12px">'+(fixed ? 'Die letzte Seite ist immer ein Ende. Weitere Ende-Seiten, z. B. eine eigene Danke-Seite je nach Antwort, markierst du hier.' : end ? 'Hier endet der Funnel: Die Anfrage wird beim Öffnen gespeichert, es gibt kein Weiter.' : 'Für eigene Danke-Seiten je nach Antwort. Die Seite rückt in der Liste unter die Linie.')+'</div>'; })()
-    + '<label class="tgl"><span>Breites Layout auf Desktop</span><input type="checkbox" data-pp="wide" data-bool'+(pg.wide?' checked':'')+'><span class="sw"></span></label>'
-    + '<label class="tgl"><span>Inhalt vertikal zentrieren</span><input type="checkbox" data-pp="vcenter" data-bool'+(pg.vcenter?' checked':'')+'><span class="sw"></span></label>'
-    + '<label class="tgl"><span>Fortschrittsbalken ausblenden</span><input type="checkbox" data-pp="hideProgress" data-bool'+(pg.hideProgress?' checked':'')+'><span class="sw"></span></label>'
-    + '<label class="tgl"><span>Logo ausblenden</span><input type="checkbox" data-pp="hideLogo" data-bool'+(pg.hideLogo?' checked':'')+'><span class="sw"></span></label>'
+    + (chat ? '' : '<label class="tgl"><span>Breites Layout auf Desktop</span><input type="checkbox" data-pp="wide" data-bool'+(pg.wide?' checked':'')+'><span class="sw"></span></label>')
+    + (chat ? '' : '<label class="tgl"><span>Inhalt vertikal zentrieren</span><input type="checkbox" data-pp="vcenter" data-bool'+(pg.vcenter?' checked':'')+'><span class="sw"></span></label>')
+    + (chat ? '' : '<label class="tgl"><span>Fortschrittsbalken ausblenden</span><input type="checkbox" data-pp="hideProgress" data-bool'+(pg.hideProgress?' checked':'')+'><span class="sw"></span></label>')
+    + (chat ? '' : '<label class="tgl"><span>Logo ausblenden</span><input type="checkbox" data-pp="hideLogo" data-bool'+(pg.hideLogo?' checked':'')+'><span class="sw"></span></label>')
     + ((f.settings||{}).dock ? '<label class="tgl"><span>Konfigurator-Leiste ausblenden</span><input type="checkbox" data-pp="noDock" data-bool'+(pg.noDock?' checked':'')+'><span class="sw"></span></label>' : '')
     + '<label class="tgl"><span>Konfetti nach erfolgreicher Anfrage</span><input type="checkbox" data-pp="confetti" data-bool'+(pg.confetti?' checked':'')+'><span class="sw"></span></label>'+(pg.confetti?'<div class="hint" style="margin:-6px 0 12px">Fällt von oben, wenn diese Seite nach dem Absenden erscheint – z. B. auf der Danke-Seite.</div>':'')
     + '<label class="tgl"><span>Lead beim Öffnen speichern</span><input type="checkbox" data-pp="submitOnEnter" data-bool'+(pg.submitOnEnter?' checked':'')+'><span class="sw"></span></label>'
-    + '<label class="tgl"><span>Zurück-Button erlauben</span><input type="checkbox" data-pp="allowBack" data-bool data-inv'+(pg.allowBack===false?'':' checked')+'><span class="sw"></span></label>'
-    + (FP.hasButton(pg) || FP.isEnd(f, S.pi) ? '' : '<label class="tgl"><span>Automatischer Weiter-Button</span><input type="checkbox" data-pp="autoButton" data-bool data-inv data-rp'+(pg.autoButton===false?'':' checked')+'><span class="sw"></span></label>' + (pg.autoButton===false?'':'<div class="fld"><label>Button-Text</label><input class="inp" data-pp="buttonLabel" value="'+esc(pg.buttonLabel||'')+'" placeholder="'+esc(f.theme.nextLabel||'Weiter')+'"></div>'+'<button type="button" class="btn sm" data-a="autoBtn" style="margin-top:-2px">'+I('pointer',13)+'Als normalen Button gestalten</button><p class="hint">Danach stellst du Stil, Icon, Größe und Text ein wie bei jedem Button, z. B. „Nur Text“.</p>'))
+    + (chat ? '' : '<label class="tgl"><span>Zurück-Button erlauben</span><input type="checkbox" data-pp="allowBack" data-bool data-inv'+(pg.allowBack===false?'':' checked')+'><span class="sw"></span></label>')
+    + (chat || FP.hasButton(pg) || FP.isEnd(f, S.pi) ? '' : '<label class="tgl"><span>Automatischer Weiter-Button</span><input type="checkbox" data-pp="autoButton" data-bool data-inv data-rp'+(pg.autoButton===false?'':' checked')+'><span class="sw"></span></label>' + (pg.autoButton===false?'':'<div class="fld"><label>Button-Text</label><input class="inp" data-pp="buttonLabel" value="'+esc(pg.buttonLabel||'')+'" placeholder="'+esc(f.theme.nextLabel||'Weiter')+'"></div>'+'<button type="button" class="btn sm" data-a="autoBtn" style="margin-top:-2px">'+I('pointer',13)+'Als normalen Button gestalten</button><p class="hint">Danach stellst du Stil, Icon, Größe und Text ein wie bei jedem Button, z. B. „Nur Text“.</p>'))
     + '</div>';
   h += abPanel(f, pg);
   var lgN = (pg.logic||[]).filter(function(r){ return r.goto; }).length;
   h += '<div class="psec"><h5>'+I('branch',13)+'Weiterleitung</h5><button class="btn sm" data-a="flow" style="width:100%;justify-content:center;margin-bottom:10px">'+I('branch',13)+(lgN ? 'Logik bearbeiten ('+lgN+(lgN===1?' Regel':' Regeln')+')' : 'Logik-Builder öffnen')+'</button>'+(pg.end ? '<div class="hint" style="margin-bottom:10px">Ende-Seite: Danach geht es nicht weiter.</div>' : '<div class="fld"><label>Nach dieser Seite</label><select class="inp" data-pp="next">'+pageOptions(pg.next,'Nächste Seite (Standard)')+'</select><div class="hint">Regeln aus dem Logik-Builder und Antwort-Verzweigungen haben Vorrang.</div></div>')
     + '<div class="flab">Weiterleitung nach Punktzahl (Quiz)</div>' + (pg.scoreRoutes||[]).map(function(r, i){ return '<div class="strl" style="align-items:center"><input class="inp" type="number" style="width:58px" data-sr="'+i+'" data-sk="min" value="'+r.min+'" title="von"><span style="color:var(--mut)">–</span><input class="inp" type="number" style="width:58px" data-sr="'+i+'" data-sk="max" value="'+r.max+'" title="bis"><select class="inp" data-sr="'+i+'" data-sk="goto">'+pageOptions(r.goto,'Seite wählen')+'</select><button class="ibtn" data-a="srDel" data-i="'+i+'">'+I('x')+'</button></div>'; }).join('')
     + '<button class="btn sm" data-a="srAdd">'+I('plus',13)+'Regel hinzufügen</button><div class="hint">Summe der Punkte aller gewählten Antworten.</div></div>';
-  h += '<div class="psec"><h5>Tipp-Effekte</h5>' + field(['tapFx','select','Antworten auf dieser Seite',tapOpts(true)], pg, 'pp') + field(['btnFx','select','Buttons auf dieser Seite',tapOpts(true)], pg, 'pp') + '<div class="hint">„Wie im Funnel“ nimmt die Einstellung aus Design → Tipp-Effekte.</div></div>';
-  h += '<div class="psec"><h5>Hintergrund</h5><div class="fld"><label>Hintergrundfarbe (nur diese Seite)</label><div style="display:flex;gap:6px">'+colorField('pp','bg',pg.bg||'')+(pg.bg?'<button class="ibtn" data-a="clearProp" data-scope="pp" data-k="bg">'+I('x')+'</button>':'')+'</div></div>'
+  if(!chat) h += '<div class="psec"><h5>Tipp-Effekte</h5>' + field(['tapFx','select','Antworten auf dieser Seite',tapOpts(true)], pg, 'pp') + field(['btnFx','select','Buttons auf dieser Seite',tapOpts(true)], pg, 'pp') + '<div class="hint">„Wie im Funnel“ nimmt die Einstellung aus Design → Tipp-Effekte.</div></div>';
+  if(!chat) h += '<div class="psec"><h5>Hintergrund</h5><div class="fld"><label>Hintergrundfarbe (nur diese Seite)</label><div style="display:flex;gap:6px">'+colorField('pp','bg',pg.bg||'')+(pg.bg?'<button class="ibtn" data-a="clearProp" data-scope="pp" data-k="bg">'+I('x')+'</button>':'')+'</div></div>'
     + field(['bgImage','image','Hintergrundbild (nur diese Seite)'], pg, 'pp') + '</div>';
   if(CLIP) h += '<div class="psec"><button class="btn sm" data-a="bpaste" style="width:100%;justify-content:center">'+I('paste',13)+esc(BNAME[CLIP.type]||'Element')+' hier einfügen</button></div>';
   h += '<div class="psec" style="display:flex;gap:8px"><button class="btn sm" data-a="pdup" data-i="'+S.pi+'">'+I('dup',13)+'Duplizieren</button><button class="btn sm" data-a="pcopy" data-i="'+S.pi+'" title="Seite kopieren (⌘C, wenn nichts markiert ist)">'+I('copy',13)+'Kopieren</button><button class="btn sm danger" data-a="pdel" data-i="'+S.pi+'"'+(f.pages.length<2?' disabled':'')+'>'+I('trash',13)+'Löschen</button></div>' + (PCLIP && PCLIP.page ? '<div class="psec"><button class="btn sm" data-a="ppaste" style="width:100%;justify-content:center">'+I('paste',13)+'Kopierte Seite '+esc(pclipLabel())+' einfügen</button></div>' : '');
@@ -5010,6 +5071,7 @@ function panelBeta(){
     + sec('Animiertes Icon', '<p class="hint" style="margin:0">Neues Element: links unter Elemente → Beta. Linien-Icon in deiner Hauptfarbe, das sich zeichnet, ploppt, schwebt oder wackelt.</p>');
 }
 function panelDesign(){
+  if(isChat()) return chatDesign();
   var t = F().theme;
   var seg = function(k, l, opts){ return field([k,'seg',l,opts], t, 't'); };
   var tgl = function(k, l, hint){ return field([k,'toggle',l,hint||null], t, 't'); };
@@ -5152,7 +5214,8 @@ function panelSettings(){
     + '<div class="fld"><label>Preis-Anzeige für Besucher</label><div class="segf">'+[['exact','Exakt'],['range','Spanne'],['from','ab-Preis']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="priceMode" data-v="'+x[0]+'" data-t="string" class="'+((s.priceMode||'exact')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div></div>'
     + '<div class="row2">'+((s.priceMode||'exact')==='range'?'<div class="fld"><label>Spanne ± %</label><input class="inp" type="number" data-s="priceRange" data-num value="'+(s.priceRange!=null&&s.priceRange!==''?s.priceRange:10)+'"></div>':'')+'<div class="fld"><label>Runden auf (€)</label><input class="inp" type="number" data-s="priceRound" data-num value="'+(s.priceRound||'')+'" placeholder="z. B. 50"></div></div>'
     + '<div class="hint">Formel: Grundpreis + Festpreise + (Preise pro Einheit × Menge). Die Menge kommt aus Schiebereglern oder Zahlenfeldern mit „Als Menge für Preisberechnung“. Intern und in der Anfrage wird immer der exakte Preis gespeichert.</div></div>';
-  h += dockPanel(f, s);
+  if(!FP.isDlg(f)) h += dockPanel(f, s);
+  h += chatAiPanel(f, s);
   h += '<div class="psec"><h5>'+I('send',13)+'Automationen</h5><div class="ausum">' + autoSummary(f).map(function(x){ return '<div class="aus'+(x[3]?' on':'')+'">'+I(x[0],13)+'<span>'+x[1]+'</span><b>'+esc(x[2])+'</b></div>'; }).join('') + '</div><button class="btn sm" style="width:100%;justify-content:center;margin-top:8px" data-a="autoOpen">'+I('settings',13)+'Automationen bearbeiten</button><div class="hint">E-Mails nach jeder Anfrage, Regeln wie Sofort-Alarm, Webhooks und eigene Domain.</div></div>';
   h += mkSection(f);
   h += '<div class="psec"><h5>'+I('zap',13)+'Integrationen</h5><div class="fld"><label>Webhook-URL (aus dem Browser)</label><input class="inp" data-s="webhook" value="'+esc(s.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"><div class="hint">Leads werden beim Absenden als JSON gesendet (Make, Zapier, n8n, Supabase Edge Function).</div></div>'
@@ -5187,6 +5250,69 @@ function panelSettings(){
   return h;
 }
 
+/* ================= Chat-Funnel im Editor =================
+   Nur für Funnels, die als Chat angelegt sind (settings.dialog). Aussehen, Gesprächstexte und KI-Assistenz.
+   Das Wissen für die KI liegt unter settings.automation.chat und wird nie an Besucher ausgeliefert. */
+function isChat(){ return FP.isDlg(F()); }
+var CHAT_HIDE = {}; ('layout faceStyle faceNoText faceBare cols zoom ratio coverFade coverAlign autoNext emoji fold foldText foldHint def slide sub full arrow').split(' ').forEach(function(k){ CHAT_HIDE[k] = 1; });
+/* Bausteine, die in einem Gespräch Sinn ergeben */
+var CHAT_LIB = {}; ('text image video list choice multi imgchoice input email phone textarea slider rating nps calendar upload signature checkbox button submit summary testimonial greviews seals person faq recap steps loader coupon').split(' ').forEach(function(k){ CHAT_LIB[k] = 1; });
+function chatFields(list, type){
+  var inner = function(sp){ return sp[1] === 'row' ? sp[2].filter(function(x){ return !CHAT_HIDE[x[0]]; }) : null; };
+  return list.filter(function(sp){ return sp[1] === 'row' ? inner(sp).length : !CHAT_HIDE[sp[0]] && sp[1] !== 'icpick'; }).map(function(sp){
+    if(type !== 'button' && (sp[0] === 'label' || sp[0] === 'question') && FP.DLG_ASK[type]) return [sp[0], 'textarea', 'Frage'].concat(sp.slice(3));
+    return sp;
+  });
+}
+function chatBlock(b){
+  var p = b.props, h = '';
+  if(b.type === 'button') return ['url','wa'].indexOf(p.action) < 0 ? field(['say','text','So schreibt es der Besucher','Leer = Text des Buttons.'], p, 'p') : '';
+  if(!FP.DLG_ASK[b.type]) return '';
+  h += '<div class="flab fsec">Im Gespräch</div>' + field(['re','textarea','Reaktion auf die Antwort', b.type === 'choice' ? 'Gilt, wenn die gewählte Antwort keine eigene Reaktion hat.' : 'Zum Beispiel „Danke, {{vorname}}!“. Leer = direkt weiter.'], p, 'p');
+  if(b.type !== 'choice') h += field(['em','text','Emoji an der Antwort (optional)'], p, 'p');
+  if(b.type !== 'input') h += b.type === 'choice' && !p.multi ? '' : field(['okLabel','text','Text zum Absenden','Leer = „Senden“.'], p, 'p');
+  if(!p.required && b.type !== 'slider') h += '<div class="row2">'+field(['skipLabel','text','Text zum Überspringen'], p, 'p')+field(['skipSay','text','So schreibt es der Besucher'], p, 'p')+'</div>';
+  return h;
+}
+function chatOption(o, i){
+  var t = function(k, label, ph){ return '<div class="fld"><label>'+label+'</label><input class="inp" data-o="'+k+'" data-oi="'+i+'" value="'+esc(o[k] || '')+'" placeholder="'+esc(ph)+'"></div>'; };
+  return t('say', 'So schreibt es der Besucher', o.label || 'z. B. Am liebsten so bald wie möglich') + t('re', 'Reaktion des Chats', 'z. B. Perfekt, das bekommen wir hin.') + t('em', 'Emoji an der Antwort (optional)', 'z. B. 👍');
+}
+function chatDesign(){
+  var t = F().theme, f = F(), face = function(k, i){ var v = t[k] || ''; return '<div class="chfc"><span class="chava'+(v ? '' : ' none')+'"'+(v ? ' style="background-image:url(&quot;'+esc(FP.dlgFace(v))+'&quot;)"' : '')+'>'+(v ? '' : i ? I('plus',14) : esc(FP.chatIni(FP.dlgName(t))))+'</span>'
+    + '<div class="chfs">'+Object.keys(FP.DLG_FACES).map(function(x){ return '<button class="chava'+(v === x ? ' on' : '')+'" data-a="chFace" data-k="'+k+'" data-v="'+x+'" aria-label="Gezeichneter Avatar" aria-pressed="'+(v === x)+'" style="background-image:url(&quot;'+esc(FP.dlgFace(x))+'&quot;)"></button>'; }).join('')+'</div></div>'
+    + field([k, 'image', i ? 'Oder Foto' : 'Oder eigenes Foto'], Object.assign({}, t, /^@/.test(v) ? {[k]:''} : {}), 't'); };
+  var h = '<div class="psec"><h5>Gegenüber</h5><div class="row2"><div class="fld"><label>Name</label><input class="inp" data-t="chatName" value="'+esc(t.chatName||'')+'" placeholder="z. B. Team Muster"></div><div class="fld"><label>Status</label><input class="inp" data-t="chatRole" value="'+esc(t.chatRole||'')+'" placeholder="'+(f.settings.dlgAi ? 'Digitale Assistenz' : 'Online')+'"></div></div>'
+    + '<div class="fld"><label>Avatar</label>'+face('chatAvatar', 0)+'</div>'
+    + '<div class="fld"><label>Zweiter Avatar (optional)</label>'+face('chatAvatar2', 1)+'</div>'
+    + (t.chatAvatar2 ? '<div class="fld"><label>Dritter Avatar (optional)</label>'+face('chatAvatar3', 2)+'</div>' : '')
+    + '<div class="hint">Zeig echte Gesichter nur von Menschen, die wirklich zum Betrieb gehören.</div></div>';
+  h += '<div class="psec"><h5>Farbwelt</h5><div class="chsk" role="radiogroup" aria-label="Farbwelt">'+Object.keys(FP.DLG_SKINS).map(function(k){ var s = FP.DLG_SKINS[k], on = (t.dlgSkin || 'flieder') === k;
+      return '<button role="radio" aria-checked="'+on+'" class="'+(on ? 'on' : '')+'" data-a="chSkin" data-v="'+k+'"><span style="background:linear-gradient(160deg,'+s.b1+','+s.b2+')"><i style="background:'+s.bot+'"></i><i style="background:'+s.me+'"></i><i style="background:'+s.ac+'"></i></span>'+s.n+'</button>'; }).join('')+'</div><div class="hint">Textfarben passen sich an, damit alles lesbar bleibt.</div></div>';
+  h += '<div class="psec"><h5>Eigene Farben</h5>' + [['bot','Nachrichten des Chats'],['me','Nachrichten des Besuchers'],['bg','Chat-Hintergrund'],['ac','Akzent und Senden'],['b1','Verlauf außen von'],['b2','Verlauf außen bis']].map(function(x){ var k = 'dlg_' + x[0]; return field([k, 'color', x[1]], t, 't'); }).join('')
+    + '<div class="hint">Leer = Farbe der Farbwelt. Eine andere Farbwelt setzt eigene Farben zurück.</div></div>';
+  h += '<div class="psec"><h5>Schrift</h5><div class="fld"><label>Schriftart</label>'+fontSelect('t','font',t.font)+'</div>'+field(['scale','range','Schriftgröße',[85,120,5,'%',100]], t, 't')+'</div>';
+  h += '<div class="psec"><h5>Verhalten</h5>'+field(['dlgSpeed','seg','Tipptempo',[['fast','Schnell'],['','Normal'],['slow','Ruhig']]], t, 't')
+    + field(['dlgFrame','seg','Am Rechner',[['','Karte auf Verlauf'],['full','Ganze Breite']]], t, 't') + field(['progress','seg','Fortschritt oben',[['bar','Zeigen'],['none','Aus']]], t, 't')
+    + '<div class="fld"><label>Text im Schreibfeld</label><input class="inp" data-t="dlgPh" value="'+esc(t.dlgPh||'')+'" placeholder="Oder schreib einfach …"></div></div>';
+  h += '<div class="psec"><h5>Fußzeile</h5><div class="fld"><label>Impressum (Link)</label><input class="inp" data-t="footImp" value="'+esc(t.footImp||'')+'" placeholder="https://kunde.de/impressum" inputmode="url" spellcheck="false"></div>'
+    + '<div class="fld"><label>Datenschutz (Link)</label><input class="inp" data-t="footPriv" value="'+esc(t.footPriv||'')+'" placeholder="https://kunde.de/datenschutz" inputmode="url" spellcheck="false"></div>'+field(['footBadge','toggle','TapTell-Hinweis zeigen'], t, 't')+'</div>';
+  return h;
+}
+function chatAiPanel(f, s){
+  if(!FP.isDlg(f)) return '';
+  var a = (s.automation && s.automation.chat) || {}, n = String(a.know || '').length;
+  return '<div class="psec"><h5>'+I('sparkles',13)+'KI-Assistenz</h5><label class="tgl"><span>Freie Fragen mit KI beantworten</span><input type="checkbox" data-s="dlgAi" data-bool data-rp'+(s.dlgAi ? ' checked' : '')+'><span class="sw"></span></label>'
+    + '<div class="hint" style="margin:-6px 0 12px">Die KI antwortet nur mit dem, was du hier hinterlegst, und führt danach zur offenen Frage zurück. Im Chat steht sichtbar, dass eine KI antwortet.</div>'
+    + (s.dlgAi ? '<div class="fld"><label>Was die KI wissen darf</label><textarea class="inp" rows="9" maxlength="8000" data-chat="know" placeholder="'+esc('Öffnungszeiten: Mo bis Fr, 8 bis 17 Uhr\nPreise: Beratung kostenlos, Bad ab 12.000 €\nLieferzeit: 6 bis 8 Wochen\nEinzugsgebiet: Köln und Umgebung')+'">'+esc(a.know || '')+'</textarea><div class="hint" id="chKnow">'+n+' von 8000 Zeichen. Nur für die KI, Besucher sehen den Text nicht.</div></div>'
+      + '<div class="fld"><label>Tonfall (optional)</label><input class="inp" data-chat="tone" maxlength="200" value="'+esc(a.tone || '')+'" placeholder="z. B. herzlich, kurz, ohne Fachwörter"></div>'
+      + '<div class="callout">'+I('info',15)+'<div>Der Betrieb sollte die KI-Assistenz in seiner Datenschutzerklärung nennen. E-Mail-Adressen und Telefonnummern gehen nie an die KI.</div></div>' : '')
+    + '<div class="fld"><label>Antwort, wenn es keine passende gibt</label><input class="inp" data-s="dlgMiss" value="'+esc(s.dlgMiss||'')+'" placeholder="Das gebe ich mit deiner Anfrage weiter."><div class="hint">Alle freien Fragen stehen später beim Kontakt.</div></div></div>';
+}
+function chatInput(el){
+  var f = F(), k = el.getAttribute('data-chat'); snap(); f.settings.automation = f.settings.automation || {}; f.settings.automation.chat = f.settings.automation.chat || {};
+  f.settings.automation.chat[k] = el.value; touch(); var h = $('#chKnow'); if(h && k === 'know') h.textContent = el.value.length + ' von 8000 Zeichen. Nur für die KI, Besucher sehen den Text nicht.';
+}
 /* ---- editor mutations ---- */
 function insertBlocks(blocks, pageIdx, at, box){ /* box: Ziel-Box, null = bewusst außerhalb, weggelassen = ergibt sich aus der Stelle */
   var f = F(), pg = f.pages[pageIdx];
@@ -5749,7 +5875,7 @@ function openPreview(f, startIdx){
   var w = document.createElement('div'); w.className = 'pvw';
   var build = function(){
     w.innerHTML = '<div class="pbar"><b style="margin-right:8px">'+esc(f.name)+'</b><div class="seg"><button class="'+(dev==='mobile'?'on':'')+'" data-pd="mobile">'+I('mobile',14)+'</button><button class="'+(dev==='desk'?'on':'')+'" data-pd="desk">'+I('monitor',14)+'</button></div><button class="btn sm" data-prs>'+I('refresh',14)+'Neu starten</button><button class="btn sm" data-pcl>'+I('x',14)+'Schließen</button></div>'
-      + '<div '+phoneAttrs(dev==='desk')+'><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(f.theme.bg)+'"><div class="sbar" style="color:'+esc(f.theme.text)+';background:'+esc(f.theme.bg)+'"><span>9:41</span><i></i></div><div class="fp-host" id="pvhost"></div></div></div>'
+      + '<div '+phoneAttrs(dev==='desk')+'><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(FP.baseBg(f))+'"><div class="sbar" style="color:'+esc(FP.isDlg(f) ? '#1d1729' : f.theme.text)+';background:'+esc(FP.baseBg(f))+'"><span>9:41</span><i></i></div><div class="fp-host" id="pvhost"></div></div></div>'
       + '<div class="note">Testmodus · Eingaben landen als „Test“ in deinen Kontakten · Videos werden nur im veröffentlichten Funnel abgespielt</div>';
     var host = w.querySelector('#pvhost');
     /* Vorschau einer ausgeblendeten Seite: nur hier einblenden, sonst ließe sie sich nicht ansehen */
@@ -5773,7 +5899,7 @@ function openPreview(f, startIdx){
 /* ---- publish / export ---- */
 function exportHtml(f){
   /* Empfänger, Zugriffsschlüssel und interne Notizen (settings.automation) gehören nie in eine öffentliche Datei */
-  var xs = Object.assign({}, f.settings); delete xs.automation;
+  var xs = Object.assign({}, f.settings); delete xs.automation; delete xs.dlgAi; /* ohne Server keine KI-Antworten */
   var data = JSON.stringify({id:f.id, name:f.name, theme:f.theme, settings:xs, pages:f.pages}).replace(/</g,'\\u003c').split(String.fromCharCode(8232)).join('\\u2028').split(String.fromCharCode(8233)).join('\\u2029');
   var css = $('#player-css').textContent, js = $('#player-js').textContent, s = f.settings || {};
   var up = (db.fonts && db.fonts.uploaded) || [], used = FP.usedFonts(f);
@@ -5810,20 +5936,21 @@ function newFunnelModal(){
   var tplList = T.TEMPLATES.map(function(t){ return {id:t.id, d:t.make()}; });
   var m = modal({title:'Neuen Funnel erstellen', size:'wide wiz', body:'', foot:'<span></span>'});
   var el = m.el, mb = el.querySelector('.mb'), mf = el.querySelector('.mf'), mh = el.querySelector('.mh > div');
-  var steps = function(){ if(!W.step) return '<p>Wie möchtest du starten?</p>'; var cur = W.step === 'ai' ? 1 : W.step; return '<div class="wsteps">'+[['1', W.step === 'ai' || W.tpl === 'ai' ? 'Mit KI beschreiben' : W.tpl === 'blank' ? 'Leer starten' : 'Vorlage wählen'],['2','Details & Vorschau']].map(function(s, i){ return '<span class="ws'+(cur===i+1?' on':'')+(cur>i+1?' done':'')+'"><b>'+(cur>i+1?I('check',12):s[0])+'</b>'+s[1]+'</span>'; }).join('<i></i>')+'</div>'; };
+  var steps = function(){ if(!W.step) return '<p>Wie möchtest du starten?</p>'; var cur = W.step === 'ai' ? 1 : W.step; return '<div class="wsteps">'+[['1', W.step === 'ai' || W.tpl === 'ai' ? 'Mit KI beschreiben' : W.tpl === 'blank' ? 'Leer starten' : W.chat ? 'Gespräch wählen' : 'Vorlage wählen'],['2','Details & Vorschau']].map(function(s, i){ return '<span class="ws'+(cur===i+1?' on':'')+(cur>i+1?' done':'')+'"><b>'+(cur>i+1?I('check',12):s[0])+'</b>'+s[1]+'</span>'; }).join('<i></i>')+'</div>'; };
   /* Einstieg: Vorlage, KI oder leer. Die Vorschau zeigt echte Vorlagen */
   function renderStart(){
     var pv = ['terrasse','restaurant','strategy'].map(function(id){ return tplList.filter(function(x){ return x.id === id; })[0]; }).filter(Boolean);
     mb.innerHTML = '<div class="wstart">'
-      + '<div role="button" tabindex="0" data-w="tpls"><span class="wsv tpl" aria-hidden="true">'+pv.map(function(x){ return '<i>'+mini({pages:x.d.pages, theme:x.d.theme, settings:x.d.settings || {}})+'</i>'; }).join('')+'</span><b>Mit Vorlage starten</b><small>'+(tplList.length - 1)+' fertige Funnels nach Branche, alles frei anpassbar.</small></div>'
+      + '<div role="button" tabindex="0" data-w="tpls"><span class="wsv tpl" aria-hidden="true">'+pv.map(function(x){ return '<i>'+mini({pages:x.d.pages, theme:x.d.theme, settings:x.d.settings || {}})+'</i>'; }).join('')+'</span><b>Mit Vorlage starten</b><small>'+(tplList.filter(function(x){ return !x.d.chat; }).length - 1)+' fertige Funnels nach Branche, alles frei anpassbar.</small></div>'
       + '<div role="button" tabindex="0" data-w="ai"><span class="wsv ai" aria-hidden="true"><em>'+I('sparkles', 15)+'Konfigurator für Carports, Preise ab 3.900 €</em><i></i><i></i><i></i></span><b>Mit KI erstellen</b><small>Beschreibe in einem Satz, was der Funnel können soll.</small></div>'
-      + '<div role="button" tabindex="0" data-w="pick" data-id="blank"><span class="wsv leer" aria-hidden="true"><i>'+I('plus', 20)+'</i></span><b>Leer starten</b><small>Eine leere Seite, du baust alles selbst auf.</small></div></div>';
+      + '<div role="button" tabindex="0" data-w="pick" data-id="blank"><span class="wsv leer" aria-hidden="true"><i>'+I('plus', 20)+'</i></span><b>Leer starten</b><small>Eine leere Seite, du baust alles selbst auf.</small></div>'
+      + '<div role="button" tabindex="0" data-w="chats"><span class="wsv chat" aria-hidden="true"><i></i><i></i><i></i></span><b>Als Chat starten</b><small>Ein Gespräch wie im Messenger, mit schnellen Antworten.</small></div></div>';
     mf.innerHTML = '<button class="btn" data-close>Abbrechen</button>';
     setTimeout(function(){ var b = mb.querySelector('.wstart [role=button]'); if(b) b.focus({preventScroll:true}); }, 30);
   }
   function grid(){
     var q = W.q.toLowerCase();
-    var shown = tplList.filter(function(x){ return (S.tcat === 'Alle' || x.d.cats.indexOf(S.tcat) >= 0) && x.id !== 'blank' && (!q || (x.d.name+' '+x.d.desc).toLowerCase().indexOf(q) >= 0); });
+    var shown = tplList.filter(function(x){ return (S.tcat === 'Alle' || x.d.cats.indexOf(S.tcat) >= 0) && x.id !== 'blank' && !x.d.chat && (!q || (x.d.name+' '+x.d.desc).toLowerCase().indexOf(q) >= 0); });
     return shown.length ? '<div class="tgrid">' + shown.map(function(x){ var f = {pages:x.d.pages, theme:x.d.theme, settings:x.d.settings||{}}; TPLPREV[x.id] = f; return '<div class="tcard" role="button" tabindex="0" data-w="pick" data-id="'+x.id+'"><div class="thumb">'+mini(f)+'</div><div class="tm"><b>'+esc(x.d.name)+'</b><span>'+esc(x.d.desc)+'</span><div class="tags">'+x.d.cats.map(function(c){ return '<span class="tag'+(c==='Konfigurator'?' a':'')+'">'+c+'</span>'; }).join('')+'<span class="tag">'+x.d.pages.length+' Seiten</span></div></div></div>'; }).join('') + '</div>'
       : '<div class="wempty">Keine Vorlage gefunden. <button class="btn sm" data-w="pick" data-id="blank">Leer starten</button></div>';
   }
@@ -5832,6 +5959,11 @@ function newFunnelModal(){
     el.firstChild.classList.toggle('wst', !W.step);
     if(!W.step){ renderStart(); return; }
     if(W.step === 'ai'){ renderAi(); return; }
+    if(W.step === 1 && W.chat){
+      mb.innerHTML = '<div class="tgrid">' + tplList.filter(function(x){ return x.d.chat; }).map(function(x){ var f = {pages:x.d.pages, theme:x.d.theme, settings:x.d.settings}; TPLPREV[x.id] = f; return '<div class="tcard" role="button" tabindex="0" data-w="pick" data-id="'+x.id+'"><div class="thumb">'+mini(f)+'</div><div class="tm"><b>'+esc(x.d.name.replace(/^Chat: /, ''))+'</b><span>'+esc(x.d.desc)+'</span></div></div>'; }).join('') + '</div>';
+      mf.innerHTML = '<span class="hint" style="margin:0 auto 0 0">Texte, Antworten, Reaktionen und Farben passt du danach an.</span><button class="btn" data-w="start">'+I('left',14)+'Zurück</button>';
+      return;
+    }
     if(W.step === 1){
       mb.innerHTML = ''
         + '<div class="wbar"><label class="search" style="min-width:0;flex:1;max-width:320px;height:36px">'+I('search')+'<input id="wq" placeholder="Vorlage suchen …" value="'+esc(W.q)+'"></label><div class="tfil" style="margin:0">'+T.CATS.map(function(c){ return '<button class="chip'+(S.tcat===c?' on':'')+'" data-w="cat" data-v="'+c+'">'+c+'</button>'; }).join('')+'</div></div><div id="wgrid">'+grid()+'</div>';
@@ -5841,7 +5973,7 @@ function newFunnelModal(){
     }
     var d = W.d, f = {pages:d.pages, theme:d.theme, settings:d.settings||{}};
     var serr = slugError(W.slug);
-    mb.innerHTML = '<div class="wz2"><div class="wzprev"><div class="wzph"><span>'+I('play',13)+'Vorschau – klick dich durch</span><button class="btn ghost sm" data-w="restart">'+I('refresh',13)+'Neu starten</button></div><div class="phone wzphone"><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(d.theme.bg)+'"><div class="sbar" style="color:'+esc(d.theme.text)+'"><span>9:41</span><i></i></div><div class="fp-host" id="wzhost"></div></div></div></div>'
+    mb.innerHTML = '<div class="wz2"><div class="wzprev"><div class="wzph"><span>'+I('play',13)+'Vorschau – klick dich durch</span><button class="btn ghost sm" data-w="restart">'+I('refresh',13)+'Neu starten</button></div><div class="phone wzphone"><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(FP.baseBg(f))+'"><div class="sbar" style="color:'+esc(d.theme.text)+'"><span>9:41</span><i></i></div><div class="fp-host" id="wzhost"></div></div></div></div>'
       + '<div class="wzform"><div class="wztpl"><span class="tag a">'+(W.tpl === 'ai' ? 'KI-Entwurf' : W.tpl === 'blank' ? 'Leer' : 'Vorlage')+'</span><b>'+esc(d.name)+'</b><p>'+esc(d.desc)+'</p><div class="wzpages">'+d.pages.map(function(p, i){ return '<span>'+(i+1)+' · '+esc(p.name)+'</span>'; }).join('')+'</div></div>'
       + '<div class="fld"><label>Name des Funnels</label><input class="inp" id="wname" value="'+esc(W.name)+'" placeholder="z. B. Tischkonfigurator Frühjahr"><div class="hint">Nur intern sichtbar – im Dashboard und im Kundenportal.</div></div>'
       + '<div class="fld"><label>Kunde</label><select class="inp" id="wclient"><option value="">– Intern (kein Kunde) –</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(W.clientId===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>'
@@ -5929,8 +6061,9 @@ function newFunnelModal(){
     var a = w.getAttribute('data-w');
     if(a === 'cat'){ S.tcat = w.getAttribute('data-v'); $$('[data-w="cat"]', el).forEach(function(b){ b.classList.toggle('on', b === w); }); mb.querySelector('#wgrid').innerHTML = grid(); }
     else if(a === 'pick') pick(w.getAttribute('data-id'));
-    else if(a === 'start'){ W.step = 0; W.tpl = null; render(); }
-    else if(a === 'tpls'){ W.step = 1; W.tpl = null; render(); mb.scrollTop = 0; }
+    else if(a === 'start'){ W.step = 0; W.tpl = null; W.chat = false; render(); }
+    else if(a === 'chats'){ W.step = 1; W.tpl = null; W.chat = true; render(); mb.scrollTop = 0; }
+    else if(a === 'tpls'){ W.step = 1; W.chat = false; W.tpl = null; render(); mb.scrollTop = 0; }
     else if(a === 'back'){ W.step = W.tpl === 'ai' ? 'ai' : W.tpl === 'blank' ? 0 : 1; render(); }
     else if(a === 'ai'){ W.step = 'ai'; W.tpl = null; W.ai.err = ''; render(); }
     else if(a === 'aiex'){ W.ai.prompt = w.getAttribute('data-v'); render(); }
@@ -6427,12 +6560,12 @@ function funnelChecks(f){
   return out;
 }
 function publishModal(f, opts0){
-  var adv = REMOTE ? 'qr' : 'html', open = false, share = opts0 && opts0.share || 'link', em = {mode:'inline', width:'', offset:'', label:'Jetzt starten'};
+  var adv = REMOTE ? 'qr' : 'html', open = false, share = opts0 && opts0.share || 'link', em = {open:'auto', mode:FP.isDlg(f) ? 'chat' : 'inline', width:'', offset:'', label:'Jetzt starten'};
   var ck = {kind:'tisch', label:'Tisch', n:20, start:1, names:''};
   /* Einbetten-Code: Container + Skript – der Funnel erscheint direkt im Seiteninhalt (Shadow DOM, kein iFrame) */
   var embedCode = function(){
-    var at = em.mode === 'popup' ? ' data-mode="popup" data-label="'+esc(em.label||'Jetzt starten')+'"' : em.mode === 'iframe' ? ' data-mode="iframe"' : '';
-    if(em.mode !== 'popup' && +em.width) at += ' data-max-width="'+(+em.width)+'"';
+    var at = em.mode === 'popup' ? ' data-mode="popup" data-label="'+esc(em.label||'Jetzt starten')+'"' : em.mode === 'iframe' ? ' data-mode="iframe"' : em.mode === 'chat' ? ' data-mode="chat"' + (em.open === 'click' ? ' data-open="click"' : '') : '';
+    if(em.mode !== 'popup' && em.mode !== 'chat' && +em.width) at += ' data-max-width="'+(+em.width)+'"';
     if(em.mode === 'inline' && +em.offset) at += ' data-offset="'+(+em.offset)+'"';
     return '<div data-taptell="'+(f.slug||slug(f.name))+'"'+at+'></div>\n<script src="'+linkBase()+'/embed.js" async><\/script>';
   };
@@ -6450,8 +6583,8 @@ function publishModal(f, opts0){
       t = '<div class="optcards"><div class="optc"><b>'+I('globe',14)+'Eigene Subdomain</b><span>z. B. <code>konfigurator.kunde.de</code> – der Funnel läuft unter der Adresse des Kunden, inklusive SSL. Der Kunde setzt einmal einen DNS-Eintrag (CNAME).</span><button class="btn sm" data-share-domain>'+I('settings',13)+'Domain verbinden</button></div>'
         + '<div class="optc"><b>'+I('link',14)+'Pfad auf der Kunden-Website</b><span>z. B. <code>kunde.de/konfigurator</code> – dafür den Funnel auf dieser Seite <b>einbinden</b> oder die Seite auf den TapTell-Link weiterleiten.</span><button class="btn sm" data-share="embed">'+I('code',13)+'Einbinden</button></div></div>';
     } else {
-      t = '<div class="modes">'+[['inline','Im Seiteninhalt','Fügt sich nahtlos in die Website ein – wie bei Tischtrend. Empfohlen.'],['popup','Button mit Popup','Ein Button öffnet den Funnel als Fenster, auf dem Handy als Vollbild.'],['iframe','iFrame','Klassisch, passt die Höhe automatisch an. Für Baukästen ohne Skripte.']].map(function(x){ return '<button class="mode'+(em.mode===x[0]?' on':'')+'" data-emode="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'; }).join('')+'</div>'
-        + '<div class="row3" style="margin-top:12px">'+(em.mode==='popup' ? '<div class="fld" style="grid-column:1/-1"><label>Button-Text</label><input class="inp" data-em="label" value="'+esc(em.label)+'"></div>' : '<div class="fld"><label>Max. Breite (px)</label><input class="inp" type="number" data-em="width" value="'+esc(em.width)+'" placeholder="volle Breite"></div>'+(em.mode==='inline'?'<div class="fld"><label>Abstand oben (px)</label><input class="inp" type="number" data-em="offset" value="'+esc(em.offset)+'" placeholder="16"><div class="hint">Höhe einer fixen Kopfzeile</div></div>':''))+'</div>'
+      t = '<div class="modes">'+(FP.isDlg(f) ? [['chat','Chat in der Ecke','Öffnet sich beim Besuch von selbst, wie ein Support-Chat. Geschlossen bleibt ein kleiner Knopf.']] : []).concat([['inline','Im Seiteninhalt','Fügt sich nahtlos in die Website ein – wie bei Tischtrend. Empfohlen.'],['popup','Button mit Popup','Ein Button öffnet den Funnel als Fenster, auf dem Handy als Vollbild.'],['iframe','iFrame','Klassisch, passt die Höhe automatisch an. Für Baukästen ohne Skripte.']]).map(function(x){ return '<button class="mode'+(em.mode===x[0]?' on':'')+'" data-emode="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'; }).join('')+'</div>'
+        + '<div class="row3" style="margin-top:12px">'+(em.mode==='chat' ? '<div class="fld" style="grid-column:1/-1"><label>Beim Besuch der Seite</label><div class="segf">'+[['auto','Von selbst öffnen'],['click','Erst auf Klick']].map(function(x){ return '<button data-emopen="'+x[0]+'" class="'+(em.open===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div></div>' : em.mode==='popup' ? '<div class="fld" style="grid-column:1/-1"><label>Button-Text</label><input class="inp" data-em="label" value="'+esc(em.label)+'"></div>' : '<div class="fld"><label>Max. Breite (px)</label><input class="inp" type="number" data-em="width" value="'+esc(em.width)+'" placeholder="volle Breite"></div>'+(em.mode==='inline'?'<div class="fld"><label>Abstand oben (px)</label><input class="inp" type="number" data-em="offset" value="'+esc(em.offset)+'" placeholder="16"><div class="hint">Höhe einer fixen Kopfzeile</div></div>':''))+'</div>'
         + '<textarea class="code" readonly id="embcode" style="height:74px">'+esc(embedCode())+'</textarea><div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="hint" style="margin:0;flex:1">WordPress: Block „Individuelles HTML“ · Wix/Jimdo: Element „HTML/Code einbetten“.</span><button class="btn sm" data-embcopy>'+I('copy',13)+'Code kopieren</button></div>';
     }
     return tabs + '<div id="shareb">' + t + '</div>';
@@ -6515,6 +6648,7 @@ function publishModal(f, opts0){
         if(e.target.closest('[data-callcopy]')){ copyText(codesOf(f).map(function(x){ return x.name + '\t' + codeUrl(f, x); }).join('\n'), codesOf(f).length + ' Links kopiert – Name und Link je Zeile'); return; }
         var cpn = e.target.closest('[data-cpng]'); if(cpn){ codePng(f, cpn.getAttribute('data-cpng')); return; }
         if(e.target.closest('[data-cprint]')){ printCodes(f); return; }
+        var emo = e.target.closest('[data-emopen]'); if(emo){ em.open = emo.getAttribute('data-emopen'); el.querySelector('#sharewrap').innerHTML = shareBody(); return; }
         var emb = e.target.closest('[data-emode]'); if(emb){ em.mode = emb.getAttribute('data-emode'); el.querySelector('#sharewrap').innerHTML = shareBody(); return; }
         if(e.target.closest('[data-embcopy]')){ copyText(embedCode(), 'Einbinde-Code kopiert'); return; }
         if(e.target.closest('[data-share-domain]')){ close(); autoModal(f, 'domain'); return; }
@@ -8074,6 +8208,8 @@ var ACT = {
     toast(p.hidden ? '„'+p.name+'“ ausgeblendet – im Funnel übersprungen' : '„'+p.name+'“ wieder sichtbar'); },
   autoOpen:function(){ autoModal(F()); },
   listAdd:function(){ lists().push({id:uid(), name:'Neue Liste', clientId:'', emails:[]}); save(); render(); },
+  chSkin:function(el){ var t = F().theme; snap(); t.dlgSkin = el.getAttribute('data-v'); Object.keys(t).forEach(function(k){ if(/^dlg_/.test(k)) delete t[k]; }); touch(); renderCanvas(true); renderRight(); renderLeft(); },
+  chFace:function(el){ var t = F().theme, k = el.getAttribute('data-k'), v = el.getAttribute('data-v'); snap(); t[k] = t[k] === v ? '' : v; touch(); renderCanvas(true); renderRight(); },
   listDel:function(el){ var i = +el.getAttribute('data-i'); confirmBox('Liste löschen?', '„'+lists()[i].name+'“ wird aus allen Funnels entfernt.', 'Löschen', function(){ var id = lists()[i].id; lists().splice(i,1); db.funnels.forEach(function(f){ var a = f.settings.automation; if(!a) return; if(a.notify && a.notify.lists) a.notify.lists = a.notify.lists.filter(function(x){ return x !== id; }); (a.rules||[]).forEach(function(r){ r.lists = (r.lists||[]).filter(function(x){ return x !== id; }); }); }); save(); render(); }, true); },
   emoSet:function(el){ var b = selBlock(); if(!b) return; snap(true); b.props.emojis = el.getAttribute('data-v'); touch(); renderCanvas(true); renderRight(); },
   rrAdd:function(){ var b = selBlock(); if(!b) return; snap(true); var mx = FP.rateMax(b.props), r = b.props.routes || []; b.props.routes = r.concat([r.length ? {min:Math.min(mx, (+r[r.length-1].max||0)+1), max:mx, goto:''} : {min:1, max:Math.max(1, Math.floor(mx*0.6)), goto:''}]); touch(); renderRight(); renderLeft(); renderCanvas(true); },
@@ -8231,6 +8367,7 @@ document.addEventListener('input', function(e){
   if(el.hasAttribute('data-brand')){ var k0 = el.getAttribute('data-brand'), v0 = readVal(el); db.brand[k0] = v0; syncColor(el, 'brand', k0, v0); rangeLabel(el); save(); return; }
   if(el.hasAttribute('data-def')){ db.defaults[el.getAttribute('data-def')] = el.value; save(); return; }
   /* Meta Conversions API: liegt unter settings.automation, damit es nie an Besucher ausgeliefert wird */
+  if(el.hasAttribute('data-chat')){ chatInput(el); return; }
   if(el.hasAttribute('data-capi')){ var cf = F(), ck = el.getAttribute('data-capi'); snap(); cf.settings.automation = cf.settings.automation || {}; cf.settings.automation.meta = cf.settings.automation.meta || {}; cf.settings.automation.meta[ck] = el.value.trim(); touch(); if(ck === 'token' && $('#capi-test')) $('#capi-test').hidden = !el.value.trim(); return; }
   var scope = ['p','pp','t','s'].filter(function(s){ return el.hasAttribute('data-'+s); })[0];
   if(scope){
