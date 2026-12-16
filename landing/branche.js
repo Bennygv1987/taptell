@@ -5,6 +5,9 @@
   'use strict';
   var CFG = window.TT_BRANCHE || {};
   var SB_URL = 'https://ounjoeqznxlnnvcvyaoj.supabase.co', SB_KEY = 'sb_publishable_5kz1mHsR5VuaCPaVDeS_GQ_oFogNWXb';
+  /* Beschriftungen der Anfrage; andere Seiten (z. B. /leads-kaufen) überschreiben sie mit CFG.texte */
+  var TX = Object.assign({use:'Interesse', useKey:'interesse', usePre:'', useNone:'', when:'Terminwunsch', whenKey:'termin', source:'taptell.de/fuer', subject:'Demo-Anfrage (' + (CFG.branche || 'Branche') + ')', send:'Demo anfragen '}, CFG.texte);
+  var PRESET = CFG.preset === undefined ? 'Feedback & Bewertungen' : CFG.preset;
   var DEMO_SLUG = 'demo-anfrage', MAIL = 'kontakt@taptell.de';
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function(id){ return document.getElementById(id); };
@@ -15,7 +18,7 @@
   var picked = function(id){ return chips(id).filter(function(b){ return b.getAttribute('aria-pressed') === 'true'; }).map(function(b){ return b.getAttribute('data-v'); }); };
   function openDemo(src){
     lastFocus = document.activeElement; dmFrom = (src && src.textContent || '').trim();
-    if(dm.classList.contains('sent')){ dmForm.reset(); chips('dmUse').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-v') === 'Feedback & Bewertungen' ? 'true' : 'false'); }); chips('dmWhen').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); }); }
+    if(dm.classList.contains('sent')){ dmForm.reset(); chips('dmUse').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-v') === PRESET ? 'true' : 'false'); }); chips('dmWhen').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); }); }
     dm.classList.remove('sent'); dmErr.classList.remove('on');
     dm.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('dm-lock');
     requestAnimationFrame(function(){ dm.classList.add('open'); });
@@ -57,21 +60,22 @@
     var fields = [{label:'Name', value:v('name'), type:'input', key:'name'}, {label:'Betrieb', value:v('company'), type:'input', key:'betrieb'}, {label:'E-Mail', value:v('email'), type:'input', key:'email', inputType:'email'}];
     if(v('phone')) fields.push({label:'Telefon', value:v('phone'), type:'input', key:'telefon', inputType:'tel'});
     if(CFG.branche) fields.push({label:'Branche', value:CFG.branche, type:'input', key:'branche'});
-    if(use.length) fields.push({label:'Interesse', value:use.join(', '), type:'choice', key:'interesse'});
-    if(when.length) fields.push({label:'Terminwunsch', value:when[0], type:'choice', key:'termin'});
+    if(dmForm.elements.zip && v('zip')) fields.push({label:'Postleitzahl', value:v('zip'), type:'input', key:'plz'});
+    if(use.length || TX.useNone) fields.push({label:TX.use, value:use.length ? TX.usePre + use.join(', ') : TX.useNone, type:'choice', key:TX.useKey});
+    if(when.length) fields.push({label:TX.when, value:when[0], type:'choice', key:TX.whenKey});
     if(dmFrom) fields.push({label:'Geklickt auf', value:dmFrom, type:'input', key:'quelle'});
-    var lead = {name:v('name'), email:v('email'), phone:v('phone'), total:0, fields:fields, source:'taptell.de/fuer', page:location.href, consent:{contact:true, at:new Date().toISOString()}};
+    var lead = {name:v('name'), email:v('email'), phone:v('phone'), total:0, fields:fields, source:TX.source, page:location.href, consent:{contact:true, at:new Date().toISOString()}};
     dmSend.setAttribute('disabled', ''); dmSend.firstChild.textContent = 'Wird gesendet … ';
     var done = function(){ $('dmDoneT').textContent = 'Danke, ' + v('name').split(' ')[0] + '!'; dm.classList.add('sent'); dm.querySelector('.dm-done button').focus({preventScroll:true}); };
     var fallback = function(){
       var body = fields.map(function(f){ return f.label + ': ' + f.value; }).join('\n');
-      location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent('Demo-Anfrage (' + (CFG.branche || 'Branche') + '): ' + v('company')) + '&body=' + encodeURIComponent(body);
+      location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(TX.subject + ': ' + v('company')) + '&body=' + encodeURIComponent(body);
       dmErr.textContent = 'Wir haben dir eine vorbereitete E-Mail geöffnet – bitte schick sie kurz ab.'; dmErr.classList.add('on');
     };
     fetch(SB_URL + '/rest/v1/rpc/submit_lead', {method:'POST', headers:{apikey:SB_KEY, 'Content-Type':'application/json'}, body:JSON.stringify({p_slug:DEMO_SLUG, p_lead:lead})})
       .then(function(r){ if(!r.ok) throw new Error(r.status); done(); })
       .catch(fallback)
-      .then(function(){ dmSend.removeAttribute('disabled'); dmSend.firstChild.textContent = 'Demo anfragen '; });
+      .then(function(){ dmSend.removeAttribute('disabled'); dmSend.firstChild.textContent = TX.send; });
   });
   $('year').textContent = new Date().getFullYear();
 

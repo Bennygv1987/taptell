@@ -238,3 +238,8 @@ print('landing/index-b.html erzeugt')
 
 # ---- Branchenseiten taptell.de/fuer/<branche> aus src/branchen.json erzeugen ----
 print('landing/fuer erzeugt:', ', '.join(_branchen.build()))
+
+# ---- Verkaufsseite taptell.de/leads-kaufen (Betriebe, die Leads kaufen wollen) ----
+import leadseite as _leadseite
+_leadseite.build()
+print('landing/leads-kaufen.html erzeugt')
