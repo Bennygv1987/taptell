@@ -2116,6 +2116,31 @@ tr[data-a]:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--acc)}
 .cmp-dt{display:grid;grid-template-columns:1fr 1fr;gap:var(--fs-12)}
 @media (max-width:640px){.cmp .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.cmp .seg button{flex:none}.amode{max-width:100%;overflow-x:auto;scrollbar-width:none}.amode button{flex:none}.cmp-i,.cmp-i .inp{width:100%}.cmp-f fieldset{width:100%}}
 
+/* ---- Analytics: Tagesverlauf je Stunde ---- */
+.daycard{margin-bottom:var(--fs-16)}
+.daycard .ch{flex-wrap:wrap}.daycard .ch .sp{flex:1}
+.dayn{display:flex;align-items:center;gap:var(--r-xs)}.dayn .inp{width:auto;font-variant-numeric:tabular-nums}.dayn .btn{margin-left:var(--r-xs)}
+.dayn .ibtn:disabled{opacity:.35;cursor:default}
+.daycard .cb{padding:var(--fs-16) var(--fs-18)}
+.dayt{margin:0 0 var(--fs-12);font-size:var(--fs-13);color:var(--ink2);font-variant-numeric:tabular-nums}
+.dayt b{font-weight:600;color:var(--ink);margin-right:var(--r-xs)}.dayt em{display:block;font-style:normal;font-size:var(--fs-12);color:var(--mut);margin-top:var(--r-xs)}
+.dayc{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:var(--r-xs);height:calc(var(--fs-28) * 7)}
+.dayc.load{border-radius:var(--r-md);background:var(--n100);opacity:.6}
+.dayh{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;min-width:0;height:100%;padding:0;border:0;background:none;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.dayh:disabled{cursor:default}
+.dayv{font-size:var(--fs-11);font-weight:600;color:var(--ink2);text-align:center;font-variant-numeric:tabular-nums;line-height:1.6}
+.dayb{flex:none;height:calc((100% - var(--fs-22) * 2) * var(--h,0));display:flex;flex-direction:column;justify-content:flex-end;min-height:2px;border-radius:var(--r-xs);overflow:hidden;background:color-mix(in srgb,var(--brandP) 60%,var(--card));transition:background-color var(--dur-fast) ease,transform var(--dur-press) var(--ease-out);transform-origin:bottom}
+:root[data-theme="dark"] .dayb{background:color-mix(in srgb,var(--brandP) 38%,var(--card))}
+.dayh:disabled .dayb,:root[data-theme="dark"] .dayh:disabled .dayb{background:var(--n150)}.dayh.fut .dayb{opacity:.4}
+.dayb i{display:block;background:var(--brand)}
+.dayh.on .dayb,:root[data-theme="dark"] .dayh.on .dayb{background:var(--brandP)}.dayh.on .dayx{color:var(--brandT);font-weight:650}
+.dayh:not(:disabled):active .dayb{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.dayh:not(:disabled):hover .dayb{background:var(--brandP)}}
+.dayh:focus-visible{outline:none;border-radius:var(--r-sm);box-shadow:var(--ring)}
+.dayx{flex:none;margin-top:var(--r-sm);font-size:var(--fs-11);color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.dayc{gap:2px}.dayx.odd{visibility:hidden}.dayn{width:100%}.dayn .inp{flex:1;min-width:0}}
+@media (prefers-reduced-motion:reduce){.dayb{transition:background-color var(--dur-fast) ease}}
+
 /* ===================== TapTell Leads =====================
    Oberfläche kommt aus src/app.css (Seitenleiste, Karten, Tabelle, Detailansicht). Hier nur, was es im Dashboard nicht gibt. */
 html{-webkit-tap-highlight-color:transparent}

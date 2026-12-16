@@ -3520,6 +3520,7 @@ function viewAnalytics(){
   if(!first) h += '<p style="color:var(--mut);margin:0">'+(fd ? 'Aus dieser Quelle gab es noch keine Besuche.' : 'Noch keine Daten. Öffne die Vorschau, um Testdaten zu erzeugen.')+'</p>';
   else f.pages.forEach(function(p, ix){ var c = spg[p.id] || 0, pc = first ? Math.round(c/first*100) : 0; h += '<div class="br"><span class="lb">'+(ix+1)+'. '+esc(p.name)+'</span><div class="tr"><i style="width:'+pc+'%"></i>'+(pc>12?'<span>'+pc+' %</span>':'')+'</div><span class="vv"><b>'+fmtNum(c)+'</b></span></div>'; });
   h += '</div></div></div>';
+  h += dayHtml(f);
   h += chHtml(f, dsrc);
   if(!S.asrc) h += abCardsHtml(f); /* A/B-Zahlen gibt es nur über alle Quellen */
   if(bySrc && bySrc.length) h += srcCompareHtml(f, bySrc);
@@ -3999,6 +4000,58 @@ function fontSelect(scope, k, v, allowEmpty){
 }
 function toHex(v){ v = String(v||''); if(/^#[0-9a-f]{6}$/i.test(v)) return v; if(/^#[0-9a-f]{3}$/i.test(v)) return '#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3]; var m = v.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); if(m) return '#'+[m[1],m[2],m[3]].map(function(x){ return (+x).toString(16).padStart(2,'0'); }).join(''); return '#000000'; }
 
+/* ---------- Tagesverlauf: Besuche eines Tages je Stunde ----------
+   Daten aus funnel_day (supabase/tagesverlauf.sql). Ein Besuch zählt zu der Stunde, in der er begonnen hat. */
+function dayOk(k){ return /^20\d\d-\d\d-\d\d$/.test(k || '') && k <= dayKey(Date.now()); }
+function dayCur(){ return dayOk(S.aday) ? S.aday : dayKey(Date.now()); }
+function dayDemo(f, k){
+  var seed = 11; (f.id + k).split('').forEach(function(ch){ seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; });
+  var rnd = function(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  var W = [0,0,0,0,0,0,.2,.5,.9,1.1,1.2,1.4,1.8,1.5,1.2,1.3,1.6,2,2.4,3,3.2,2.6,1.4,.5], d = {}, last = k === dayKey(Date.now()) ? new Date().getHours() : 23;
+  for(var h = 0; h <= last; h++){ var v = Math.round(W[h] * (.5 + rnd())); if(!v) continue; var s = Math.round(v * (.3 + rnd() * .3)), m = Math.round(v * .7); d[h] = {v:v, s:s, l:s && rnd() > .72 ? 1 : 0, src:{meta:m}}; if(v - m) d[h].src.direkt = v - m; }
+  return d;
+}
+function dayData(f, k){
+  if(f.demo || !REMOTE || !sb) return {data:dayDemo(f, k)};
+  var key = k + '|' + (S.asrc || ''), c; f._day = f._day || {}; c = f._day[key];
+  if(c && (c.loading || k !== dayKey(Date.now()) || Date.now() - c.at < 60000)) return c;
+  c = f._day[key] = {loading:true, data:c && c.data, at:Date.now()};
+  var q = {p_funnel:f.id, p_day:k}; if(S.asrc) q.p_source = S.asrc;
+  sb.rpc('funnel_day', q).then(function(r){ f._day[key] = r.error ? {err:r.error.code === 'PGRST202' || r.error.code === '42883' ? 'missing' : 'load', at:Date.now()} : {data:r.data || {}, at:Date.now()}; }, function(){ f._day[key] = {err:'load', at:Date.now()}; })
+    .then(function(){ dayPaint(f); });
+  return c;
+}
+function dayPaint(f){ var el = document.getElementById('dayres'); if(el && S.view === 'analytics' && S.afid === f.id) el.innerHTML = dayResult(f); }
+function dayN(n, one, many){ return fmtNum(n) + ' ' + (n === 1 ? one : many); }
+function daySum(d){ var t = {v:0, s:0, l:0, top:null, src:{}}; for(var h = 0; h < 24; h++){ var x = d[h]; if(!x) continue; t.v += +x.v || 0; t.s += +x.s || 0; t.l += +x.l || 0; if(t.top == null || +x.v > +d[t.top].v) t.top = h; Object.keys(x.src || {}).forEach(function(g){ t.src[g] = (t.src[g] || 0) + (+x.src[g] || 0); }); } return t; }
+function dayResult(f){
+  var k = dayCur(), c = dayData(f, k), d = c.data, fb = isFbF(f);
+  if(c.err === 'missing') return '<p class="sub">'+(isAdmin() ? 'Für den Tagesverlauf einmal <b>supabase/tagesverlauf.sql</b> in Supabase ausführen.' : 'Der Tagesverlauf wird bald freigeschaltet.')+'</p>';
+  if(c.err) return '<p class="sub">Die Zahlen konnten nicht geladen werden. <button class="btn sm" data-a="dayGo" data-v="'+k+'">Erneut versuchen</button></p>';
+  if(!d) return '<div class="dayc load"></div>';
+  var t = daySum(d), today = k === dayKey(Date.now()), now = new Date().getHours(), mx = 1, h, sel = S.ahour != null && d[S.ahour] ? S.ahour : null;
+  for(h = 0; h < 24; h++) mx = Math.max(mx, d[h] ? +d[h].v : 0);
+  var x = sel == null ? t : d[sel], src = Object.keys(x.src || {}).sort(function(a, b){ return x.src[b] - x.src[a]; }).map(function(g){ return esc(srcName(g))+' '+fmtNum(x.src[g]); }).join(', ');
+  var out = '<p class="dayt"><b>'+(sel == null ? (today ? 'Bis jetzt' : 'Ganzer Tag') : sel+' bis '+(sel + 1)+' Uhr')+'</b> '+(x.v ? dayN(x.v, 'Besuch', 'Besuche')+', '+fmtNum(x.s)+' gestartet, '+(fb ? dayN(x.l, 'Feedback', 'Feedbacks') : dayN(x.l, 'Anfrage', 'Anfragen'))+(src ? '<em>'+src+'</em>' : '') : 'Keine Besuche')+'</p><div class="dayc">';
+  for(h = 0; h < 24; h++){
+    var y = d[h], v = y ? +y.v : 0, l = y ? +y.l : 0, txt = h+' bis '+(h + 1)+' Uhr: '+dayN(v, 'Besuch', 'Besuche')+(l ? ', '+(fb ? dayN(l, 'Feedback', 'Feedbacks') : dayN(l, 'Anfrage', 'Anfragen')) : '');
+    out += '<button class="dayh'+(sel === h ? ' on' : '')+(today && h > now ? ' fut' : '')+'" data-a="dayH" data-v="'+h+'"'+(v ? '' : ' disabled')+' aria-pressed="'+(sel === h)+'" aria-label="'+txt+'" title="'+txt+'"><span class="dayv">'+(v || '')+'</span><span class="dayb" style="--h:'+(v / mx).toFixed(3)+'">'+(l ? '<i style="height:'+(Math.min(1, l / v) * 100).toFixed(1)+'%"></i>' : '')+'</span><span class="dayx'+(h % 3 ? ' odd' : '')+'">'+h+'</span></button>';
+  }
+  return out + '</div>';
+}
+function dayHtml(f){
+  var k = dayCur(), today = dayKey(Date.now());
+  return '<div class="card daycard"><div class="ch"><h3>Tagesverlauf</h3><p>Besuche je Stunde</p><span class="sp"></span><div class="legend"><span><i class="lv"></i>Besuche</span><span><i class="ll"></i>'+(isFbF(f) ? 'Feedbacks' : 'Anfragen')+'</span></div><div class="dayn noprint"><button class="ibtn" data-a="dayStep" data-v="-1" aria-label="Tag zurück" title="Tag zurück">'+I('left', 15)+'</button><input class="inp" type="date" id="aday" aria-label="Tag" max="'+today+'" value="'+k+'"><button class="ibtn" data-a="dayStep" data-v="1" aria-label="Tag vor" title="Tag vor"'+(k >= today ? ' disabled' : '')+'>'+I('right', 15)+'</button><button class="btn sm" data-a="dayGo" data-v="'+today+'"'+(k === today ? ' disabled' : '')+'>Heute</button></div></div><div class="cb" id="dayres" aria-live="polite">'+dayResult(f)+'</div></div>';
+}
+/* Tag wechseln: nur diese Karte neu zeichnen, das Datumsfeld behält beim Tippen den Fokus */
+function daySet(k, keepInput){
+  var f = getF(S.afid), today = dayKey(Date.now()); if(!f || !dayOk(k)) return;
+  S.aday = k === today ? null : k; S.ahour = null;
+  var i = document.getElementById('aday'), n = $$('.dayn [data-v="1"]')[0], t = $$('.dayn [data-a="dayGo"]')[0];
+  if(i && !keepInput) i.value = k; if(n) n.disabled = k >= today; if(t) t.disabled = k === today;
+  var c = f._day && f._day[k + '|' + (S.asrc || '')]; if(c && c.err) delete f._day[k + '|' + (S.asrc || '')];
+  dayPaint(f);
+}
 /* ---------- Vergleich: zwei Zeiträume desselben Funnels, z. B. vor und nach einer Änderung ----------
    Daten aus funnel_period (supabase/vergleich.sql). Ein Besuch zählt zu dem Zeitraum, in dem er begonnen hat.
    Die Auswahl bleibt je Funnel im Browser gespeichert, damit man sie in ein paar Tagen nicht neu einstellen muss. */
@@ -7758,6 +7811,7 @@ var ACT = {
     try{ await refreshStats(); }catch(e){ err = e; }
     await new Promise(function(r){ setTimeout(r, Math.max(0, 450 - (Date.now() - t0))); }); /* eine Umdrehung, sonst flackert es */
     if(err){ el.classList.remove('busy'); el.removeAttribute('aria-busy'); toast('Aktualisieren hat nicht geklappt: ' + (err.message || 'keine Verbindung')); return; }
+    db.funnels.forEach(function(x){ delete x._day; delete x._cmp; });
     render(); toast('Zahlen aktualisiert');
   },
   pubcodes:function(el){ var f = getF(el.getAttribute('data-id')); if(f) publishModal(f, {share:'codes'}); },
@@ -7920,6 +7974,9 @@ var ACT = {
   chDel:function(el){ var f = getF(S.afid); if(!f || !isAdmin()) return; var old = chLog(f).slice(); chSet(f, old.filter(function(x){ return x.id !== el.getAttribute('data-id'); })); save(true); render(); toast('Notiz gelöscht', 'Rückgängig', function(){ chSet(f, old); save(true); render(); }); },
   spell:function(el){ if(!isAdmin()) return; var x = spellFixes(scopedLeads()).filter(function(y){ return y.id === el.getAttribute('data-id'); })[0]; if(!x) return; var n = x.ls.length; confirmBox('Schreibweise angleichen?', '„'+x.from+'“ wird bei '+(n === 1 ? '1 Kontakt' : n+' Kontakten')+' zu „'+x.to+'“. Status und Notizen bleiben unverändert.', 'Angleichen', function(){ spellApply(x); save(true); render(); toast('Schreibweise angeglichen'); }); },
   amode:function(el){ S.amode = el.getAttribute('data-v') || ''; render(); },
+  dayGo:function(el){ daySet(el.getAttribute('data-v')); },
+  dayStep:function(el){ daySet(chDay(dayCur(), +el.getAttribute('data-v'))); },
+  dayH:function(el){ var f = getF(S.afid), h = +el.getAttribute('data-v'); if(!f) return; S.ahour = S.ahour === h ? null : h; dayPaint(f); var b = $$('.dayh')[h]; if(b) b.focus({preventScroll:true}); },
   cmpMode:function(el){ var f = getF(S.afid); if(!f) return; var c = cmpState(f); if(el.getAttribute('data-v') === 'free' && !c.a1){ var r = cmpRange(c, Date.now()); if(!r.err){ c.a1 = cmpInp(r.a[0]); c.a2 = cmpInp(r.a[1]); c.b1 = cmpInp(r.b[0]); c.b2 = cmpInp(r.b[1]); } } c.m = el.getAttribute('data-v'); cmpKeep(f); render(); },
   cmpSpan:function(el){ var f = getF(S.afid); if(!f) return; cmpState(f).span = +el.getAttribute('data-v') || 0; cmpKeep(f); render(); },
   cmpAt:function(el){ var f = getF(S.afid); if(!f) return; cmpState(f).at = el.getAttribute('data-v'); cmpKeep(f); render(); },
@@ -8090,6 +8147,7 @@ document.addEventListener('change', function(e){
   if(el.id === 'afun'){ S.afid = el.value; render(); return; }
   /* Zeitraum im Vergleich: nur das Ergebnis neu zeichnen, damit das Eingabefeld beim Tippen den Fokus behält */
   if(el.hasAttribute && el.hasAttribute('data-cmp')){ var cf = getF(S.afid); if(!cf) return; cmpState(cf)[el.getAttribute('data-cmp')] = el.value; cmpKeep(cf); $$('.cmp-m .chip').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-v') === el.value); }); cmpPaint(cf); return; }
+  if(el.id === 'aday'){ daySet(el.value, true); return; }
   if(el.id === 'asrc'){ S.asrc = el.value; render(); return; }
   if(el.id === 'fcl'){ S.fclient = el.value; render(); return; }
   if(el.hasAttribute && el.hasAttribute('data-fclient')){ var f0 = F(); snap(true); f0.clientId = el.value || null; if(!f0.clientId) f0.shared = false; touch(); renderRight(); toast(f0.clientId ? 'Kunde zugeordnet' : 'Zuordnung entfernt'); return; }
