@@ -29,3 +29,10 @@ test('Kundenstimmen, Siegel, Ansprechpartner und Zahlen', () => {
   assert.match(p, /href="tel:091112345"/); assert.match(p, /mailto:a@b\.de/); assert.doesNotMatch(p, /WhatsApp/);
   assert.equal((html('facts', DEF.facts()).match(/<b>/g) || []).length, 3);
 });
+
+test('Bewertungs-Abzeichen: Größe und Abrundung einstellbar, ohne Angabe unverändert', () => {
+  assert.doesNotMatch(html('reviews', { variant: 'pill' }), /--rk|--rr/);
+  assert.match(html('reviews', { variant: 'pill', rvSize: 70, rvRad: 0 }), /class="fp-rev rv-pill" style="--rk:0\.7;--rr:0px"/);
+  assert.match(html('reviews', { rvSize: 5 }), /--rk:0\.5;/);
+  assert.doesNotMatch(html('reviews', { rvRad: 'x"onload' }), /onload/);
+});

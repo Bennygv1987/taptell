@@ -835,7 +835,10 @@ FP.renderBlock = function(b, ctx){
       var rlogo = FP.revLogo(p.logo, p.logoImg), rmode = p.rcMode || '';
       var rtxt = p.text ? T(p.text) : rmode === 'none' ? '' : rmode === 'src' ? esc(p.source ? p.source + '-Bewertungen' : 'Bewertungen') : esc((p.count ? Number(p.count).toLocaleString('de-DE') + ' Bewertungen' : 'Bewertungen') + (p.source ? ' auf ' + p.source : ''));
       var rurl = /^https?:\/\//.test(String(p.url || '').trim()) ? String(p.url).trim() : '', rtag = rurl ? 'a' : 'div';
-      h = '<'+rtag+(rurl ? ' href="'+esc(rurl)+'" target="_blank" rel="noopener"' : '')+' class="fp-rev'+(p.variant === 'card' ? ' card' : p.variant ? ' rv-'+esc(p.variant) : '')+(p.logoGray ? ' lgray' : '')+'">'+(rlogo ? '<span class="rl">'+rlogo+'</span>' : '')+'<span class="rs" role="img" aria-label="'+rsc.toLocaleString('de-DE')+' von 5 Sternen">'+rstars+'<span class="sf" style="width:'+(rsc/5*100)+'%">'+rstars+'</span></span>'+(p.showScore === false ? '' : '<b>'+rsc.toLocaleString('de-DE', {minimumFractionDigits:1, maximumFractionDigits:1})+'</b>')+(rtxt ? '<span class="rc">'+rtxt+'</span>' : '')+'</'+rtag+'>';
+      /* Größe des ganzen Abzeichens (--rk) und Abrundung (--rr); ohne Angabe wie bisher */
+      var rk = +p.rvSize ? Math.max(50, Math.min(160, +p.rvSize)) / 100 : 1, rrd = p.rvRad == null || p.rvRad === '' || isNaN(+p.rvRad) ? '' : Math.max(0, Math.min(40, +p.rvRad));
+      var rsty = (rk !== 1 ? '--rk:'+rk+';' : '') + (rrd !== '' ? '--rr:'+rrd+'px' : ''); rsty = rsty ? ' style="'+rsty+'"' : '';
+      h = '<'+rtag+(rurl ? ' href="'+esc(rurl)+'" target="_blank" rel="noopener"' : '')+' class="fp-rev'+(p.variant === 'card' ? ' card' : p.variant ? ' rv-'+esc(p.variant) : '')+(p.logoGray ? ' lgray' : '')+'"'+rsty+'>'+(rlogo ? '<span class="rl">'+rlogo+'</span>' : '')+'<span class="rs" role="img" aria-label="'+rsc.toLocaleString('de-DE')+' von 5 Sternen">'+rstars+'<span class="sf" style="width:'+(rsc/5*100)+'%">'+rstars+'</span></span>'+(p.showScore === false ? '' : '<b>'+rsc.toLocaleString('de-DE', {minimumFractionDigits:1, maximumFractionDigits:1})+'</b>')+(rtxt ? '<span class="rc">'+rtxt+'</span>' : '')+'</'+rtag+'>';
       break;
     case 'avatars':
       /* Kundenstapel: Fotos oder Initialen, dazu Sterne und ein Satz */
