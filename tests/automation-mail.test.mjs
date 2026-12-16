@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import handler, {COLORS, face} from '../api/avatar.js';
 import {automationMessage, renderAutomationEmail, sampleLead, varsFor, withLeadLink} from '../supabase/functions/_shared/automation-mail.mjs';
 
 const funnel = {name:'Beispiel',settings:{basePrice:2490},pages:[]};
@@ -71,12 +72,22 @@ test('Kartenansicht: Status-Links nur mit Schlüssel, keine Bilder, Inhalte mask
   const mail = (config, token = t, feedback = false) => automationMessage({config, vars:withLeadLink(vars, config, 'https://taptell.de/app', token), kind:'notify', fields, funnel:f, origin:'https://taptell.de/app', subject:'S', lead, feedback}).html;
   const h = mail({format:'card'});
   for (const s of ['kontaktiert', 'angebot', 'gewonnen', 'verloren']) assert.ok(h.includes(`href="https://taptell.de/lead#${t}.s-${s}"`));
-  assert.ok(!/<img|<script|<b>Kim/.test(h) && h.includes('Dusche') && h.includes('wa.me/491701234567'));
+  assert.ok(!/<script|<b>Kim/.test(h) && !/<img[^>]+(Kim|Test)/.test(h) && /\/av\/\d+\.png/.test(h) && h.includes('Dusche') && h.includes('wa.me/491701234567'));
   assert.ok(!mail({format:'card', statusBtns:false}).includes('/lead#') && !mail({format:'card'}, '').includes('/lead#'));
   assert.ok(mail({format:'card'}, t, true).includes('.s-erledigt') && !mail({format:'card'}, t, true).includes('.s-gewonnen'));
   assert.ok(!mail({format:'card', fields:false}).includes('Frage'));
 });
-test('Pastellfarben der Karte sind die der Avatare im Dashboard', () => {
-  const cols = (file, name) => readFileSync(new URL('../' + file, import.meta.url), 'utf8').match(new RegExp(name + ' = \\[([^\\]]+)\\]'))[1];
-  assert.equal(cols('supabase/functions/_shared/automation-mail.mjs', 'PASTEL'), cols('src/app/10-uebersicht.js', 'BA_COLORS'));
+test('Avatar in der Mail ist dasselbe Gesicht wie im Dashboard', async () => {
+  const src = readFileSync(new URL('../src/app/10-uebersicht.js', import.meta.url), 'utf8'), code = src.slice(src.indexOf('var BA_COLORS'), src.indexOf('/* Art des Funnels'));
+  const {baNum, boringAvatar, BA_COLORS} = new Function(code + ';return {baNum, boringAvatar, BA_COLORS};')();
+  assert.deepEqual(COLORS, BA_COLORS);
+  const f = {name:'Bad', theme:{}, settings:{}, pages:[]};
+  for (const name of ['Max Mustermann', 'Kim', 'Ayşe Öz', 'a@b.de', ...Array.from({length:200}, (_, i) => 'Name ' + i)]) {
+    const n = baNum(name), p = face(n), svg = boringAvatar(name);
+    for (const s of [`fill="${p.bg}"`, `translate(${p.tx} ${p.ty}) rotate(${p.rot} 18 18) scale(${p.scale})" fill="${p.wrap}" rx="${p.rx}"`, `translate(${p.ftx} ${p.fty}) rotate(${p.frot} 18 18)`, `x="${14 - p.eye}"`, `x="${20 + p.eye}"`, p.open ? `M15 ${19 + p.mouth}c` : `M13,${19 + p.mouth} a`]) assert.ok(svg.includes(s), name + ': ' + s);
+    const lead = {name, data:{}}, html = automationMessage({config:{format:'card'}, vars:varsFor(lead, f, 'https://taptell.de/app'), kind:'notify', funnel:f, origin:'https://taptell.de/app', subject:'S', lead}).html;
+    assert.ok(html.includes(`https://taptell.de/av/${n}.png`));
+  }
+  const ok = await handler(new Request('https://x.de/api/avatar?n=123')); assert.equal(ok.headers.get('content-type'), 'image/png');
+  assert.equal((await handler(new Request('https://x.de/api/avatar?n=abc'))).status, 404);
 });

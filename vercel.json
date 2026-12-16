@@ -92,6 +92,10 @@
       "destination": "/lead.html"
     },
     {
+      "source": "/av/:n([0-9]+).png",
+      "destination": "/api/avatar?n=:n"
+    },
+    {
       "source": "/leads",
       "destination": "/leads.html"
     },

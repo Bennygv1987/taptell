@@ -885,12 +885,13 @@ h1,h2,h3{letter-spacing:-.015em}
 .aus b{font-weight:550;color:var(--mut);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aus.on b{color:var(--okT)}
 .aus svg{width:13px;height:13px;flex:none}
-.modal.au-modal .mb{min-height:440px}
-.au2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.modal.au-modal{width:min(1360px,100%);height:min(980px,calc(100vh - 48px))}
+.modal.au-modal .mb{flex:1;min-height:0}
+.au2{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,13fr);gap:28px;align-items:start}
 .au-prev{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--n50);position:sticky;top:0}
 .au-subj{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card);font-size:var(--fs-13);font-weight:550;color:var(--ink)}
 .au-subj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.au-prev iframe{display:block;width:100%;height:440px;border:0;background:var(--n50)}
+.au-prev iframe{display:block;width:100%;height:clamp(440px,calc(min(980px,100vh - 48px) - 262px),720px);border:0;background:var(--n50)}
 iframe.au-big{display:block;width:100%;height:520px;border:1px solid var(--line);border-radius:var(--r-md);margin-top:10px}
 .chips-l{display:flex;flex-wrap:wrap;gap:6px}
 .rule{border:1px solid var(--line);border-radius:var(--r-md);padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;background:var(--card)}
