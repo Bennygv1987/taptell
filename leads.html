@@ -2083,6 +2083,39 @@ tr[data-a]:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--acc)}
 .mkch button:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){.mkch button[aria-pressed=false]:hover{background:var(--n100)}}
 
+/* ---- Analytics: Zeiträume vergleichen ---- */
+.cmp-set{padding:calc(var(--fs-16) * 1.1);margin-bottom:var(--fs-16)}
+.cmp-f{display:flex;flex-wrap:wrap;gap:var(--fs-16) var(--fs-28);align-items:flex-end}
+.cmp-f fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--fs-12);min-width:0}
+.cmp-f legend{padding:0 0 var(--r-md);font-size:var(--fs-13);font-weight:600;color:var(--ink)}
+.cmp-i{display:flex;flex-direction:column;gap:var(--r-sm);min-width:0}
+.cmp-i>span{font-size:var(--fs-12);font-weight:500;color:var(--mut)}
+.cmp-i .inp{width:auto;min-width:0;font-variant-numeric:tabular-nums}
+.cmp-m{display:flex;flex-wrap:wrap;align-items:center;gap:var(--r-md);margin-top:var(--fs-16);padding-top:var(--fs-14);border-top:1px solid var(--line2)}
+.cmp-m>span{font-size:var(--fs-12);color:var(--mut)}
+.cmp-m .chip{font-variant-numeric:tabular-nums}.cmp-m .chip em{font-style:normal;font-weight:450;opacity:.75}
+.cmp legend i,.cmp-when i{display:inline-block;width:var(--r-md);height:var(--r-md);border-radius:var(--r-pill);margin-right:var(--r-sm)}
+.cmp i.a{background:var(--n300)}.cmp i.b{background:var(--brand)}
+.cmp-when{display:flex;flex-wrap:wrap;gap:var(--r-sm) var(--fs-28);margin-bottom:var(--fs-14);font-size:var(--fs-13);color:var(--ink2);font-variant-numeric:tabular-nums}
+.cmp-when b{font-weight:600;color:var(--ink)}.cmp-when em{font-style:normal;color:var(--mut)}
+.cmp-v{margin-bottom:var(--fs-12)}.cmp-v .cb{padding:var(--fs-18)}
+.cmp-v h3{margin:0 0 var(--r-xs);font-size:var(--fs-22);font-weight:650;letter-spacing:-.02em;text-wrap:balance}
+.cmp-v p{margin:0;font-size:var(--fs-14);color:var(--ink2);line-height:1.5;max-width:65ch}
+.cmp-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(var(--fs-28) * 8)),1fr));gap:var(--fs-12);margin-bottom:var(--fs-16)}
+.cmp-k{padding:var(--fs-16) var(--fs-18);min-width:0}
+.cmp-l{display:flex;align-items:center;justify-content:space-between;gap:var(--r-md);min-height:var(--fs-22);font-size:var(--fs-13);font-weight:550;color:var(--ink)}
+.cmp-g{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--r-sm) var(--fs-12);margin:var(--fs-12) 0 var(--r-md)}
+.cmp-g b{font-size:var(--fs-14);font-weight:500;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.cmp-g b:last-child{font-size:var(--fs-18);font-weight:650;color:var(--ink);letter-spacing:-.01em}
+.cmp-b{height:var(--r-md);border-radius:var(--r-pill);background:var(--n100);overflow:hidden}
+.cmp-b i{display:block;height:100%;border-radius:inherit;transform-origin:left}
+.cmp-k em{font-style:normal;font-size:var(--fs-12);color:var(--mut);font-variant-numeric:tabular-nums}
+.cmp-p .cb{padding:var(--fs-14) var(--fs-18);overflow-x:auto}
+.cmp-d{color:var(--mut);white-space:nowrap}.cmp-d.up{color:var(--okT);font-weight:600}.cmp-d.dn{color:var(--badT);font-weight:600}
+.cmp-n{margin:var(--fs-16) 0 0;padding:0 0 0 var(--fs-18);font-size:var(--fs-12);line-height:1.6;color:var(--mut)}
+.cmp-dt{display:grid;grid-template-columns:1fr 1fr;gap:var(--fs-12)}
+@media (max-width:640px){.cmp .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.cmp .seg button{flex:none}.amode{max-width:100%;overflow-x:auto;scrollbar-width:none}.amode button{flex:none}.cmp-i,.cmp-i .inp{width:100%}.cmp-f fieldset{width:100%}}
+
 /* ===================== TapTell Leads =====================
    Oberfläche kommt aus src/app.css (Seitenleiste, Karten, Tabelle, Detailansicht). Hier nur, was es im Dashboard nicht gibt. */
 html{-webkit-tap-highlight-color:transparent}

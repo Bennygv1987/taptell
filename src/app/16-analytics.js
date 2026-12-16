@@ -37,7 +37,7 @@ function chHtml(f, daily){
     if(e && e.wait) s = 'Vergleich ab '+chDate(e.wait);
     else if(e && (!e.a.v || !e.b.v)) s = 'Kein Vergleich: zu wenig Besucher davor oder danach';
     else if(e) s = t(e.n)+' davor: <b>'+pc(e.a)+'</b> ('+e.a.l+' von '+fmtNum(e.a.v)+') · '+t(e.n)+' danach: <b>'+pc(e.b)+'</b> ('+e.b.l+' von '+fmtNum(e.b.v)+')'+(Math.min(e.a.v, e.b.v) < 100 || e.a.l + e.b.l < 20 ? ' · noch wenig Daten' : '');
-    return '<div class="chr"><span class="chd">'+chDate(c.d)+'</span><div class="cht"><p>'+esc(c.t)+'</p>'+(s ? '<small>'+s+'</small>' : '')+'</div><button class="ibtn noprint" data-a="chEdit" data-id="'+esc(c.id)+'" aria-label="Notiz bearbeiten" title="Bearbeiten">'+I('edit', 14)+'</button><button class="ibtn noprint" data-a="chDel" data-id="'+esc(c.id)+'" aria-label="Notiz löschen" title="Löschen">'+I('trash', 14)+'</button></div>'; };
+    return '<div class="chr"><span class="chd">'+chDate(c.d)+(c.h ? ', '+esc(c.h) : '')+'</span><div class="cht"><p>'+esc(c.t)+'</p>'+(s ? '<small>'+s+'</small>' : '')+'</div><button class="ibtn noprint" data-a="chCmp" data-id="'+esc(c.id)+'" aria-label="Vorher und nachher vergleichen" title="Vergleichen">'+I('split', 14)+'</button><button class="ibtn noprint" data-a="chEdit" data-id="'+esc(c.id)+'" aria-label="Notiz bearbeiten" title="Bearbeiten">'+I('edit', 14)+'</button><button class="ibtn noprint" data-a="chDel" data-id="'+esc(c.id)+'" aria-label="Notiz löschen" title="Löschen">'+I('trash', 14)+'</button></div>'; };
   return '<div class="card chc noprint"><div class="ch">'+I('flag', 16)+'<h3>Änderungen am Funnel</h3><p>nur für dich sichtbar</p><span style="flex:1"></span><button class="btn sm noprint" data-a="chAdd">'+I('plus', 13)+'Änderung notieren</button></div><div class="cb">'
     + (log.length ? log.slice(0, 5).map(row).join('') + (log.length > 5 ? '<details class="chm"><summary>'+(log.length - 5)+' ältere anzeigen</summary>'+log.slice(5).map(row).join('')+'</details>' : '')
       : '<p class="sub" style="margin:0">Notiere größere Änderungen. Sie erscheinen im Diagramm, und du siehst die Conversion davor und danach.</p>')
@@ -45,13 +45,13 @@ function chHtml(f, daily){
 }
 function chModal(f, c){
   var today = dayKey(Date.now());
-  modal({title:c ? 'Notiz bearbeiten' : 'Änderung notieren', sub:'„'+f.name+'“', body:'<div class="fld"><label for="chd">Datum</label><input class="inp" type="date" id="chd" max="'+today+'" value="'+esc(c ? c.d : today)+'"></div><div class="fld"><label for="cht">Was hat sich geändert?</label><textarea class="inp" id="cht" rows="3" maxlength="400" placeholder="z. B. Auswahl der Ölung ergänzt">'+esc(c ? c.t : '')+'</textarea></div>',
+  modal({title:c ? 'Notiz bearbeiten' : 'Änderung notieren', sub:'„'+f.name+'“', body:'<div class="cmp-dt"><div class="fld"><label for="chd">Datum</label><input class="inp" type="date" id="chd" max="'+today+'" value="'+esc(c ? c.d : today)+'"></div><div class="fld"><label for="chh">Uhrzeit (optional)</label><input class="inp" type="time" id="chh" value="'+esc(c && c.h || '')+'"></div></div><div class="fld"><label for="cht">Was hat sich geändert?</label><textarea class="inp" id="cht" rows="3" maxlength="400" placeholder="z. B. Auswahl der Ölung ergänzt">'+esc(c ? c.t : '')+'</textarea></div>',
     foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
     onOpen:function(el, close){
       var t = el.querySelector('#cht'), d = el.querySelector('#chd'); setTimeout(function(){ t.focus(); }, 30);
       el.querySelector('[data-ok]').onclick = function(){
         var v = t.value.trim(), k = d.value; if(!v){ t.focus(); return; } if(!/^\d{4}-\d\d-\d\d$/.test(k) || k > today){ d.focus(); toast('Bitte ein Datum bis heute wählen'); return; }
-        var log = chLog(f).filter(function(x){ return !c || x.id !== c.id; }); log.unshift({id:c ? c.id : uid(), d:k, t:v}); chSet(f, log);
+        var log = chLog(f).filter(function(x){ return !c || x.id !== c.id; }); var it = {id:c ? c.id : uid(), d:k, t:v}, hh = el.querySelector('#chh').value; if(/^\d\d:\d\d/.test(hh)) it.h = hh.slice(0, 5); log.unshift(it); chSet(f, log);
         save(true); close(); render(); toast(c ? 'Notiz gespeichert' : 'Änderung notiert'); };
     }});
 }
@@ -113,7 +113,7 @@ function viewAnalytics(){
   if(nF && nF < AF.length) h += '<div class="seg amode akind noprint" role="group" aria-label="Bereich">'+[['lead','Leads','users'],['feedback','Feedback','msg']].map(function(k){ return '<button class="'+(S.akind === k[0] ? 'on' : '')+'" aria-pressed="'+(S.akind === k[0])+'" data-a="akind" data-v="'+k[0]+'">'+I(k[2], 14)+k[1]+'</button>'; }).join('')+'</div>';
   if(!VF.length) return h + '<div class="empty">Noch keine Funnels vorhanden.</div></div>';
   if(S.afid === 'all') return analyticsAll(VF, h, fb);
-  h += '<div class="seg amode" role="tablist"><button role="tab" class="'+(S.amode === 'smart' ? '' : 'on')+'" data-a="amode" data-v="" aria-selected="'+(S.amode !== 'smart')+'">'+I('chart', 14)+'Übersicht</button><button role="tab" class="'+(S.amode === 'smart' ? 'on' : '')+'" data-a="amode" data-v="smart" aria-selected="'+(S.amode === 'smart')+'">'+I('sparkles', 14)+'Smart Analytics</button></div>';
+  h += '<div class="seg amode" role="tablist"><button role="tab" class="'+(S.amode === 'smart' || S.amode === 'cmp' ? '' : 'on')+'" data-a="amode" data-v="" aria-selected="'+(S.amode !== 'smart' && S.amode !== 'cmp')+'">'+I('chart', 14)+'Übersicht</button><button role="tab" class="'+(S.amode === 'smart' ? 'on' : '')+'" data-a="amode" data-v="smart" aria-selected="'+(S.amode === 'smart')+'">'+I('sparkles', 14)+'Smart Analytics</button><button role="tab" class="'+(S.amode === 'cmp' ? 'on' : '')+'" data-a="amode" data-v="cmp" aria-selected="'+(S.amode === 'cmp')+'">'+I('split', 14)+'Vergleich</button></div>';
   loadInsights(f, '');
   var bySrc = (f._ins && f._ins.data && f._ins.data.bySource) || null;
   if(S.asrc && (!bySrc || !bySrc.length) && !(f._ins && f._ins.loading)) S.asrc = ''; /* Quelle ohne Daten (z. B. anderer Funnel): zurück auf alle */
@@ -124,6 +124,7 @@ function viewAnalytics(){
     h = h.replace('<button class="btn sm noprint" data-a="printReport"', '<select class="inp" style="width:200px;height:36px" id="asrc" aria-label="Quelle"><option value="">Alle Quellen</option>'+sopts.map(function(g){ return '<option value="'+esc(g)+'"'+(g===S.asrc?' selected':'')+'>'+esc(srcName(g))+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport"');
   }
   if(S.amode === 'smart') return h + smartHtml(f) + '</div>';
+  if(S.amode === 'cmp') return h + cmpHtml(f) + '</div>';
   var ls = leadsOf(f.id), st = f.stats;
   if(S.asrc) ls = ls.filter(function(l){ return leadSrcG(l) === S.asrc; });
   var avg = ls.length ? ls.reduce(function(a,l){ return a + (l.total||0); }, 0) / ls.length : 0;

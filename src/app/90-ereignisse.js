@@ -188,6 +188,11 @@ var ACT = {
   chDel:function(el){ var f = getF(S.afid); if(!f || !isAdmin()) return; var old = chLog(f).slice(); chSet(f, old.filter(function(x){ return x.id !== el.getAttribute('data-id'); })); save(true); render(); toast('Notiz gelöscht', 'Rückgängig', function(){ chSet(f, old); save(true); render(); }); },
   spell:function(el){ if(!isAdmin()) return; var x = spellFixes(scopedLeads()).filter(function(y){ return y.id === el.getAttribute('data-id'); })[0]; if(!x) return; var n = x.ls.length; confirmBox('Schreibweise angleichen?', '„'+x.from+'“ wird bei '+(n === 1 ? '1 Kontakt' : n+' Kontakten')+' zu „'+x.to+'“. Status und Notizen bleiben unverändert.', 'Angleichen', function(){ spellApply(x); save(true); render(); toast('Schreibweise angeglichen'); }); },
   amode:function(el){ S.amode = el.getAttribute('data-v') || ''; render(); },
+  cmpMode:function(el){ var f = getF(S.afid); if(!f) return; var c = cmpState(f); if(el.getAttribute('data-v') === 'free' && !c.a1){ var r = cmpRange(c, Date.now()); if(!r.err){ c.a1 = cmpInp(r.a[0]); c.a2 = cmpInp(r.a[1]); c.b1 = cmpInp(r.b[0]); c.b2 = cmpInp(r.b[1]); } } c.m = el.getAttribute('data-v'); cmpKeep(f); render(); },
+  cmpSpan:function(el){ var f = getF(S.afid); if(!f) return; cmpState(f).span = +el.getAttribute('data-v') || 0; cmpKeep(f); render(); },
+  cmpAt:function(el){ var f = getF(S.afid); if(!f) return; cmpState(f).at = el.getAttribute('data-v'); cmpKeep(f); render(); },
+  cmpRetry:function(){ var f = getF(S.afid); if(!f) return; f._cmp = {}; cmpPaint(f); },
+  chCmp:function(el){ var f = getF(S.afid), n = f && chLog(f).filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; if(!n) return; var c = cmpState(f); c.m = 'chg'; c.at = n.d + 'T' + (n.h || '00:00'); cmpKeep(f); S.amode = 'cmp'; render(); window.scrollTo(0, 0); },
   saDays:function(el){ S.adays = +el.getAttribute('data-v') || 30; render(); },
   saDev:function(el){ S.adev = el.getAttribute('data-v') || ''; render(); },
   saPg:function(el){ var tr = document.querySelector('.sa-track'), sl = tr ? tr.scrollLeft : 0; S.apg = el.getAttribute('data-id'); render();
@@ -351,6 +356,8 @@ document.addEventListener('change', function(e){
   if(el.id === 'cfun'){ S.cf.funnel = el.value; S.cf.code = 'all'; S.csel = {}; render(); return; }
   if(el.id === 'ccode'){ S.cf.code = el.value; S.csel = {}; render(); return; }
   if(el.id === 'afun'){ S.afid = el.value; render(); return; }
+  /* Zeitraum im Vergleich: nur das Ergebnis neu zeichnen, damit das Eingabefeld beim Tippen den Fokus behält */
+  if(el.hasAttribute && el.hasAttribute('data-cmp')){ var cf = getF(S.afid); if(!cf) return; cmpState(cf)[el.getAttribute('data-cmp')] = el.value; cmpKeep(cf); $$('.cmp-m .chip').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-v') === el.value); }); cmpPaint(cf); return; }
   if(el.id === 'asrc'){ S.asrc = el.value; render(); return; }
   if(el.id === 'fcl'){ S.fclient = el.value; render(); return; }
   if(el.hasAttribute && el.hasAttribute('data-fclient')){ var f0 = F(); snap(true); f0.clientId = el.value || null; if(!f0.clientId) f0.shared = false; touch(); renderRight(); toast(f0.clientId ? 'Kunde zugeordnet' : 'Zuordnung entfernt'); return; }
