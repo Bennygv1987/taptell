@@ -24,9 +24,11 @@ const INDUSTRIES = /*%%INDUSTRIES%%*/[];
 const STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
 const REASONS = ['Nummer falsch', 'Nicht erreichbar', 'Doppelt erhalten', 'Kein Interesse angefragt', 'Angaben falsch'];
 
-/* Bild je Branche (assets/icons3d) und Farbton der Fläche dahinter */
+/* Foto je Branche (assets/markt, 800 × 480), sonst 3D-Symbol (assets/icons3d) auf farbiger Fläche */
+const FOTO = {'Solar & Energie':'solar', 'Sanitär, Heizung, Klima':'bad', 'Garten- & Landschaftsbau':'garten', 'Elektro':'elektro', 'Möbel & Einrichtung':'wohnen', 'Bau & Ausbau':'bau'};
+const photo = b => '<img class="ph1" src="/assets/markt/' + FOTO[b] + '.webp" width="800" height="480" alt="" decoding="async" loading="lazy">';
 const PIC = {'Schreinerei & Tischlerei':['tools', 'apri'], 'Bau & Ausbau':['brick', 'apri'], 'Garten- & Landschaftsbau':['seedling', 'mint'], 'Solar & Energie':['sun', 'apri'], 'Sanitär, Heizung, Klima':['shower', 'sky'], 'Elektro':['bolt', 'apri'], 'Möbel & Einrichtung':['house', 'brand'], 'Immobilien':['key', 'apri'], 'Gastronomie':['coffee', 'rose'], 'Hotellerie':['bell', 'apri'], 'Freizeit & Tourismus':['flag', 'sky'], 'Einzelhandel':['cart', 'rose'], 'Gesundheit & Pflege':['heart', 'rose'], 'Beauty & Wellness':['sparkles', 'rose'], 'Fitness & Sport':['trophy', 'mint'], 'Automobil':['car', 'sky'], 'Dienstleistung':['handshake', 'brand'], 'Agentur':['rocket', 'brand']};
-const pic = (b, cls) => { const p = PIC[b] || ['briefcase', 'brand']; return '<span class="pic p-' + p[1] + (cls ? ' ' + cls : '') + '" aria-hidden="true"><img src="/assets/icons3d/' + p[0] + '.webp" width="96" height="96" alt="" decoding="async"></span>'; };
+const pic = (b, cls) => { const p = PIC[b] || ['briefcase', 'brand']; return '<span class="pic p-' + p[1] + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + (FOTO[b] ? photo(b) : '<img src="/assets/icons3d/' + p[0] + '.webp" width="96" height="96" alt="" decoding="async">') + '</span>'; };
 /* Wunschzeit für den Rückruf auf jetzt bezogen: „Jetzt gut erreichbar“, „Heute 17 bis 19 Uhr“, „Morgen …“ */
 function reach(cb, now){
   const t = String(cb || '').trim(); if(!t) return null;
@@ -183,8 +185,8 @@ function vMarkt(){
 }
 /* Angebot als Karte: Bild, Ort, drei Angaben, Erreichbarkeit, Preis */
 function offerCard(o){
-  return '<article class="oc' + (S.fresh && S.fresh.has(o.id) ? ' fresh' : '') + '" data-a="open" data-id="' + esc(o.id) + '">' + '<div class="och">' + pic(o.branch) + '<span class="oct">' + (Date.now() - Date.parse(o.created_at) < 36e5 ? '<em class="new">Neu</em>' : '') + (o.max === 1 ? '<em>Exklusiv</em>' : '<em>' + slots(o) + '</em>') + '</span>' + ring(o.score) + '</div>'
-    + '<div class="ocb"><h3><button data-a="open" data-id="' + esc(o.id) + '">' + esc(o.branch) + '</button></h3><p class="ocp">' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</p><ul>' + o.preview.slice(0, 3).map(x => '<li><span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></li>').join('') + '</ul></div>'
+  return '<article class="oc' + (S.fresh && S.fresh.has(o.id) ? ' fresh' : '') + '" data-a="open" data-id="' + esc(o.id) + '">' + '<div class="och">' + pic(o.branch, 'wide') + '<span class="oct">' + (Date.now() - Date.parse(o.created_at) < 36e5 ? '<em class="new">Neu</em>' : '') + (o.max === 1 ? '<em>Exklusiv</em>' : '<em>' + slots(o) + '</em>') + '</span></div>'
+    + '<div class="ocb"><div class="ocn"><div><h3><button data-a="open" data-id="' + esc(o.id) + '">' + esc(o.branch) + '</button></h3><p class="ocp">' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</p></div>' + ring(o.score) + '</div><ul>' + o.preview.slice(0, 3).map(x => '<li><span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></li>').join('') + '</ul></div>'
     + '<div class="ocr">' + (seal(o) || ways(o)) + reachHtml(o) + '</div><div class="ocf"><b>' + eur(o.price) + '</b><span class="btn pri">Ansehen</span></div></article>';
 }
 const hero = (av, title, meta, more) => '<div class="ldhero" style="--d:0">' + av + '<h2>' + esc(title) + '</h2><div class="ldmeta">' + meta.join('<span class="dot"></span>') + '</div>' + (more || '') + '</div>';
