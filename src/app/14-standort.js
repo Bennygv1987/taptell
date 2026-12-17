@@ -46,8 +46,9 @@ function leadLoc(l){
 }
 function clientLoc(l){
   var f = getF(l.funnelId), c = f && f.clientId ? clientById(f.clientId) : null;
-  if(!c || !(c.zip || c.city)) return null;
-  return {name:c.name, plz:c.zip || '', ort:c.city || '', text:[c.zip, c.city].filter(Boolean).join(' ')};
+  var d = (c && c.data) || {}, zip = String(d.zip || (c && c.zip) || '').trim(), city = String(d.city || (c && c.city) || '').trim();
+  if(!c || !(zip || city)) return null;
+  return {name:c.name, plz:zip, ort:city, text:[zip, city].filter(Boolean).join(' ')};
 }
 function locCoords(x){ if(!x) return Promise.resolve(null); return geoPlz(x.plz).then(function(p){ return p || (x.ort ? geoOrt(x.ort) : null); }); }
 

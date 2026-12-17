@@ -1928,8 +1928,8 @@ var dayKey = function(ts){ var d = new Date(ts); return d.getFullYear()+'-'+Stri
 
 function seed(){
   var d = {version:2, funnels:[], leads:[], clients:[], users:[], brand:T.theme('clean'), defaults:{webhook:''}, fonts:{google:[], uploaded:[]}, createdAt:Date.now()};
-  var c1 = {id:uid(), name:'Muster Holzbau GmbH', contact:'info@musterholzbau.de', street:'Holzweg 4', zip:'90402', city:'Nürnberg', logo:'', createdAt:Date.now()-25*864e5};
-  var c2 = {id:uid(), name:'Sonnig Solar KG', contact:'kontakt@sonnig-solar.de', street:'Sonnenallee 12', zip:'04109', city:'Leipzig', logo:'', createdAt:Date.now()-12*864e5};
+  var c1 = {id:uid(), name:'Muster Holzbau GmbH', contact:'info@musterholzbau.de', data:{street:'Holzweg 4', zip:'90402', city:'Nürnberg'}, logo:'', createdAt:Date.now()-25*864e5};
+  var c2 = {id:uid(), name:'Sonnig Solar KG', contact:'kontakt@sonnig-solar.de', data:{street:'Sonnenallee 12', zip:'04109', city:'Leipzig'}, logo:'', createdAt:Date.now()-12*864e5};
   d.clients = [c1, c2];
   d.users = [{id:uid(), email:'admin@demo.de', password:'demo', name:'Benjamin', role:'admin'}, {id:uid(), email:'kunde@musterholzbau.de', password:'demo', name:'Thomas Muster', role:'client', clientId:c1.id}];
   var f1 = T.newFunnel('terrasse'); f1.status = 'live'; f1.createdAt = Date.now() - 20*864e5;
@@ -3180,7 +3180,7 @@ function openLead(id, swap){
   var loc = leadLoc(l); if(loc) det.push([loc.kind === 'est' ? 'Standort (ungefähr)' : 'Standort', loc.text, 'geo']);
   if(l.durationSec) det.push(['Ausfülldauer', l.durationSec < 90 ? l.durationSec + ' Sek.' : Math.round(l.durationSec / 60) + ' Min.']);
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
-  h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span>'+I('right', 12)+'</button></div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
+  h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span>'+'</button></div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
   var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
   h += '<div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
   h += '</div></div>';
@@ -3578,8 +3578,9 @@ function leadLoc(l){
 }
 function clientLoc(l){
   var f = getF(l.funnelId), c = f && f.clientId ? clientById(f.clientId) : null;
-  if(!c || !(c.zip || c.city)) return null;
-  return {name:c.name, plz:c.zip || '', ort:c.city || '', text:[c.zip, c.city].filter(Boolean).join(' ')};
+  var d = (c && c.data) || {}, zip = String(d.zip || (c && c.zip) || '').trim(), city = String(d.city || (c && c.city) || '').trim();
+  if(!c || !(zip || city)) return null;
+  return {name:c.name, plz:zip, ort:city, text:[zip, city].filter(Boolean).join(' ')};
 }
 function locCoords(x){ if(!x) return Promise.resolve(null); return geoPlz(x.plz).then(function(p){ return p || (x.ort ? geoOrt(x.ort) : null); }); }
 

@@ -112,8 +112,8 @@ var dayKey = function(ts){ var d = new Date(ts); return d.getFullYear()+'-'+Stri
 
 function seed(){
   var d = {version:2, funnels:[], leads:[], clients:[], users:[], brand:T.theme('clean'), defaults:{webhook:''}, fonts:{google:[], uploaded:[]}, createdAt:Date.now()};
-  var c1 = {id:uid(), name:'Muster Holzbau GmbH', contact:'info@musterholzbau.de', street:'Holzweg 4', zip:'90402', city:'Nürnberg', logo:'', createdAt:Date.now()-25*864e5};
-  var c2 = {id:uid(), name:'Sonnig Solar KG', contact:'kontakt@sonnig-solar.de', street:'Sonnenallee 12', zip:'04109', city:'Leipzig', logo:'', createdAt:Date.now()-12*864e5};
+  var c1 = {id:uid(), name:'Muster Holzbau GmbH', contact:'info@musterholzbau.de', data:{street:'Holzweg 4', zip:'90402', city:'Nürnberg'}, logo:'', createdAt:Date.now()-25*864e5};
+  var c2 = {id:uid(), name:'Sonnig Solar KG', contact:'kontakt@sonnig-solar.de', data:{street:'Sonnenallee 12', zip:'04109', city:'Leipzig'}, logo:'', createdAt:Date.now()-12*864e5};
   d.clients = [c1, c2];
   d.users = [{id:uid(), email:'admin@demo.de', password:'demo', name:'Benjamin', role:'admin'}, {id:uid(), email:'kunde@musterholzbau.de', password:'demo', name:'Thomas Muster', role:'client', clientId:c1.id}];
   var f1 = T.newFunnel('terrasse'); f1.status = 'live'; f1.createdAt = Date.now() - 20*864e5;
