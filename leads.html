@@ -2433,10 +2433,9 @@ button.bwcv:active{transform:scale(.97)}
 .lsr.t-low,.hvs.t-low{--c:var(--rose);--cS:var(--roseS);--cT:var(--roseT);--cP:var(--roseP)}
 
 /* 1: Kennzahlen mit Glanz – nur beim ersten Laden */
-.kglow .hk .v{position:relative}
-.kglow .hk .v::after{content:"";position:absolute;inset:-4px -30% -4px auto;width:40%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--card) 85%,transparent),transparent);transform:translateX(-260%) skewX(-12deg);pointer-events:none}
-.kglow.hin .hk .v::after{animation:kSheen 900ms var(--ease-in-out) calc(var(--d,0ms) + 950ms) both}
-@keyframes kSheen{to{transform:translateX(260%) skewX(-12deg)}}
+.kglow .hk .v{--vc:var(--ink);background:linear-gradient(100deg,var(--vc) 42%,color-mix(in srgb,var(--vc) 30%,var(--card)) 50%,var(--vc) 58%) 100% 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
+.kglow.hin .hk .v{animation:kSheen 1000ms var(--ease-in-out) calc(var(--d,0ms) + 950ms) both}
+@keyframes kSheen{from{background-position:100% 0}to{background-position:0 0}}
 .kglow .hk .spk .l{stroke-dasharray:1;stroke-dashoffset:1}
 .kglow.hin .hk .spk .l{stroke-dashoffset:0;transition:stroke-dashoffset 1100ms var(--ease-out) calc(var(--d,0ms) + 250ms)}
 .kglow .hk .spk{filter:drop-shadow(0 2px 4px color-mix(in srgb,var(--t) 35%,transparent))}
@@ -2519,7 +2518,7 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 :root[data-tod="n"]{--tod1:color-mix(in srgb,var(--brand) 20%,transparent);--tod2:color-mix(in srgb,var(--sky) 12%,transparent)}
 
 @media (prefers-reduced-motion:reduce){
-  .kglow .hk .v::after{display:none}.kglow .hk .spk .l{stroke-dashoffset:0}.kglow.hin .hk .tr b{animation:none}
+  .kglow .hk .v{animation:none!important}.kglow .hk .spk .l{stroke-dashoffset:0}.kglow.hin .hk .tr b{animation:none}
   tr.lvin{animation:fxFade 400ms ease both}tr.lvin>td{animation:none}.hk.bump,.hk.bump::after{animation:none}
   .lsrf,.lsrh{animation:none}.lsd.lsdr0 .lsdr{animation:fxFade 300ms ease both}
   .hvc{transform:none}.hvs .f{animation:none}

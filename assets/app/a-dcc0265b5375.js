@@ -2836,9 +2836,8 @@ function homeMount(root){
   var slide = function(box, on, vertical){ var i = box && box.querySelector(':scope > i, :scope > .ul'); if(!i || !on) return; if(vertical) i.style.transform = 'translateY(' + on.offsetTop + 'px)'; else { i.style.width = on.offsetWidth + 'px'; i.style.transform = 'translateX(' + on.offsetLeft + 'px)'; } };
   slide(root.querySelector('.hseg'), root.querySelector('.hseg .on')); slide(root.querySelector('.htabs'), root.querySelector('.htabs .on'));
   var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + (el.getAttribute('data-suf') || ''); };
-  /* Erster Blick: Nach dem Laden wird die Seite oft gleich noch einmal gezeichnet (frische Daten aus dem Hintergrund).
-     Alles in den ersten 2 Sekunden zählt deshalb noch als erster Blick, sonst ginge die Einlauf-Animation verloren. */
-  var tNow = Date.now(); if(!S.homeSeen) S.homeSeen = tNow; var first = tNow - S.homeSeen < 2000;
+  /* Erster Blick: Einlauf-Animation. Frische Daten aus dem Hintergrund warten so lange (homeAnimUntil, 31-daten.js) */
+  var first = !S.homeSeen; S.homeSeen = true; if(first) S.homeAnimUntil = Date.now() + 1800;
   S.kpiLast = S.kpiLast || {};
   root.querySelectorAll('.hk .v[data-to]').forEach(function(el){
     var to = +el.getAttribute('data-to'), card = el.closest('.hk'), key = (S.hp || 'm') + '|' + scopeId() + '|' + ((card.querySelector('.lb') || {}).textContent || ''), prev = S.kpiLast[key]; S.kpiLast[key] = to;
@@ -8250,7 +8249,9 @@ async function finishFresh(u, C){
   if(S.view === 'editor' && !getF(S.fid)) S.view = 'funnels';
   /* Im Editor nicht neu aufbauen, wenn sich am offenen Funnel nichts geändert hat (Eingabefeld behält den Fokus) */
   var keepEd = C && S.view === 'editor' && (function(){ var a = (C.R.funnels || []).filter(function(r){ return r.id === S.fid; })[0], b = (R.funnels || []).filter(function(r){ return r.id === S.fid; })[0]; return a && b && JSON.stringify(a) === JSON.stringify(b); })();
-  if(keepEd) pubUi(); else render();
+  /* Startseite läuft gerade ein: nicht mittendrin neu zeichnen, sondern danach (wie bei neuen Eingängen) */
+  var animLeft = S.view === 'home' && C ? (S.homeAnimUntil || 0) - Date.now() : 0;
+  if(keepEd) pubUi(); else if(animLeft > 0) setTimeout(function(){ if(S.user && S.user.id === u.id){ LIVE.dirty = true; livePaint(); } }, animLeft); else render();
   if(STALE_SAVE){ STALE_SAVE = false; save(true); }
   loadPublished(); liveStart(); errLoad();
 }

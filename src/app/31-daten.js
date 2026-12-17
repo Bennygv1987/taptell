@@ -138,7 +138,9 @@ async function finishFresh(u, C){
   if(S.view === 'editor' && !getF(S.fid)) S.view = 'funnels';
   /* Im Editor nicht neu aufbauen, wenn sich am offenen Funnel nichts geändert hat (Eingabefeld behält den Fokus) */
   var keepEd = C && S.view === 'editor' && (function(){ var a = (C.R.funnels || []).filter(function(r){ return r.id === S.fid; })[0], b = (R.funnels || []).filter(function(r){ return r.id === S.fid; })[0]; return a && b && JSON.stringify(a) === JSON.stringify(b); })();
-  if(keepEd) pubUi(); else render();
+  /* Startseite läuft gerade ein: nicht mittendrin neu zeichnen, sondern danach (wie bei neuen Eingängen) */
+  var animLeft = S.view === 'home' && C ? (S.homeAnimUntil || 0) - Date.now() : 0;
+  if(keepEd) pubUi(); else if(animLeft > 0) setTimeout(function(){ if(S.user && S.user.id === u.id){ LIVE.dirty = true; livePaint(); } }, animLeft); else render();
   if(STALE_SAVE){ STALE_SAVE = false; save(true); }
   loadPublished(); liveStart(); errLoad();
 }
