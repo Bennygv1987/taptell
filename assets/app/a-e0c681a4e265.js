@@ -2836,7 +2836,9 @@ function homeMount(root){
   var slide = function(box, on, vertical){ var i = box && box.querySelector(':scope > i, :scope > .ul'); if(!i || !on) return; if(vertical) i.style.transform = 'translateY(' + on.offsetTop + 'px)'; else { i.style.width = on.offsetWidth + 'px'; i.style.transform = 'translateX(' + on.offsetLeft + 'px)'; } };
   slide(root.querySelector('.hseg'), root.querySelector('.hseg .on')); slide(root.querySelector('.htabs'), root.querySelector('.htabs .on'));
   var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + (el.getAttribute('data-suf') || ''); };
-  var first = !S.homeSeen; S.homeSeen = true;
+  /* Erster Blick: Nach dem Laden wird die Seite oft gleich noch einmal gezeichnet (frische Daten aus dem Hintergrund).
+     Alles in den ersten 2 Sekunden zählt deshalb noch als erster Blick, sonst ginge die Einlauf-Animation verloren. */
+  var tNow = Date.now(); if(!S.homeSeen) S.homeSeen = tNow; var first = tNow - S.homeSeen < 2000;
   S.kpiLast = S.kpiLast || {};
   root.querySelectorAll('.hk .v[data-to]').forEach(function(el){
     var to = +el.getAttribute('data-to'), card = el.closest('.hk'), key = (S.hp || 'm') + '|' + scopeId() + '|' + ((card.querySelector('.lb') || {}).textContent || ''), prev = S.kpiLast[key]; S.kpiLast[key] = to;
