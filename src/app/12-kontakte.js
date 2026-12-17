@@ -39,16 +39,17 @@ function viewContacts(){
   if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Kontakte')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Lead-Score</th>':'')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Lead-Score</th>':'')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
         + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
+        + ctCellsWide(l)
         + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
         + (showVal ? '<td class="cval r">'+(+l.total > 0 ? FP.money(l.total) : '<span class="dim">–</span>')+'</td>' : '')
         + (showSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
-        + '<td class="cwhen"><span class="hwhen'+(late?' late':'')+'">'+(late ? I('clock', 12)+'wartet '+(age < 1728e5 ? Math.floor(age / 36e5)+' Std.' : Math.floor(age / 864e5)+' Tage') : fmtRel(l.createdAt))+'</span></td>'
+        + '<td class="cwhen">'+whenCell(l, late)+'</td>'
         + '<td class="cst" data-stop>'+stPick(l)+'</td></tr>';
     });
     h += '</tbody></table></div>';

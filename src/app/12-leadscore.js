@@ -123,3 +123,15 @@ function setLeadSt(l, v, btn){
   l.status = v; S.ldDirty = true; save();
   if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); }
 }
+
+/* Breite Tabellen: E-Mail und Telefon als eigene Spalten, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
+function ctHeadWide(){ return '<th class="cmail">E-Mail</th><th class="ctel">Telefon</th>'; }
+function ctCellsWide(l){
+  var m = String(l.email || '').trim(), t = String(l.phone || '').trim();
+  return '<td class="cmail">'+(m ? '<a href="mailto:'+esc(m)+'" data-stop title="'+esc(m)+'">'+esc(m)+'</a>' : '<span class="dim">–</span>')+'</td>'
+    + '<td class="ctel">'+(t ? '<a href="tel:'+esc(t.replace(/[^\d+]/g, ''))+'" data-stop>'+esc(t)+'</a>' : '<span class="dim">–</span>')+'</td>';
+}
+function whenCell(l, late){
+  var age = Date.now() - l.createdAt;
+  return '<span class="hwhen'+(late ? ' late' : '')+'" title="'+fmtDT(l.createdAt)+'">'+(late ? I('clock', 12)+'wartet '+(age < 1728e5 ? Math.floor(age / 36e5)+' Std.' : Math.floor(age / 864e5)+' Tage') : fmtRel(l.createdAt))+'</span>';
+}

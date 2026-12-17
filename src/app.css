@@ -1379,8 +1379,8 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
 .main:has(.v3){background:var(--hbg)}
 .v3{max-width:1320px}
 /* Listen und Auswertungen nutzen auf großen Bildschirmen die ganze Breite */
-.v3.cts,.v3.fns,.v3.ana{max-width:none}
-@media (min-width:1600px){.v3.cts,.v3.fns,.v3.ana{padding-left:48px;padding-right:48px}}
+.v3.cts,.v3.fns,.v3.ana,.v3.home{max-width:none}
+@media (min-width:1600px){.v3.cts,.v3.fns,.v3.ana,.v3.home{padding-left:48px;padding-right:48px}}
 .v3 .ph h1{font-size:var(--fs-28);letter-spacing:-.025em}
 .v3 .ph p b{color:var(--ink);font-weight:600}
 .v3 .sp{flex:1}
@@ -1744,7 +1744,7 @@ button.hd.tdy .dt i{background:#fff}
 .hsel:active{transform:scale(.97)}
 .hsel:focus-visible{outline:none;box-shadow:var(--ring)}
 .hwhen.late{color:var(--warnT);font-weight:550}
-@media (max-width:1100px){.ctab .cans{display:none}}
+
 @media (max-width:760px){
   .ctb{padding:10px 14px}
   .ctb .inp{flex:1 1 140px;max-width:none}
@@ -2247,3 +2247,20 @@ button.bwcv:active{transform:scale(.97)}
 .stdd button:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.stb.chg .d{animation:none}.dd.stdd{animation:fade var(--dur-pop) ease}}
 .ldans + .bwst,.fbk-e .stb{min-width:0}
+
+/* E-Mail und Telefon: eigene Spalten, wenn die Tabelle breit genug ist; sonst steht die E-Mail unter dem Namen */
+.ccq{container-type:inline-size}
+.ctab .cmail,.ctab .ctel{display:none}
+.ctab .cmail a,.ctab .ctel a{color:var(--ink2);text-decoration:none;font-size:var(--fs-13);display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;border-radius:var(--r-xs);transition:color var(--dur-fast) ease}
+.ctab .ctel a{font-variant-numeric:tabular-nums}
+@media (hover:hover) and (pointer:fine){.ctab .cmail a:hover,.ctab .ctel a:hover{color:var(--brandT);text-decoration:underline;text-underline-offset:3px}}
+.ctab .cmail a:focus-visible,.ctab .ctel a:focus-visible{outline:none;box-shadow:var(--ring)}
+@container (min-width:1240px){
+  .ctab .cmail,.ctab .ctel{display:table-cell}
+  .ctab .hwho small.em{display:none}
+}
+.ctab.hom .cfn{max-width:240px}
+/* Spalten nach verfügbarem Platz der Tabelle, nicht nach Fenstergröße */
+@container (max-width:1000px){.ctab .cans{display:none}}
+@container (max-width:760px){.ctab .csc .lsh,.ctab .csc .lsw{display:none}.ctab th.csc,.ctab td.csc{width:110px;min-width:100px}.ctab .lsc{min-width:90px}}
+@container (max-width:620px){.ctab .cval,.ctab .cwhen{display:none}}
