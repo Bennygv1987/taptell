@@ -53,6 +53,7 @@ var ACT = {
   fmenu:function(el){ funnelMenu(el, el.getAttribute('data-id')); },
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
   lfile:function(el){ openLeadFile(el.getAttribute('data-p')); },
+  geo:function(el){ var l = db.leads.filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; if(l) openGeo(l); },
   bwst:function(el){ S.bw.status = el.getAttribute('data-v'); render(); },
   cstat:function(el){ S.cf.status = el.getAttribute('data-v'); S.csel = {}; render(); },
   ckind:function(el){ S.cf.kind = el.getAttribute('data-v'); S.cf.funnel = 'all'; S.cf.low = false; S.csel = {}; render(); },
