@@ -14,7 +14,8 @@ function viewContacts(){
   var counts = {}; STATUSES.forEach(function(s){ counts[s[0]] = KL.filter(function(l){ return l.status === s[0]; }).length; });
   var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[leadKind(l)]++; });
   var rates = KL.map(leadRate).filter(Boolean), avg = rates.length ? rates.reduce(function(a, r){ return a + r.v / r.max * 5; }, 0) / rates.length : 0;
-  var showRate = ls.some(function(l){ return leadRate(l); });
+  var showRate = ls.some(function(l){ return leadRate(l); }), showSc = ls.some(function(l){ return !isFb(l); }), showVal = ls.some(function(l){ return +l.total > 0; });
+  LS_CACHE = {};
   var wait = KL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
@@ -38,15 +39,17 @@ function viewContacts(){
   if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Kontakte')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+'<th class="hm cans">Antworten</th><th class="hm">Funnel · Herkunft</th><th>Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Lead-Score</th>':'')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
         + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
-        + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span></td>'
-        + '<td class="hm"><span class="hfn">'+esc(l.funnelName||'')+'</span><span class="horg">'+I(leadRef(l) ? 'qr' : 'link', 12)+esc(leadOrg(l))+'</span></td>'
-        + '<td data-stop><select class="hst hsel s-'+esc(l.status)+'" data-a="lstat" data-id="'+l.id+'" aria-label="Status">'+STATUSES.map(function(s){ return '<option value="'+s[0]+'"'+(l.status===s[0]?' selected':'')+'>'+s[1]+'</option>'; }).join('')+'</select><small class="hwhen'+(late?' late':'')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
+        + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
+        + (showVal ? '<td class="cval r">'+(+l.total > 0 ? FP.money(l.total) : '<span class="dim">–</span>')+'</td>' : '')
+        + (showSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
+        + '<td class="cwhen"><span class="hwhen'+(late?' late':'')+'">'+(late ? I('clock', 12)+'wartet '+(age < 1728e5 ? Math.floor(age / 36e5)+' Std.' : Math.floor(age / 864e5)+' Tage') : fmtRel(l.createdAt))+'</span></td>'
+        + '<td class="cst" data-stop>'+stPick(l)+'</td></tr>';
     });
     h += '</tbody></table></div>';
   }
@@ -61,6 +64,7 @@ function contactsMount(root, seen){
   if(ul && on){ ul.style.width = on.offsetWidth + 'px'; ul.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
   var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + (el.getAttribute('data-suf') || ''); };
   var first = !S[seen]; S[seen] = true;
+  root.querySelectorAll('.lsc').forEach(function(el, i){ if(first && !reduce) el.style.setProperty('--i', Math.min(i, 16)); else el.classList.add('seen'); });
   root.querySelectorAll('.hk .v[data-to]').forEach(function(el){ var to = +el.getAttribute('data-to'); if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
   if(first){ var els = []; Array.prototype.forEach.call(root.children, function(c){ if(c.classList.contains('hks')) els.push.apply(els, c.children); else els.push(c); });
     root.classList.add('hanim'); els.forEach(function(el, i){ el.classList.add('hrv'); el.style.setProperty('--d', Math.min(i, 6) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); setTimeout(function(){ root.classList.add('hin'); }, 150); }
@@ -115,6 +119,7 @@ function openLead(id, swap){
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
   h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+s[1]+'</button>'; }).join('')+'</div></div>';
+  if(!fb && !isBw(l)) h += '<div class="ldsec"'+D()+'><h3>Lead-Score</h3>'+scoreDetail(leadScore(l))+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
   var rows = fields.map(function(x){

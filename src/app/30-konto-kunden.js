@@ -133,7 +133,7 @@ function viewCustomers(){
 }
 function clientModal(id, tab){
   var c = clientById(id); if(!c) return;
-  tab = tab || 'funnels';
+  tab = tab || 'funnels'; var umode = 'invite';
   var body = function(){
     var fs = db.funnels.filter(function(f){ return f.clientId === c.id; }), free = db.funnels.filter(function(f){ return !f.clientId; });
     var us = (db.users||[]).filter(function(u){ return u.clientId === c.id; });
@@ -144,8 +144,12 @@ function clientModal(id, tab){
       t += fs.length ? fs.map(function(f){ return '<div class="crow"><div style="flex:1;min-width:0"><b>'+esc(f.name)+'</b><div class="sub">'+f.pages.length+' Seiten · '+leadsOf(f.id).length+' Anfragen · '+(f.status==='live'?'Live':'Entwurf')+'</div></div><label class="tgl" style="margin:0;gap:10px"><span style="font-size:var(--fs-13);color:var(--ink2)">'+(f.shared?'Freigeschaltet':'Gesperrt')+'</span><input type="checkbox" data-cshare="'+f.id+'"'+(f.shared?' checked':'')+'><span class="sw"></span></label><button class="ibtn" data-cedit="'+f.id+'" title="Bearbeiten">'+I('edit')+'</button><button class="ibtn" data-cunassign="'+f.id+'" title="Zuordnung entfernen">'+I('x')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Diesem Kunden ist noch kein Funnel zugeordnet.</p>';
       t += '<div style="display:flex;gap:8px;margin-top:14px"><select class="inp" id="cassign"><option value="">Funnel zuordnen …</option>'+free.map(function(f){ return '<option value="'+f.id+'">'+esc(f.name)+'</option>'; }).join('')+'</select><button class="btn" data-cassign>'+I('plus',14)+'Zuordnen</button></div><p class="hint">Nur freigeschaltete Funnels samt Anfragen und Analytics sind im Kundenlogin sichtbar. Bearbeiten kannst nur du als Admin.</p>';
     } else if(tab === 'users'){
-      t += us.length ? us.map(function(u){ return '<div class="crow">'+avatar(u.name||u.email, u.avatar)+'<div style="flex:1;min-width:0"><b>'+esc(u.name||'–')+'</b><div class="sub">'+esc(u.email)+(REMOTE?'':' · Passwort: <code>'+esc(u.password)+'</code>')+'</div></div>'+'<button class="btn sm" data-uedit="'+u.id+'">'+I('edit',13)+'Bearbeiten</button>'+(REMOTE?'<button class="btn sm" data-ureset="'+u.id+'">Passwort-Link senden</button>':'')+'<button class="ibtn" data-udel="'+u.id+'" title="Zugang löschen">'+I('trash')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Noch keine Logins für diesen Kunden.</p>';
-      t += '<div class="dsec">Neuen Login anlegen</div><div class="row2"><div class="fld"><label>Name</label><input class="inp" id="uname" placeholder="Max Mustermann"></div><div class="fld"><label>E-Mail</label><input class="inp" id="umail" type="email" placeholder="max@kunde.de"></div></div><button class="btn pri" data-uadd>'+I(REMOTE?'send':'plus',14)+(REMOTE?'Einladung senden':'Login anlegen')+'</button><p class="hint">'+(REMOTE?'Der Kunde erhält eine E-Mail und legt beim ersten Login sein Passwort fest.':'Demo-Modus: Es wird ein Passwort erzeugt, das du dem Kunden mitteilst.')+'</p>';
+      t += us.length ? us.map(function(u){ return '<div class="crow">'+avatar(u.name||u.email, u.avatar)+'<div style="flex:1;min-width:0"><b>'+esc(u.name||'–')+'</b><div class="sub">'+esc(u.email)+(REMOTE?'':' · Passwort: <code>'+esc(u.password)+'</code>')+'</div></div>'+'<button class="btn sm" data-uedit="'+u.id+'">'+I('edit',13)+'Bearbeiten</button>'+(REMOTE?'<button class="btn sm" data-upw="'+u.id+'">Passwort festlegen</button><button class="btn sm" data-ureset="'+u.id+'">Passwort-Link senden</button>':'')+'<button class="ibtn" data-udel="'+u.id+'" title="Zugang löschen">'+I('trash')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Noch keine Logins für diesen Kunden.</p>';
+      var pwm = umode === 'pw';
+      t += '<div class="dsec">Neuen Login anlegen</div><div class="seg useg" role="group" aria-label="Art des Zugangs"><button type="button" class="'+(pwm?'':'on')+'" data-umode="invite" aria-pressed="'+!pwm+'">'+(REMOTE?'Per E-Mail einladen':'Passwort erzeugen')+'</button><button type="button" class="'+(pwm?'on':'')+'" data-umode="pw" aria-pressed="'+pwm+'">Passwort selbst festlegen</button></div>'
+        + '<div class="row2"><div class="fld"><label>Name</label><input class="inp" id="uname" placeholder="Max Mustermann"></div><div class="fld"><label>E-Mail</label><input class="inp" id="umail" type="email" placeholder="max@kunde.de"></div></div>'
+        + (pwm ? '<div class="fld"><label>Passwort</label><div class="upwrow"><input class="inp" id="upass" type="text" autocomplete="new-password" spellcheck="false" minlength="8" value="'+esc(genPw())+'"><button type="button" class="btn" data-upgen title="Neues Passwort vorschlagen">'+I('refresh',14)+'Neu</button><button type="button" class="btn" data-upcopy title="Passwort kopieren">'+I('copy',14)+'</button></div></div>' : '')
+        + '<button class="btn pri" data-uadd>'+I(REMOTE && !pwm?'send':'plus',14)+(REMOTE && !pwm?'Einladung senden':'Login anlegen')+'</button><p class="hint">'+(pwm ? 'Mindestens 8 Zeichen. Teile E-Mail und Passwort dem Kunden selbst mit, es geht keine E-Mail raus. Gespeichert wird das Passwort nur verschlüsselt.' : REMOTE?'Der Kunde erhält eine E-Mail und legt beim ersten Login sein Passwort fest.':'Demo-Modus: Es wird ein Passwort erzeugt, das du dem Kunden mitteilst.')+'</p>';
     } else {
       var d = c.data || {}, fi = function(k, label, ph, type){ return '<div class="fld"><label>'+label+'</label><input class="inp" data-cd="'+k+'" value="'+esc(d[k]||'')+'" placeholder="'+esc(ph||'')+'"'+(type?' type="'+type+'"':'')+'></div>'; };
       t += '<div class="dsec" style="margin-top:0">Firma</div><div class="row2"><div class="fld"><label>Firmenname</label><input class="inp" data-cf="name" value="'+esc(c.name)+'"></div><div class="fld"><label>Branche</label><select class="inp" data-cd="industry"><option value="">Bitte wählen</option>'+INDUSTRIES.map(function(x){ return '<option'+(d.industry===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div></div>'
@@ -171,7 +175,11 @@ function clientModal(id, tab){
         else if((x = e.target.closest('[data-cunassign]'))){ var f = getF(x.getAttribute('data-cunassign')); f.clientId = null; f.shared = false; save(); re(); }
         else if(e.target.closest('[data-cassign]')){ var v = el.querySelector('#cassign').value; if(!v) return; var f2 = getF(v); f2.clientId = c.id; f2.shared = true; save(); toast('„'+f2.name+'“ zugeordnet und freigeschaltet'); re(); }
         else if(e.target.closest('[data-viewas]')){ close(); viewAs(c.id); }
-        else if(e.target.closest('[data-uadd]')){ addUser(c, el.querySelector('#uname').value.trim(), el.querySelector('#umail').value.trim().toLowerCase(), re); }
+        else if((x = e.target.closest('[data-umode]'))){ var nm = el.querySelector('#uname').value, ml = el.querySelector('#umail').value; umode = x.getAttribute('data-umode'); re(); el.querySelector('#uname').value = nm; el.querySelector('#umail').value = ml; }
+        else if(e.target.closest('[data-upgen]')){ el.querySelector('#upass').value = genPw(); }
+        else if(e.target.closest('[data-upcopy]')){ copyText(el.querySelector('#upass').value, 'Passwort kopiert'); }
+        else if((x = e.target.closest('[data-upw]'))){ var pu = (db.users||[]).filter(function(y){ return y.id === x.getAttribute('data-upw'); })[0]; if(pu) setUserPw(pu); }
+        else if(e.target.closest('[data-uadd]')){ var upi = el.querySelector('#upass'); addUser(c, el.querySelector('#uname').value.trim(), el.querySelector('#umail').value.trim().toLowerCase(), re, upi ? upi.value : null); }
         else if((x = e.target.closest('[data-uedit]'))){ var eu = (db.users||[]).filter(function(y){ return y.id === x.getAttribute('data-uedit'); })[0]; if(eu) profileModal(eu, re); }
         else if((x = e.target.closest('[data-udel]'))){ var uid_ = x.getAttribute('data-udel'); confirmBox('Login löschen?','Der Zugang wird dauerhaft entfernt.','Löschen',function(){ removeUser(uid_, re); }, true); }
         else if((x = e.target.closest('[data-ureset]'))){ var u = (db.users||[]).filter(function(y){ return y.id === x.getAttribute('data-ureset'); })[0]; sb.auth.resetPasswordForEmail(u.email, {redirectTo:location.origin + location.pathname}).then(function(r){ toast(r.error ? r.error.message : 'Link an '+u.email+' gesendet'); }); }
@@ -198,14 +206,28 @@ function newClient(){
       setTimeout(function(){ el.querySelector('#ncn').focus(); }, 30);
     }});
 }
-function genPw(){ var a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for(var i=0;i<10;i++) s += a[Math.floor(Math.random()*a.length)]; return s; }
-function addUser(c, name, email, cb){
+function genPw(){ var a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '', r = new Uint32Array(12); crypto.getRandomValues(r); for(var i=0;i<12;i++) s += a[r[i] % a.length]; return s; }
+/* Passwort eines bestehenden Kundenlogins selbst festlegen (Edge Function invite-user, Aktion password) */
+function setUserPw(u){
+  modal({title:'Passwort festlegen', sub:u.email, body:'<div class="fld"><label>Neues Passwort</label><div class="upwrow"><input class="inp" id="npw" type="text" autocomplete="new-password" spellcheck="false" value="'+esc(genPw())+'"><button type="button" class="btn" data-g title="Neues Passwort vorschlagen">'+I('refresh',14)+'Neu</button><button type="button" class="btn" data-c title="Passwort kopieren">'+I('copy',14)+'</button></div></div><p class="hint">Mindestens 8 Zeichen. Das alte Passwort gilt danach nicht mehr.</p>',
+    foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
+    onOpen:function(el, close){
+      var i = el.querySelector('#npw');
+      el.querySelector('[data-g]').onclick = function(){ i.value = genPw(); };
+      el.querySelector('[data-c]').onclick = function(){ copyText(i.value, 'Passwort kopiert'); };
+      el.querySelector('[data-ok]').onclick = function(){ var v = i.value; if(v.length < 8) return toast('Bitte mindestens 8 Zeichen');
+        if(!REMOTE){ u.password = v; save(); close(); toast('Passwort gespeichert'); return; }
+        sb.functions.invoke('invite-user', {body:{action:'password', user_id:u.id, password:v}}).then(function(r){ var err = r.error || (r.data && r.data.error); if(err) return toast('Speichern fehlgeschlagen: ' + (err.message || err)); close(); toast('Passwort gespeichert'); }); };
+    }});
+}
+function addUser(c, name, email, cb, pw){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return toast('Bitte gültige E-Mail eingeben');
   if((db.users||[]).some(function(u){ return u.email.toLowerCase() === email; })) return toast('Diese E-Mail hat bereits einen Zugang');
-  if(!REMOTE){ var u = {id:uid(), email:email, name:name, role:'client', clientId:c.id, password:genPw()}; db.users.push(u); save(); toast('Login angelegt'); if(cb) cb(); return; }
-  sb.functions.invoke('invite-user', {body:{email:email, name:name, client_id:c.id, redirectTo:location.origin + location.pathname}}).then(function(r){
-    var err = r.error || (r.data && r.data.error); if(err) return toast('Einladung fehlgeschlagen: ' + (err.message || err));
-    var p = r.data.profile; db.users.push({id:p.id, email:p.email, name:p.name, role:'client', clientId:p.client_id}); toast('Einladung an '+email+' gesendet'); if(cb) cb();
+  if(pw != null && pw.length < 8) return toast('Das Passwort braucht mindestens 8 Zeichen');
+  if(!REMOTE){ var u = {id:uid(), email:email, name:name, role:'client', clientId:c.id, password:pw || genPw()}; db.users.push(u); save(); toast('Login angelegt'); if(cb) cb(); return; }
+  sb.functions.invoke('invite-user', {body:pw != null ? {action:'create', email:email, name:name, client_id:c.id, password:pw} : {email:email, name:name, client_id:c.id, redirectTo:location.origin + location.pathname}}).then(function(r){
+    var err = r.error || (r.data && r.data.error); if(err) return toast((pw != null ? 'Anlegen' : 'Einladung')+' fehlgeschlagen: ' + (err.message || err));
+    var p = r.data.profile; db.users.push({id:p.id, email:p.email, name:p.name, role:'client', clientId:p.client_id}); toast(pw != null ? 'Login für '+email+' angelegt' : 'Einladung an '+email+' gesendet'); if(cb) cb();
   });
 }
 function removeUser(id, cb){

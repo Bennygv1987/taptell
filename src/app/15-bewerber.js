@@ -45,7 +45,7 @@ function viewBewerber(){
       h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || 'Unbekannt')+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(l.phone || l.email || '–')+'</small></div></div></td>'
         + '<td class="hm cans">'+(tags.length ? '<span class="bwtags">'+tags.map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>' : '<span class="dim">–</span>')+'</td>'
         + '<td class="hm"'+(fl.length && fl[0].file ? ' data-stop' : '')+'>'+(fl.length ? (fl[0].file ? '<button type="button" class="bwcv" data-a="lfile" data-p="'+esc(fl[0].file)+'" title="'+esc(fl[0].value)+' öffnen">' : '<span class="bwcv" title="'+esc(fl[0].value)+'">')+(fl[0].image ? '<i style="background-image:url(&quot;'+fl[0].image+'&quot;)"></i>' : I('clip', 13))+'<span>'+esc(fl[0].value)+'</span>'+(fl[0].file ? '</button>' : '</span>') : '<span class="dim">–</span>')+'</td>'
-        + '<td data-stop><select class="hst hsel s-'+esc(l.status)+'" data-a="lstat" data-id="'+l.id+'" aria-label="Status">'+BW_ST.map(function(s){ return '<option value="'+s[0]+'"'+(l.status === s[0] ? ' selected' : '')+'>'+s[1]+'</option>'; }).join('')+'</select><small class="hwhen'+(late ? ' late' : '')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
+        + '<td data-stop>'+stPick(l)+'<small class="hwhen'+(late ? ' late' : '')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
     });
     h += '</tbody></table></div>';
   }

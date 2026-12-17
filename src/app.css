@@ -1378,6 +1378,9 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
    Bewegung: einmalige, kurze Einblendung, Zahlen zählen hoch, Kurven zeichnen sich; danach Ruhe. */
 .main:has(.v3){background:var(--hbg)}
 .v3{max-width:1320px}
+/* Listen und Auswertungen nutzen auf großen Bildschirmen die ganze Breite */
+.v3.cts,.v3.fns,.v3.ana{max-width:none}
+@media (min-width:1600px){.v3.cts,.v3.fns,.v3.ana{padding-left:48px;padding-right:48px}}
 .v3 .ph h1{font-size:var(--fs-28);letter-spacing:-.025em}
 .v3 .ph p b{color:var(--ink);font-weight:600}
 .v3 .sp{flex:1}
@@ -1733,7 +1736,7 @@ button.hd.tdy .dt i{background:#fff}
 .ctab th.cb,.ctab td.cb{width:20px;padding-right:0}
 .ctab tbody tr.sel{background:var(--brandS)}
 .ctab .rtx{display:block;margin-top:3px;color:var(--mut);font-size:var(--fs-12)}
-.csum{display:block;max-width:clamp(120px,18vw,300px);overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:var(--fs-13)}
+.csum{display:block;max-width:clamp(120px,22vw,520px);overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:var(--fs-13)}
 .ctab .dim{color:var(--mut)}
 .ctab .hwho small{max-width:240px}
 .ctab .mr{display:none}
@@ -2159,3 +2162,88 @@ button.bwcv{border:0;font:inherit;font-size:var(--fs-12);font-weight:600;cursor:
 button.bwcv:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){button.bwcv:hover{background:var(--brandL)}}
 .ldans .ldfile{display:flex;width:fit-content;margin-top:8px}
+/* Kundenlogin: Art des Zugangs und Passwortzeile */
+.useg{margin-bottom:12px}
+.upwrow{display:flex;gap:8px}
+.upwrow .inp{flex:1;min-width:0;font-family:var(--mono,ui-monospace,monospace);letter-spacing:.02em}
+
+/* Lead-Score: Linie mit Lichtkante, wächst beim ersten Öffnen von links */
+.ctab th.csc,.ctab td.csc{width:168px;min-width:150px}
+.ctab th.cwhen,.ctab td.cwhen{width:110px}
+.ctab th.cst,.ctab td.cst{width:142px}
+.ctab .cval{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.ctab .cfn{display:block;margin-top:3px;color:var(--mut);font-size:var(--fs-12);max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.ctab .hwhen{margin:0;padding:0;display:inline-flex;align-items:center;gap:5px}
+.lsc{--c:var(--brand);--cS:var(--brandS);--cT:var(--brandT);display:flex;flex-direction:column;gap:6px;min-width:130px}
+.lsc.t-top,.lsd.t-top{--c:var(--mint);--cS:var(--mintS);--cT:var(--mintT)}
+.lsc.t-gut,.lsd.t-gut{--c:var(--brand);--cS:var(--brandS);--cT:var(--brandT)}
+.lsc.t-mid,.lsd.t-mid{--c:var(--apri);--cS:var(--apriS);--cT:var(--apriT)}
+.lsc.t-low,.lsd.t-low{--c:var(--rose);--cS:var(--roseS);--cT:var(--roseT)}
+.lsr{display:flex;align-items:baseline;gap:7px;line-height:1}
+.lsr b{font-size:var(--fs-14);font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--ink)}
+.lsl{font-size:var(--fs-11);font-weight:600;color:var(--cT)}
+.lsw{margin-left:auto;display:inline-flex;gap:3px}
+.lsw i{width:18px;height:18px;border-radius:var(--r-pill);display:grid;place-items:center;color:var(--n400);background:var(--n100);opacity:.55}
+.lsw i.on{color:var(--cT);background:var(--cS);opacity:1}
+.lsw .i{width:11px;height:11px}
+.lst{position:relative;display:block;height:6px;border-radius:var(--r-pill);background:var(--n100);box-shadow:inset 0 1px 1px rgba(9,9,11,.06);overflow:hidden}
+.lsf{position:absolute;inset:0 auto 0 0;width:calc(var(--v) * 1%);min-width:6px;border-radius:inherit;overflow:hidden;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,var(--card)),var(--c));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(9,9,11,.12)}
+/* Lichtkante: heller Rand am Ende der Linie */
+.lsf::after{content:"";position:absolute;top:0;right:0;bottom:0;width:8px;border-radius:inherit;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85));filter:blur(.5px)}
+/* Glanz, der einmal über die Linie läuft */
+.lsf::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.7) 50%,transparent 70%);transform:translateX(-110%)}
+.lsh{font-size:var(--fs-11);color:var(--mut);line-height:1}
+:root[data-theme="dark"] .lst{background:var(--n150);box-shadow:none}
+:root[data-theme="dark"] .lsf{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 10px -2px color-mix(in srgb,var(--c) 70%,transparent)}
+:root[data-theme="dark"] .lsf::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.7))}
+.lsc .lsf{animation:lsGrow 720ms var(--ease-out) both;animation-delay:calc(var(--i,0) * 22ms + 140ms)}
+.lsc .lsf::before{animation:lsSheen 900ms var(--ease-out) both;animation-delay:calc(var(--i,0) * 22ms + 700ms)}
+.lsc.seen .lsf,.lsc.seen .lsf::before{animation:none}
+@keyframes lsGrow{from{clip-path:inset(0 100% 0 0 round 99px)}to{clip-path:inset(0 0 0 0 round 99px)}}
+@keyframes lsSheen{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@media (hover:hover) and (pointer:fine){.ctab tbody tr:hover .lsc .lsf::before{animation:lsSheen 700ms var(--ease-out) both}}
+@media (prefers-reduced-motion:reduce){
+  .lsc .lsf{animation:fade 300ms ease both}.lsc .lsf::before,.ctab tbody tr:hover .lsc .lsf::before{animation:none}
+}
+/* Aufschlüsselung im Lead-Fenster */
+.lsd{display:flex;flex-direction:column;gap:2px}
+.lsdh{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.lsdv{width:44px;height:44px;border-radius:var(--r-lg);display:grid;place-items:center;font-size:var(--fs-18);font-weight:700;font-variant-numeric:tabular-nums;background:var(--cS);color:var(--cT);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.lsdh b{display:block;font-size:var(--fs-13)}.lsdh small{color:var(--mut);font-size:var(--fs-12)}
+.lsdr{display:grid;grid-template-columns:72px minmax(0,1fr) 42px;align-items:center;column-gap:10px;padding:5px 0}
+.lsdr .lst{height:5px}
+.lsdr .lsf{animation:lsGrow 600ms var(--ease-out) both}
+.lsdl{font-size:var(--fs-12);font-weight:550}
+.lsdp{font-size:var(--fs-12);color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.lsdr small{grid-column:2 / 4;color:var(--mut);font-size:var(--fs-11);margin-top:3px}
+@media (prefers-reduced-motion:reduce){.lsdr .lsf{animation:fade 300ms ease both}}
+
+/* Status: eigener Knopf mit Menü statt Browser-Auswahl */
+.stb{--c:var(--n400);--cS:var(--n100);--cT:var(--ink2);display:inline-flex;align-items:center;gap:7px;height:28px;min-width:124px;padding:0 8px 0 10px;border:1px solid color-mix(in srgb,var(--c) 22%,transparent);border-radius:var(--r-pill);background:var(--cS);color:var(--cT);font:inherit;font-size:var(--fs-12);font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease,box-shadow var(--dur-fast) ease}
+.stb .d,.stdd .d{width:7px;height:7px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent)}
+.stb .t{flex:1;text-align:left}
+.stb .i{width:12px;height:12px;opacity:.55;transition:transform var(--dur-pop) var(--ease-out),opacity var(--dur-fast) ease}
+.stb[aria-expanded="true"] .i{transform:rotate(180deg);opacity:1}
+.stb[aria-expanded="true"]{box-shadow:var(--ring)}
+.stb:active{transform:scale(.97)}
+.stb:focus-visible{outline:none;box-shadow:var(--ring)}
+@media (hover:hover) and (pointer:fine){.stb:hover{border-color:color-mix(in srgb,var(--c) 45%,transparent)}.stb:hover .i{opacity:1}}
+[data-s="neu"]{--c:var(--brand);--cS:var(--brandS);--cT:var(--brandT)}
+[data-s="kontaktiert"]{--c:var(--sky);--cS:var(--skyS);--cT:var(--skyT)}
+[data-s="angebot"]{--c:var(--apri);--cS:var(--apriS);--cT:var(--apriT)}
+[data-s="gewonnen"],[data-s="erledigt"]{--c:var(--mint);--cS:var(--mintS);--cT:var(--mintT)}
+[data-s="verloren"]{--c:var(--bad);--cS:var(--badS);--cT:var(--badT)}
+.stb.chg .d{animation:stPing 520ms var(--ease-out)}
+@keyframes stPing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 50%,transparent)}100%{box-shadow:0 0 0 8px color-mix(in srgb,var(--c) 0%,transparent)}}
+.stdd{transform-origin:top left;min-width:150px;padding:4px}
+.stdd.up{transform-origin:bottom left}
+.stdd button{gap:10px;font-weight:550;transition:background-color var(--dur-fast) ease}
+.stdd button .i{margin-left:auto;width:14px;height:14px;color:var(--cT)}
+.stdd button[aria-checked="true"]{background:var(--cS);color:var(--cT)}
+.stdd button:focus-visible{outline:none;background:var(--n100)}
+.stdd button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.stb.chg .d{animation:none}.dd.stdd{animation:fade var(--dur-pop) ease}}
+.ldans + .bwst,.fbk-e .stb{min-width:0}

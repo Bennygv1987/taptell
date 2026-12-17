@@ -3040,7 +3040,8 @@ function viewContacts(){
   var counts = {}; STATUSES.forEach(function(s){ counts[s[0]] = KL.filter(function(l){ return l.status === s[0]; }).length; });
   var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[leadKind(l)]++; });
   var rates = KL.map(leadRate).filter(Boolean), avg = rates.length ? rates.reduce(function(a, r){ return a + r.v / r.max * 5; }, 0) / rates.length : 0;
-  var showRate = ls.some(function(l){ return leadRate(l); });
+  var showRate = ls.some(function(l){ return leadRate(l); }), showSc = ls.some(function(l){ return !isFb(l); }), showVal = ls.some(function(l){ return +l.total > 0; });
+  LS_CACHE = {};
   var wait = KL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
@@ -3064,15 +3065,17 @@ function viewContacts(){
   if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Kontakte')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+'<th class="hm cans">Antworten</th><th class="hm">Funnel · Herkunft</th><th>Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Lead-Score</th>':'')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
         + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
-        + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span></td>'
-        + '<td class="hm"><span class="hfn">'+esc(l.funnelName||'')+'</span><span class="horg">'+I(leadRef(l) ? 'qr' : 'link', 12)+esc(leadOrg(l))+'</span></td>'
-        + '<td data-stop><select class="hst hsel s-'+esc(l.status)+'" data-a="lstat" data-id="'+l.id+'" aria-label="Status">'+STATUSES.map(function(s){ return '<option value="'+s[0]+'"'+(l.status===s[0]?' selected':'')+'>'+s[1]+'</option>'; }).join('')+'</select><small class="hwhen'+(late?' late':'')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
+        + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
+        + (showVal ? '<td class="cval r">'+(+l.total > 0 ? FP.money(l.total) : '<span class="dim">–</span>')+'</td>' : '')
+        + (showSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
+        + '<td class="cwhen"><span class="hwhen'+(late?' late':'')+'">'+(late ? I('clock', 12)+'wartet '+(age < 1728e5 ? Math.floor(age / 36e5)+' Std.' : Math.floor(age / 864e5)+' Tage') : fmtRel(l.createdAt))+'</span></td>'
+        + '<td class="cst" data-stop>'+stPick(l)+'</td></tr>';
     });
     h += '</tbody></table></div>';
   }
@@ -3087,6 +3090,7 @@ function contactsMount(root, seen){
   if(ul && on){ ul.style.width = on.offsetWidth + 'px'; ul.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
   var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + (el.getAttribute('data-suf') || ''); };
   var first = !S[seen]; S[seen] = true;
+  root.querySelectorAll('.lsc').forEach(function(el, i){ if(first && !reduce) el.style.setProperty('--i', Math.min(i, 16)); else el.classList.add('seen'); });
   root.querySelectorAll('.hk .v[data-to]').forEach(function(el){ var to = +el.getAttribute('data-to'); if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
   if(first){ var els = []; Array.prototype.forEach.call(root.children, function(c){ if(c.classList.contains('hks')) els.push.apply(els, c.children); else els.push(c); });
     root.classList.add('hanim'); els.forEach(function(el, i){ el.classList.add('hrv'); el.style.setProperty('--d', Math.min(i, 6) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); setTimeout(function(){ root.classList.add('hin'); }, 150); }
@@ -3141,6 +3145,7 @@ function openLead(id, swap){
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
   h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+s[1]+'</button>'; }).join('')+'</div></div>';
+  if(!fb && !isBw(l)) h += '<div class="ldsec"'+D()+'><h3>Lead-Score</h3>'+scoreDetail(leadScore(l))+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
   var rows = fields.map(function(x){
@@ -3214,6 +3219,131 @@ function closeLead(){
   if(bg){ bg.classList.add('out'); setTimeout(function(){ bg.remove(); }, 220); }
   if(S.ldDirty && (S.view === 'contacts' || S.view === 'bewerber' || S.view === 'feedback' || S.view === 'home')){ S.ldDirty = false; render(); }
   if(had){ var row = $$('#main [data-a="lead"]').filter(function(x){ return x.dataset.id === lid && x.tabIndex >= 0; })[0]; if(row) row.focus({preventScroll:true}); else document.activeElement.blur(); }
+}
+/* Lead-Score: erreichte Punkte von den möglichen, auf 100 umgerechnet.
+   Gewichte wie im Marktplatz (supabase/leadmarkt.sql), damit beide Zahlen zusammenpassen:
+   Telefon 25 · E-Mail 12 · Name 8 · Angaben 15 · Sorgfalt 15, dazu Wert 15 bei Funnels mit Preisen.
+   Geprüft wird, ob die Angaben plausibel und vollständig sind, nicht die Person. */
+var LS_JUNK = /^(test|asdf|qwert[zy]?|xxx+|abc|aaa+|keine?|nix|nein|na|n\/a|-+|\.+)$/i;
+var LS_TRASH = /@(mailinator|trashmail|wegwerfmail|10minutemail|guerrillamail|yopmail|temp-?mail|sharklasers|spam4|dispostable|fakeinbox|throwawaymail)\./i;
+var LS_Q = {choice:1, slider:1, rating:1, calendar:1, input:1, textarea:1, upload:1};
+var LS_TONE = [[80, 'top', 'Top'], [60, 'gut', 'Gut'], [40, 'mid', 'Mittel'], [0, 'low', 'Schwach']];
+
+function lsPhone(p){
+  var d = String(p || '').replace(/[^\d+]/g, '').replace(/^\+49|^0049/, '0').replace(/^\+/, '00');
+  if(!d) return 0;
+  if(d.length < 8 || d.length > 16 || /^(\d)\1+$/.test(d.slice(1)) || /0123456|1234567|9876543/.test(d)) return 1;
+  return /^01[5-7]\d/.test(d) ? 3 : 2; /* 3 Mobil, 2 Festnetz/Ausland, 1 wirkt ungültig */
+}
+function lsMail(m){
+  m = String(m || '').trim().toLowerCase(); if(!m) return 0;
+  if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m) || /^(test|a|x|asdf)@|@(test|example|beispiel)\./.test(m)) return 1;
+  return LS_TRASH.test(m) ? 1 : 2;
+}
+function lsName(n){
+  var w = String(n || '').trim().split(/\s+/).filter(function(x){ return x.length > 1 && !LS_JUNK.test(x) && !/\d/.test(x); });
+  return w.length >= 2 ? 2 : w.length ? 1 : 0;
+}
+/* Fragen auf dem Weg, den die Person wirklich gegangen ist (ohne Kontaktfelder und Einwilligung) */
+function lsQuestions(f, l){
+  if(!f || !f.pages) return 0;
+  var path = Array.isArray(l.path) && l.path.length ? l.path : null, n = 0;
+  f.pages.forEach(function(p){
+    if(path && path.indexOf(p.id) < 0) return;
+    (p.blocks || []).forEach(function(b){
+      var pr = b.props || {}, k = String(pr.key || b.id);
+      if(!LS_Q[b.type] || pr.inputType === 'email' || pr.inputType === 'tel' || /name|mail|phone|telefon|plz|zip/i.test(k)) return;
+      n++;
+    });
+  });
+  return n;
+}
+var LS_CACHE = {};
+function leadScore(l){
+  if(!l || isFb(l)) return null;
+  var ck = l.id + '|' + (l.updatedAt || '') + '|' + (l.phone || '') + '|' + (l.email || '');
+  if(LS_CACHE[ck]) return LS_CACHE[ck];
+  var parts = [], add = function(label, p, m, note){ parts.push({label:label, p:p, m:m, note:note}); };
+  var fl = l.fields || [], tel = l.phone || (fl.filter(function(x){ return x.inputType === 'tel'; })[0] || {}).value;
+  var mail = l.email || (fl.filter(function(x){ return x.inputType === 'email'; })[0] || {}).value;
+  var t = lsPhone(tel), e = lsMail(mail), nm = lsName(l.name);
+  add('Telefon', t === 3 ? 25 : t === 2 ? 22 : t ? 4 : 0, 25, t === 3 ? 'Handynummer, plausibel' : t === 2 ? 'Festnetz, plausibel' : t ? 'Nummer wirkt ungültig' : 'Nicht angegeben');
+  add('E-Mail', e === 2 ? 12 : e ? 2 : 0, 12, e === 2 ? 'Adresse plausibel' : e ? 'Adresse wirkt ungültig' : 'Nicht angegeben');
+  add('Name', nm === 2 ? 8 : nm ? 4 : 0, 8, nm === 2 ? 'Vor- und Nachname' : nm ? 'Nur teilweise' : 'Nicht angegeben');
+  var f = getF(l.funnelId), ans = fl.filter(function(x){ return LS_Q[x.type] && x.inputType !== 'email' && x.inputType !== 'tel' && !/name|mail|phone|telefon|plz|zip/i.test(x.key || ''); });
+  var q = Math.max(lsQuestions(f, l), ans.length);
+  if(q){
+    var txt = ans.filter(function(x){ return x.type === 'textarea' || (x.type === 'input' && !x.inputType); }), deep = txt.some(function(x){ return String(x.value).trim().length >= 25; });
+    var ap = Math.round(15 * Math.min(1, (ans.length + (deep ? .5 : 0)) / q));
+    add('Angaben', ap, 15, ans.length + ' von ' + q + ' Fragen' + (deep ? ', mit eigener Beschreibung' : ''));
+  }
+  var dur = +l.durationSec;
+  if(dur > 0) add('Sorgfalt', dur < 10 ? 0 : dur < 20 ? 7 : 15, 15, dur < 10 ? 'Auffällig schnell ausgefüllt' : dur < 20 ? 'Zügig ausgefüllt' : 'In Ruhe ausgefüllt');
+  /* Wert: Platz im Vergleich zu den anderen Anfragen desselben Funnels */
+  var tot = +l.total || 0;
+  if(tot > 0){
+    var all = db.leads.filter(function(x){ return x.funnelId === l.funnelId && +x.total > 0; }).map(function(x){ return +x.total; }).sort(function(a, b){ return a - b; });
+    var rank = all.length > 2 ? all.filter(function(v){ return v < tot; }).length / (all.length - 1) : .5;
+    add('Wert', Math.round(5 + 10 * Math.min(1, rank)), 15, FP.money(tot) + (all.length > 2 ? ', höher als ' + Math.round(rank * 100) + ' % der Anfragen' : ''));
+  }
+  var sp = 0, sm = 0; parts.forEach(function(x){ sp += x.p; sm += x.m; });
+  var v = sm ? Math.round(sp / sm * 100) : 0, tone = LS_TONE.filter(function(x){ return v >= x[0]; })[0];
+  /* größte Lücke als Kurzinfo unter der Linie */
+  var gap = parts.slice().sort(function(a, b){ return (b.m - b.p) - (a.m - a.p); })[0], hint = '';
+  if(gap && gap.m - gap.p >= 5) hint = gap.label === 'Telefon' ? (t ? 'Nummer prüfen' : 'Ohne Telefon') : gap.label === 'E-Mail' ? (e ? 'E-Mail prüfen' : 'Ohne E-Mail') : gap.label === 'Sorgfalt' ? 'Sehr schnell' : gap.label === 'Angaben' ? 'Lücken' : gap.label === 'Name' ? 'Name fehlt' : 'Kleiner Auftrag';
+  return (LS_CACHE[ck] = {v:v, tone:tone[1], label:tone[2], hint:hint, parts:parts, tel:t, mail:e});
+}
+
+/* Linie mit Lichtkante; --v steuert die Länge, die Animation läuft nur beim ersten Öffnen */
+function scoreBar(s){
+  if(!s) return '<span class="dim">–</span>';
+  return '<div class="lsc t-'+s.tone+'" style="--v:'+s.v+'" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.v+'" aria-label="Lead-Score '+s.v+' von 100, '+s.label+'">'
+    + '<div class="lsr"><b>'+s.v+'</b><span class="lsl">'+s.label+'</span>'
+    + '<span class="lsw" aria-hidden="true">'+(s.tel >= 2 ? '<i class="on" title="Telefon">'+I('tel', 11)+'</i>' : '<i title="Kein Telefon">'+I('tel', 11)+'</i>')+(s.mail === 2 ? '<i class="on" title="E-Mail">'+I('mail', 11)+'</i>' : '<i title="Keine E-Mail">'+I('mail', 11)+'</i>')+'</span></div>'
+    + '<div class="lst"><span class="lsf"></span></div>'
+    + (s.hint ? '<small class="lsh">'+s.hint+'</small>' : '')
+    + '</div>';
+}
+/* Aufschlüsselung im Lead-Fenster */
+function scoreDetail(s){
+  if(!s) return '';
+  return '<div class="lsd t-'+s.tone+'"><div class="lsdh"><span class="lsdv">'+s.v+'</span><div><b>'+s.label+' · '+s.v+' von 100</b><small>Wie vollständig und plausibel die Anfrage ist</small></div></div>'
+    + s.parts.map(function(x){ return '<div class="lsdr"><span class="lsdl">'+x.label+'</span><span class="lst sm" style="--v:'+Math.round(x.p / x.m * 100)+'"><span class="lsf"></span></span><span class="lsdp">'+x.p+'/'+x.m+'</span><small>'+esc(x.note)+'</small></div>'; }).join('')
+    + '</div>';
+}
+
+/* Status als eigenes Menü: Knopf in der Zeile, Liste wächst aus dem Knopf */
+function stPick(l, now){
+  var L = stList(l), cur = L.filter(function(s){ return s[0] === (now || l.status); })[0] || L[0];
+  return '<button type="button" class="stb" data-s="'+esc(cur[0])+'" data-a="stmenu" data-id="'+l.id+'" aria-haspopup="menu" aria-label="Status: '+esc(cur[1])+', ändern"><span class="d"></span><span class="t">'+esc(cur[1])+'</span>'+I('chevDown', 12)+'</button>';
+}
+function stMenu(btn){
+  var id = btn.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
+  if(btn.getAttribute('aria-expanded') === 'true'){ closeDD(); return; }
+  closeDD();
+  var L = stList(l), now = btn.getAttribute('data-s') || l.status, d = document.createElement('div'); d.className = 'dd stdd'; d.setAttribute('role', 'menu');
+  d.innerHTML = L.map(function(s){ return '<button role="menuitemradio" aria-checked="'+(s[0] === now)+'" data-s="'+s[0]+'" data-v="'+s[0]+'"><span class="d"></span>'+esc(s[1])+(s[0] === now ? I('check', 14) : '')+'</button>'; }).join('');
+  document.body.appendChild(d);
+  var r = btn.getBoundingClientRect(), w = Math.max(d.offsetWidth, r.width), h = d.offsetHeight, top = r.bottom + 6;
+  if(top + h > innerHeight - 8){ top = r.top - h - 6; d.classList.add('up'); }
+  d.style.minWidth = w + 'px'; d.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; d.style.top = top + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  var items = $$('button', d), on = Math.max(0, L.map(function(s){ return s[0]; }).indexOf(now));
+  items[on].focus({preventScroll:true});
+  var done = function(){ btn.setAttribute('aria-expanded', 'false'); };
+  new MutationObserver(function(m, o){ if(!d.isConnected){ done(); o.disconnect(); } }).observe(document.body, {childList:true});
+  d.addEventListener('keydown', function(e){
+    var i = items.indexOf(document.activeElement);
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+    else if(e.key === 'Escape' || e.key === 'Tab'){ e.preventDefault(); e.stopPropagation(); closeDD(); btn.focus(); }
+  });
+  d.addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if(!b) return; closeDD(); setLeadSt(l, b.getAttribute('data-v'), btn); btn.focus({preventScroll:true}); });
+}
+function setLeadSt(l, v, btn){
+  if(isFb(l)){ fbSetSt(l, v); save(); render(); return; }
+  if(v === l.status) return;
+  l.status = v; S.ldDirty = true; save();
+  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); }
 }
 /* ================= App-Installation und Push-Mitteilungen =================
    Service Worker (sw.js) zeigt die Mitteilungen. Abos liegen in push_subscriptions (supabase/push.sql),
@@ -3427,7 +3557,7 @@ function viewBewerber(){
       h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || 'Unbekannt')+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(l.phone || l.email || '–')+'</small></div></div></td>'
         + '<td class="hm cans">'+(tags.length ? '<span class="bwtags">'+tags.map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>' : '<span class="dim">–</span>')+'</td>'
         + '<td class="hm"'+(fl.length && fl[0].file ? ' data-stop' : '')+'>'+(fl.length ? (fl[0].file ? '<button type="button" class="bwcv" data-a="lfile" data-p="'+esc(fl[0].file)+'" title="'+esc(fl[0].value)+' öffnen">' : '<span class="bwcv" title="'+esc(fl[0].value)+'">')+(fl[0].image ? '<i style="background-image:url(&quot;'+fl[0].image+'&quot;)"></i>' : I('clip', 13))+'<span>'+esc(fl[0].value)+'</span>'+(fl[0].file ? '</button>' : '</span>') : '<span class="dim">–</span>')+'</td>'
-        + '<td data-stop><select class="hst hsel s-'+esc(l.status)+'" data-a="lstat" data-id="'+l.id+'" aria-label="Status">'+BW_ST.map(function(s){ return '<option value="'+s[0]+'"'+(l.status === s[0] ? ' selected' : '')+'>'+s[1]+'</option>'; }).join('')+'</select><small class="hwhen'+(late ? ' late' : '')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
+        + '<td data-stop>'+stPick(l)+'<small class="hwhen'+(late ? ' late' : '')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
     });
     h += '</tbody></table></div>';
   }
@@ -3576,7 +3706,7 @@ function viewFeedback(){
       + '<div class="fbk-s">'+(r ? starsHtml(r) : '<span class="dim">ohne Sterne</span>')+'</div>'
       + (c.length ? '<p>'+esc(c.join(' · '))+'</p>' : '')
       + (tg.length ? '<div class="fbk-tags">'+tg.slice(0, 5).map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+(tg.length > 5 ? '<span>+'+(tg.length - 5)+'</span>' : '')+'</div>' : '')+'</div>'
-      + '<div class="fbk-e" data-stop><select class="hst hsel s-'+st+'" data-a="lstat" data-id="'+l.id+'" aria-label="Status">'+FB_ST.map(function(s){ return '<option value="'+s[0]+'"'+(st === s[0] ? ' selected' : '')+'>'+s[1]+'</option>'; }).join('')+'</select><small title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</small></div></article>'; }).join('')+'</div>'+(ls.length > (F0.n || 20) ? '<div class="fbk-more"><button class="btn" data-a="fbN">Mehr anzeigen ('+(ls.length - (F0.n || 20))+')</button></div>' : '');
+      + '<div class="fbk-e" data-stop>'+stPick(l, st)+'<small title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</small></div></article>'; }).join('')+'</div>'+(ls.length > (F0.n || 20) ? '<div class="fbk-more"><button class="btn" data-a="fbN">Mehr anzeigen ('+(ls.length - (F0.n || 20))+')</button></div>' : '');
   return h + '</div></section></div>';
 }
 
@@ -7449,7 +7579,7 @@ function viewCustomers(){
 }
 function clientModal(id, tab){
   var c = clientById(id); if(!c) return;
-  tab = tab || 'funnels';
+  tab = tab || 'funnels'; var umode = 'invite';
   var body = function(){
     var fs = db.funnels.filter(function(f){ return f.clientId === c.id; }), free = db.funnels.filter(function(f){ return !f.clientId; });
     var us = (db.users||[]).filter(function(u){ return u.clientId === c.id; });
@@ -7460,8 +7590,12 @@ function clientModal(id, tab){
       t += fs.length ? fs.map(function(f){ return '<div class="crow"><div style="flex:1;min-width:0"><b>'+esc(f.name)+'</b><div class="sub">'+f.pages.length+' Seiten · '+leadsOf(f.id).length+' Anfragen · '+(f.status==='live'?'Live':'Entwurf')+'</div></div><label class="tgl" style="margin:0;gap:10px"><span style="font-size:var(--fs-13);color:var(--ink2)">'+(f.shared?'Freigeschaltet':'Gesperrt')+'</span><input type="checkbox" data-cshare="'+f.id+'"'+(f.shared?' checked':'')+'><span class="sw"></span></label><button class="ibtn" data-cedit="'+f.id+'" title="Bearbeiten">'+I('edit')+'</button><button class="ibtn" data-cunassign="'+f.id+'" title="Zuordnung entfernen">'+I('x')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Diesem Kunden ist noch kein Funnel zugeordnet.</p>';
       t += '<div style="display:flex;gap:8px;margin-top:14px"><select class="inp" id="cassign"><option value="">Funnel zuordnen …</option>'+free.map(function(f){ return '<option value="'+f.id+'">'+esc(f.name)+'</option>'; }).join('')+'</select><button class="btn" data-cassign>'+I('plus',14)+'Zuordnen</button></div><p class="hint">Nur freigeschaltete Funnels samt Anfragen und Analytics sind im Kundenlogin sichtbar. Bearbeiten kannst nur du als Admin.</p>';
     } else if(tab === 'users'){
-      t += us.length ? us.map(function(u){ return '<div class="crow">'+avatar(u.name||u.email, u.avatar)+'<div style="flex:1;min-width:0"><b>'+esc(u.name||'–')+'</b><div class="sub">'+esc(u.email)+(REMOTE?'':' · Passwort: <code>'+esc(u.password)+'</code>')+'</div></div>'+'<button class="btn sm" data-uedit="'+u.id+'">'+I('edit',13)+'Bearbeiten</button>'+(REMOTE?'<button class="btn sm" data-ureset="'+u.id+'">Passwort-Link senden</button>':'')+'<button class="ibtn" data-udel="'+u.id+'" title="Zugang löschen">'+I('trash')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Noch keine Logins für diesen Kunden.</p>';
-      t += '<div class="dsec">Neuen Login anlegen</div><div class="row2"><div class="fld"><label>Name</label><input class="inp" id="uname" placeholder="Max Mustermann"></div><div class="fld"><label>E-Mail</label><input class="inp" id="umail" type="email" placeholder="max@kunde.de"></div></div><button class="btn pri" data-uadd>'+I(REMOTE?'send':'plus',14)+(REMOTE?'Einladung senden':'Login anlegen')+'</button><p class="hint">'+(REMOTE?'Der Kunde erhält eine E-Mail und legt beim ersten Login sein Passwort fest.':'Demo-Modus: Es wird ein Passwort erzeugt, das du dem Kunden mitteilst.')+'</p>';
+      t += us.length ? us.map(function(u){ return '<div class="crow">'+avatar(u.name||u.email, u.avatar)+'<div style="flex:1;min-width:0"><b>'+esc(u.name||'–')+'</b><div class="sub">'+esc(u.email)+(REMOTE?'':' · Passwort: <code>'+esc(u.password)+'</code>')+'</div></div>'+'<button class="btn sm" data-uedit="'+u.id+'">'+I('edit',13)+'Bearbeiten</button>'+(REMOTE?'<button class="btn sm" data-upw="'+u.id+'">Passwort festlegen</button><button class="btn sm" data-ureset="'+u.id+'">Passwort-Link senden</button>':'')+'<button class="ibtn" data-udel="'+u.id+'" title="Zugang löschen">'+I('trash')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Noch keine Logins für diesen Kunden.</p>';
+      var pwm = umode === 'pw';
+      t += '<div class="dsec">Neuen Login anlegen</div><div class="seg useg" role="group" aria-label="Art des Zugangs"><button type="button" class="'+(pwm?'':'on')+'" data-umode="invite" aria-pressed="'+!pwm+'">'+(REMOTE?'Per E-Mail einladen':'Passwort erzeugen')+'</button><button type="button" class="'+(pwm?'on':'')+'" data-umode="pw" aria-pressed="'+pwm+'">Passwort selbst festlegen</button></div>'
+        + '<div class="row2"><div class="fld"><label>Name</label><input class="inp" id="uname" placeholder="Max Mustermann"></div><div class="fld"><label>E-Mail</label><input class="inp" id="umail" type="email" placeholder="max@kunde.de"></div></div>'
+        + (pwm ? '<div class="fld"><label>Passwort</label><div class="upwrow"><input class="inp" id="upass" type="text" autocomplete="new-password" spellcheck="false" minlength="8" value="'+esc(genPw())+'"><button type="button" class="btn" data-upgen title="Neues Passwort vorschlagen">'+I('refresh',14)+'Neu</button><button type="button" class="btn" data-upcopy title="Passwort kopieren">'+I('copy',14)+'</button></div></div>' : '')
+        + '<button class="btn pri" data-uadd>'+I(REMOTE && !pwm?'send':'plus',14)+(REMOTE && !pwm?'Einladung senden':'Login anlegen')+'</button><p class="hint">'+(pwm ? 'Mindestens 8 Zeichen. Teile E-Mail und Passwort dem Kunden selbst mit, es geht keine E-Mail raus. Gespeichert wird das Passwort nur verschlüsselt.' : REMOTE?'Der Kunde erhält eine E-Mail und legt beim ersten Login sein Passwort fest.':'Demo-Modus: Es wird ein Passwort erzeugt, das du dem Kunden mitteilst.')+'</p>';
     } else {
       var d = c.data || {}, fi = function(k, label, ph, type){ return '<div class="fld"><label>'+label+'</label><input class="inp" data-cd="'+k+'" value="'+esc(d[k]||'')+'" placeholder="'+esc(ph||'')+'"'+(type?' type="'+type+'"':'')+'></div>'; };
       t += '<div class="dsec" style="margin-top:0">Firma</div><div class="row2"><div class="fld"><label>Firmenname</label><input class="inp" data-cf="name" value="'+esc(c.name)+'"></div><div class="fld"><label>Branche</label><select class="inp" data-cd="industry"><option value="">Bitte wählen</option>'+INDUSTRIES.map(function(x){ return '<option'+(d.industry===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div></div>'
@@ -7487,7 +7621,11 @@ function clientModal(id, tab){
         else if((x = e.target.closest('[data-cunassign]'))){ var f = getF(x.getAttribute('data-cunassign')); f.clientId = null; f.shared = false; save(); re(); }
         else if(e.target.closest('[data-cassign]')){ var v = el.querySelector('#cassign').value; if(!v) return; var f2 = getF(v); f2.clientId = c.id; f2.shared = true; save(); toast('„'+f2.name+'“ zugeordnet und freigeschaltet'); re(); }
         else if(e.target.closest('[data-viewas]')){ close(); viewAs(c.id); }
-        else if(e.target.closest('[data-uadd]')){ addUser(c, el.querySelector('#uname').value.trim(), el.querySelector('#umail').value.trim().toLowerCase(), re); }
+        else if((x = e.target.closest('[data-umode]'))){ var nm = el.querySelector('#uname').value, ml = el.querySelector('#umail').value; umode = x.getAttribute('data-umode'); re(); el.querySelector('#uname').value = nm; el.querySelector('#umail').value = ml; }
+        else if(e.target.closest('[data-upgen]')){ el.querySelector('#upass').value = genPw(); }
+        else if(e.target.closest('[data-upcopy]')){ copyText(el.querySelector('#upass').value, 'Passwort kopiert'); }
+        else if((x = e.target.closest('[data-upw]'))){ var pu = (db.users||[]).filter(function(y){ return y.id === x.getAttribute('data-upw'); })[0]; if(pu) setUserPw(pu); }
+        else if(e.target.closest('[data-uadd]')){ var upi = el.querySelector('#upass'); addUser(c, el.querySelector('#uname').value.trim(), el.querySelector('#umail').value.trim().toLowerCase(), re, upi ? upi.value : null); }
         else if((x = e.target.closest('[data-uedit]'))){ var eu = (db.users||[]).filter(function(y){ return y.id === x.getAttribute('data-uedit'); })[0]; if(eu) profileModal(eu, re); }
         else if((x = e.target.closest('[data-udel]'))){ var uid_ = x.getAttribute('data-udel'); confirmBox('Login löschen?','Der Zugang wird dauerhaft entfernt.','Löschen',function(){ removeUser(uid_, re); }, true); }
         else if((x = e.target.closest('[data-ureset]'))){ var u = (db.users||[]).filter(function(y){ return y.id === x.getAttribute('data-ureset'); })[0]; sb.auth.resetPasswordForEmail(u.email, {redirectTo:location.origin + location.pathname}).then(function(r){ toast(r.error ? r.error.message : 'Link an '+u.email+' gesendet'); }); }
@@ -7514,14 +7652,28 @@ function newClient(){
       setTimeout(function(){ el.querySelector('#ncn').focus(); }, 30);
     }});
 }
-function genPw(){ var a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for(var i=0;i<10;i++) s += a[Math.floor(Math.random()*a.length)]; return s; }
-function addUser(c, name, email, cb){
+function genPw(){ var a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '', r = new Uint32Array(12); crypto.getRandomValues(r); for(var i=0;i<12;i++) s += a[r[i] % a.length]; return s; }
+/* Passwort eines bestehenden Kundenlogins selbst festlegen (Edge Function invite-user, Aktion password) */
+function setUserPw(u){
+  modal({title:'Passwort festlegen', sub:u.email, body:'<div class="fld"><label>Neues Passwort</label><div class="upwrow"><input class="inp" id="npw" type="text" autocomplete="new-password" spellcheck="false" value="'+esc(genPw())+'"><button type="button" class="btn" data-g title="Neues Passwort vorschlagen">'+I('refresh',14)+'Neu</button><button type="button" class="btn" data-c title="Passwort kopieren">'+I('copy',14)+'</button></div></div><p class="hint">Mindestens 8 Zeichen. Das alte Passwort gilt danach nicht mehr.</p>',
+    foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
+    onOpen:function(el, close){
+      var i = el.querySelector('#npw');
+      el.querySelector('[data-g]').onclick = function(){ i.value = genPw(); };
+      el.querySelector('[data-c]').onclick = function(){ copyText(i.value, 'Passwort kopiert'); };
+      el.querySelector('[data-ok]').onclick = function(){ var v = i.value; if(v.length < 8) return toast('Bitte mindestens 8 Zeichen');
+        if(!REMOTE){ u.password = v; save(); close(); toast('Passwort gespeichert'); return; }
+        sb.functions.invoke('invite-user', {body:{action:'password', user_id:u.id, password:v}}).then(function(r){ var err = r.error || (r.data && r.data.error); if(err) return toast('Speichern fehlgeschlagen: ' + (err.message || err)); close(); toast('Passwort gespeichert'); }); };
+    }});
+}
+function addUser(c, name, email, cb, pw){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return toast('Bitte gültige E-Mail eingeben');
   if((db.users||[]).some(function(u){ return u.email.toLowerCase() === email; })) return toast('Diese E-Mail hat bereits einen Zugang');
-  if(!REMOTE){ var u = {id:uid(), email:email, name:name, role:'client', clientId:c.id, password:genPw()}; db.users.push(u); save(); toast('Login angelegt'); if(cb) cb(); return; }
-  sb.functions.invoke('invite-user', {body:{email:email, name:name, client_id:c.id, redirectTo:location.origin + location.pathname}}).then(function(r){
-    var err = r.error || (r.data && r.data.error); if(err) return toast('Einladung fehlgeschlagen: ' + (err.message || err));
-    var p = r.data.profile; db.users.push({id:p.id, email:p.email, name:p.name, role:'client', clientId:p.client_id}); toast('Einladung an '+email+' gesendet'); if(cb) cb();
+  if(pw != null && pw.length < 8) return toast('Das Passwort braucht mindestens 8 Zeichen');
+  if(!REMOTE){ var u = {id:uid(), email:email, name:name, role:'client', clientId:c.id, password:pw || genPw()}; db.users.push(u); save(); toast('Login angelegt'); if(cb) cb(); return; }
+  sb.functions.invoke('invite-user', {body:pw != null ? {action:'create', email:email, name:name, client_id:c.id, password:pw} : {email:email, name:name, client_id:c.id, redirectTo:location.origin + location.pathname}}).then(function(r){
+    var err = r.error || (r.data && r.data.error); if(err) return toast((pw != null ? 'Anlegen' : 'Einladung')+' fehlgeschlagen: ' + (err.message || err));
+    var p = r.data.profile; db.users.push({id:p.id, email:p.email, name:p.name, role:'client', clientId:p.client_id}); toast(pw != null ? 'Login für '+email+' angelegt' : 'Einladung an '+email+' gesendet'); if(cb) cb();
   });
 }
 function removeUser(id, cb){
@@ -8498,6 +8650,8 @@ document.addEventListener('click', function(e){
   }
   if(!e.target.closest('.dd') && !e.target.closest('[data-a="fmenu"]') && !e.target.closest('[data-a="pmenu"]')) closeDD();
   // table row checkboxes / selects should not open lead
+  var stb = e.target.closest('[data-a="stmenu"]'); if(stb){ stMenu(stb); return; }
+  var lfb = e.target.closest('[data-stop] [data-a="lfile"]'); if(lfb){ openLeadFile(lfb.getAttribute('data-p')); return; }
   var stop = e.target.closest('[data-stop]');
   var cb = e.target.closest('[data-a="csel"]'); if(cb){ S.csel[cb.getAttribute('data-id')] = cb.checked; render(); return; }
   var ca = e.target.closest('[data-a="callsel"]'); if(ca){ var on = ca.checked; S.csel = {}; if(on) filteredLeads().forEach(function(l){ S.csel[l.id] = true; }); render(); return; }
