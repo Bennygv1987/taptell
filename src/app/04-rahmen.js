@@ -12,7 +12,7 @@ function fromHash(){
   if(/^analytics\//.test(h)){ var ap = h.slice(10).split('/'); S.view = 'analytics'; S.afid = ap[0] || null; S.amode = ap[1] === 'smart' ? 'smart' : ''; return; }
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
   else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
-  else if(['home','funnels','contacts','feedback','analytics','settings','customers'].indexOf(h) >= 0) S.view = h;
+  else if(['home','funnels','contacts','bewerber','feedback','analytics','settings','customers'].indexOf(h) >= 0) S.view = h;
   else if(h === 'templates') S.view = 'funnels'; /* alte Adresse: Vorlagen gibt es jetzt unter „Neuer Funnel“ */
   else S.view = 'home';
 }
@@ -30,12 +30,12 @@ function render(){
   if(S.scope === undefined){ try{ S.scope = localStorage.getItem('tt.scope') || ''; }catch(e){ S.scope = ''; } }
   if(S.scope && S.scope !== '-' && !clientById(S.scope)) S.scope = '';
   var vl = scopedLeads(), vf = scopedFunnels();
-  var nLeadsNew = 0, nFbNew = 0, hasFb = vf.some(isFbF), hasLd = vf.some(function(f){ return !isFbF(f); });
-  vl.forEach(function(l){ if(isFb(l)){ if(fbSt(l) === 'neu') nFbNew++; } else if(l.status === 'neu') nLeadsNew++; });
+  var nLeadsNew = 0, nFbNew = 0, nBwNew = 0, hasFb = vf.some(isFbF), hasLd = vf.some(isCtF), hasBw = vf.some(isBwF) || vl.some(isBw);
+  vl.forEach(function(l){ if(isFb(l)){ if(fbSt(l) === 'neu') nFbNew++; } else if(isBw(l)){ if(l.status === 'neu') nBwNew++; } else if(l.status === 'neu') nLeadsNew++; });
   var cl = !isAdmin() ? clientById(myClientId()) : null;
   /* „Eingänge“: alles, was über die Funnels hereinkommt. Kunden sehen nur die Arten, die sie haben */
   var nav = [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['analytics','Analytics','chart'],['§','Eingänge']]
-    .concat(isAdmin() || hasLd || !hasFb ? [['contacts','Kontakte','users',nLeadsNew]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
+    .concat(isAdmin() || hasLd || !(hasFb || hasBw) ? [['contacts','Kontakte','users',nLeadsNew]] : [], hasBw ? [['bewerber','Bewerber','userPlus',nBwNew]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
       mkNav() && !isAdmin() ? [['§','Neue Kunden'],['markt','Marktplatz','zap']] : [],
       isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
   var brand = cl ? '<div class="brand">'+(cl.logo?'<div class="lg" style="background:#fff center/contain no-repeat url(&quot;'+esc(cl.logo)+'&quot;);box-shadow:0 0 0 1px var(--line)"></div>':'<img class="lg lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">')+'<div>'+esc(cl.name)+'<small>Kundenportal · TapTell</small></div></div>'
@@ -56,6 +56,7 @@ function render(){
   else if(S.view === 'funnels'){ m.innerHTML = banner + (isAdmin() ? viewFunnels() : viewPortal()); pageMount(m.querySelector('.v3'), isAdmin() ? 'funnels' : 'portal'); }
   else if(S.view === 'customers'){ m.innerHTML = viewCustomers(); pageMount(m.querySelector('.v3'), 'customers'); }
   else if(S.view === 'contacts'){ m.innerHTML = banner + viewContacts(); contactsMount(m.querySelector('.cts')); }
+  else if(S.view === 'bewerber'){ m.innerHTML = banner + viewBewerber(); contactsMount(m.querySelector('.cts'), 'bwSeen'); }
   else if(S.view === 'feedback'){ m.innerHTML = banner + viewFeedback(); contactsMount(m.querySelector('.cts'), 'fbSeen'); }
   else if(S.view === 'analytics'){ m.innerHTML = banner + viewAnalytics(); pageMount(m.querySelector('.v3'), 'analytics'); }
   else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }

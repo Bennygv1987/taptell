@@ -52,6 +52,8 @@ var ACT = {
   landing:function(el){ var v = el.getAttribute('data-v') === 'b' ? 'b' : 'a'; if(db.landing === v) return; db.landing = v; save(true); render(); toast('Startseite: Variante ' + v.toUpperCase() + ' ist aktiv'); },
   fmenu:function(el){ funnelMenu(el, el.getAttribute('data-id')); },
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
+  lfile:function(el){ openLeadFile(el.getAttribute('data-p')); },
+  bwst:function(el){ S.bw.status = el.getAttribute('data-v'); render(); },
   cstat:function(el){ S.cf.status = el.getAttribute('data-v'); S.csel = {}; render(); },
   ckind:function(el){ S.cf.kind = el.getAttribute('data-v'); S.cf.funnel = 'all'; S.cf.low = false; S.csel = {}; render(); },
   fbT:function(el){ S.fb.t = el.getAttribute('data-v'); render(); },
@@ -324,6 +326,7 @@ document.addEventListener('input', function(e){
   var el = e.target;
   if(el.id === 'fq'){ S.q = el.value; var pos = el.selectionStart; render(); var n = $('#fq'); n.focus(); n.setSelectionRange(pos,pos); return; }
   if(el.id === 'fbq'){ S.fb.q = el.value; var p3 = el.selectionStart; render(); var n3 = $('#fbq'); n3.focus(); n3.setSelectionRange(p3, p3); return; }
+  if(el.id === 'bwq'){ S.bw.q = el.value; var p3 = el.selectionStart; render(); var n3 = $('#bwq'); n3.focus(); n3.setSelectionRange(p3,p3); return; }
   if(el.id === 'cq'){ S.cf.q = el.value; var p2 = el.selectionStart; render(); var n2 = $('#cq'); n2.focus(); n2.setSelectionRange(p2,p2); return; }
   if(el.id === 'qrurl'){ var pf = F() || null; clearTimeout(window.__qrT); window.__qrT = setTimeout(function(){ drawQR(el.value.trim()); var pc = $('#pubcode'); if(pc) pc.value = el.value.trim(); }, 300); if(pf){ pf.settings.hostedUrl = el.value.trim(); save(); } return; }
   if(el.id === 'libq'){ S.libq = el.value; var p3 = el.selectionStart; renderLeft(); var n3 = $('#libq'); n3.focus(); n3.setSelectionRange(p3,p3); return; }
@@ -367,6 +370,7 @@ document.addEventListener('change', function(e){
   /* gewählte Farbe in die Schnellfarben übernehmen (Farbwähler geschlossen oder Hex-Wert bestätigt) */
   if(S.view === 'editor' && el.closest && el.closest('.colr') && (el.type === 'color' || el.type === 'text')) swAdd(el.value);
   if(el.id === 'fbfun'){ S.fb.funnel = el.value; S.fb.code = 'all'; S.fb.auto = false; render(); return; }
+  if(el.id === 'bwfun'){ S.bw.funnel = el.value; render(); return; }
   if(el.id === 'cfun'){ S.cf.funnel = el.value; S.cf.code = 'all'; S.csel = {}; render(); return; }
   if(el.id === 'ccode'){ S.cf.code = el.value; S.csel = {}; render(); return; }
   if(el.id === 'afun'){ S.afid = el.value; render(); return; }

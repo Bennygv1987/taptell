@@ -506,7 +506,7 @@ FP.readable = function(f, answers){
     else if(b.type === 'signature'){ val = 'Unterschrieben'; extra = v; }
     else if(b.type === 'upload'){ val = v.name; extra = v.data || null; }
     else if(typeof v === 'object') return;
-    out.push({key:k, label:stripInk(label).replace(/\*\*|==/g,''), value:String(val), type:b.type, image:extra, inputType:p.inputType});
+    out.push({key:k, label:stripInk(label).replace(/\*\*|==/g,''), value:String(val), type:b.type, image:extra, inputType:p.inputType, file:b.type === 'upload' && v.path || undefined});
   }); });
   return out;
 };
@@ -1213,10 +1213,11 @@ FP.renderBlock = function(b, ctx){
       break;
     case 'upload':
       /* Groß (Fläche) oder kompakt (eine Zeile wie ein Eingabefeld); optional zugeklappt wie ein Eingabefeld */
+      var upHint = v && v.busy ? 'Wird hochgeladen …' : v && v.fail ? 'Hochladen fehlgeschlagen. Tippen, um es nochmal zu versuchen' : v ? 'Tippen zum Ersetzen' : (p.hint||'JPG, PNG oder PDF');
       var upIn = '<input type="file" data-up="'+b.id+'" accept="'+esc(p.accept||'image/*,.pdf')+'"'+(FP.foldable(b) ? ' aria-label="'+esc(stripInk(p.label || p.cta || 'Datei'))+'"' : '')+'>';
       var upH = p.upStyle === 'compact'
-        ? '<label class="fp-up cp'+(v ? ' has' : '')+'"><span class="ui" aria-hidden="true">'+(v && v.data ? '<img src="'+v.data+'" alt="">' : (v ? IC.check : IC.up))+'</span><span class="ut"><b>'+esc(v ? v.name : (p.cta||'Datei auswählen'))+'</b><span>'+esc(v ? 'Tippen zum Ersetzen' : (p.hint||'JPG, PNG oder PDF'))+'</span></span>'+upIn+'</label>'
-        : '<label class="fp-up">' + (v && v.data ? '<img src="'+v.data+'" alt="">' : IC.up) + '<b>'+esc(v ? v.name : (p.cta||'Datei auswählen'))+'</b><span>'+esc(v ? 'Tippen zum Ersetzen' : (p.hint||'JPG, PNG oder PDF'))+'</span>'+upIn+'</label>';
+        ? '<label class="fp-up cp'+(v ? ' has' : '')+'"><span class="ui" aria-hidden="true">'+(v && v.data ? '<img src="'+v.data+'" alt="">' : (v ? IC.check : IC.up))+'</span><span class="ut"><b>'+esc(v ? v.name : (p.cta||'Datei auswählen'))+'</b><span data-uph>'+esc(upHint)+'</span></span>'+upIn+'</label>'
+        : '<label class="fp-up">' + (v && v.data ? '<img src="'+v.data+'" alt="">' : IC.up) + '<b>'+esc(v ? v.name : (p.cta||'Datei auswählen'))+'</b><span data-uph>'+esc(upHint)+'</span>'+upIn+'</label>';
       h = FP.foldable(b) ? FP.foldHtml(b, ctx, upH, T, v) : label(p.label) + upH;
       break;
     case 'lottery':
@@ -2036,8 +2037,8 @@ FP.showConsent = function(f, opts, done){
 };
 
 FP.mount = function(root, f, opts){
-  opts = opts || {}; FP.tlOpen = {}; FP.foldOpen = {}; FP.foldKeep = {};
-  var st = {i:0, hist:[], answers:Object.assign({}, opts.answers), errors:{}, dir:'fwd', started:false, done:false, startedAt:Date.now()};
+  opts = opts || {}; FP.tlOpen = {}; FP.foldOpen = {}; FP.foldKeep = {}; FP.upTok = {};
+  var st = {i:0, hist:[], answers:Object.assign({}, opts.answers), errors:{}, dir:'fwd', started:false, done:false, startedAt:Date.now()}, upP = {};
   /* A/B-Test: Besucher sehen pro getesteter Seite eine Version. Ab dem Moment, in dem sie die Seite erreichen (EXP),
      tragen alle Ereignisse und die Anfrage die Version mit. Funnels ohne Test bleiben unberührt. */
   var AB = {}, EXP = null;
@@ -2547,7 +2548,11 @@ FP.mount = function(root, f, opts){
     }
     if(EXP) lead.ab = Object.assign({}, EXP);
     emit('complete', lead);
-    if(opts.onSubmit) opts.onSubmit(lead);
+    /* Laufen noch Uploads: höchstens 20 s warten, dann die Pfade nachtragen und absenden */
+    var pend = Object.keys(upP).map(function(k){ return upP[k]; });
+    if(opts.onSubmit && pend.length) Promise.race([Promise.all(pend), new Promise(function(r){ setTimeout(r, 20000); })]).then(function(){
+      r.forEach(function(x){ var a = x.type === 'upload' && st.answers[x.key]; if(a && a.path) x.file = a.path; }); opts.onSubmit(lead); });
+    else if(opts.onSubmit) opts.onSubmit(lead);
     if(!silent && st.i === pages.length-1){ root.innerHTML = FP.renderShell(f, st.i, '<div class="fp-done"><div class="ok">'+IC.ok+'</div><h2 class="fp-h2">Vielen Dank!</h2><p class="fp-txt">Deine Angaben sind bei uns eingegangen.</p></div>', {}); }
   }
 
@@ -2871,17 +2876,30 @@ FP.mount = function(root, f, opts){
   root.addEventListener('change', function(e){
     var el = e.target; if(!el.getAttribute || !el.getAttribute('data-up')) return;
     var b = blockById(el.getAttribute('data-up')), file = el.files && el.files[0]; if(!file) return;
+    /* Veröffentlicht: Datei gleich in den privaten Speicher laden (opts.upload), die Antwort bekommt den Pfad */
+    if(opts.upload){
+      if(file.size > 10485760){ setAns(b, {name:file.name, size:file.size, type:file.type, fail:true}); render(true); return; }
+      var uk = keyOf(b), tok = {}; FP.upTok[b.id] = tok;
+      var pr = opts.upload(file).then(function(r){
+        var cur = st.answers[uk]; if(FP.upTok[b.id] !== tok || !cur) return;
+        delete cur.busy; if(r && r.path) cur.path = r.path; else cur.fail = true;
+        var hs = root.querySelector('input[data-up="'+b.id+'"]'), lb = hs && hs.closest('.fp-up'), sp = lb && lb.querySelector('[data-uph]');
+        if(sp) sp.textContent = cur.fail ? 'Hochladen fehlgeschlagen. Tippen, um es nochmal zu versuchen' : 'Tippen zum Ersetzen';
+      });
+      upP[b.id] = pr; pr.then(function(){ if(upP[b.id] === pr) delete upP[b.id]; });
+    }
+    var busy = !!opts.upload;
     if(/^image\//.test(file.type) && file.size < 6e6){
       var rd = new FileReader();
       rd.onload = function(){
         var img = new Image(); img.onload = function(){
           var c = document.createElement('canvas'), sc = Math.min(1, 1000/Math.max(img.width,img.height)); c.width = img.width*sc; c.height = img.height*sc;
           c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-          setAns(b, {name:file.name, size:file.size, type:file.type, data:c.toDataURL('image/jpeg',.78)}); render(true);
+          var nv = {name:file.name, size:file.size, type:file.type, data:c.toDataURL('image/jpeg',.78)}, ov = st.answers[keyOf(b)]; if(ov && ov.name === file.name && ov.path) nv.path = ov.path; else if(busy && upP[b.id]) nv.busy = true; setAns(b, nv); render(true);
         }; img.src = rd.result;
       };
       rd.readAsDataURL(file);
-    } else { setAns(b, {name:file.name, size:file.size, type:file.type}); render(true); }
+    } else { setAns(b, busy ? {name:file.name, size:file.size, type:file.type, busy:true} : {name:file.name, size:file.size, type:file.type}); render(true); }
   });
 
   root.addEventListener('keydown', function(e){
@@ -3071,6 +3089,13 @@ FP.chatAsk = function(url, key, slug){
     var c = window.AbortController ? new AbortController() : null, t = c && setTimeout(function(){ c.abort(); }, 22000);
     return fetch(String(url).replace(/\/$/, '') + '/functions/v1/chat-reply', {method:'POST', headers:h, body:JSON.stringify({slug:slug, block:x.block, text:x.text, hist:x.hist}), signal:c ? c.signal : undefined}).then(function(r){ return r.json(); }).catch(function(){ return {}; }).then(function(r){ clearTimeout(t); return r; }); };
 };
+/* Datei in den privaten Speicher laden (Edge Function lead-file) → Promise {path} oder {} bei Fehler */
+FP.fileUp = function(url, key, slug){
+  if(!url || !slug) return null;
+  return function(file){ var h = {apikey:key}; if(/^eyJ/.test(key || '')) h.Authorization = 'Bearer ' + key;
+    var fd = new FormData(); fd.append('slug', slug); fd.append('file', file, file.name);
+    return fetch(String(url).replace(/\/$/, '') + '/functions/v1/lead-file', {method:'POST', headers:h, body:fd}).then(function(r){ return r.json(); }).catch(function(){ return {}; }); };
+};
 /* Aufruf der Edge Function; jeder Fehler heißt: ohne Code weiter */
 FP.phoneAsk = function(url, key){
   return function(body){ var h = {'Content-Type':'application/json', apikey:key}; if(/^eyJ/.test(key || '')) h.Authorization = 'Bearer ' + key;
@@ -3211,7 +3236,7 @@ window.FP = FP;
         .then(function(r){ if(!r.ok){ V2 = false; old(); } }).catch(function(){});
     };
     var PLACE = FP.placeFor(F, BASE);
-    FP.mount(el, F, {live:true, ask:FP.chatAsk(C.supabaseUrl, C.supabaseAnonKey, slug), onClose:extra.onClose, inline:!extra.scrollEl, scrollEl:extra.scrollEl, scrollOffset:extra.offset,
+    FP.mount(el, F, {live:true, ask:FP.chatAsk(C.supabaseUrl, C.supabaseAnonKey, slug), upload:FP.fileUp(C.supabaseUrl, C.supabaseAnonKey, slug), onClose:extra.onClose, inline:!extra.scrollEl, scrollEl:extra.scrollEl, scrollOffset:extra.offset,
       onEvent:function(type, d){
         d = d || {};
         if(type === 'start' || (type === 'page' && d.index > 0)) PLACE.ask();

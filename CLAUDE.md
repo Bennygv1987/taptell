@@ -42,3 +42,5 @@ Kernregeln (Details in `.claude/skills/review-animations/STANDARDS.md`):
 - Popover/Dropdowns wachsen aus ihrem Auslöser (`transform-origin`), Modals bleiben zentriert.
 - `prefers-reduced-motion`: Bewegung durch sanfte Einblendung ersetzen, nicht komplett abschalten.
 - Änderungen an der UI im Format der Skills berichten: Tabelle mit **Vorher | Nachher | Warum**.
+- Bewerber: eigener Menüpunkt (`src/app/15-bewerber.js`) für Funnels mit Art „Bewerbungen“; erscheint nur, wenn es solche Funnels gibt, Kontakte zeigen sie nicht. Status nutzen dieselben Werte wie Leads (neu/kontaktiert/angebot/gewonnen/verloren = Neu/Telefonat/Probearbeit/Zusage/Absage), damit Mail-Buttons und Lead-Seite passen.
+- Dateien aus Funnels (Upload-Feld): veröffentlicht lädt der Player sie über die Edge Function `lead-file` in den privaten Speicher `lead-files` (`supabase/lead-files.sql`, Ordner = Funnel-ID, max. 10 MB, PDF/Bilder/Word, 500 je Funnel und Tag); der Eingang bekommt nur den Pfad (`file`). Öffnen nur angemeldet über signierte Links (`openLeadFile`), nie öffentlich machen.

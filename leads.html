@@ -2170,6 +2170,16 @@ button.chava{cursor:pointer;transition:transform var(--dur-fast) var(--ease-out)
 @media (prefers-reduced-motion:reduce){.wstart>div:hover .wsv.chat i{transform:none}}
 @media (max-width:1100px){.wstart{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.wstart{grid-template-columns:1fr}.wsv.chat{padding:0 14px;gap:7px}.wsv.chat i,.wsv.chat i:nth-child(2){height:20px}}
+/* Bewerber: Kurzprofil als Chips, Lebenslauf als Datei-Chip */
+.bwtags{display:flex;flex-wrap:wrap;gap:4px}
+.bwtags span{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--r-pill);background:var(--n100);color:var(--ink2);font-size:var(--fs-12);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.bwcv{display:inline-flex;align-items:center;gap:4px;max-width:180px;height:24px;padding:0 8px 0 4px;border-radius:var(--r-pill);background:var(--brandS);color:var(--brandT);font-size:var(--fs-12);font-weight:600}
+.bwcv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bwcv i{flex:none;width:18px;height:18px;border-radius:50%;background:center/cover no-repeat}
+button.bwcv{border:0;font:inherit;font-size:var(--fs-12);font-weight:600;cursor:pointer;transition:transform 160ms var(--ease-out),background-color 160ms ease}
+button.bwcv:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){button.bwcv:hover{background:var(--brandL)}}
+.ldans .ldfile{display:flex;width:fit-content;margin-top:8px}
 
 /* ===================== TapTell Leads =====================
    Oberfläche kommt aus src/app.css (Seitenleiste, Karten, Tabelle, Detailansicht). Hier nur, was es im Dashboard nicht gibt. */
