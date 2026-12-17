@@ -119,7 +119,7 @@ function viewHome(){
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m','q'].map(function(k){ return '<button role="tab" class="'+(hp===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   /* Kennzahlen */
   var sv = series14(KF, 'v'), sl = series14(KF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
-  var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
+  var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" pathLength="1" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
   var costCard = function(){
     var cs = costClients(); if(!costVisible(cs)) return '';
     var lt = from, sl0 = spendIn(cs, 'lead', lt, now), sj = spendIn(cs, 'job', lt, now);
@@ -150,7 +150,7 @@ function viewHome(){
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
   else { LS_CACHE = {}; var hSc = shown.some(function(l){ return !isFb(l); }), hVal = shown.some(function(l){ return +l.total > 0; });
     h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">Lead-Score</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
-    + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since ? ' class="nw"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email || l.phone || '–')+'</small></div></div></td>'
+    + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); var lv = fxOn('live') && LIVE_NEW[l.id] && now - LIVE_NEW[l.id] < 12000; return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since || lv ? ' class="'+(l.createdAt > since ? 'nw' : '')+(lv ? ' lvin' : '')+'"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email || l.phone || '–')+'</small></div></div></td>'
       + ctCellsWide(l)
       + '<td class="hm cans"><span class="csum">'+(sub(l) || '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName || '')+'</small></td>'
       + (hVal ? '<td class="cval r">'+(+l.total > 0 ? fmtMoney(l.total) : '<span class="dim">–</span>')+'</td>' : '')
@@ -160,7 +160,7 @@ function viewHome(){
   h += '</div>';
   h += '<div class="card hneed hrv"><div class="hch"><h2>Braucht dich</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Warten länger als 24 Stunden</p><ul class="htodo">'
     + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
-    + '</ul><div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+I('check', 22)+'</span><b>Alles erledigt</b><span>Nichts wartet länger als einen Tag.</span></div></div></section>';
+    + '</ul><div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+doneIcon()+'</span><b>Alles erledigt</b><span>Nichts wartet länger als einen Tag.</span></div></div></section>';
   /* Verlauf + Herkunft */
   var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = leadSrc(l); src[s] = (src[s] || 0) + 1; });
   var sk = Object.keys(src).sort(function(a, b){ return src[b] - src[a]; }), tot = sk.reduce(function(a, k){ return a + src[k]; }, 0);
@@ -206,7 +206,13 @@ function homeMount(root){
   slide(root.querySelector('.hseg'), root.querySelector('.hseg .on')); slide(root.querySelector('.htabs'), root.querySelector('.htabs .on'));
   var fmt = function(el, v){ var dec = +el.getAttribute('data-dec') || 0; el.textContent = (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('de-DE')) + (el.getAttribute('data-suf') || ''); };
   var first = !S.homeSeen; S.homeSeen = true;
-  root.querySelectorAll('.hk .v[data-to]').forEach(function(el){ var to = +el.getAttribute('data-to'); if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
+  S.kpiLast = S.kpiLast || {};
+  root.querySelectorAll('.hk .v[data-to]').forEach(function(el){
+    var to = +el.getAttribute('data-to'), card = el.closest('.hk'), key = (S.hp || 'm') + '|' + scopeId() + '|' + ((card.querySelector('.lb') || {}).textContent || ''), prev = S.kpiLast[key]; S.kpiLast[key] = to;
+    /* 2: Live-Puls – Zahl ist seit dem letzten Zeichnen gestiegen */
+    if(!first && !reduce && fxOn('live') && prev != null && to > prev){ card.classList.add('bump'); var t1 = performance.now(); (function st(t){ var p = Math.min(1, (t - t1) / 700), e = 1 - Math.pow(1 - p, 3); fmt(el, prev + (to - prev) * e); if(p < 1) requestAnimationFrame(st); })(t1); setTimeout(function(){ card.classList.remove('bump'); }, 1400); return; }
+    if(reduce || !first){ fmt(el, to); return; } var t0 = performance.now(); (function st(t){ var p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 4); fmt(el, to * e); if(p < 1) requestAnimationFrame(st); })(t0); });
+  if(first && fxOn('kpi') && !reduce) root.classList.add('kglow');
   if(first && !reduce){ root.classList.add('hanim'); root.querySelectorAll('.hrv').forEach(function(el, i){ el.style.setProperty('--d', Math.min(i, 8) * 40 + 'ms'); }); requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('hin'); }); }); }
   /* Verlauf der letzten 14 Tage */
   var cv = root.querySelector('#hcv'); if(cv){

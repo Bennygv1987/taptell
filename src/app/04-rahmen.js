@@ -21,7 +21,7 @@ function render(){
   closeDD();
   if(!S.user) return renderLogin();
   if(S.needPw) return renderSetPassword();
-  mkCheck();
+  mkCheck(); fxApply(); hvcInit();
   if(!isAdmin() && ['editor','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
   /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
   var wantHash = S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;

@@ -42,7 +42,8 @@ function viewContacts(){
     h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Lead-Score</th>':'')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
-      h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
+      var lv = fxOn('live') && LIVE_NEW[l.id] && Date.now() - LIVE_NEW[l.id] < 12000;
+      h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r||lv?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr ':'')+(lv?'lvin':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
         + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
         + ctCellsWide(l)
@@ -121,7 +122,7 @@ function openLead(id, swap){
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
   h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+s[1]+'</button>'; }).join('')+'</div></div>';
-  if(!fb && !isBw(l)) h += '<div class="ldsec"'+D()+'><h3>Lead-Score</h3>'+scoreDetail(leadScore(l))+'</div>';
+  if(!fb && !isBw(l)) h += '<div class="ldsec"'+D()+'><h3>Lead-Score</h3>'+scoreBlock(leadScore(l))+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
   var rows = fields.map(function(x){
@@ -163,6 +164,7 @@ function openLead(id, swap){
   d.dataset.id = id; if(!d.contains(document.activeElement)) d.focus({preventScroll:true});
   d.querySelector('[data-x]').onclick = function(){ closeLead(); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
+  scoreRingMount(d);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
     if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else l.status = b.dataset.st;
     save(); S.ldDirty = true; stFx(b, b.dataset.st);

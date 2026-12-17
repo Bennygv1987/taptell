@@ -2402,3 +2402,105 @@ button.bwcv:active{transform:scale(.97)}
 .avst .avc+.avc{margin-left:-8px}
 .avl{font-size:var(--fs-12);font-weight:550;color:var(--mut)}
 .avpk button.on .avl{color:var(--brandT)}
+
+/* ================= Darstellung: zuschaltbare Effekte (src/app/16-darstellung.js) ================= */
+.fxl{display:grid;gap:6px}
+.fxr{margin:0!important}
+.lsr,.hvs{--c:var(--brand);--cS:var(--brandS);--cT:var(--brandT);--cP:var(--brandP)}
+.lsr.t-top,.hvs.t-top{--c:var(--mint);--cS:var(--mintS);--cT:var(--mintT);--cP:var(--mintP)}
+.lsr.t-mid,.hvs.t-mid{--c:var(--apri);--cS:var(--apriS);--cT:var(--apriT);--cP:var(--apriP)}
+.lsr.t-low,.hvs.t-low{--c:var(--rose);--cS:var(--roseS);--cT:var(--roseT);--cP:var(--roseP)}
+
+/* 1: Kennzahlen mit Glanz – nur beim ersten Laden */
+.kglow .hk .v{position:relative}
+.kglow .hk .v::after{content:"";position:absolute;inset:-4px -30% -4px auto;width:40%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--card) 85%,transparent),transparent);transform:translateX(-260%) skewX(-12deg);pointer-events:none}
+.kglow.hin .hk .v::after{animation:kSheen 900ms var(--ease-in-out) calc(var(--d,0ms) + 950ms) both}
+@keyframes kSheen{to{transform:translateX(260%) skewX(-12deg)}}
+.kglow .hk .spk .l{stroke-dasharray:1;stroke-dashoffset:1}
+.kglow.hin .hk .spk .l{stroke-dashoffset:0;transition:stroke-dashoffset 1100ms var(--ease-out) calc(var(--d,0ms) + 250ms)}
+.kglow .hk .spk{filter:drop-shadow(0 2px 4px color-mix(in srgb,var(--t) 35%,transparent))}
+.kglow.hin .hk .tr b:not(.dn){animation:kUp 1400ms var(--ease-out) calc(var(--d,0ms) + 1000ms) both}
+@keyframes kUp{0%{text-shadow:none}35%{text-shadow:0 0 12px color-mix(in srgb,var(--mint) 70%,transparent)}100%{text-shadow:none}}
+
+/* 2: Live-Puls */
+tr.lvin{animation:lvIn 700ms var(--ease-out) both}
+tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
+@keyframes lvIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes lvGlow{0%,30%{background:color-mix(in srgb,var(--brand) 12%,transparent)}100%{background:transparent}}
+.hk.bump{animation:kBump 700ms var(--ease-out)}
+.hk.bump .v{color:var(--brandT)}
+.hk.bump::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brand) 55%,transparent),0 0 24px color-mix(in srgb,var(--brand) 30%,transparent);animation:kRing 1400ms var(--ease-out) both;pointer-events:none}
+@keyframes kBump{0%{transform:scale(1)}40%{transform:scale(1.02)}100%{transform:scale(1)}}
+@keyframes kRing{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+
+/* 3: Score-Ring */
+.lsr{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.lsrg{position:relative;width:84px;height:84px;flex:none}
+.lsrg svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.lsrt{fill:none;stroke:var(--cS);stroke-width:8}
+.lsrf{fill:none;stroke-width:8;stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--o);filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--c) 40%,transparent));animation:lsrDraw 1000ms var(--ease-out) both}
+.lsrh{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--o);transform:scale(.955);transform-origin:center;animation:lsrDraw 1000ms var(--ease-out) both;mix-blend-mode:overlay}
+@keyframes lsrDraw{from{stroke-dashoffset:var(--c)}}
+.lsrv{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--fs-22);font-weight:700;letter-spacing:-.02em;color:var(--cT);font-variant-numeric:tabular-nums}
+.lsrx b{display:block;font-size:var(--fs-16);color:var(--cT)}
+.lsrx small{color:var(--mut);font-size:var(--fs-12)}
+.lsd.lsdr0 .lsdh{display:none}
+.lsd.lsdr0 .lsdr{animation:lsrRow 420ms var(--ease-out) both}
+.lsd.lsdr0 .lsdr:nth-child(2){animation-delay:500ms}.lsd.lsdr0 .lsdr:nth-child(3){animation-delay:560ms}.lsd.lsdr0 .lsdr:nth-child(4){animation-delay:620ms}.lsd.lsdr0 .lsdr:nth-child(5){animation-delay:680ms}.lsd.lsdr0 .lsdr:nth-child(6){animation-delay:740ms}.lsd.lsdr0 .lsdr:nth-child(7){animation-delay:800ms}
+@keyframes lsrRow{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+
+/* 4: Glas-Oberflächen */
+.ttfx-glass .shell{position:relative;isolation:isolate}
+.ttfx-glass .shell::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(40vw 40vw at 12% 8%,color-mix(in srgb,var(--brand) 16%,transparent),transparent 70%),
+  radial-gradient(36vw 36vw at 92% 18%,color-mix(in srgb,var(--sky) 14%,transparent),transparent 70%),
+  radial-gradient(44vw 44vw at 70% 100%,color-mix(in srgb,var(--rose) 11%,transparent),transparent 70%),var(--bg)}
+.ttfx-glass .side{background:color-mix(in srgb,var(--side) 62%,transparent);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);border-right-color:color-mix(in srgb,var(--line) 60%,transparent)}
+.ttfx-glass .main .card{background:color-mix(in srgb,var(--card) 72%,transparent);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent),var(--sh)}
+.ttfx-glass .mtop{background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5)}
+:root[data-theme="dark"].ttfx-glass .main .card{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent),var(--sh)}
+@media (prefers-reduced-transparency:reduce){.ttfx-glass .side,.ttfx-glass .main .card,.ttfx-glass .mtop{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}.ttfx-glass .side{background:var(--side)}}
+
+/* 6: Vorschau beim Überfahren */
+.hvc{position:fixed;z-index:300;width:300px;padding:14px;border-radius:var(--r-xl);background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border:1px solid var(--line);box-shadow:var(--sh-md),inset 0 1px 0 color-mix(in srgb,var(--card) 50%,transparent);pointer-events:none;opacity:0;transform:scale(.97) translateY(-2px);transition:opacity var(--dur-pop) var(--ease-out),transform var(--dur-pop) var(--ease-out)}
+.hvc.in{opacity:1;transform:none}
+.hvh{display:flex;align-items:center;gap:10px}
+.hvh>div{flex:1;min-width:0}.hvh b{display:block;font-size:var(--fs-14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hvh small{color:var(--mut);font-size:var(--fs-12)}
+.hvh .avc{width:36px;height:36px}
+.hvs{position:relative;width:38px;height:38px;flex:none}
+.hvs svg{width:100%;height:100%;transform:rotate(-90deg)}
+.hvs .t{fill:none;stroke:var(--cS);stroke-width:4}
+.hvs .f{fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:round;stroke-dasharray:94.25;stroke-dashoffset:var(--o);animation:hvsD 600ms var(--ease-out) both}
+@keyframes hvsD{from{stroke-dashoffset:94.25}}
+.hvs i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:var(--fs-11);font-weight:700;color:var(--cT)}
+.hva{margin:10px 0 0;font-size:var(--fs-12);color:var(--ink2);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hvm{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line2)}
+.hvm span{display:flex;align-items:center;gap:6px;font-size:var(--fs-12);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hvm .i{flex:none}
+
+/* 7: „Alles erledigt“ */
+.hdone .dck{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:dck 600ms var(--ease-out) 250ms forwards}
+@keyframes dck{to{stroke-dashoffset:0}}
+.ttfx-done .hdone .ok{position:relative}
+.ttfx-done .hdone .ok::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 color-mix(in srgb,var(--mint) 45%,transparent);animation:dRing 1600ms var(--ease-out) 450ms both}
+@keyframes dRing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--mint) 45%,transparent)}100%{box-shadow:0 0 0 18px color-mix(in srgb,var(--mint) 0%,transparent)}}
+.ttfx-done .hdone b,.ttfx-done .hdone>span:last-child{animation:dTxt 500ms var(--ease-out) 500ms both}
+@keyframes dTxt{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 8: Tageszeit-Stimmung hinter der Begrüßung */
+.ttfx-day .home>.ph{position:relative;isolation:isolate}
+.ttfx-day .home>.ph::before{content:"";position:absolute;z-index:-1;inset:-48px -60px -30px -60px;pointer-events:none;border-radius:40px;opacity:.9;
+  background:radial-gradient(60% 90% at 15% 30%,var(--tod1),transparent 70%),radial-gradient(50% 80% at 55% 10%,var(--tod2),transparent 70%);
+  -webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+:root{--tod1:color-mix(in srgb,var(--sky) 16%,transparent);--tod2:color-mix(in srgb,var(--mint) 12%,transparent)}
+:root[data-tod="m"]{--tod1:color-mix(in srgb,var(--apri) 22%,transparent);--tod2:color-mix(in srgb,var(--rose) 16%,transparent)}
+:root[data-tod="e"]{--tod1:color-mix(in srgb,var(--brand) 22%,transparent);--tod2:color-mix(in srgb,var(--rose) 16%,transparent)}
+:root[data-tod="n"]{--tod1:color-mix(in srgb,var(--brand) 20%,transparent);--tod2:color-mix(in srgb,var(--sky) 12%,transparent)}
+
+@media (prefers-reduced-motion:reduce){
+  .kglow .hk .v::after{display:none}.kglow .hk .spk .l{stroke-dashoffset:0}.kglow.hin .hk .tr b{animation:none}
+  tr.lvin{animation:fxFade 400ms ease both}tr.lvin>td{animation:none}.hk.bump,.hk.bump::after{animation:none}
+  .lsrf,.lsrh{animation:none}.lsd.lsdr0 .lsdr{animation:fxFade 300ms ease both}
+  .hvc{transform:none}.hvs .f{animation:none}
+  .hdone .dck{animation:none;stroke-dashoffset:0}.ttfx-done .hdone .ok::after{animation:none}.ttfx-done .hdone b,.ttfx-done .hdone>span:last-child{animation:fxFade 300ms ease both}
+}

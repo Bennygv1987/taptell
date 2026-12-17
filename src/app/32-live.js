@@ -35,6 +35,7 @@ async function liveTick(full){
     var r = await (full ? q : q.gt('created_at', new Date(newest).toISOString()));
     if(r.error || S.user !== owner || db !== db0) return;
     var M = liveMerge(r.data || [], had);
+    M.fresh.forEach(function(l){ LIVE_NEW[l.id] = Date.now(); });
     if(M.fresh.length || Date.now() - LIVE.statsAt > 3e5){
       var st = await sb.rpc('funnel_stats'); LIVE.statsAt = Date.now();
       if(!st.error && db === db0) (st.data || []).forEach(function(x){ var f = getF(x.funnel_id); if(f) f.stats = {views:+x.views || 0, starts:+x.starts || 0, completes:+x.completes || 0, pages:x.pages || {}, daily:x.daily || {}}; });
