@@ -385,7 +385,7 @@ FP.tlWatch = function(root){
    Überschrift stehen, das Plus dreht sich zum Kreuz; erneutes Antippen klappt zu und nimmt die Eingabe zurück
    (beim nächsten Öffnen ist sie wieder da). Pflichtfelder klappen nie ein. */
 FP.foldOpen = {}; FP.foldKeep = {};
-FP.foldable = function(b){ var p = b && b.props || {}; return !!(b && b.type === 'input' && p.fold && !p.required); };
+FP.foldable = function(b){ var p = b && b.props || {}; return !!(b && (b.type === 'input' || b.type === 'upload') && p.fold && !p.required); };
 FP.foldText = function(p){ return p.foldText || (String(p.label || p.placeholder || 'Feld').replace(/^(dein|deine|ihr|ihre)\s+/i, '').replace(/\s*\(optional\)\s*$/i, '') + ' hinzufügen'); };
 FP.foldHtml = function(b, ctx, field, T, v){
   var p = b.props, open = !ctx.edit && (!!FP.foldOpen[b.id] || (v != null && v !== '')), id = 'fold-' + esc(b.id), ic = p.foldIcon || '';
@@ -1210,7 +1210,12 @@ FP.renderBlock = function(b, ctx){
       if(cv.date || ctx.edit) h += '<div class="fp-slots">' + (p.slots||[]).map(function(sl){ return '<button class="fp-slot'+(cv.time===sl?' sel':'')+'" data-act="slot" data-bid="'+b.id+'" data-v="'+esc(sl)+'">'+esc(sl)+'</button>'; }).join('') + '</div>';
       break;
     case 'upload':
-      h = label(p.label) + '<label class="fp-up">' + (v && v.data ? '<img src="'+v.data+'" alt="">' : IC.up) + '<b>'+esc(v ? v.name : (p.cta||'Datei auswählen'))+'</b><span>'+esc(v ? 'Tippen zum Ersetzen' : (p.hint||'JPG, PNG oder PDF'))+'</span><input type="file" data-up="'+b.id+'" accept="'+esc(p.accept||'image/*,.pdf')+'"></label>';
+      /* Groß (Fläche) oder kompakt (eine Zeile wie ein Eingabefeld); optional zugeklappt wie ein Eingabefeld */
+      var upIn = '<input type="file" data-up="'+b.id+'" accept="'+esc(p.accept||'image/*,.pdf')+'"'+(FP.foldable(b) ? ' aria-label="'+esc(stripInk(p.label || p.cta || 'Datei'))+'"' : '')+'>';
+      var upH = p.upStyle === 'compact'
+        ? '<label class="fp-up cp'+(v ? ' has' : '')+'"><span class="ui" aria-hidden="true">'+(v && v.data ? '<img src="'+v.data+'" alt="">' : (v ? IC.check : IC.up))+'</span><span class="ut"><b>'+esc(v ? v.name : (p.cta||'Datei auswählen'))+'</b><span>'+esc(v ? 'Tippen zum Ersetzen' : (p.hint||'JPG, PNG oder PDF'))+'</span></span>'+upIn+'</label>'
+        : '<label class="fp-up">' + (v && v.data ? '<img src="'+v.data+'" alt="">' : IC.up) + '<b>'+esc(v ? v.name : (p.cta||'Datei auswählen'))+'</b><span>'+esc(v ? 'Tippen zum Ersetzen' : (p.hint||'JPG, PNG oder PDF'))+'</span>'+upIn+'</label>';
+      h = FP.foldable(b) ? FP.foldHtml(b, ctx, upH, T, v) : label(p.label) + upH;
       break;
     case 'lottery':
       /* Glückslos: Lose fächern sich auf, Antippen zieht eines – Zufall entscheidet über Gewinn oder Niete */
@@ -2765,10 +2770,10 @@ FP.mount = function(root, f, opts){
     else if(act === 'fold'){
       var fw = el.closest('.fp-fold'), fop = !fw.classList.contains('open'), fk = keyOf(b), fin = fw.querySelector('.fp-in');
       FP.foldOpen[b.id] = fop;
-      if(fop){ if(FP.foldKeep[b.id]){ fin.value = FP.foldKeep[b.id]; setAns(b, fin.value); } }
-      else { FP.foldKeep[b.id] = st.answers[fk] || ''; fin.value = ''; fin.blur(); setAns(b, ''); delete st.answers[fk]; var fbw = el.closest('.fp-b'), fem = fbw.querySelector('.fp-errmsg'); fbw.classList.remove('fp-err'); if(fem) fem.remove(); }
+      if(fop){ if(FP.foldKeep[b.id]){ if(fin) fin.value = FP.foldKeep[b.id]; setAns(b, FP.foldKeep[b.id]); } }
+      else { FP.foldKeep[b.id] = st.answers[fk] || ''; if(fin){ fin.value = ''; fin.blur(); } setAns(b, ''); delete st.answers[fk]; var fbw = el.closest('.fp-b'), fem = fbw.querySelector('.fp-errmsg'); fbw.classList.remove('fp-err'); if(fem) fem.remove(); }
       FP.foldSet(fw, fop, true);
-      if(fop && FX.fxInputs) fxValid(fin, b);
+      if(fop && fin && FX.fxInputs) fxValid(fin, b);
     }
     else if(act === 'cb'){ setAns(b, !st.answers[keyOf(b)]); markSelection(b); var cbe = root.querySelector('.fp-cb[data-bid="'+b.id+'"]'); if(cbe){ cbe.setAttribute('aria-checked', !!st.answers[keyOf(b)]); var tc2 = st.answers[keyOf(b)] && tapOf(b); if(tc2) FP.fxHit(cbe, tc2, e, cbe.querySelector('.box')); if(FX.fxMicro && !tc2 && st.answers[keyOf(b)]){ var cbx = cbe.querySelector('.box'); if(cbx){ cbx.classList.remove('fx-pop'); void cbx.offsetWidth; cbx.classList.add('fx-pop'); } fxBuzz(8); } } }
     else if(act === 'zoom'){ e.stopPropagation(); lightbox(b, el.getAttribute('data-oid')); }

@@ -268,6 +268,19 @@ textarea.fp-in{min-height:110px;resize:vertical}
 .fp-up b{color:var(--tx);font-weight:600}
 .fp-up input{display:none}
 .fp-up img{max-width:100%;max-height:140px;border-radius:10px}
+.fp-up{transition:transform 160ms var(--ease-out),border-color 200ms ease,background-color 200ms ease}
+.fp-up:active{transform:scale(.97)}
+.fp-up:focus-within{outline:2px solid color-mix(in srgb,var(--p) 55%,transparent);outline-offset:2px}
+/* Kompakt: eine Zeile in Höhe eines Eingabefelds */
+.fp-up.cp{flex-direction:row;align-items:center;gap:12px;padding:9px 14px 9px 9px;text-align:left;border-style:solid;border-color:color-mix(in srgb,var(--tx) 12%,transparent)}
+.fp-up.cp .ui{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:calc(var(--r) * .6);background:color-mix(in srgb,var(--p) 12%,transparent);overflow:hidden}
+.fp-up.cp .ui svg{width:18px;height:18px;stroke:currentColor}
+.fp-up.cp .ui img{width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0}
+.fp-up.cp .ut{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.fp-up.cp .ut b{font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-up.cp .ut span{font-size:12px;line-height:1.3}
+.fp-up.cp.has{border-color:color-mix(in srgb,var(--p) 45%,transparent)}
+@media (hover:hover) and (pointer:fine){.fp-up:hover{border-color:color-mix(in srgb,var(--p) 45%,transparent)}.fp-up.cp:hover .ui{background:color-mix(in srgb,var(--p) 20%,transparent)}}
 .fp-cd{display:flex;gap:8px;justify-content:center}
 .fp-cd div{background:var(--sf);border-radius:12px;padding:10px 0;width:64px;text-align:center}
 .fp-cd b{display:block;font-family:var(--hf);font-size:24px}

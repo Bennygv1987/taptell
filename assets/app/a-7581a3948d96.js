@@ -4488,7 +4488,7 @@ var FIELDS = {
     ['calCard','seg','Rahmen',[['','Karte'],['shadow','Schwebend'],['flat','Ohne']],function(p){ return p.calStyle !== 'strip'; }],
     ['row2','row',[['calBg','color','Hintergrund'],['calText','color','Textfarbe']],null,function(p){ return p.calStyle !== 'strip'; }],
     ['calRadius','range','Ecken der Karte',[0,32,1,'px',18],function(p){ return p.calStyle !== 'strip'; }]],
-  upload:[['label','text','Label'],['cta','text','Button-Text'],['hint','text','Hinweis'],['accept','text','Dateitypen'],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel']],
+  upload:[['label','text','Label'],['upStyle','seg','Darstellung',[['','Groß'],['compact','Kompakt']]],['cta','text','Button-Text'],['hint','text','Hinweis'],['accept','text','Dateitypen'],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel']],
   signature:[['label','text','Label'],['hint','text','Hinweis im Feld'],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel']],
   checkbox:[['text','textarea','Text','Link: Doppelklick auf den Text im Handy, Wort markieren, Link-Symbol – oder hier [Datenschutzerklärung](https://…) schreiben. Links öffnen sich in einem neuen Fenster.'],['size','num','Schriftgröße (px)'],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel']],
   button:[['slide','toggle','Als Schiebe-Regler','Kreis nach rechts schieben wie beim iPhone. Danach kommt die Aktion unten, z. B. nächste Seite oder Absenden.'],
@@ -4504,6 +4504,8 @@ var FIELDS = {
   divider:[],
   html:[['code','code','HTML-Code','Wird 1:1 eingefügt (z. B. Embeds, Tracking, eigenes Styling).']]
 };
+/* Zuklappen gibt es beim Eingabefeld und beim Upload mit denselben Einstellungen */
+FIELDS.upload = FIELDS.upload.concat(FIELDS.input.filter(function(r){ return /^fold/.test(r[0]); }));
 var TEXTY = {voices:1,seals:1,person:1,facts:1,box:1,social:1,recap:1,steps:1,reviews:1,avatars:1,loader:1,heading:1,text:1,badge:1,list:1,button:1,choice:1,input:1,testimonial:1,faq:1,trust:1,summary:1,checkbox:1,rating:1,calendar:1,countdown:1,slider:1,upload:1,signature:1};
 var STYLE_KEYS = ['ff','fw','scale','lh','ls','tt','it','color','bgc','pad','padT','padR','padB','padL','brad','bwid','bc','shd','anim','delay','vis','iAcc','iAccText','iSurf','iMut','iRad','iLine','iBw','iShd','iShdC','iShdB','iShdS','iShdX','iShdY','iGap','inBg','inStyle','starColor','oCheck','oIcon','liStyle','oIconC','liColor','lblColor'];
 /* Innere Gestaltung: gilt für Antworten, Felder, Kacheln, Icons … innerhalb des Elements */
