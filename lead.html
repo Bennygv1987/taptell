@@ -49,13 +49,20 @@ dl{margin:0}dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr
 dl>div{align-items:baseline}dt{color:var(--mut);font-size:13px}dd{margin:0;font-weight:500;overflow-wrap:anywhere;white-space:pre-line}
 dd a{color:inherit}dd img{display:block;max-width:100%;max-height:220px;margin-top:6px;border-radius:12px;background:#fff}
 dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-variant-numeric:tabular-nums}dl.bill small{display:block;color:var(--mut);font-size:12px}dl.bill .sum :is(dt,dd){color:var(--ink);font-weight:600;font-size:14px}
+.card.more{margin-top:12px;padding-top:4px;animation-delay:50ms}
+.det{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.det>div{min-width:0;padding:10px 12px;border-radius:14px;background:var(--soft)}
+.det span{display:block;font-size:12px;color:var(--mut)}.det b{display:block;margin-top:2px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.tm>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%) 64px;align-items:center;gap:12px;padding:7px 0}
+.tm span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm i{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.tm i b{display:block;height:100%;border-radius:3px;background:var(--ink);opacity:.75}.tm em{font-style:normal;font-size:12.5px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
 .msg{max-height:0;overflow:hidden;color:var(--err);font-size:13px;font-weight:500}.msg.on{max-height:80px;padding-top:10px}
 .foot{margin:18px 8px 0;text-align:center;color:var(--mut);font-size:12px}
 .empty{text-align:center;padding:44px 26px}.empty p{margin:8px auto 0;max-width:34ch;color:var(--mut)}
 .test{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--mut);font-size:12.5px;text-align:center}
 .sk i{display:block;height:14px;border-radius:7px;background:var(--soft);margin:12px 0}.sk i:nth-child(1){width:55%;height:22px}.sk i:nth-child(2){width:38%}.sk i:nth-child(3){height:60px;border-radius:16px}.sk i:nth-child(4){height:52px;border-radius:16px}
 @media (hover:hover) and (pointer:fine){.acts a:hover,.st button:not([aria-checked=true]):hover{background:var(--line)}.undo:hover{text-decoration:underline}}
-@media (max-width:430px){.card{padding:22px 18px}.who{gap:12px}.av{width:44px;height:44px}h1{font-size:19px}.total{font-size:15px}}
+@media (max-width:430px){.card{padding:22px 18px}.card.more{padding-top:2px}.tm>div{grid-template-columns:minmax(0,1fr) 30% 56px;gap:10px}.who{gap:12px}.av{width:44px;height:44px}h1{font-size:19px}.total{font-size:15px}}
 @media (max-width:360px){.card{padding:20px 16px}.who .total{display:none}}
 @media (prefers-reduced-motion:reduce){.card.in,.done{animation:fade 180ms ease both}@keyframes fade{from{opacity:0}}*{transition-duration:0s!important}}
 </style>
@@ -98,6 +105,31 @@ function boringAvatar(name){
 }
 
 
+var uaInfo = function(ua){
+  ua = String(ua || ''); if(!ua) return null;
+  var has = function(r){ return r.test(ua); };
+  var os = has(/iPhone/) ? 'iPhone' : has(/iPad/) ? 'iPad' : has(/Android/i) ? 'Android' : has(/Windows/) ? 'Windows' : has(/CrOS/) ? 'ChromeOS' : has(/Mac OS X|Macintosh/) ? 'Mac' : has(/Linux/) ? 'Linux' : '';
+  var dev = has(/iPad|Tablet/i) || (os === 'Android' && !has(/Mobile/i)) ? 'Tablet' : has(/Mobi|Android|iPhone/i) ? 'Handy' : 'Desktop';
+  var br = has(/Instagram/) ? 'Instagram-App' : has(/FBAN|FBAV|FB_IAB/) ? 'Facebook-App' : has(/TikTok|musical_ly|BytedanceWebview/i) ? 'TikTok-App' : has(/LinkedInApp/) ? 'LinkedIn-App' : has(/Edg(e|A|iOS)?\//) ? 'Edge' : has(/OPR\/|Opera/) ? 'Opera' : has(/SamsungBrowser/) ? 'Samsung Internet' : has(/Firefox|FxiOS/) ? 'Firefox' : has(/CriOS|Chrome\//) ? 'Chrome' : has(/Safari\//) ? 'Safari' : '';
+  return {dev:dev, os:os, br:br};
+};
+/* Details und Zeit pro Seite wie im Dashboard (14-besuch.js); die Datenbank liefert sie schon ausgewertet (lead_link_details) */
+var full = function(t){ return new Date(t).toLocaleString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}); };
+var secs = function(s){ s = Math.round(+s || 0); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
+var land = function(c){ if(!c) return ''; try{ return new Intl.DisplayNames(['de'], {type:'region'}).of(c) || c; }catch(e){ return c; } };
+function device(ua){ var u = uaInfo(ua); return u ? [u.dev === 'Desktop' || u.os === 'iPhone' || u.os === 'iPad' ? '' : u.dev, u.os, u.br].filter(Boolean).join(' · ') || u.dev : ''; }
+function place(g){ g = g || {}; var r = g.region && g.region !== g.city ? g.region : ''; return [g.city, r, g.country && g.country !== 'DE' || !(g.city || r) ? land(g.country) : ''].filter(Boolean).join(', '); }
+function moreHtml(){
+  var d = L.details || {}, det = [['Eingang', full(L.created_at)], ['Herkunft', d.origin || 'Direkt']];
+  (d.ab || []).forEach(function(x){ det.push(['A/B-Test', 'Version ' + x.v + (x.page ? ' · ' + x.page : '')]); });
+  if(device(d.ua)) det.push(['Gerät', device(d.ua)]);
+  if(place(d.geo)) det.push(['Standort (ungefähr)', place(d.geo)]);
+  if(d.duration) det.push(['Ausfülldauer', d.duration < 90 ? d.duration + ' Sek.' : Math.round(d.duration / 60) + ' Min.']);
+  var ts = d.times || [], mx = Math.max.apply(null, ts.map(function(x){ return +x.s || 0; }).concat([1]));
+  return '<article class="card more in"><section><h2>Details</h2><div class="det">' + det.map(function(x){ return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div></section>'
+    + (ts.length ? '<section><h2>Zeit pro Seite</h2><div class="tm">' + ts.map(function(x){ return '<div><span>' + esc(x.n) + '</span><i><b style="width:' + Math.max(3, Math.round(x.s / mx * 100)) + '%"></b></i><em>' + secs(x.s) + '</em></div>'; }).join('') + '</div></section>' : '') + '</article>';
+}
+
 function call(fn, body){
   if(DEMO) return Promise.resolve(demo(fn, body));
   return fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, {method:'POST', headers:{'Content-Type':'application/json', apikey:C.supabaseAnonKey}, body:JSON.stringify(Object.assign({p_token:KEY}, body)), cache:'no-store', referrerPolicy:'no-referrer'})
@@ -135,7 +167,7 @@ function view(){
     + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
     + '<section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section>'
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
-    + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>'
+    + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>' + moreHtml()
     + '<p class="foot">Wer diesen Link hat, sieht diesen Eingang. Bitte nur im Team weitergeben.</p>';
   paint();
 }
@@ -182,7 +214,9 @@ function load(){
 function demo(fn, b){
   if(fn === 'lead_link_get') return {name:'Max Mustermann', email:'max@beispiel.de', phone:'+49 170 1234567', total:12900, status:'neu', created_at:new Date(Date.now() - 6e5).toISOString(), confirmed_at:null, funnel:'Badplaner', feedback:false, currency:'EUR', brand:{name:'Muster GmbH'},
     fields:[{label:'Was planst du?', value:'Neues Bad'}, {label:'Wann soll es losgehen?', value:'So bald wie möglich'}, {label:'Telefon', value:'+49 170 1234567', inputType:'tel'}, {label:'E-Mail', value:'max@beispiel.de', inputType:'email'}, {label:'Nachricht', value:'Wir möchten die Wanne durch eine bodengleiche Dusche ersetzen.'}],
-    items:[{label:'Komplettbad', detail:'8 m²', amount:11400}, {label:'Bodengleiche Dusche', amount:1500}]};
+    items:[{label:'Komplettbad', detail:'8 m²', amount:11400}, {label:'Bodengleiche Dusche', amount:1500}],
+    details:{origin:'Social Media', ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0', geo:{city:'Köln', region:'Nordrhein-Westfalen', country:'DE'}, duration:142,
+      times:[{n:'Was planst du?', s:9}, {n:'Größe und Ausstattung', s:48}, {n:'Zeitpunkt', s:7}, {n:'Kontaktdaten', s:31}]}};
   return {status:L.status, confirmed_at:L.confirmed_at};
 }
 window.addEventListener('hashchange', function(){ location.reload(); });

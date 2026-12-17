@@ -14,6 +14,24 @@ var wa = function(p){ p = digits(p); return 'https://wa.me/' + (p[0] === '+' ? p
 var lum = function(h){ var n = [1, 3, 5].map(function(i){ var v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2]; };
 
 /*%%AVATAR%%*/
+/*%%UA%%*/
+/* Details und Zeit pro Seite wie im Dashboard (14-besuch.js); die Datenbank liefert sie schon ausgewertet (lead_link_details) */
+var full = function(t){ return new Date(t).toLocaleString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}); };
+var secs = function(s){ s = Math.round(+s || 0); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
+var land = function(c){ if(!c) return ''; try{ return new Intl.DisplayNames(['de'], {type:'region'}).of(c) || c; }catch(e){ return c; } };
+function device(ua){ var u = uaInfo(ua); return u ? [u.dev === 'Desktop' || u.os === 'iPhone' || u.os === 'iPad' ? '' : u.dev, u.os, u.br].filter(Boolean).join(' · ') || u.dev : ''; }
+function place(g){ g = g || {}; var r = g.region && g.region !== g.city ? g.region : ''; return [g.city, r, g.country && g.country !== 'DE' || !(g.city || r) ? land(g.country) : ''].filter(Boolean).join(', '); }
+function moreHtml(){
+  var d = L.details || {}, det = [['Eingang', full(L.created_at)], ['Herkunft', d.origin || 'Direkt']];
+  (d.ab || []).forEach(function(x){ det.push(['A/B-Test', 'Version ' + x.v + (x.page ? ' · ' + x.page : '')]); });
+  if(device(d.ua)) det.push(['Gerät', device(d.ua)]);
+  if(place(d.geo)) det.push(['Standort (ungefähr)', place(d.geo)]);
+  if(d.duration) det.push(['Ausfülldauer', d.duration < 90 ? d.duration + ' Sek.' : Math.round(d.duration / 60) + ' Min.']);
+  var ts = d.times || [], mx = Math.max.apply(null, ts.map(function(x){ return +x.s || 0; }).concat([1]));
+  return '<article class="card more in"><section><h2>Details</h2><div class="det">' + det.map(function(x){ return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div></section>'
+    + (ts.length ? '<section><h2>Zeit pro Seite</h2><div class="tm">' + ts.map(function(x){ return '<div><span>' + esc(x.n) + '</span><i><b style="width:' + Math.max(3, Math.round(x.s / mx * 100)) + '%"></b></i><em>' + secs(x.s) + '</em></div>'; }).join('') + '</div></section>' : '') + '</article>';
+}
+
 function call(fn, body){
   if(DEMO) return Promise.resolve(demo(fn, body));
   return fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, {method:'POST', headers:{'Content-Type':'application/json', apikey:C.supabaseAnonKey}, body:JSON.stringify(Object.assign({p_token:KEY}, body)), cache:'no-store', referrerPolicy:'no-referrer'})
@@ -51,7 +69,7 @@ function view(){
     + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
     + '<section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section>'
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
-    + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>'
+    + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>' + moreHtml()
     + '<p class="foot">Wer diesen Link hat, sieht diesen Eingang. Bitte nur im Team weitergeben.</p>';
   paint();
 }
@@ -98,7 +116,9 @@ function load(){
 function demo(fn, b){
   if(fn === 'lead_link_get') return {name:'Max Mustermann', email:'max@beispiel.de', phone:'+49 170 1234567', total:12900, status:'neu', created_at:new Date(Date.now() - 6e5).toISOString(), confirmed_at:null, funnel:'Badplaner', feedback:false, currency:'EUR', brand:{name:'Muster GmbH'},
     fields:[{label:'Was planst du?', value:'Neues Bad'}, {label:'Wann soll es losgehen?', value:'So bald wie möglich'}, {label:'Telefon', value:'+49 170 1234567', inputType:'tel'}, {label:'E-Mail', value:'max@beispiel.de', inputType:'email'}, {label:'Nachricht', value:'Wir möchten die Wanne durch eine bodengleiche Dusche ersetzen.'}],
-    items:[{label:'Komplettbad', detail:'8 m²', amount:11400}, {label:'Bodengleiche Dusche', amount:1500}]};
+    items:[{label:'Komplettbad', detail:'8 m²', amount:11400}, {label:'Bodengleiche Dusche', amount:1500}],
+    details:{origin:'Social Media', ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0', geo:{city:'Köln', region:'Nordrhein-Westfalen', country:'DE'}, duration:142,
+      times:[{n:'Was planst du?', s:9}, {n:'Größe und Ausstattung', s:48}, {n:'Zeitpunkt', s:7}, {n:'Kontaktdaten', s:31}]}};
   return {status:L.status, confirmed_at:L.confirmed_at};
 }
 window.addEventListener('hashchange', function(){ location.reload(); });

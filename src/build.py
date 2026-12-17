@@ -202,7 +202,7 @@ print('leads.html erzeugt')
 <main id="app"></main>
 <script>window.FS_CONFIG={FCFG};</script>
 <script>(function(){{
-{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av)}}})();</script>
+{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%UA%%*/', 'var uaInfo = ' + _re.search(r'FP\.uaInfo = (function\(ua\)\{.*?\n\});', (d/'player.js').read_text(), _re.S).group(1) + ';')}}})();</script>
 </body>
 </html>
 """)

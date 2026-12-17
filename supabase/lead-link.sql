@@ -32,7 +32,32 @@ language sql stable security definer set search_path = public as $$
       or (f.settings#>>'{automation,notify,format}' = 'card' and coalesce(f.settings#>>'{automation,notify,statusBtns}', 'true') <> 'false')); -- Status-Buttons der Kartenansicht
 $$;
 
--- Nur was ein Betrieb zum Bearbeiten braucht: keine Notizen, keine Herkunfts- oder Technikdaten
+-- Details wie im Dashboard („Details“, „Zeit pro Seite“), schon ausgewertet: keine Notizen, keine Werbe-Kennungen, keine Seitenadresse
+create or replace function public.lead_link_details(l public.leads, f public.funnels) returns jsonb
+language sql stable set search_path = public as $$
+  with d as (select coalesce(l.data, '{}'::jsonb) d),
+  pg as (select p, n from jsonb_array_elements(case when jsonb_typeof(f.pages) = 'array' then f.pages else '[]'::jsonb end) with ordinality t(p, n)),
+  tm as (select case when jsonb_typeof(d.d->'times') = 'object' then d.d->'times' else '{}'::jsonb end t from d)
+  select jsonb_strip_nulls(jsonb_build_object(
+    'origin', (select case
+        when jsonb_typeof(d->'utm'->'ref') = 'string' and d->'utm'->>'ref' <> '' then coalesce((select c->>'name' from jsonb_array_elements(case when jsonb_typeof(f.settings#>'{codes,items}') = 'array' then f.settings#>'{codes,items}' else '[]'::jsonb end) c where c->>'ref' = d->'utm'->>'ref' limit 1), d->'utm'->>'ref')
+        when coalesce(d->'utm'->>'utm_source', '') = '' then 'Direkt'
+        when d->'utm' ? 'fbclid' or lower(d->'utm'->>'utm_source') ~ 'insta|facebook|meta|fb' then 'Social Media'
+        when d->'utm' ? 'gclid' or lower(d->'utm'->>'utm_source') ~ 'google' then 'Google'
+        else initcap(left(d->'utm'->>'utm_source', 40)) end from d),
+    'ua', (select left(nullif(d->>'userAgent', ''), 300) from d),
+    'geo', (select case when jsonb_typeof(d->'geo') = 'object' then jsonb_build_object('city', left(d->'geo'->>'city', 60), 'region', left(d->'geo'->>'region', 60), 'country', left(d->'geo'->>'country', 4)) end from d),
+    'duration', (select case when d->>'durationSec' ~ '^\d{1,7}(\.\d+)?$' then round((d->>'durationSec')::numeric) end from d),
+    'ab', (select jsonb_agg(jsonb_build_object('v', upper(left(x.value #>> '{}', 3)), 'page', (select p->>'name' from pg where p#>>'{ab,id}' = x.key limit 1)))
+      from d, jsonb_each(case when jsonb_typeof(d->'ab') = 'object' then d->'ab' else '{}'::jsonb end) x),
+    'times', (select nullif(coalesce((select jsonb_agg(jsonb_build_object('n', p->>'name', 's', round((t->>(p->>'id'))::numeric)) order by n) from pg, tm
+        where t->>(p->>'id') ~ '^\d{1,7}(\.\d+)?$' and (t->>(p->>'id'))::numeric > 0), '[]'::jsonb)
+      || coalesce((select jsonb_build_array(jsonb_build_object('n', 'Gelöschte Seiten', 's', round(sum(v::numeric)))) from tm, jsonb_each_text(t) e(k, v)
+        where v ~ '^\d{1,7}(\.\d+)?$' and not exists (select 1 from pg where p->>'id' = k) having sum(v::numeric) > 0), '[]'::jsonb), '[]'::jsonb))
+  ));
+$$;
+
+-- Nur was ein Betrieb zum Bearbeiten braucht, dazu die ausgewerteten Details (lead_link_details)
 create or replace function public.lead_link_get(p_token text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare l leads; f funnels;
@@ -41,7 +66,7 @@ begin
   if not found then return jsonb_build_object('gone', true); end if;
   select * into f from funnels where id = l.funnel_id;
   return jsonb_build_object(
-    'name', l.name, 'email', l.email, 'phone', l.phone, 'total', l.total, 'status', l.status, 'created_at', l.created_at, 'confirmed_at', l.confirmed_at,
+    'name', l.name, 'email', l.email, 'phone', l.phone, 'total', l.total, 'status', l.status, 'created_at', l.created_at, 'confirmed_at', l.confirmed_at, 'details', lead_link_details(l, f),
     'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f), 'currency', coalesce(f.settings->>'currency', 'EUR'),
     'brand', jsonb_build_object('name', f.theme->>'logoText', 'logo', f.theme->>'logoImg', 'color', f.theme->>'primary'),
     'fields', coalesce((select jsonb_agg(jsonb_build_object('label', x->'label', 'value', x->'value', 'type', x->'type', 'inputType', x->'inputType', 'image', x->'image') order by n)
@@ -70,6 +95,6 @@ begin
   return jsonb_build_object('status', l.status, 'confirmed_at', l.confirmed_at);
 end $$;
 
-revoke all on function public.lead_link_find(text), public.lead_link_feedback(public.funnels) from public, anon, authenticated;
+revoke all on function public.lead_link_find(text), public.lead_link_feedback(public.funnels), public.lead_link_details(public.leads, public.funnels) from public, anon, authenticated;
 revoke all on function public.lead_link_get(text), public.lead_link_set(text, text, text) from public;
 grant execute on function public.lead_link_get(text), public.lead_link_set(text, text, text) to anon, authenticated;
