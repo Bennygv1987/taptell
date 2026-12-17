@@ -2407,9 +2407,10 @@ button.bwcv:active{transform:scale(.97)}
 .hk.cost .tr .cpa{color:var(--ink);font-weight:650}
 .cvis{display:inline-flex;align-items:center;gap:4px;margin-left:auto;height:20px;padding:0 8px;border-radius:var(--r-pill);background:var(--n100);color:var(--mut);font-size:var(--fs-12);font-weight:550}
 .spl{display:grid;gap:8px;margin-bottom:10px}
-.spr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center}
+.spr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1.1fr) auto;gap:8px;align-items:center}
 .spv{position:relative}.spv .inp{padding-right:26px}.spv span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
-@media (max-width:560px){.spr{grid-template-columns:1fr 1fr}.spr select{grid-column:1/-1}}
+.spd{position:relative}.spd .inp{padding-left:52px}.spd span{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:var(--fs-12);pointer-events:none}
+@media (max-width:640px){.spr{grid-template-columns:1fr 1fr}.spr select{grid-column:1/-1}}
 
 /* ===================== TapTell Leads =====================
    Oberfläche kommt aus src/app.css (Seitenleiste, Karten, Tabelle, Detailansicht). Hier nur, was es im Dashboard nicht gibt. */

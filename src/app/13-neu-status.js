@@ -49,7 +49,10 @@ function spendIn(clients, t, from, to){
   var sum = 0;
   clients.forEach(function(c){ ((c.data || {}).spend || []).forEach(function(x){
     if((x.t || 'lead') !== t || !/^\d{4}-\d\d$/.test(x.m || '') || !(+x.v > 0)) return;
-    var y = +x.m.slice(0, 4), mo = +x.m.slice(5) - 1, a = new Date(y, mo, 1).getTime(), b = new Date(y, mo + 1, 1).getTime(), days = Math.round((b - a) / 864e5);
+    var y = +x.m.slice(0, 4), mo = +x.m.slice(5) - 1, a = new Date(y, mo, 1).getTime(), b = new Date(y, mo + 1, 1).getTime();
+    /* „Stand“: Betrag ist bis zu diesem Tag ausgegeben, verteilt auf die Tage vom Monatsersten bis dahin */
+    if(/^\d{4}-\d\d-\d\d$/.test(x.to || '') && x.to.slice(0, 7) === x.m){ var tp = x.to.split('-'); b = Math.min(b, new Date(+tp[0], tp[1] - 1, +tp[2] + 1).getTime()); }
+    var days = Math.round((b - a) / 864e5);
     var s = Math.max(a, new Date(from).setHours(0, 0, 0, 0)), e = Math.min(b, new Date(to).setHours(24, 0, 0, 0));
     if(e > s) sum += +x.v * Math.round((e - s) / 864e5) / days;
   }); });
@@ -76,11 +79,15 @@ function dashTab(c){
     + tg('flame', !d.noFlame, 'Flamme und „NEU“ bei neuen Leads', 'Zeigt neue, noch nicht geöffnete Leads mit animierter Flamme.')
     + tg('cost', !!d.showCost, 'Kosten pro Lead und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was ein Lead oder eine Bewerbung gekostet hat. Du siehst es immer.')
     + '<div class="dsec">Werbeausgaben</div>'
-    + '<div class="spl">'+(sp.length ? sp.map(function(x){ var i = (d.spend || []).indexOf(x); return '<div class="spr"><input class="inp" type="month" data-sp="m" data-i="'+i+'" value="'+esc(x.m || '')+'" aria-label="Monat"><div class="spv"><input class="inp" type="number" min="0" step="1" inputmode="decimal" data-sp="v" data-i="'+i+'" value="'+esc(x.v == null ? '' : x.v)+'" aria-label="Betrag in Euro"><span>€</span></div><select class="inp" data-sp="t" data-i="'+i+'" aria-label="Wofür"><option value="lead"'+(x.t !== 'job' ? ' selected' : '')+'>für Leads</option><option value="job"'+(x.t === 'job' ? ' selected' : '')+'>für Bewerbungen</option></select><button class="btn ghost sm ic" data-spdel="'+i+'" aria-label="Eintrag löschen">'+I('trash', 14)+'</button></div>'; }).join('') : '<p class="hint" style="margin:0 0 10px">Noch keine Ausgaben eingetragen.</p>')+'</div>'
+    + '<div class="spl">'+(sp.length ? sp.map(function(x){ var i = (d.spend || []).indexOf(x); return '<div class="spr"><input class="inp" type="month" data-sp="m" data-i="'+i+'" value="'+esc(x.m || '')+'" aria-label="Monat"><div class="spv"><input class="inp" type="number" min="0" step="1" inputmode="decimal" data-sp="v" data-i="'+i+'" value="'+esc(x.v == null ? '' : x.v)+'" aria-label="Betrag in Euro"><span>€</span></div><div class="spd"><span>Stand</span><input class="inp" type="date" data-sp="to" data-i="'+i+'" value="'+esc(x.to || spendTo(x.m))+'" min="'+esc((x.m || '') + '-01')+'" max="'+esc(spendTo(x.m))+'" aria-label="Ausgegeben bis"></div><select class="inp" data-sp="t" data-i="'+i+'" aria-label="Wofür"><option value="lead"'+(x.t !== 'job' ? ' selected' : '')+'>für Leads</option><option value="job"'+(x.t === 'job' ? ' selected' : '')+'>für Bewerbungen</option></select><button class="btn ghost sm ic" data-spdel="'+i+'" aria-label="Eintrag löschen">'+I('trash', 14)+'</button></div>'; }).join('') : '<p class="hint" style="margin:0 0 10px">Noch keine Ausgaben eingetragen.</p>')+'</div>'
     + '<button class="btn sm" data-spadd="'+mNow+'">'+I('plus', 13)+'Monat hinzufügen</button>'
-    + '<p class="hint">Trag die Ausgaben je Monat ein, etwa aus dem Meta-Werbeanzeigenmanager. TapTell verteilt sie tageweise auf den gewählten Zeitraum und teilt durch die Leads oder Bewerbungen darin.</p>';
+    + '<p class="hint">Eine Zeile pro Monat: Trag ein, was bisher ausgegeben ist, etwa „Diesen Monat“ aus dem Meta-Werbeanzeigenmanager, und überschreib den Betrag, so oft du willst. Der Stand springt dabei auf heute. TapTell verteilt den Betrag gleichmäßig auf die Tage bis zum Stand.</p>';
 }
+function spendTo(m){ var t = dayKey(Date.now()); if(!/^\d{4}-\d\d$/.test(m || '')) return t; if(t.slice(0, 7) === m) return t; var d = new Date(+m.slice(0, 4), +m.slice(5), 0); return m + '-' + String(d.getDate()).padStart(2, '0'); }
 function dashSpend(c, x){
   c.data = c.data || {}; var sp = c.data.spend = (c.data.spend || []).slice(), i = +x.getAttribute('data-i'), k = x.getAttribute('data-sp');
-  if(!sp[i]) return; sp[i] = Object.assign({}, sp[i]); sp[i][k] = k === 'v' ? (x.value === '' ? null : Math.max(0, +x.value)) : x.value; save();
+  if(!sp[i]) return; sp[i] = Object.assign({}, sp[i]); sp[i][k] = k === 'v' ? (x.value === '' ? null : Math.max(0, +x.value)) : x.value;
+  /* Betrag geändert: Stand auf heute (laufender Monat) bzw. Monatsende setzen */
+  if(k === 'v' || k === 'm'){ sp[i].to = spendTo(sp[i].m); var f = x.closest('.spr') && x.closest('.spr').querySelector('[data-sp="to"]'); if(f){ f.value = sp[i].to; f.min = sp[i].m + '-01'; f.max = spendTo(sp[i].m); } }
+  save();
 }
