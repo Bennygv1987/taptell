@@ -137,9 +137,10 @@ function clientModal(id, tab){
   var body = function(){
     var fs = db.funnels.filter(function(f){ return f.clientId === c.id; }), free = db.funnels.filter(function(f){ return !f.clientId; });
     var us = (db.users||[]).filter(function(u){ return u.clientId === c.id; });
-    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels & Freigabe</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Logins ('+us.length+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
+    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels & Freigabe</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Logins ('+us.length+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='dash'?'on':'')+'" data-ct="dash">Dashboard</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
     if(tab === 'report') return t + reportTab(c);
     if(tab === 'market') return t + mkTab();
+    if(tab === 'dash') return t + dashTab(c);
     if(tab === 'funnels'){
       t += fs.length ? fs.map(function(f){ return '<div class="crow"><div style="flex:1;min-width:0"><b>'+esc(f.name)+'</b><div class="sub">'+f.pages.length+' Seiten · '+leadsOf(f.id).length+' Anfragen · '+(f.status==='live'?'Live':'Entwurf')+'</div></div><label class="tgl" style="margin:0;gap:10px"><span style="font-size:var(--fs-13);color:var(--ink2)">'+(f.shared?'Freigeschaltet':'Gesperrt')+'</span><input type="checkbox" data-cshare="'+f.id+'"'+(f.shared?' checked':'')+'><span class="sw"></span></label><button class="ibtn" data-cedit="'+f.id+'" title="Bearbeiten">'+I('edit')+'</button><button class="ibtn" data-cunassign="'+f.id+'" title="Zuordnung entfernen">'+I('x')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Diesem Kunden ist noch kein Funnel zugeordnet.</p>';
       t += '<div style="display:flex;gap:8px;margin-top:14px"><select class="inp" id="cassign"><option value="">Funnel zuordnen …</option>'+free.map(function(f){ return '<option value="'+f.id+'">'+esc(f.name)+'</option>'; }).join('')+'</select><button class="btn" data-cassign>'+I('plus',14)+'Zuordnen</button></div><p class="hint">Nur freigeschaltete Funnels samt Anfragen und Analytics sind im Kundenlogin sichtbar. Bearbeiten kannst nur du als Admin.</p>';
@@ -171,6 +172,8 @@ function clientModal(id, tab){
         if(e.target.closest('[data-media-pick]')){ mediaModal(function(src){ c.logo=src; save(); re(); }); return; }
         if((x = e.target.closest('[data-rep-test]'))){ reportTest(c, x.getAttribute('data-rep-test'), x); return; }
         if((x = e.target.closest('[data-ct]'))){ tab = x.getAttribute('data-ct'); re(); }
+        else if((x = e.target.closest('[data-spadd]'))){ c.data = c.data || {}; var spl = c.data.spend || [], m0 = x.getAttribute('data-spadd'); while(spl.some(function(y){ return y.m === m0 && y.t !== 'job'; })){ var dd = new Date(m0 + '-01'); dd.setMonth(dd.getMonth() - 1); m0 = dd.toISOString().slice(0, 7); } c.data.spend = spl.concat([{m:m0, v:null, t:'lead'}]); save(); re(); var nv = el.querySelectorAll('[data-sp="v"]'); if(nv.length) nv[0].focus(); }
+        else if((x = e.target.closest('[data-spdel]'))){ c.data.spend = (c.data.spend || []).filter(function(y, j){ return j !== +x.getAttribute('data-spdel'); }); save(); re(); }
         else if((x = e.target.closest('[data-cedit]'))){ close(); go('editor', x.getAttribute('data-cedit')); }
         else if((x = e.target.closest('[data-cunassign]'))){ var f = getF(x.getAttribute('data-cunassign')); f.clientId = null; f.shared = false; save(); re(); }
         else if(e.target.closest('[data-cassign]')){ var v = el.querySelector('#cassign').value; if(!v) return; var f2 = getF(v); f2.clientId = c.id; f2.shared = true; save(); toast('„'+f2.name+'“ zugeordnet und freigeschaltet'); re(); }
@@ -187,6 +190,8 @@ function clientModal(id, tab){
       });
       el.addEventListener('change', function(e){
         var x = e.target;
+        if(x.hasAttribute('data-dk')){ c.data = c.data || {}; var dk = x.getAttribute('data-dk'); if(dk === 'flame') c.data.noFlame = !x.checked; else c.data.showCost = x.checked; save(); toast(dk === 'flame' ? (x.checked ? 'Flamme an' : 'Flamme aus') : (x.checked ? 'Kunde sieht die Kosten' : 'Kosten nur für dich')); }
+        if(x.hasAttribute('data-sp')) dashSpend(c, x);
         if(x.hasAttribute('data-rep-on')){ reportSet(c, 'on', x.checked); if(x.checked && !((c.data.report.to || c.contact || '').trim())) toast('Bitte noch einen Empfänger eintragen'); }
         if(x.hasAttribute('data-cshare')){ var f = getF(x.getAttribute('data-cshare')); f.shared = x.checked; save(); toast(f.shared ? 'Freigeschaltet' : 'Freigabe entfernt'); re(); }
         if(x.hasAttribute('data-clogo') && x.files[0]) uploadAdminImage(x.files[0], 400, function(url){ c.logo = url; save(); re(); });

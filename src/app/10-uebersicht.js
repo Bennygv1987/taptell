@@ -46,7 +46,7 @@ function homeSince(){
   if(S.lastSeen == null){ var k = 'tt.seen.' + ((S.user && S.user.id) || 'x'), prev = 0; try{ prev = +localStorage.getItem(k) || 0; localStorage.setItem(k, Date.now()); }catch(e){}
     S.lastSeen = prev && Date.now() - prev < 30 * 864e5 ? prev : Date.now() - 864e5; }
   return S.lastSeen; }
-function homePeriod(){ return {heute:1, w:7, m:30}[S.hp || 'heute']; }
+function homePeriod(){ return {heute:1, w:7, m:30, q:90}[S.hp || 'm']; }
 function sumDaily(fs, key, from, to){ var t = 0; for(var ts = from; ts <= to; ts += 864e5){ var k = dayKey(ts); fs.forEach(function(f){ t += ((f.stats.daily || {})[k] || {})[key] || 0; }); } return t; }
 function trendTxt(cur, prev, unit){ if(!prev && !cur) return ''; if(!prev) return '<b>'+I('trendUp',13)+'neu</b>'; var d = (cur - prev) / prev * 100, up = d >= 0; if(Math.abs(d) < .05) return '<span class="x">unverändert '+unit+'</span>';
   return '<b class="'+(up?'':'dn')+'">'+I(up?'trendUp':'trendDown',13)+(Math.abs(d) >= 10 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1).replace('.', ','))+' %</b><span class="x">'+unit+'</span>'; }
@@ -55,13 +55,13 @@ function sparkPath(arr){ var mx = Math.max.apply(null, arr.concat([1])), mn = Ma
 
 function viewHome(){
   var VF = scopedFunnels(), VL = scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; }), since = homeSince(), now = Date.now();
-  var days = homePeriod(), from = S.hp && S.hp !== 'heute' ? now - (days - 1) * 864e5 : new Date().setHours(0, 0, 0, 0), pfrom = from - days * 864e5;
+  var days = homePeriod(), from = (S.hp || 'm') !== 'heute' ? now - (days - 1) * 864e5 : new Date().setHours(0, 0, 0, 0), pfrom = from - days * 864e5;
   var inP = function(l, a, b){ return l.createdAt >= a && l.createdAt < b; };
   var nNew = VL.filter(function(l){ return l.createdAt > since; }).length;
   /* Kennzahlen zählen nur Leads; Feedback hat eine eigene Karte. Gibt es nur Feedback-Funnels, gelten sie für Feedback. */
   var LF = VF.filter(function(f){ return !isFbF(f); }), FF = VF.filter(isFbF), onlyFb = !LF.length && FF.length > 0, both = LF.length > 0 && FF.length > 0;
   var KF = onlyFb ? FF : LF, LL = onlyFb ? VL : VL.filter(notFb), FL = VL.filter(isFb);
-  var today = !S.hp || S.hp === 'heute', leadsP = LL.filter(function(l){ return inP(l, from, now + 1); }).length;
+  var hp = S.hp || 'm', today = hp === 'heute', longP = hp === 'q', leadsP = LL.filter(function(l){ return inP(l, from, now + 1); }).length;
   /* „Heute“ fair vergleichen: gleicher Zeitraum gestern (00:00 bis jetzt minus 24 Std.) */
   var leadsPP = today ? LL.filter(function(l){ return inP(l, from - 864e5, now - 864e5); }).length : LL.filter(function(l){ return inP(l, pfrom, from); }).length;
   var vP = sumDaily(KF, 'v', from, now), vPP = sumDaily(KF, 'v', pfrom, from - 1), cP = sumDaily(KF, 'l', from, now), cPP = sumDaily(KF, 'l', pfrom, from - 1);
@@ -70,21 +70,31 @@ function viewHome(){
   var wait = VL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5 && (!isFb(l) || fbCrit(l)); }); /* Lob muss niemand abarbeiten, Kritik schon */
   var name = ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0], hr = new Date().getHours();
   var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
-  var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage'}, unit = S.hp === 'm' ? 'zum Vormonat' : S.hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
+  var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
   var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
   var h = '<div class="page home v3">';
   h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? ' – '+wait.length+' davon warten länger als einen Tag.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
-    + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m'].map(function(k){ return '<button role="tab" class="'+((S.hp||'heute')===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
+    + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m','q'].map(function(k){ return '<button role="tab" class="'+(hp===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   /* Kennzahlen */
   var sv = series14(KF, 'v'), sl = series14(KF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
   var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
+  var costCard = function(){
+    var cs = costClients(); if(!costVisible(cs)) return '';
+    var lt = from, sl0 = spendIn(cs, 'lead', lt, now), sj = spendIn(cs, 'job', lt, now);
+    var nL = VL.filter(function(l){ var k = leadKind(l); return (k === 'anfrage' || k === 'bericht') && inP(l, lt, now + 1); }).length, nJ = VL.filter(function(l){ return leadKind(l) === 'bewerbung' && inP(l, lt, now + 1); }).length;
+    var cpl = sl0 && nL ? sl0 / nL : 0, cpa = sj && nJ ? sj / nJ : 0, main = cpl || !cpa;
+    var v = main ? cpl : cpa, lb = main ? 'Kosten pro Lead' : 'Kosten pro Bewerbung';
+    var sub = (main && cpa ? '<b class="cpa">'+fmtEur(cpa)+'</b><span class="x">pro Bewerbung</span>' : '<span class="x">'+(v ? 'aus '+fmtEur(main ? sl0 : sj)+' Werbung' : (main ? sl0 : sj) ? 'noch keine '+(main ? 'Leads' : 'Bewerbungen') : 'keine Ausgaben im Zeitraum')+'</span>')
+      + (isAdmin() && !S.as && !cs.every(function(c){ return (c.data || {}).showCost; }) ? '<span class="cvis" title="Der Kunde sieht diese Karte nicht">'+I('eyeOff', 12)+'nur du</span>' : '');
+    return card('cost', 'apri', 'euro', lb, v ? '0' : '–', v ? 'data-to="'+v.toFixed(2)+'" data-dec="2" data-suf=" €"' : '', sub, null);
+  };
   h += '<section class="hks">'
     + card('hi', 'brand', onlyFb ? 'msg' : 'inbox', onlyFb ? 'Neues Feedback' : both ? 'Neue Leads' : 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trendTxt(leadsP, leadsPP, unit), sl)
     + (both ? (function(){ var n = FL.filter(function(l){ return inP(l, from, now + 1); }), a = fbAvg(n); return card('', 'rose', 'msg', 'Neues Feedback', '0', 'data-to="'+n.length+'"', a ? starsHtml({v:a, max:5}, 'sm')+'<span class="x">Ø '+a.toFixed(1).replace('.', ',')+'</span>' : '<span class="x">'+(today ? 'heute bisher' : 'keine Bewertung')+'</span>', null); })() : '')
-    + (both ? '' : card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : trendTxt(vP, vPP, unit), sv))
-    + card('', 'mint', 'percent', onlyFb ? 'Abschlussquote' : 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : trendTxt(conv, convP, unit), sc)
+    + (both ? '' : card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : longP ? '<span class="x">letzte 90 Tage</span>' : trendTxt(vP, vPP, unit), sv))
+    + card('', 'mint', 'percent', onlyFb ? 'Abschlussquote' : 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : longP ? '<span class="x">letzte 90 Tage</span>' : trendTxt(conv, convP, unit), sc)
     + (onlyFb ? card('', 'apri', 'star', 'Ø Bewertung', '0', 'data-to="'+fbAvg(FL).toFixed(1)+'" data-dec="1"', starsHtml({v:fbAvg(FL), max:5}, 'sm')+'<span class="x">gesamt</span>', null)
-      : card('', 'apri', 'euro', 'Pipeline-Wert', '0', 'data-to="'+Math.round(pipe)+'" data-suf=" €"', '<span class="x">'+open.length+' offene Anfragen</span>', null))
+      : costCard())
     + '</section>';
   /* Neue Eingänge + Braucht dich */
   var cnt = {all:0, anfrage:0, feedback:0, bericht:0, bewerbung:0}, rows = VL.slice(0, 40);
@@ -98,7 +108,7 @@ function viewHome(){
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
   else { LS_CACHE = {}; var hSc = shown.some(function(l){ return !isFb(l); }), hVal = shown.some(function(l){ return +l.total > 0; });
     h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">Lead-Score</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
-    + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since ? ' class="nw"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+readMark(l)+'</b><small class="em">'+esc(l.email || l.phone || '–')+'</small></div></div></td>'
+    + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since ? ' class="nw"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email || l.phone || '–')+'</small></div></div></td>'
       + ctCellsWide(l)
       + '<td class="hm cans"><span class="csum">'+(sub(l) || '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName || '')+'</small></td>'
       + (hVal ? '<td class="cval r">'+(+l.total > 0 ? fmtMoney(l.total) : '<span class="dim">–</span>')+'</td>' : '')

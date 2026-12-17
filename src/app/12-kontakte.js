@@ -43,7 +43,7 @@ function viewContacts(){
     ls.forEach(function(l){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
-        + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
+        + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
         + ctCellsWide(l)
         + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
@@ -96,6 +96,7 @@ function leadNavList(){
 }
 function openLead(id, swap){
   var l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
+  if(isHot(l)){ markSeen(l); $$('tr[data-id="'+id+'"] .hot').forEach(function(x){ x.classList.add('out'); setTimeout(function(){ x.remove(); }, 260); }); }
   var old = $('.drw.ld');
   if(!swap || !old){ $$('.drw,.drwbg').forEach(function(x){ x.remove(); }); old = null; }
   var f = getF(l.funnelId), kind = fKind(f), tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'}[kind], kic = {anfrage:'inbox', feedback:'msg', bericht:'clip', bewerbung:'userPlus'}[kind];
@@ -164,7 +165,7 @@ function openLead(id, swap){
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
     if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else l.status = b.dataset.st;
-    save(); S.ldDirty = true;
+    save(); S.ldDirty = true; stFx(b, b.dataset.st);
     $$('.ldst button', d).forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
   }; });
   var saved = d.querySelector('.ldsaved'), st0 = null;

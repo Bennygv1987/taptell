@@ -121,7 +121,7 @@ function setLeadSt(l, v, btn){
   if(isFb(l)){ fbSetSt(l, v); save(); render(); return; }
   if(v === l.status) return;
   l.status = v; S.ldDirty = true; save();
-  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); }
+  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); stFx(nb, v); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
 }
 
 /* Breite Tabellen: E-Mail und Telefon als eigene Spalten, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
