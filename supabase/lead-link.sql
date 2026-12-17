@@ -67,7 +67,8 @@ begin
   select * into f from funnels where id = l.funnel_id;
   return jsonb_build_object(
     'name', l.name, 'email', l.email, 'phone', l.phone, 'total', l.total, 'status', l.status, 'created_at', l.created_at, 'confirmed_at', l.confirmed_at, 'details', lead_link_details(l, f),
-    'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f), 'currency', coalesce(f.settings->>'currency', 'EUR'),
+    'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f),
+    'avatar', coalesce((select c.data->>'avatar' from clients c where c.id = f.client_id), (select data->>'avatar' from app_settings where id = 1)), 'currency', coalesce(f.settings->>'currency', 'EUR'),
     'brand', jsonb_build_object('name', f.theme->>'logoText', 'logo', f.theme->>'logoImg', 'color', f.theme->>'primary'),
     'fields', coalesce((select jsonb_agg(jsonb_build_object('label', x->'label', 'value', x->'value', 'type', x->'type', 'inputType', x->'inputType', 'image', x->'image') order by n)
       from jsonb_array_elements(case when jsonb_typeof(l.data->'fields') = 'array' then l.data->'fields' else '[]'::jsonb end) with ordinality t(x, n)), '[]'::jsonb),

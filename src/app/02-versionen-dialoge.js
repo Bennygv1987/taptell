@@ -140,8 +140,19 @@ function fmtNum(n){ return (n||0).toLocaleString('de-DE'); }
 function fmtMoney(n){ return FP.money(Math.round(n||0), 'EUR'); }
 function fmtRel(ts){ var d = (Date.now()-ts)/1000; if(d < 60) return 'gerade eben'; if(d < 3600) return 'vor '+Math.floor(d/60)+' Min.'; if(d < 86400) return 'vor '+Math.floor(d/3600)+' Std.'; if(d < 86400*7) return 'vor '+Math.floor(d/86400)+' Tag'+(d>=172800?'en':''); return new Date(ts).toLocaleDateString('de-DE'); }
 function fmtDT(ts){ return new Date(ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
-function avatar(name, pic){ return pic ? '<span class="avc pic" title="'+esc(name || '')+'" style="background-image:url(&quot;'+esc(pic)+'&quot;)"></span>' : '<span class="avc ba" title="'+esc(name || '')+'">'+boringAvatar(name || '?')+'</span>'; }
+function avatar(name, pic){ return pic ? '<span class="avc pic" title="'+esc(name || '')+'" style="background-image:url(&quot;'+esc(pic)+'&quot;)"></span>' : '<span class="avc ba" title="'+esc(name || '')+'">'+avSvg(avCtx(), name || '?')+'</span>'; }
 /* Profilbild eines Eingangs: ohne Namen aus der Kennung, damit nicht alle Anonymen gleich aussehen */
 /* Häkchen am Namen: über den Link aus der E-Mail als gelesen markiert (supabase/lead-link.sql) */
+/* Avatar-Stil: Admin sieht seinen Standard (app_settings.avatar), Kunden und „Portal ansehen“ den Stil des Kunden */
+function avOk(s){ return AV_STYLES.some(function(x){ return x[0] === s; }); }
+function avStyleOf(cid){ var c = cid ? clientById(cid) : null, s = c && c.data && c.data.avatar; return avOk(s) ? s : avOk(db.avatar) ? db.avatar : 'comic'; }
+function avCtx(){ if(isAdmin() && !S.as) return avOk(db.avatar) ? db.avatar : 'comic'; return avStyleOf(S.as || (S.user && S.user.clientId) || ((db.clients || [])[0] || {}).id); }
+var AV_SAMPLE = ['Lena Hoffmann', 'Paul Richter', 'Kim Nguyen'];
+function avPicker(cur){
+  return '<div class="avpk" role="radiogroup" aria-label="Stil der Profilbilder">' + AV_STYLES.map(function(x){
+    return '<button type="button" role="radio" aria-checked="'+(cur === x[0])+'" class="'+(cur === x[0] ? 'on' : '')+'" data-avs="'+x[0]+'"><span class="avst">'+AV_SAMPLE.map(function(nm){ return '<span class="avc ba">'+avSvg(x[0], nm)+'</span>'; }).join('')+'</span><span class="avl">'+x[1]+'</span></button>';
+  }).join('') + '</div>';
+}
+function avPick(box, key){ $$('[data-avs]', box).forEach(function(b){ var on = b.getAttribute('data-avs') === key; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
 function readMark(l){ return l.confirmedAt ? '<span class="rdm" role="img" aria-label="Als gelesen markiert" title="Als gelesen markiert, '+fmtDT(l.confirmedAt)+'">'+I('check', 11)+'</span>' : ''; }
-function leadAv(l){ var n = l.name || l.email; return '<span class="avc ba" title="'+esc(n || 'Anonym')+'">'+boringAvatar(n || l.id || '?')+'</span>'; }
+function leadAv(l){ var n = l.name || l.email; return '<span class="avc ba" title="'+esc(n || 'Anonym')+'">'+avSvg(avCtx(), n || l.id || '?')+'</span>'; }

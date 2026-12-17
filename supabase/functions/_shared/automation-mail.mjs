@@ -94,6 +94,8 @@ function mailRender(html, v, primary) {
 }
 
 /* ---------- Kartenansicht: die Lead-Seite (src/lead/) als E-Mail, ohne Skripte; mit blockierten Bildern bleiben Initialen, Farben und alle Texte ---------- */
+// Initialen-Stil wie avSvg('initials') im Dashboard
+const AV_INI = [['#ebe7ff', '#5b45e0'], ['#e3f0ff', '#1f6fd1'], ['#e2f6ee', '#0b7a53'], ['#fff0e0', '#a85a0c'], ['#ffe9ef', '#bf2f58'], ['#e4f5f7', '#0f6f7d'], ['#f3ecff', '#7a3fd1'], ['#eef0f4', '#3f3f46']];
 const PASTEL = ['#ffc4b8', '#ffd6b0', '#f6e3c6', '#fdeea0', '#e6f5a6', '#c8efb4', '#b3ecd0', '#aeeee6', '#b4e2f7', '#bdd3ff', '#c8c6ff', '#d9c2ff', '#ecc0f7', '#fcc0e6', '#ffc0d2', '#ffcac4'];
 // Nummer des Avatars wie im Dashboard (baNum): /av/<nummer>.png zeigt dasselbe Gesicht, ohne den Namen zu verraten (api/avatar.js)
 const faceNo = (s) => { let n = 2166136261; for (let i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0; return n % 1000003; };
@@ -105,7 +107,7 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
   const raw = funnel.theme?.primary || '', lu = /^#[0-9a-f]{6}$/i.test(raw) ? luminance(raw) : 1;
   const main = lu < .6 ? raw : '#16161a', ink = lu < .6 && lu > .3 ? '#16161a' : '#ffffff';
   const name = lead.name || vars.name || (feedback ? 'Anonym' : 'Unbekannt');
-  const no = faceNo(String(lead.name || lead.email || name)), face = avatar || `${home}/av/${no}.png`;
+  const st = /^(nebel|nebelAnim|geo|silhouette|glass|glassColor)$/.test(funnel.avatar_style || '') ? funnel.avatar_style : '', no = faceNo(String(lead.name || lead.email || name)), face = avatar || (funnel.avatar_style === 'initials' ? '' : `${home}/av/${no}${st ? '-' + st : ''}.png`);
   const icon = (file, w) => `<img src="${esc(home)}/assets/mail/${file}.png" width="${w}" height="${w}" alt="" style="border:0;width:${w}px;height:${w}px;vertical-align:middle">`;
   const initials = name.split(/\s+/).slice(0, 2).map((x) => [...x][0] || '').join('').toUpperCase();
   const phone = String(lead.phone || vars.telefon || '').replace(/[^\d+]/g, ''), email = lead.email || vars.email || '';
@@ -141,7 +143,7 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
 <tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td><td align="right" style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
 ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:22px 20px 18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 36px -18px rgba(20,20,30,.2)">
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px"><img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540"></td>
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px">${face ? `<img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540">` : `<div style="width:46px;height:46px;border-radius:23px;background:${AV_INI[no % 8][0]};color:${AV_INI[no % 8][1]};text-align:center;font-size:16px;line-height:46px;font-weight:650;letter-spacing:.2px">${esc(initials)}</div>`}</td>
 <td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a">${esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
 ${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
 ${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}

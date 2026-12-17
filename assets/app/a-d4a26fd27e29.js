@@ -1582,6 +1582,8 @@ function mailRender(html, v, primary) {
 }
 
 /* ---------- Kartenansicht: die Lead-Seite (src/lead/) als E-Mail, ohne Skripte; mit blockierten Bildern bleiben Initialen, Farben und alle Texte ---------- */
+// Initialen-Stil wie avSvg('initials') im Dashboard
+const AV_INI = [['#ebe7ff', '#5b45e0'], ['#e3f0ff', '#1f6fd1'], ['#e2f6ee', '#0b7a53'], ['#fff0e0', '#a85a0c'], ['#ffe9ef', '#bf2f58'], ['#e4f5f7', '#0f6f7d'], ['#f3ecff', '#7a3fd1'], ['#eef0f4', '#3f3f46']];
 const PASTEL = ['#ffc4b8', '#ffd6b0', '#f6e3c6', '#fdeea0', '#e6f5a6', '#c8efb4', '#b3ecd0', '#aeeee6', '#b4e2f7', '#bdd3ff', '#c8c6ff', '#d9c2ff', '#ecc0f7', '#fcc0e6', '#ffc0d2', '#ffcac4'];
 // Nummer des Avatars wie im Dashboard (baNum): /av/<nummer>.png zeigt dasselbe Gesicht, ohne den Namen zu verraten (api/avatar.js)
 const faceNo = (s) => { let n = 2166136261; for (let i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0; return n % 1000003; };
@@ -1593,7 +1595,7 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   const raw = funnel.theme?.primary || '', lu = /^#[0-9a-f]{6}$/i.test(raw) ? luminance(raw) : 1;
   const main = lu < .6 ? raw : '#16161a', ink = lu < .6 && lu > .3 ? '#16161a' : '#ffffff';
   const name = lead.name || vars.name || (feedback ? 'Anonym' : 'Unbekannt');
-  const no = faceNo(String(lead.name || lead.email || name)), face = avatar || `${home}/av/${no}.png`;
+  const st = /^(nebel|nebelAnim|geo|silhouette|glass|glassColor)$/.test(funnel.avatar_style || '') ? funnel.avatar_style : '', no = faceNo(String(lead.name || lead.email || name)), face = avatar || (funnel.avatar_style === 'initials' ? '' : `${home}/av/${no}${st ? '-' + st : ''}.png`);
   const icon = (file, w) => `<img src="${esc(home)}/assets/mail/${file}.png" width="${w}" height="${w}" alt="" style="border:0;width:${w}px;height:${w}px;vertical-align:middle">`;
   const initials = name.split(/\s+/).slice(0, 2).map((x) => [...x][0] || '').join('').toUpperCase();
   const phone = String(lead.phone || vars.telefon || '').replace(/[^\d+]/g, ''), email = lead.email || vars.email || '';
@@ -1629,7 +1631,7 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
 <tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td><td align="right" style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
 ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:22px 20px 18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 36px -18px rgba(20,20,30,.2)">
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px"><img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540"></td>
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px">${face ? `<img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540">` : `<div style="width:46px;height:46px;border-radius:23px;background:${AV_INI[no % 8][0]};color:${AV_INI[no % 8][1]};text-align:center;font-size:16px;line-height:46px;font-weight:650;letter-spacing:.2px">${esc(initials)}</div>`}</td>
 <td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a">${esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
 ${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
 ${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}
@@ -2183,11 +2185,22 @@ function fmtNum(n){ return (n||0).toLocaleString('de-DE'); }
 function fmtMoney(n){ return FP.money(Math.round(n||0), 'EUR'); }
 function fmtRel(ts){ var d = (Date.now()-ts)/1000; if(d < 60) return 'gerade eben'; if(d < 3600) return 'vor '+Math.floor(d/60)+' Min.'; if(d < 86400) return 'vor '+Math.floor(d/3600)+' Std.'; if(d < 86400*7) return 'vor '+Math.floor(d/86400)+' Tag'+(d>=172800?'en':''); return new Date(ts).toLocaleDateString('de-DE'); }
 function fmtDT(ts){ return new Date(ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
-function avatar(name, pic){ return pic ? '<span class="avc pic" title="'+esc(name || '')+'" style="background-image:url(&quot;'+esc(pic)+'&quot;)"></span>' : '<span class="avc ba" title="'+esc(name || '')+'">'+boringAvatar(name || '?')+'</span>'; }
+function avatar(name, pic){ return pic ? '<span class="avc pic" title="'+esc(name || '')+'" style="background-image:url(&quot;'+esc(pic)+'&quot;)"></span>' : '<span class="avc ba" title="'+esc(name || '')+'">'+avSvg(avCtx(), name || '?')+'</span>'; }
 /* Profilbild eines Eingangs: ohne Namen aus der Kennung, damit nicht alle Anonymen gleich aussehen */
 /* Häkchen am Namen: über den Link aus der E-Mail als gelesen markiert (supabase/lead-link.sql) */
+/* Avatar-Stil: Admin sieht seinen Standard (app_settings.avatar), Kunden und „Portal ansehen“ den Stil des Kunden */
+function avOk(s){ return AV_STYLES.some(function(x){ return x[0] === s; }); }
+function avStyleOf(cid){ var c = cid ? clientById(cid) : null, s = c && c.data && c.data.avatar; return avOk(s) ? s : avOk(db.avatar) ? db.avatar : 'comic'; }
+function avCtx(){ if(isAdmin() && !S.as) return avOk(db.avatar) ? db.avatar : 'comic'; return avStyleOf(S.as || (S.user && S.user.clientId) || ((db.clients || [])[0] || {}).id); }
+var AV_SAMPLE = ['Lena Hoffmann', 'Paul Richter', 'Kim Nguyen'];
+function avPicker(cur){
+  return '<div class="avpk" role="radiogroup" aria-label="Stil der Profilbilder">' + AV_STYLES.map(function(x){
+    return '<button type="button" role="radio" aria-checked="'+(cur === x[0])+'" class="'+(cur === x[0] ? 'on' : '')+'" data-avs="'+x[0]+'"><span class="avst">'+AV_SAMPLE.map(function(nm){ return '<span class="avc ba">'+avSvg(x[0], nm)+'</span>'; }).join('')+'</span><span class="avl">'+x[1]+'</span></button>';
+  }).join('') + '</div>';
+}
+function avPick(box, key){ $$('[data-avs]', box).forEach(function(b){ var on = b.getAttribute('data-avs') === key; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
 function readMark(l){ return l.confirmedAt ? '<span class="rdm" role="img" aria-label="Als gelesen markiert" title="Als gelesen markiert, '+fmtDT(l.confirmedAt)+'">'+I('check', 11)+'</span>' : ''; }
-function leadAv(l){ var n = l.name || l.email; return '<span class="avc ba" title="'+esc(n || 'Anonym')+'">'+boringAvatar(n || l.id || '?')+'</span>'; }
+function leadAv(l){ var n = l.name || l.email; return '<span class="avc ba" title="'+esc(n || 'Anonym')+'">'+avSvg(avCtx(), n || l.id || '?')+'</span>'; }
 /* ================= Dashboard-Farbe =================
    Der Admin wählt eine Grundfarbe (app_settings.accent), sie gilt für alle Logins. Lila ist der Standard
    und braucht kein Attribut. Lokal gemerkt, damit beim nächsten Laden nichts aufblitzt (siehe build.py). */
@@ -2219,6 +2232,7 @@ function profileModal(target, after){
   var body = '<div class="prof-pic"><span id="ppv">'+big()+'</span><div><div class="acts"><label class="btn sm">'+I('upload',13)+'Bild hochladen<input type="file" accept="image/*" id="pfile"></label><button class="btn sm ghost" id="pdel"'+(pic?'':' hidden')+'>'+I('trash',13)+'Entfernen</button></div><p class="hint" style="margin:6px 0 0">Wird quadratisch zugeschnitten. Erscheint unten in der Seitenleiste.</p></div></div>'
     + '<div class="fld"><label>Name</label><input class="inp" id="pname" value="'+esc(target.name || '')+'" placeholder="Vor- und Nachname"></div>'
     + '<div class="fld"><label>E-Mail</label><input class="inp" value="'+esc(target.email || '')+'" disabled><p class="hint">Die Anmelde-E-Mail lässt sich hier nicht ändern.</p></div>'
+    + (self ? '<div class="fld"><label>Stil der Profilbilder</label>'+avPicker(avCtx())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt für deine Ansicht und für alle Kunden, die keinen eigenen Stil haben.' : 'Gilt für alle Logins deines Betriebs und für die Mails.')+'</p></div>' : '')
     + (self ? '<div class="fld"><label>Neues Passwort</label><input class="inp" id="ppw" type="password" autocomplete="new-password" placeholder="Leer lassen, um es zu behalten"></div>' : '');
   modal({title:self ? 'Meine Daten' : (target.name || target.email), sub:self ? (S.user.role === 'admin' ? 'Administrator' : 'Kundenlogin') : 'Login bearbeiten', body:body,
     foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
@@ -2226,6 +2240,17 @@ function profileModal(target, after){
       var del = el.querySelector('#pdel'), redraw = function(){ el.querySelector('#ppv').innerHTML = big(); del.hidden = !pic; };
       el.querySelector('#pfile').onchange = function(e){ var f = e.target.files[0]; if(f) readAvatar(f, function(src){ pic = src; redraw(); }); };
       del.onclick = function(){ pic = ''; redraw(); };
+      el.addEventListener('click', async function(e){
+        var b = e.target.closest('[data-avs]'); if(!b) return;
+        var key = b.getAttribute('data-avs'), prev = avCtx(); avPick(el, key);
+        try {
+          if(isAdmin() && !S.as){ db.avatar = key; save(); }
+          else { var cid = S.user.clientId || ((db.clients || [])[0] || {}).id, c = clientById(cid);
+            if(REMOTE){ var r = await sb.rpc('set_client_avatar', {p_style:key}); if(r.error) throw r.error; }
+            if(c){ c.data = Object.assign({}, c.data || {}, {avatar:key}); if(REMOTE && typeof SNAP !== 'undefined' && SNAP.clients) SNAP.clients[c.id] = JSON.stringify(clientToRow(c)); if(!REMOTE) save(); } }
+          if(!big().includes('background-image')) redraw(); render();
+        } catch(err){ avPick(el, prev); toast('Konnte den Stil nicht speichern: ' + (err.message || err)); }
+      });
       el.querySelector('[data-ok]').onclick = async function(){
         var name = el.querySelector('#pname').value.trim(), pwI = el.querySelector('#ppw'), pw = pwI ? pwI.value : '';
         if(pw && pw.length < 8) return toast('Das Passwort braucht mindestens 8 Zeichen.');
@@ -2620,6 +2645,48 @@ function boringAvatar(name){
     + '<g transform="translate('+ftx+' '+fty+') rotate('+frot+' 18 18)">'
     + (open ? '<path d="M15 '+(19 + mouth)+'c2 1 4 1 6 0" stroke="'+face+'" fill="none" stroke-linecap="round"/>' : '<path d="M13,'+(19 + mouth)+' a1,0.75 0 0,0 10,0" fill="'+face+'"/>')
     + '<rect x="'+(14 - eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/><rect x="'+(20 + eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/></g></g></svg>';
+}
+
+/* ---------- Weitere Avatar-Stile, je Kunde wählbar (c.data.avatar, Standard des Admins: app_settings.avatar) ----------
+   Alles aus der Namens-Nummer n (baNum), damit api/avatar.js für Mails dasselbe Bild rechnen kann. Reines SVG mit festen
+   Farben, damit es auch auf der Lead-Seite (src/lead/) gleich aussieht. Stile: comic, initials, nebel, nebelAnim, geo, silhouette, glass, glassColor */
+var AV_STYLES = [['comic', 'Comic'], ['initials', 'Initialen'], ['nebel', 'Farbnebel'], ['nebelAnim', 'Farbnebel, bewegt'], ['geo', 'Geometrie'], ['silhouette', 'Silhouette'], ['glass', 'Glas'], ['glassColor', 'Glas, farbig']];
+var AV_P = [['#ebe7ff', '#5b45e0'], ['#e3f0ff', '#1f6fd1'], ['#e2f6ee', '#0b7a53'], ['#fff0e0', '#a85a0c'], ['#ffe9ef', '#bf2f58'], ['#e4f5f7', '#0f6f7d'], ['#f3ecff', '#7a3fd1'], ['#eef0f4', '#3f3f46']];
+var AV_G = [['#c9bfff', '#7b61ff'], ['#bfe0ff', '#3b8df5'], ['#bdeed8', '#14a874'], ['#ffd8ad', '#f59a3c'], ['#ffc2d3', '#f0507a'], ['#cdeef3', '#2aa6b8'], ['#e3d4ff', '#9b6cff'], ['#ffe3c9', '#ff8a5c']];
+function avInitials(name){ var p = String(name || '?').replace(/[^\p{L}\p{N}\s'-]/gu, ' ').trim().split(/\s+/).filter(Boolean); if(!p.length) return '?'; if(/@/.test(name) || p.length === 1) return (p[0][0] || '?').toUpperCase(); return (p[0][0] + p[p.length - 1][0]).toUpperCase(); }
+function avStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
+function avSvg(style, name){
+  if(!style || style === 'comic') return boringAvatar(name);
+  var n = baNum(String(name || '?')), id = 'av' + (++baN), P = AV_P[n % 8], d = function(p){ return baDigit(n, p); };
+  var head = '<svg viewBox="0 0 40 40" aria-hidden="true"><mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40"><rect width="40" height="40" rx="20" fill="#fff"/></mask><g mask="url(#'+id+'m)">', foot = '</g></svg>';
+  var txt = function(fill, op){ var t = avInitials(name); return '<text x="20" y="20" dy=".36em" text-anchor="middle" font-family="Inter,-apple-system,system-ui,sans-serif" font-size="'+(t.length > 1 ? 14.5 : 16)+'" font-weight="650" fill="'+fill+'"'+(op ? ' fill-opacity="'+op+'"' : '')+'>'+t+'</text>'; };
+  /* drei weiche Farbflecken, Lage aus den Ziffern von n */
+  var blobs = function(cols, blur, anim){
+    var b = '<filter id="'+id+'b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="'+blur+'"/></filter>';
+    var c1 = [8 + d(1) * 2.4, 8 + d(2) * 2.4], c2 = [8 + d(3) * 2.4, 8 + d(4) * 2.4], c3 = [20 + (d(5) - 4.5) * 2, 20 + (d(6) - 4.5) * 2];
+    var g1 = '<circle cx="'+c1[0]+'" cy="'+c1[1]+'" r="14" fill="'+cols[0]+'"/>', g2 = '<circle cx="'+c2[0]+'" cy="'+c2[1]+'" r="12" fill="'+cols[2]+'" fill-opacity=".85"/>', g3 = '<circle cx="'+c3[0]+'" cy="'+c3[1]+'" r="8" fill="'+cols[3]+'" fill-opacity=".7"/>';
+    if(anim && !avStill()){
+      var dur = 38 + d(1) * 3;
+      g1 = '<g>'+g1+'<animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="'+dur+'s" repeatCount="indefinite"/></g>';
+      g2 = '<g>'+g2+'<animateTransform attributeName="transform" type="rotate" from="360 20 20" to="0 20 20" dur="'+(dur + 17)+'s" repeatCount="indefinite"/></g>';
+      g3 = '<g>'+g3+'<animateTransform attributeName="transform" type="translate" values="0 0;'+(d(2) % 2 ? 4 : -4)+' 3;0 0" dur="'+(dur - 9)+'s" repeatCount="indefinite"/></g>';
+    }
+    return '<defs>'+b+'</defs><rect width="40" height="40" fill="'+cols[1]+'"/><g filter="url(#'+id+'b)">'+g1+g2+g3+'</g>';
+  };
+  var A = AV_G[n % 8], B = AV_G[Math.floor(n / 8) % 8], C = AV_G[Math.floor(n / 64) % 8];
+  if(style === 'initials') return head + '<rect width="40" height="40" fill="'+P[0]+'"/>' + txt(P[1]) + foot;
+  if(style === 'nebel' || style === 'nebelAnim') return head + blobs([A[1], B[0], C[1], A[0]], 6, style === 'nebelAnim') + foot;
+  if(style === 'silhouette') return head + '<rect width="40" height="40" fill="'+P[0]+'"/><circle cx="20" cy="16" r="6.5" fill="'+P[1]+'" fill-opacity=".5"/><path d="M7 40c1.5-8.5 7-13 13-13s11.5 4.5 13 13z" fill="'+P[1]+'" fill-opacity=".5"/>' + foot;
+  if(style === 'geo'){ var Q = AV_P[(n + 3 + d(5)) % 8];
+    return head + '<rect width="40" height="40" fill="'+P[0]+'"/><g transform="rotate('+(d(4) % 4) * 90+' 20 20)"><circle cx="28" cy="12" r="10" fill="'+Q[1]+'" fill-opacity=".85"/><rect x="-4" y="22" width="26" height="26" rx="3" fill="'+P[1]+'" fill-opacity=".75" transform="rotate(12 9 35)"/><path d="M40 40L40 18L18 40Z" fill="'+Q[1]+'" fill-opacity=".55"/></g>' + foot; }
+  if(style === 'glass' || style === 'glassColor'){
+    var col = style === 'glassColor', pane = col ? '#ffffff' : '#ffffff', po = col ? .3 : .55;
+    return head + blobs(col ? [A[1], A[0], B[1], C[1]] : [A[1], '#eef0f5', B[0], C[0]], col ? 5 : 6, false)
+      + '<defs><linearGradient id="'+id+'s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>'
+      + '<linearGradient id="'+id+'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
+      + '<circle cx="20" cy="20" r="14.5" fill="'+pane+'" fill-opacity="'+po+'" stroke="url(#'+id+'s)" stroke-width="1"/><ellipse cx="20" cy="12.5" rx="10" ry="5" fill="url(#'+id+'h)"/>'
+      + txt(col ? '#ffffff' : '#3f3f46', col ? .96 : .85) + foot; }
+  return boringAvatar(name);
 }
 
 /* Art des Funnels: fest eingestellt (Funnel → Allgemein → „Art“), sonst aus Name und Inhalt abgeleitet. Gleiche Regeln in _shared/report.mjs (funnelKind) */
@@ -3581,6 +3648,7 @@ function dashTab(c){
   return '<div class="dsec" style="margin-top:0">Anzeige im Dashboard</div>'
     + tg('flame', !d.noFlame, 'Flamme und „NEU“ bei neuen Leads', 'Zeigt neue, noch nicht geöffnete Leads mit animierter Flamme.')
     + tg('cost', !!d.showCost, 'Kosten pro Lead und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was ein Lead oder eine Bewerbung gekostet hat. Du siehst es immer.')
+    + '<div class="dsec">Profilbilder</div><p class="hint" style="margin:0 0 10px">So sehen der Kunde und seine Mails die Kontakte. Der Kunde kann es selbst unter „Meine Daten“ ändern.</p>' + avPicker(avStyleOf(c.id))
     + '<div class="dsec">Werbeausgaben</div>'
     + '<div class="spl">'+(sp.length ? sp.map(function(x){ var i = (d.spend || []).indexOf(x); return '<div class="spr"><input class="inp" type="month" data-sp="m" data-i="'+i+'" value="'+esc(x.m || '')+'" aria-label="Monat"><div class="spv"><input class="inp" type="number" min="0" step="1" inputmode="decimal" data-sp="v" data-i="'+i+'" value="'+esc(x.v == null ? '' : x.v)+'" aria-label="Betrag in Euro"><span>€</span></div><div class="spd"><span>Stand</span><input class="inp" type="date" data-sp="to" data-i="'+i+'" value="'+esc(x.to || spendTo(x.m))+'" min="'+esc((x.m || '') + '-01')+'" max="'+esc(spendTo(x.m))+'" aria-label="Ausgegeben bis"></div><select class="inp" data-sp="t" data-i="'+i+'" aria-label="Wofür"><option value="lead"'+(x.t !== 'job' ? ' selected' : '')+'>für Leads</option><option value="job"'+(x.t === 'job' ? ' selected' : '')+'>für Bewerbungen</option></select><button class="btn ghost sm ic" data-spdel="'+i+'" aria-label="Eintrag löschen">'+I('trash', 14)+'</button></div>'; }).join('') : '<p class="hint" style="margin:0 0 10px">Noch keine Ausgaben eingetragen.</p>')+'</div>'
     + '<button class="btn sm" data-spadd="'+mNow+'">'+I('plus', 13)+'Monat hinzufügen</button>'
@@ -7418,7 +7486,7 @@ function emailPreview(f, kind){
   var c = auto(f)[kind], lead = TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, feedback:fKind(f) === 'feedback', avatar:'data:image/svg+xml,' + encodeURIComponent(boringAvatar(lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, feedback:fKind(f) === 'feedback', avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -7848,6 +7916,7 @@ function clientModal(id, tab){
         if(e.target.closest('[data-media-pick]')){ mediaModal(function(src){ c.logo=src; save(); re(); }); return; }
         if((x = e.target.closest('[data-rep-test]'))){ reportTest(c, x.getAttribute('data-rep-test'), x); return; }
         if((x = e.target.closest('[data-ct]'))){ tab = x.getAttribute('data-ct'); re(); }
+        else if((x = e.target.closest('[data-avs]'))){ c.data = c.data || {}; c.data.avatar = x.getAttribute('data-avs'); save(); avPick(el, c.data.avatar); toast('Profilbilder für '+c.name+': '+AV_STYLES.filter(function(y){ return y[0] === c.data.avatar; })[0][1]); }
         else if((x = e.target.closest('[data-spadd]'))){ c.data = c.data || {}; var spl = c.data.spend || [], m0 = x.getAttribute('data-spadd'); while(spl.some(function(y){ return y.m === m0 && y.t !== 'job'; })){ var dd = new Date(m0 + '-01'); dd.setMonth(dd.getMonth() - 1); m0 = dd.toISOString().slice(0, 7); } c.data.spend = spl.concat([{m:m0, v:null, t:'lead', to:spendTo(m0)}]); save(); re(); var nv = el.querySelectorAll('[data-sp="v"]'); if(nv.length) nv[0].focus(); }
         else if((x = e.target.closest('[data-spdel]'))){ c.data.spend = (c.data.spend || []).filter(function(y, j){ return j !== +x.getAttribute('data-spdel'); }); save(); re(); }
         else if((x = e.target.closest('[data-cedit]'))){ close(); go('editor', x.getAttribute('data-cedit')); }
@@ -7968,7 +8037,7 @@ function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEA
 function rowToLead(r){ return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0}); }
 function clientToRow(c){ return {id:c.id, name:c.name, logo:c.logo || null, contact:c.contact || null, data:c.data || {}, created_at:new Date(c.createdAt||Date.now()).toISOString()}; }
 function rowToClient(r){ return {id:r.id, name:r.name, logo:r.logo || '', contact:r.contact || '', data:r.data || {}, createdAt:Date.parse(r.created_at)}; }
-function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
+function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.avatar) o.avatar = db.avatar; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
 
 /* ---- Sofortstart: letzter Stand aus dem Browser (IndexedDB), danach im Hintergrund frisch laden ----
    Nur für das angemeldete Konto, beim Abmelden gelöscht. Während der frische Stand lädt, wird nichts gespeichert;
@@ -8014,7 +8083,7 @@ function mergeStale(prev, prevSnap, settingsChanged, oldR, R){
     });
     gone.forEach(function(id){ if(o[id] && !same(o[id], n[id])) return; db[key] = (db[key] || []).filter(function(y){ return y.id !== id; }); });
   });
-  if(settingsChanged && same(oldR.settings, R.settings)) ['brand', 'defaults', 'fonts', 'accent', 'landing', 'funnelOrder'].forEach(function(k){ if(prev[k] !== undefined) db[k] = prev[k]; });
+  if(settingsChanged && same(oldR.settings, R.settings)) ['brand', 'defaults', 'fonts', 'accent', 'landing', 'funnelOrder', 'avatar'].forEach(function(k){ if(prev[k] !== undefined) db[k] = prev[k]; });
   if(lost.length) toast('Inzwischen woanders geändert, darum nicht übernommen: ' + lost.slice(0, 3).join(', '));
 }
 async function afterLogin(u, fromCache){
@@ -8095,7 +8164,7 @@ function applyRemote(R){
   db.leads = R.leads.map(rowToLead);
   db.lists = R.lists.map(rowToList);
   db.users = R.profiles.map(function(p){ return {id:p.id, email:p.email, name:p.name, role:p.role, clientId:p.client_id, avatar:p.avatar || ''}; });
-  if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = set.landing === 'b' ? 'b' : 'a'; db.accent = accentOk(set.accent || ''); applyAccent(db.accent);
+  if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = set.landing === 'b' ? 'b' : 'a'; db.avatar = typeof set.avatar === 'string' ? set.avatar : null; db.accent = accentOk(set.accent || ''); applyAccent(db.accent);
   /* Eigene Reihenfolge aus der Übersicht; neue Funnels (noch nicht einsortiert) stehen vorne */
   if(Array.isArray(set.funnelOrder)){ db.funnelOrder = set.funnelOrder; var fo = {}; set.funnelOrder.forEach(function(id, i){ fo[id] = i + 1; }); db.funnels = db.funnels.map(function(f, i){ return [f, fo[f.id] || 0, i]; }).sort(function(a, b){ return a[1] - b[1] || a[2] - b[2]; }).map(function(x){ return x[0]; }); }
   SNAP = {funnels:{}, leads:{}, clients:{}, recipient_lists:{}, settings:JSON.stringify(settingsPayload())};

@@ -172,6 +172,7 @@ function clientModal(id, tab){
         if(e.target.closest('[data-media-pick]')){ mediaModal(function(src){ c.logo=src; save(); re(); }); return; }
         if((x = e.target.closest('[data-rep-test]'))){ reportTest(c, x.getAttribute('data-rep-test'), x); return; }
         if((x = e.target.closest('[data-ct]'))){ tab = x.getAttribute('data-ct'); re(); }
+        else if((x = e.target.closest('[data-avs]'))){ c.data = c.data || {}; c.data.avatar = x.getAttribute('data-avs'); save(); avPick(el, c.data.avatar); toast('Profilbilder für '+c.name+': '+AV_STYLES.filter(function(y){ return y[0] === c.data.avatar; })[0][1]); }
         else if((x = e.target.closest('[data-spadd]'))){ c.data = c.data || {}; var spl = c.data.spend || [], m0 = x.getAttribute('data-spadd'); while(spl.some(function(y){ return y.m === m0 && y.t !== 'job'; })){ var dd = new Date(m0 + '-01'); dd.setMonth(dd.getMonth() - 1); m0 = dd.toISOString().slice(0, 7); } c.data.spend = spl.concat([{m:m0, v:null, t:'lead', to:spendTo(m0)}]); save(); re(); var nv = el.querySelectorAll('[data-sp="v"]'); if(nv.length) nv[0].focus(); }
         else if((x = e.target.closest('[data-spdel]'))){ c.data.spend = (c.data.spend || []).filter(function(y, j){ return j !== +x.getAttribute('data-spdel'); }); save(); re(); }
         else if((x = e.target.closest('[data-cedit]'))){ close(); go('editor', x.getAttribute('data-cedit')); }

@@ -65,7 +65,7 @@ function view(){
   document.title = name + ' · ' + (L.feedback ? 'Feedback' : 'Anfrage');
   app.innerHTML = (DEMO ? '<div class="test">Testansicht mit Beispieldaten. Hier wird nichts gespeichert.</div>' : '')
     + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time></div>'
-    + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + boringAvatar(L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
+    + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + avSvg(L.avatar, L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
     + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
     + '<section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section>'
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')

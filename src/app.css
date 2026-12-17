@@ -2390,3 +2390,15 @@ button.bwcv:active{transform:scale(.97)}
 .spv{position:relative}.spv .inp{padding-right:26px}.spv span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
 .spd{position:relative}.spd .inp{padding-left:52px}.spd span{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:var(--fs-12);pointer-events:none}
 @media (max-width:640px){.spr{grid-template-columns:1fr 1fr}.spr select{grid-column:1/-1}}
+
+/* ---------- Auswahl Avatar-Stil ---------- */
+.avpk{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.avpk button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px 10px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);color:var(--ink2);font:inherit;cursor:pointer;transition:border-color var(--dur-fast) ease,box-shadow var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
+.avpk button:active{transform:scale(.97)}
+.avpk button.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brandS)}
+@media (hover:hover) and (pointer:fine){.avpk button:not(.on):hover{border-color:var(--n300)}}
+.avst{display:flex}
+.avst .avc{width:28px;height:28px;box-shadow:0 0 0 2px var(--card)}
+.avst .avc+.avc{margin-left:-8px}
+.avl{font-size:var(--fs-12);font-weight:550;color:var(--mut)}
+.avpk button.on .avl{color:var(--brandT)}

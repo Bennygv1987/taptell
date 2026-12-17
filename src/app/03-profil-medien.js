@@ -29,6 +29,7 @@ function profileModal(target, after){
   var body = '<div class="prof-pic"><span id="ppv">'+big()+'</span><div><div class="acts"><label class="btn sm">'+I('upload',13)+'Bild hochladen<input type="file" accept="image/*" id="pfile"></label><button class="btn sm ghost" id="pdel"'+(pic?'':' hidden')+'>'+I('trash',13)+'Entfernen</button></div><p class="hint" style="margin:6px 0 0">Wird quadratisch zugeschnitten. Erscheint unten in der Seitenleiste.</p></div></div>'
     + '<div class="fld"><label>Name</label><input class="inp" id="pname" value="'+esc(target.name || '')+'" placeholder="Vor- und Nachname"></div>'
     + '<div class="fld"><label>E-Mail</label><input class="inp" value="'+esc(target.email || '')+'" disabled><p class="hint">Die Anmelde-E-Mail lässt sich hier nicht ändern.</p></div>'
+    + (self ? '<div class="fld"><label>Stil der Profilbilder</label>'+avPicker(avCtx())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt für deine Ansicht und für alle Kunden, die keinen eigenen Stil haben.' : 'Gilt für alle Logins deines Betriebs und für die Mails.')+'</p></div>' : '')
     + (self ? '<div class="fld"><label>Neues Passwort</label><input class="inp" id="ppw" type="password" autocomplete="new-password" placeholder="Leer lassen, um es zu behalten"></div>' : '');
   modal({title:self ? 'Meine Daten' : (target.name || target.email), sub:self ? (S.user.role === 'admin' ? 'Administrator' : 'Kundenlogin') : 'Login bearbeiten', body:body,
     foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
@@ -36,6 +37,17 @@ function profileModal(target, after){
       var del = el.querySelector('#pdel'), redraw = function(){ el.querySelector('#ppv').innerHTML = big(); del.hidden = !pic; };
       el.querySelector('#pfile').onchange = function(e){ var f = e.target.files[0]; if(f) readAvatar(f, function(src){ pic = src; redraw(); }); };
       del.onclick = function(){ pic = ''; redraw(); };
+      el.addEventListener('click', async function(e){
+        var b = e.target.closest('[data-avs]'); if(!b) return;
+        var key = b.getAttribute('data-avs'), prev = avCtx(); avPick(el, key);
+        try {
+          if(isAdmin() && !S.as){ db.avatar = key; save(); }
+          else { var cid = S.user.clientId || ((db.clients || [])[0] || {}).id, c = clientById(cid);
+            if(REMOTE){ var r = await sb.rpc('set_client_avatar', {p_style:key}); if(r.error) throw r.error; }
+            if(c){ c.data = Object.assign({}, c.data || {}, {avatar:key}); if(REMOTE && typeof SNAP !== 'undefined' && SNAP.clients) SNAP.clients[c.id] = JSON.stringify(clientToRow(c)); if(!REMOTE) save(); } }
+          if(!big().includes('background-image')) redraw(); render();
+        } catch(err){ avPick(el, prev); toast('Konnte den Stil nicht speichern: ' + (err.message || err)); }
+      });
       el.querySelector('[data-ok]').onclick = async function(){
         var name = el.querySelector('#pname').value.trim(), pwI = el.querySelector('#ppw'), pw = pwI ? pwI.value : '';
         if(pw && pw.length < 8) return toast('Das Passwort braucht mindestens 8 Zeichen.');

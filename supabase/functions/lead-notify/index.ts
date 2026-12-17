@@ -257,6 +257,13 @@ async function sendMonthly(admin: any) {
 
 // Schlüssel für „Lead öffnen“ / „Als gelesen markieren“ ohne Login: in der Mail im Klartext, in der Datenbank nur die Prüfsumme.
 // Klappt das Anlegen nicht (SQL fehlt), geht die Mail ohne diese Buttons raus.
+// Avatar-Stil für die Kartenansicht: Stil des Kunden, sonst Standard des Admins (avSvg im Dashboard, api/avatar.js)
+async function avatarStyle(admin: any, funnel: any) {
+  try {
+    if (funnel?.client_id) { const { data: c } = await admin.from('clients').select('data').eq('id', funnel.client_id).maybeSingle(); if (c?.data?.avatar) return c.data.avatar; }
+    const { data: s } = await admin.from('app_settings').select('data').eq('id', 1).maybeSingle(); return s?.data?.avatar || '';
+  } catch { return ''; }
+}
 async function leadToken(admin: any, config: any, lead: any, test: boolean) {
   if (!wantsLeadLink(config)) return '';
   if (test) return 'demo';
@@ -291,6 +298,7 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     to = [...new Set(to.map((x) => x.toLowerCase()))];
     if (to.length) {
       const subject = renderText(a.notify?.subject ?? 'Neue Anfrage: {{funnel}}', vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
+      if (a.notify?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
       const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), await leadToken(admin, a.notify, lead, !!only)), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, feedback: funnelKind(funnel) === 'feedback' });
       await log('email', to.join(', '), await sendMail(to, subject, message, lead.email || undefined));
     }
