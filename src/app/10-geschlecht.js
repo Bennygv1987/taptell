@@ -22,7 +22,7 @@ function leadSex(l){
   var g = l ? sexGuess(l.name) : null; return {s:g, by:g ? 'name' : null};
 }
 /* Stile, die ein Geschlecht brauchen. Ohne sicheres Geschlecht gilt der Ersatzstil */
-var AV_SEXED = {people:1};
+var AV_SEXED = {people:1, fotos:1};
 function avAlt(){ return avOk(db.avatarAlt) && !AV_SEXED[db.avatarAlt] ? db.avatarAlt : 'glass'; }
 function avLead(l){
   var n = (l && (l.name || l.email)) || (l && l.id) || '?', st = avCtx();

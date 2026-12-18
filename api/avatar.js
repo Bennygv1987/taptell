@@ -97,7 +97,7 @@ export async function png(n, size = 138, style = '') {
   return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', z), chunk('IEND', new Uint8Array(0))]);
 }
 export default async function handler(req) {
-  const q = new URL(req.url).searchParams, m = /^\d{1,7}$/.exec(q.get('n') || ''), st = q.get('s') === 'people' ? 'glass' : q.get('s') || ''; // „Personen“ braucht den Vornamen, der nie in die Adresse kommt: in Mails Glas
+  const q = new URL(req.url).searchParams, m = /^\d{1,7}$/.exec(q.get('n') || ''), st = /^(people|fotos)$/.test(q.get('s') || '') ? 'glass' : q.get('s') || ''; // „Personen“ und „Fotos“ brauchen den Vornamen, der nie in die Adresse kommt: in Mails Glas
   if (st && !STYLES.includes(st)) return new Response('Nicht gefunden', {status: 404, headers: {'Cache-Control': 'public, s-maxage=60'}});
   if (!m || +m[0] > 1000002) return new Response('Nicht gefunden', {status: 404, headers: {'Cache-Control': 'public, s-maxage=60'}});
   return new Response(await png(+m[0], 138, st), {headers: {'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex'}});

@@ -2682,7 +2682,7 @@ function leadSex(l){
   var g = l ? sexGuess(l.name) : null; return {s:g, by:g ? 'name' : null};
 }
 /* Stile, die ein Geschlecht brauchen. Ohne sicheres Geschlecht gilt der Ersatzstil */
-var AV_SEXED = {people:1};
+var AV_SEXED = {people:1, fotos:1};
 function avAlt(){ return avOk(db.avatarAlt) && !AV_SEXED[db.avatarAlt] ? db.avatarAlt : 'glass'; }
 function avLead(l){
   var n = (l && (l.name || l.email)) || (l && l.id) || '?', st = avCtx();
@@ -2745,6 +2745,12 @@ var AVP_WF = ['M12.8 17.5c0-6 3.2-9.5 7.2-9.5s7.4 3.4 7.2 9.5c-2.6-1-5.4-3.2-6.6
   'M12.6 17c.2-5.8 3.4-9 7.4-9s7.2 3.2 7.4 9c-3-.2-6-1.6-7.4-4-1.4 2.4-4.4 3.8-7.4 4z',
   'M12.8 17c-.2-5.8 3-9 7.2-9s7.4 3.2 7.2 9c-1.4-2.6-4-4.2-7.2-4.2S14.2 14.4 12.8 17z',
   'M12.8 17.5c0-6 3.2-9.5 7.2-9.5s7.4 3.4 7.2 9.5c-1.8-.6-4.6-2.6-5.6-5-1.8 2.6-5.2 4.4-8.8 5z'];
+/* „Fotos“: 30 Männer, 30 Frauen (assets/avatars/fotos/m01–m30.jpg, w01–w30.jpg, 160 px). Bild aus der Namens-Nummer, Farbfläche als Platzhalter bis es geladen ist */
+function avFoto(name, sex){
+  var n = baNum(String(name || '?')), id = 'av' + (++baN), k = String(n % 30 + 1).padStart(2, '0');
+  return '<svg viewBox="0 0 40 40" aria-hidden="true"><clipPath id="'+id+'c"><circle cx="20" cy="20" r="20"/></clipPath><g clip-path="url(#'+id+'c)"><rect width="40" height="40" fill="'+AV_G[n % 8][0]+'"/>'
+    + '<image href="/assets/avatars/fotos/'+(sex === 'w' ? 'w' : 'm')+k+'.jpg" width="40" height="40" preserveAspectRatio="xMidYMid slice"/></g></svg>';
+}
 function avPeople(name, sex){
   var n = baNum(String(name || '?')), d = function(p){ return baDigit(n, p); }, id = 'av' + (++baN);
   var bg = AV_G[n % 8][0], shirt = AV_G[(n + 3 + d(2)) % 8][1], skin = AVP_SKIN[d(1) % 8], hair = AVP_HAIR[(d(3) + d(4)) % 8], ink = '#2b2540';
@@ -2769,12 +2775,13 @@ function avPeople(name, sex){
 /* ---------- Weitere Avatar-Stile, je Kunde wählbar (c.data.avatar, Standard des Admins: app_settings.avatar) ----------
    Alles aus der Namens-Nummer n (baNum), damit api/avatar.js für Mails dasselbe Bild rechnen kann. Reines SVG mit festen
    Farben, damit es auch auf der Lead-Seite (src/lead/) gleich aussieht. Stile: comic, initials, nebel, nebelAnim, geo, silhouette, glass, glassColor */
-var AV_STYLES = [['comic', 'Comic'], ['initials', 'Initialen'], ['nebel', 'Farbnebel'], ['nebelAnim', 'Farbnebel, bewegt'], ['geo', 'Geometrie'], ['silhouette', 'Silhouette'], ['glass', 'Glas'], ['glassColor', 'Glas, farbig'], ['people', 'Personen']];
+var AV_STYLES = [['comic', 'Comic'], ['initials', 'Initialen'], ['nebel', 'Farbnebel'], ['nebelAnim', 'Farbnebel, bewegt'], ['geo', 'Geometrie'], ['silhouette', 'Silhouette'], ['glass', 'Glas'], ['glassColor', 'Glas, farbig'], ['people', 'Personen'], ['fotos', 'Fotos']];
 var AV_P = [['#ebe7ff', '#5b45e0'], ['#e3f0ff', '#1f6fd1'], ['#e2f6ee', '#0b7a53'], ['#fff0e0', '#a85a0c'], ['#ffe9ef', '#bf2f58'], ['#e4f5f7', '#0f6f7d'], ['#f3ecff', '#7a3fd1'], ['#eef0f4', '#3f3f46']];
 var AV_G = [['#c9bfff', '#7b61ff'], ['#bfe0ff', '#3b8df5'], ['#bdeed8', '#14a874'], ['#ffd8ad', '#f59a3c'], ['#ffc2d3', '#f0507a'], ['#cdeef3', '#2aa6b8'], ['#e3d4ff', '#9b6cff'], ['#ffe3c9', '#ff8a5c']];
 function avInitials(name){ var p = String(name || '?').replace(/[^\p{L}\p{N}\s'-]/gu, ' ').trim().split(/\s+/).filter(Boolean); if(!p.length) return '?'; if(/@/.test(name) || p.length === 1) return (p[0][0] || '?').toUpperCase(); return (p[0][0] + p[p.length - 1][0]).toUpperCase(); }
 function avStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
 function avSvg(style, name, sex){
+  if(style === 'fotos'){ sex = sex || (typeof sexGuess === 'function' ? sexGuess(name) : null); return sex ? avFoto(name, sex) : avSvg(typeof avAlt === 'function' ? avAlt() : 'glass', name); }
   if(style === 'people'){ sex = sex || (typeof sexGuess === 'function' ? sexGuess(name) : null); return sex ? avPeople(name, sex) : avSvg(typeof avAlt === 'function' ? avAlt() : 'glass', name); }
   if(!style || style === 'comic') return boringAvatar(name);
   var n = baNum(String(name || '?')), id = 'av' + (++baN), P = AV_P[n % 8], d = function(p){ return baDigit(n, p); };
