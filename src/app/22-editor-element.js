@@ -196,7 +196,7 @@ function hlPicker(v){
 /* ---- Beta: neue Effekte einzeln zum Ausprobieren, gelten nur für diesen Funnel.
    Alle Werte liegen flach im Theme (fx…), damit sie später ohne Umbau in Design oder Funnel umziehen können. ---- */
 function panelBeta(){
-  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
+  var t = F().theme || {}, on = ['fxSubmit','fxMicro','fxInputs','fxProg','fxNext','fxFull','progNear'].filter(function(k){ return t[k]; }).length + (t.fxConf ? 1 : 0);
   var sec = function(title, inner){ return '<div class="psec"><h5>'+title+'</h5>'+inner+'</div>'; };
   var tryb = function(v, label){ return '<button class="btn sm" data-a="fxTry" data-v="'+v+'">'+I('play',13)+label+'</button>'; };
   return '<div class="callout beta-note">'+I('sparkles',15)+'<div><b>Beta-Funktionen</b><span>Neue Effekte zum Testen. Jeder lässt sich einzeln schalten und gilt nur für diesen Funnel. Live sind sie nach dem Veröffentlichen.'+(on ? ' Aktiv: '+on+'.' : '')+'</span></div></div>'
@@ -206,7 +206,9 @@ function panelBeta(){
       + tryb('conf', 'Konfetti testen'))
     + sec('Mikroanimationen', field(['fxMicro','toggle','Einschalten','Antwortkarten federn und zeigen eine Welle ab dem Fingerpunkt, die anderen treten zurück. Sterne ploppen nacheinander. Auf Android vibriert es leicht.'], t, 't'))
     + sec('Eingabefelder', field(['fxInputs','toggle','Einschalten','Die Beschriftung steht im leeren Feld und gleitet beim Tippen nach oben. Gültige E-Mail und Telefonnummer bekommen einen Haken, bei Fehlern schüttelt das Feld kurz.'], t, 't'))
-    + sec('Fortschrittsbalken', field(['fxProg','toggle','Einschalten','Der Balken federt, eine Lichtkante läuft mit. Kurz vor dem Ende erscheint einmal „Fast geschafft“.'], t, 't'))
+    + sec('Fortschrittsbalken', field(['fxProg','toggle','Einschalten','Der Balken federt, eine Lichtkante läuft mit. Kurz vor dem Ende erscheint einmal „Fast geschafft“.'], t, 't')
+      + field(['progNear','toggle','Letzter Schritt fast voll','Die letzte Seite vor dem Ende zeigt den Balken schon bei 92 %, damit klar ist: gleich geschafft.'], t, 't')
+      + field(['fxFull','toggle','Balken füllt sich zum Schluss','Nach dem letzten Schritt läuft der Balken voll, leuchtet kurz und zeigt einen Haken. Danach kommt die Danke-Seite, etwa 0,7 Sekunden später.'], t, 't'))
     + sec('Weiter-Button', field(['fxNext','toggle','Einschalten','Sobald alle Pflichtangaben einer Seite stimmen, federt der Button einmal und leuchtet kurz auf.'], t, 't'))
     + sec('Animiertes Icon', '<p class="hint" style="margin:0">Neues Element: links unter Elemente → Beta. Linien-Icon in deiner Hauptfarbe, das sich zeichnet, ploppt, schwebt oder wackelt.</p>');
 }

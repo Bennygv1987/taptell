@@ -1317,6 +1317,8 @@ FP.renderShell = function(f, idx, inner, opts){
   var style = FP.themeVars(t) + (t.progH ? '--prh:'+(+t.progH)+'px;' : '') + (t.progRadius != null && t.progRadius !== '' ? '--prr:'+(+t.progRadius)+'px;' : '') + (bgImg ? 'background-image:url(&quot;'+FP.io(bgImg, 1200)+'&quot;);' : (t.bgGrad ? 'background-image:linear-gradient('+(t.bgAngle||180)+'deg,'+baseBg+','+(t.bg2||baseBg)+');' : '')) + (page.bg ? 'background-color:'+page.bg+';--sbg:'+page.bg+';' : '');
   var showProg = t.progress !== 'none' && !page.hideProgress;
   var pct = n > 1 ? Math.round(pidx/(n-1)*100) : 100;
+  /* Beta „Fast voll“: der letzte Schritt vor dem Ende steht schon bei 92 %, damit das Ziel sichtbar nah ist */
+  if(t.progNear && n > 2 && pidx === n - 2) pct = Math.max(pct, 92);
   var prog = '';
   if(showProg){
     var pf = t.progFill && t.progFill !== 'solid' ? ' pf-'+t.progFill : '', pa = ' pa-'+(t.progAnim || 'smooth');
@@ -2190,6 +2192,14 @@ FP.mount = function(root, f, opts){
   }
   /* Eingabefelder: Beschriftung liegt im leeren Feld und gleitet beim Tippen nach oben (Abstände gemessen, ohne Layout-Sprung) */
   var FX_CK = '<svg class="fx-v" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function fxFull(bar){
+    if(bar.classList.contains('fp-steps')){ bar.querySelectorAll('i').forEach(function(x){ x.classList.add('on'); }); bar.classList.add('fx-full'); return; }
+    var bi = bar.querySelector('i'); if(!bi) return;
+    bar.setAttribute('aria-valuenow', '100'); bar.setAttribute('aria-valuetext', '100 %');
+    bar.classList.add('fx-filling'); bi.style.width = '100%';
+    var lb = bar.parentNode && bar.parentNode.querySelector('.fp-progl'); if(lb && /%|Schritt/.test(lb.textContent)) lb.textContent = /%/.test(lb.textContent) ? '100 %' : 'Geschafft';
+    setTimeout(function(){ if(!bar.isConnected) return; bar.classList.add('fx-full'); bar.insertAdjacentHTML('beforeend', '<span class="fx-fullck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'); }, 380);
+  }
   function fxOff(el, top){ var x = 0, y = 0; while(el && el !== top){ x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return {x:x, y:y}; }
   function fxFields(){
     root.querySelectorAll('.fp-in[data-bid]').forEach(function(inp){
@@ -2456,6 +2466,14 @@ FP.mount = function(root, f, opts){
     if(DLG){ if(!D.in){ dlgAnswer(); return true; } D.in = false; } /* Automatisch weiter heißt im Chat: diese eine Antwort senden */
     if(!skipValidate && !validate()){ render(true); fxShake(); var e = root.querySelector('.fp-err'); if(e && e.scrollIntoView) e.scrollIntoView({block:'center',behavior:'smooth'}); return false; }
     st.errors = {};
+    /* Beta „Balken füllt sich“: vor dem Wechsel zur Ende-Seite läuft der Balken voll und bestätigt kurz, dann geht es weiter */
+    if(st.fxFull === 1) return true;
+    if(FX.fxFull && !st.fxFull && !opts.edit && !opts.still && !DLG && !FP.isEnd(f, st.i)){
+      var ft = resolveTarget(target); if(ft && HIDDEN.hasOwnProperty(ft)) ft = HIDDEN[ft] || '__end';
+      var fi = ft ? pages.map(function(p){ return p.id; }).indexOf(ft) : st.i + 1;
+      var fb = root.querySelector('.fp-prog,.fp-steps');
+      if(fb && (fi < 0 || fi >= pages.length || FP.isEnd(f, fi))){ st.fxFull = 1; fxFull(fb); setTimeout(function(){ st.fxFull = 2; go(target, true); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 350 : 720); return true; }
+    }
     uxPicks(pages[st.i]);
     if(!st.started){ st.started = true; emit('start'); }
     /* Ende-Seite ohne eigenes Ziel (z. B. Button „Weiter“): hier endet der Funnel, keine Folgeseite */

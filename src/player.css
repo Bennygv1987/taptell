@@ -42,6 +42,21 @@
 .fp-progw{display:flex;flex-direction:column;gap:6px;margin-top:var(--hg,12px)}
 .fp-progw>:is(.fp-prog,.fp-steps){margin-top:0}
 .fp-progl{align-self:flex-end;font-size:12px;font-weight:600;color:var(--mt);font-variant-numeric:tabular-nums;line-height:1}
+/* Beta „Balken füllt sich“ (fxFull): läuft voll, wird kurz dicker, ein Glanz läuft durch, ein Haken ploppt am Ende */
+.fp-prog.fx-filling i{transition:width 380ms var(--ease-out)}
+.fp-prog.fx-full{overflow:visible;animation:fpFullBar 340ms var(--ease-out)}
+.fp-prog.fx-full i{box-shadow:0 0 0 1px color-mix(in srgb,var(--p) 25%,transparent),0 0 12px color-mix(in srgb,var(--p) 45%,transparent);transition:box-shadow 200ms var(--ease-out)}
+.fp-prog.fx-full i::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-100%);animation:fpFullGlint 520ms var(--ease-out) forwards}
+.fx-fullck{position:absolute;right:-2px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:var(--p);color:var(--pt,#fff);display:grid;place-items:center;box-shadow:0 2px 8px color-mix(in srgb,var(--p) 40%,transparent);animation:fpFullCk 300ms var(--ease-out) both}
+.fx-fullck svg{width:12px;height:12px}
+.fx-fullck path{stroke-dasharray:1;stroke-dashoffset:1;animation:fpFullDraw 260ms var(--ease-out) 120ms forwards}
+.fp-steps.fx-full i{animation:fpFullBar 340ms var(--ease-out)}
+@keyframes fpFullBar{40%{transform:scaleY(1.7)}100%{transform:none}}
+@keyframes fpFullGlint{to{transform:translateX(100%)}}
+@keyframes fpFullCk{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes fpFullDraw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.fp-prog.fx-full,.fp-steps.fx-full i{animation:none}.fp-prog.fx-full i::after{animation:none;opacity:0}.fx-fullck{animation:fpFullFade 200ms ease both}.fx-fullck path{animation:none;stroke-dashoffset:0}}
+@keyframes fpFullFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.fp-prog i{transition-duration:200ms}.fp-prog.pf-shimmer i::after{animation:none}.fp-steps i.cur{animation:none}}
 .fp-body{flex:1;padding:var(--cg,14px) var(--pad,20px) var(--bpb,32px);display:flex;flex-direction:column}
 .fp-page{display:flex;flex-direction:row;flex-wrap:wrap;column-gap:12px;align-content:flex-start;flex:1}
