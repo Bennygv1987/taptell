@@ -97,7 +97,7 @@
         if(lead.onepage) lead.onepage.data.source.page.slug = '/' + slug;
         /* text/plain: einfacher Request ohne CORS-Vorabprüfung, der Inhalt ist trotzdem JSON */
         if(S.webhook){ try{ fetch(S.webhook, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(lead.onepage || {type:'lead', funnelId:F.id, funnel:F.name, ts:new Date().toISOString(), lead:lead})}).catch(function(){}); }catch(e){} }
-        FP.fbLead(eid, {value:lead.total || 0, currency:S.currency || 'EUR'});
+        FP.fbLead(eid, {value:lead.total || 0, currency:S.currency || 'EUR'}, F);
         /* TapTell Leads: Nummer per Code bestätigen, sobald die Anfrage gespeichert ist */
         var check = outbox && FP.needsPhoneCheck(F, lead) ? sent.then(function(ok){ return ok && FP.phoneCheck(document.body, FP.phoneAsk(C.supabaseUrl, C.supabaseAnonKey), sent.cid); }) : null;
         /* Weiterleitung erst, wenn die Anfrage angekommen ist (höchstens 5 s warten, sie bleibt sonst im Speicher) */

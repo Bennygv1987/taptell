@@ -1970,7 +1970,11 @@ FP.voiceCard = function(x, logo, T){
     + '<div class="au"><div class="av" style="'+(x.img ? 'background-image:url(&quot;'+esc(FP.io(x.img, 128))+'&quot;)' : '')+'">'+(x.img ? '' : esc(initials(x.name)))+'</div><div><div class="nm">'+esc(x.name)+'</div><div class="ro">'+esc([x.role, x.date].filter(Boolean).join(' · '))+'</div></div>'+(lg ? '<span class="vo-l">'+lg+'</span>' : '')+'</div></div>';
 };
 FP.testKey = function(id){ var h = 5381, s = String(id || '') + '|tt-test'; for(var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 't' + h.toString(36); };
-FP.fbLead = function(eid, data){ if(!window.fbq) return; if(eid) window.fbq('track', 'Lead', data, {eventID:eid}); else window.fbq('track', 'Lead', data); };
+/* Bewerbungs-Funnels melden „SubmitApplication“ (Bewerbung einreichen), alle anderen „Lead“. Gleiche Einordnung wie funnelKind in supabase/functions/_shared/report.mjs, dort sendet die CAPI denselben Namen. */
+FP.fbName = function(f){ var k = f && f.settings && f.settings.kind; if(k) return k === 'bewerbung' ? 'SubmitApplication' : 'Lead';
+  var s = ((f && (f.template || (f.settings || {}).template)) || '') + ' ' + ((f && f.name) || '').toLowerCase();
+  return !/feedback|restaurant|bewertung|zufrieden|wie war/.test(s) && /recruit|azubi|pflege|bewerb|job|karriere/.test(s) ? 'SubmitApplication' : 'Lead'; };
+FP.fbLead = function(eid, data, f){ if(!window.fbq) return; var n = FP.fbName(f); if(eid) window.fbq('track', n, data, {eventID:eid}); else window.fbq('track', n, data); };
 FP.showConsent = function(f, opts, done){
   opts = opts || {};
   var s = f.settings || {}, t = f.theme || {}, prev = FP.getConsent(f) || {};
@@ -3314,7 +3318,7 @@ window.FP = FP;
         if(lead.onepage) lead.onepage.data.source.page.slug = '/' + slug;
         if(S.webhook){ try{ fetch(S.webhook, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(lead.onepage || {type:'lead', funnelId:F.id, funnel:F.name, ts:new Date().toISOString(), lead:lead})}).catch(function(){}); }catch(e){} }
         /* Tracking der Website nur mit Einwilligung (wenn das Cookie-Banner des Funnels aktiv ist) */
-        if(FP.allowed(F, 'mkt')) FP.fbLead(eid, {value:lead.total || 0, currency:S.currency || 'EUR'});
+        if(FP.allowed(F, 'mkt')) FP.fbLead(eid, {value:lead.total || 0, currency:S.currency || 'EUR'}, F);
         if(window.dataLayer && FP.allowed(F, 'perf')) window.dataLayer.push({event:'taptell_lead', funnel:F.name, value:lead.total || 0});
         var check = ob && FP.needsPhoneCheck(F, lead) ? sent.then(function(ok){ return ok && FP.phoneCheck(el, FP.phoneAsk(C.supabaseUrl, C.supabaseAnonKey), sent.cid); }) : null;
         if(S.redirect){ var t0 = Date.now(), left = false, leave = function(){ if(left) return; left = true; location.href = S.redirect; };

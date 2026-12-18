@@ -1,10 +1,12 @@
-// Meta Conversions API: meldet eine abgeschickte Anfrage vom Server aus als Event „Lead“ an Meta.
+// Meta Conversions API: meldet eine abgeschickte Anfrage vom Server aus als Event „Lead“ an Meta
+// (Bewerbungs-Funnels als „SubmitApplication“).
 // Der Funnel sendet dasselbe Event im Browser über das Pixel mit derselben Event-ID (lead.data.meta.eid),
 // Meta zählt es dann nur einmal. Der Server-Weg greift, wenn der Browser das Pixel blockiert (Werbeblocker, iOS).
 //
 // Einstellungen pro Funnel: settings.pixel (öffentlich) und settings.automation.meta = {token, testCode}
 // (nie öffentlich, get_public_funnel filtert „automation“ heraus).
 // Gesendet wird nur, wenn der Funnel beim Absenden Marketing erlaubt hatte: dann steht lead.data.meta im Lead.
+import { funnelKind } from './report.mjs';
 
 export const GRAPH_VERSION = 'v25.0';
 
@@ -57,7 +59,8 @@ export async function buildLeadEvent(lead, funnel, { origin = 'https://taptell.d
   user.client_user_agent = String(meta.ua || data.userAgent || userAgent || 'TapTell');
   const value = Number(lead.total) || 0;
   return {
-    event_name: 'Lead',
+    // Bewerbungs-Funnels: „Bewerbung einreichen“, gleicher Name wie der Pixel im Player (FP.fbName)
+    event_name: funnelKind(funnel) === 'bewerbung' ? 'SubmitApplication' : 'Lead',
     // Meta nimmt Events nur bis 7 Tage rückwirkend an
     event_time: Math.floor(Math.max(created, Date.now() - 6.9 * 864e5) / 1000),
     event_id: String(meta.eid || lead.id),
