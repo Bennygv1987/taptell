@@ -1,6 +1,6 @@
 /* ================= ÜBERSICHT (Startseite) =================
    Erster Blick nach dem Login: was seit dem letzten Besuch reingekommen ist und was wartet.
-   Kennzahlen, Eingänge, „Braucht dich“, Verlauf, Herkunft, Top-Funnels und gebuchte Termine – alles aus echten Daten. */
+   Kennzahlen, Eingänge, „Braucht dich“, Verlauf, Herkunft – alles aus echten Daten. */
 
 /* Avatare nach dem Verfahren von Boring Avatars (Variante „Beam“ mit Gesicht, boringavatars.com, MIT-Lizenz) –
    lokal erzeugt, kein Aufruf eines fremden Servers; gleicher Name ergibt immer dasselbe Gesicht. Viele Pastelltöne. */
@@ -162,7 +162,7 @@ function viewHome(){
     + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
     + '</ul><div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+doneIcon()+'</span><b>Alles erledigt</b><span>Nichts wartet länger als einen Tag.</span></div></div></section>';
   /* Verlauf + Herkunft */
-  var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = leadSrc(l); src[s] = (src[s] || 0) + 1; });
+  var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = srcOf(l).l; src[s] = (src[s] || 0) + 1; });
   var sk = Object.keys(src).sort(function(a, b){ return src[b] - src[a]; }), tot = sk.reduce(function(a, k){ return a + src[k]; }, 0);
   if(sk.length > 4){ var rest = sk.slice(3).reduce(function(a, k){ return a + src[k]; }, 0); sk = sk.slice(0, 3); src['Sonstige'] = rest; sk.push('Sonstige'); }
   S.homeSrc = sk.map(function(k, i){ return [k, src[k], ['brand','sky','rose','apri'][i]]; });
@@ -170,12 +170,9 @@ function viewHome(){
     + '<div class="card hrv"><div class="hch"><h2>Herkunft</h2><span class="sp"></span><p class="hsub0">30 Tage</p></div>'
     + (tot ? '<div class="hdonut"><svg viewBox="0 0 200 200" id="hdv"></svg><div class="mid"><b>'+fmtNum(tot)+'</b><small>Eingänge</small></div></div><ul class="hleg2" id="hleg2">'+S.homeSrc.map(function(s, i){ return '<li data-i="'+i+'"><i class="t-'+s[2]+'"></i>'+esc(s[0])+'<span>'+Math.round(s[1] / tot * 100)+' %</span></li>'; }).join('')+'</ul>' : '<div class="hempty sm">'+I('chart', 20)+'<span>Noch keine Eingänge in den letzten 30 Tagen.</span></div>')
     + '</div></section>';
-  /* Top-Funnels + Termine */
+  /* Bester Funnel für den Wochenvergleich (Top-Funnels und Termine sind nicht mehr auf der Startseite) */
   var top = VF.map(function(f){ var v = f.stats.views || 0; return {f:f, c:v ? f.stats.completes / v * 100 : 0, n:leadsOf(f.id).length}; }).filter(function(x){ return x.f.status === 'live' || x.n; }).sort(function(a, b){ return b.n - a.n || b.c - a.c; }).slice(0, 4), mxc = Math.max.apply(null, top.map(function(x){ return x.c; }).concat([1]));
   var tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'}, kic = {anfrage:'inbox', feedback:'msg', bericht:'clip', bewerbung:'userPlus'};
-  h += '<section class="hrow"><div class="card hrv"><div class="hch"><h2>Top-Funnels</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="funnels">Alle Funnels</button></div>'
-    + (top.length ? '<ul class="hfl">'+top.map(function(x){ var k = fKind(x.f), cl = x.f.clientId && clientById(x.f.clientId); return '<li data-a="edit" data-id="'+x.f.id+'"><span class="hth t-'+tone[k]+'">'+I(kic[k], 18)+'</span><div><b>'+esc(x.f.name)+'</b><small>'+(cl ? esc(cl.name) + ' · ' : '')+HK[k]+'</small></div><div class="hpr"><s><i style="--w:'+(x.c / mxc).toFixed(3)+'"></i></s><span>'+x.c.toFixed(1).replace('.', ',')+' %</span></div><div class="hld">'+fmtNum(x.n)+'<small>Eingänge</small></div></li>'; }).join('')+'</ul>' : '<div class="hempty sm">'+I('funnel', 20)+'<span>Noch keine Funnels live.</span></div>')
-    + '</div>' + homeCal(VL) + '</section>';
   /* Wochenvergleich */
   var w1 = VL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, w0 = VL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   if(w1 > w0 && w0){ var bestF = top[0] && top[0].f; h += '<div class="card hcheer hrv"><span class="hic t-brand">'+I('star', 20)+'</span><div><b>Stark – '+Math.round((w1 - w0) / w0 * 100)+' % mehr Eingänge als letzte Woche.</b><p>'+(bestF ? '„'+esc(bestF.name)+'“ bringt die meisten. ' : '')+'Weiter so.</p></div><span class="sp"></span><button class="btn sm" data-a="nav" data-v="analytics">Analytics öffnen</button></div>'; }
@@ -218,7 +215,10 @@ function homeMount(root){
   /* Verlauf der letzten 14 Tage */
   var cv = root.querySelector('#hcv'); if(cv){
     var VF = scopedFunnels(), views = series14(VF, 'v'), leads = series14(VF, 'l'), lab = []; for(var i = 13; i >= 0; i--){ var dt = new Date(Date.now() - i * 864e5); lab.push(dt.getDate() + '.' + (dt.getMonth() + 1) + '.'); }
-    var W = 760, H = 240, pl = 36, pb = 22, pt = 10, mx = Math.max.apply(null, views.concat([10])) * 1.15, ml = Math.max.apply(null, leads.concat([4])) * 2.4;
+    /* Breite in echten Pixeln, damit Schrift und Kurve nicht gestreckt werden; bei anderer Breite neu zeichnen */
+    var W = Math.max(320, Math.round(cv.getBoundingClientRect().width) || 760), H = 240; cv.setAttribute('viewBox', '0 0 ' + W + ' ' + H); cv.removeAttribute('preserveAspectRatio');
+    if(window.ResizeObserver && !cv._ro){ var w0 = W, rt; cv._ro = new ResizeObserver(function(en){ var w = en[0].contentRect.width; if(Math.abs(w - w0) < 24) return; w0 = w; clearTimeout(rt); rt = setTimeout(function(){ if(S.view === 'home' && document.body.contains(cv) && !document.querySelector('.drw.ld,.modal')) render(); }, 200); }); cv._ro.observe(cv); }
+    var pl = 36, pb = 22, pt = 10, mx = Math.max.apply(null, views.concat([10])) * 1.15, ml = Math.max.apply(null, leads.concat([4])) * 2.4;
     var X = function(i){ return pl + i * (W - pl - 8) / 13; }, Y = function(v){ return pt + (H - pt - pb) * (1 - v / mx); }, YL = function(v){ return pt + (H - pt - pb) * (1 - v / ml); };
     var pts = views.map(function(v, i){ return [X(i), Y(v)]; }), d = 'M' + pts[0][0] + ' ' + pts[0][1];
     for(var j = 1; j < pts.length; j++){ var a = pts[j - 1], b = pts[j], cx = (a[0] + b[0]) / 2; d += ' C' + cx + ' ' + a[1] + ' ' + cx + ' ' + b[1] + ' ' + b[0] + ' ' + b[1]; }
