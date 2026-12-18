@@ -2845,8 +2845,25 @@ FP.mount = function(root, f, opts){
     var b = blockById(el.getAttribute('data-bid')); if(!b || b.type !== 'rating' || !b.props.autoNext) return;
     clearTimeout(timer); timer = setTimeout(function(){ go(); }, 450);
   });
+  /* E-Mail-Hinweis nach dem Verlassen des Feldes: Tippfehler-Vorschlag oder „kein Mailserver“. Nie ein Fehler, nie blockiert */
+  var mailHint = function(el, html){ var w = el.closest('.fp-b'); if(!w) return; var o = w.querySelector('.fp-mhint'); if(o) o.remove(); if(!html) return;
+    var d = document.createElement('div'); d.className = 'fp-mhint'; d.setAttribute('role', 'status'); d.innerHTML = html; (el.closest('.fp-iw') || el).insertAdjacentElement('afterend', d); };
+  root.addEventListener('focusout', function(e){
+    var el = e.target; if(!el || el.type !== 'email' || !el.getAttribute('data-key')) return;
+    var v = String(el.value || '').trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){ mailHint(el, ''); return; }
+    var fix = FP.mailFix(v);
+    if(fix){ mailHint(el, ((f.settings||{}).address === 'sie' ? 'Meinten Sie ' : 'Meintest du ') + '<button type="button" class="fp-mfix" data-mfix="'+esc(fix)+'">'+esc(fix)+'</button>?'); return; }
+    mailHint(el, '');
+    if(opts && opts.mailCheck) opts.mailCheck(v.split('@')[1]).then(function(r){ if(r === 0 && String(el.value || '').trim() === v) mailHint(el, (f.settings||{}).address === 'sie' ? 'Diese Adresse scheint keine E-Mails zu empfangen. Bitte prüfen Sie sie kurz.' : 'Diese Adresse scheint keine E-Mails zu empfangen. Bitte prüf sie kurz.'); });
+  });
+  root.addEventListener('click', function(e){
+    var bt = e.target.closest && e.target.closest('[data-mfix]'); if(!bt) return;
+    var w = bt.closest('.fp-b'), inp = w && w.querySelector('input[type=email]'); if(!inp) return;
+    inp.value = bt.getAttribute('data-mfix'); inp.dispatchEvent(new Event('input', {bubbles:true})); mailHint(inp, '');
+  });
   root.addEventListener('input', function(e){
     var el = e.target, k = el.getAttribute && el.getAttribute('data-key'); if(!k) return;
+    if(el.type === 'email'){ var mh = el.closest('.fp-b') && el.closest('.fp-b').querySelector('.fp-mhint'); if(mh) mh.remove(); }
     var b = blockById(el.getAttribute('data-bid')); if(!b) return;
     if(el.type === 'range' && b && b.type === 'rating'){
       var rv0 = +el.value, rmx = FP.rateMax(b.props); setAns(b, rv0);
@@ -3093,6 +3110,29 @@ FP.fileUp = function(url, key, slug){
   return function(file){ var h = {apikey:key}; if(/^eyJ/.test(key || '')) h.Authorization = 'Bearer ' + key;
     var fd = new FormData(); fd.append('slug', slug); fd.append('file', file, file.name);
     return fetch(String(url).replace(/\/$/, '') + '/functions/v1/lead-file', {method:'POST', headers:h, body:fd}).then(function(r){ return r.json(); }).catch(function(){ return {}; }); };
+};
+/* E-Mail: Tippfehler in bekannten Anbietern erkennen („gmial.com“ → „gmail.com“). Nur ein Vorschlag, blockiert nie */
+FP.MAIL_DOM = ['gmail.com','googlemail.com','web.de','gmx.de','gmx.net','gmx.com','gmx.at','gmx.ch','t-online.de','yahoo.de','yahoo.com','hotmail.com','hotmail.de','outlook.com','outlook.de','live.de','live.com','icloud.com','me.com','aol.com','freenet.de','arcor.de','posteo.de','mail.de','online.de','email.de','bluewin.ch','vodafone.de','kabelmail.de','mailbox.org','proton.me','protonmail.com'];
+FP.mailFix = function(v){
+  var m = String(v || '').trim().toLowerCase().match(/^([^\s@]+)@([^\s@]+)$/); if(!m) return '';
+  var u = m[1], d = m[2].replace(/\.+$/, '').replace(/,/g, '.');
+  var tld = {con:'com', cmo:'com', ocm:'com', vom:'com', xom:'com', cm:'com', co:'com', dee:'de', ed:'de', dr:'de', ne:'net', nte:'net'};
+  if(FP.MAIL_DOM.indexOf(d) >= 0) return '';
+  var dist = function(a, b){ var r = [], i, j; for(i = 0; i <= a.length; i++){ r[i] = [i]; } for(j = 1; j <= b.length; j++) r[0][j] = j;
+    for(i = 1; i <= a.length; i++) for(j = 1; j <= b.length; j++){ var c = a[i - 1] === b[j - 1] ? 0 : 1; r[i][j] = Math.min(r[i - 1][j] + 1, r[i][j - 1] + 1, r[i - 1][j - 1] + c); if(i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) r[i][j] = Math.min(r[i][j], r[i - 2][j - 2] + 1); }
+    return r[a.length][b.length]; };
+  var p = d.split('.'), t = p.pop(), best = '', bd = 9;
+  if(tld[t]) { var d2 = p.concat(tld[t]).join('.'); if(FP.MAIL_DOM.indexOf(d2) >= 0) return u + '@' + d2; }
+  FP.MAIL_DOM.forEach(function(x){ var k = dist(d, x); if(k < bd){ bd = k; best = x; } });
+  if(/^(gmail|gmal|gmial|gmai|gamil)\.(de|net|co)$/.test(d)) return u + '@gmail.com';
+  return best && bd > 0 && bd <= (d.length > 6 ? 2 : 1) ? u + '@' + best : '';
+};
+/* Hat die Domain einen Mailserver? (Edge Function mail-check, nur die Domain geht raus) → Promise 1 / 0 / -1 */
+FP.mailAsk = function(url, key){
+  if(!url) return null; var memo = {};
+  return function(domain){ domain = String(domain || '').toLowerCase(); if(memo[domain]) return memo[domain];
+    var h = {'Content-Type':'application/json', apikey:key}; if(/^eyJ/.test(key || '')) h.Authorization = 'Bearer ' + key;
+    return (memo[domain] = fetch(String(url).replace(/\/$/, '') + '/functions/v1/mail-check', {method:'POST', headers:h, body:JSON.stringify({domains:[domain]})}).then(function(r){ return r.json(); }).then(function(j){ return j && j.d && j.d[domain] != null ? j.d[domain] : -1; }).catch(function(){ return -1; })); };
 };
 /* Aufruf der Edge Function; jeder Fehler heißt: ohne Code weiter */
 FP.phoneAsk = function(url, key){

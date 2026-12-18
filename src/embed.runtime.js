@@ -79,7 +79,7 @@
         .then(function(r){ if(!r.ok){ V2 = false; old(); } }).catch(function(){});
     };
     var PLACE = FP.placeFor(F, BASE);
-    FP.mount(el, F, {live:true, ask:FP.chatAsk(C.supabaseUrl, C.supabaseAnonKey, slug), upload:FP.fileUp(C.supabaseUrl, C.supabaseAnonKey, slug), onClose:extra.onClose, inline:!extra.scrollEl, scrollEl:extra.scrollEl, scrollOffset:extra.offset,
+    FP.mount(el, F, {live:true, ask:FP.chatAsk(C.supabaseUrl, C.supabaseAnonKey, slug), upload:FP.fileUp(C.supabaseUrl, C.supabaseAnonKey, slug), mailCheck:FP.mailAsk(C.supabaseUrl, C.supabaseAnonKey), onClose:extra.onClose, inline:!extra.scrollEl, scrollEl:extra.scrollEl, scrollOffset:extra.offset,
       onEvent:function(type, d){
         d = d || {};
         if(type === 'start' || (type === 'page' && d.index > 0)) PLACE.ask();

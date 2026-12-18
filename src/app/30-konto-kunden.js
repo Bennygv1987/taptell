@@ -192,6 +192,7 @@ function clientModal(id, tab){
       el.addEventListener('change', function(e){
         var x = e.target;
         if(x.hasAttribute('data-dk')){ c.data = c.data || {}; var dk = x.getAttribute('data-dk'); if(dk === 'flame') c.data.noFlame = !x.checked; else c.data.showCost = x.checked; save(); toast(dk === 'flame' ? (x.checked ? 'Flamme an' : 'Flamme aus') : (x.checked ? 'Kunde sieht die Kosten' : 'Kosten nur für dich')); }
+        if(x.hasAttribute('data-drad')){ c.data = c.data || {}; var rv = +x.value || 0; if(rv) c.data.radius = rv; else delete c.data.radius; save(); LS_CACHE = {}; toast(rv ? 'Einzugsgebiet: bis ' + rv + ' km' : 'Entfernung zählt nicht'); }
         if(x.hasAttribute('data-sp')) dashSpend(c, x);
         if(x.hasAttribute('data-cfx')){ c.data = c.data || {}; c.data.fx = Object.assign({}, c.data.fx || {}); c.data.fx[x.getAttribute('data-cfx')] = x.checked; save(); }
         if(x.hasAttribute('data-rep-on')){ reportSet(c, 'on', x.checked); if(x.checked && !((c.data.report.to || c.contact || '').trim())) toast('Bitte noch einen Empfänger eintragen'); }

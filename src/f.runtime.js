@@ -73,7 +73,7 @@
     var idle = function(){ (window.requestIdleCallback || function(cb){ setTimeout(cb, 1200); })(warm, {timeout:3000}); };
     if(document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
     var PLACE = FP.placeFor(F, '/');
-    FP.mount(el, F, {live:true, history:true, ask:TEST ? null : FP.chatAsk(C.supabaseUrl, C.supabaseAnonKey, slug), upload:TEST ? null : FP.fileUp(C.supabaseUrl, C.supabaseAnonKey, slug),
+    FP.mount(el, F, {live:true, history:true, ask:TEST ? null : FP.chatAsk(C.supabaseUrl, C.supabaseAnonKey, slug), upload:TEST ? null : FP.fileUp(C.supabaseUrl, C.supabaseAnonKey, slug), mailCheck:TEST ? null : FP.mailAsk(C.supabaseUrl, C.supabaseAnonKey),
       onConsent:function(v){ if(v && v.mkt){ if(window.fbq) fbq('consent', 'grant'); else initPixel(); } else if(window.fbq){ fbq('consent', 'revoke'); FP.dropFb(); } },
       onEvent:function(type, d){
         d = d || {};

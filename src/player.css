@@ -195,6 +195,12 @@ textarea.fp-in{min-height:110px;resize:vertical}
 .fp-err .fp-in,.fp-err .fp-sig,.fp-err .fp-opt,.fp-err .fp-up,.fp-err .fp-day{border-color:#ef4444!important}
 .fp-err .fp-cb .box{border-color:#ef4444}
 .fp-errmsg{color:#ef4444;font-size:13px;margin-top:7px;font-weight:500}
+/* E-Mail-Hinweis: freundlich, kein Fehler */
+.fp-mhint{font-size:13px;line-height:1.4;margin-top:7px;color:var(--mt);animation:fpMh 200ms cubic-bezier(.23,1,.32,1)}
+.fp-mfix{font:inherit;font-weight:600;color:var(--p);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;touch-action:manipulation}
+.fp-mfix:active{transform:scale(.97)}
+@keyframes fpMh{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fp-mhint{animation:fpMhF 200ms ease}@keyframes fpMhF{from{opacity:0}}}
 .fp-rv{font-family:var(--hf);font-size:calc(34px*var(--sc,1));font-weight:700;text-align:center;letter-spacing:-.02em;margin:4px 0 12px}
 .fp-rv small{font-size:16px;color:var(--mt);font-weight:500;margin-left:4px}
 .fp-range{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:9px;background:linear-gradient(to right,var(--p) var(--fill,50%),color-mix(in srgb,var(--tx) 10%,transparent) var(--fill,50%));outline:none;margin:-6px 0;padding:12px 0;background-clip:content-box;box-sizing:content-box;touch-action:pan-y}
