@@ -231,6 +231,7 @@ textarea.fp-in{min-height:110px;resize:vertical}
 .fp-cb a{color:var(--tx)}
 .fp-hr{border:0;border-top:1px solid color-mix(in srgb,var(--tx) 10%,transparent);margin:0}
 .fp-list{list-style:none;padding:0;margin:0;display:grid;gap:11px;text-align:left}
+.fp-b.lg-tight .fp-list{gap:5px}.fp-b.lg-wide .fp-list{gap:20px}
 .fp-list li{display:flex;gap:12px;align-items:flex-start;font-size:calc(15px*var(--sc,1));line-height:1.45}
 .fp-list .fp-li{width:24px;height:24px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--p) 14%,transparent);color:var(--p);display:grid;place-items:center;font-size:12px;font-weight:700}
 .fp-list .fp-li svg{width:13px;height:13px;stroke:var(--p)}

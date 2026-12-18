@@ -2299,6 +2299,16 @@ button.bwcv:active{transform:scale(.97)}
 .ctab .ctel a{font-variant-numeric:tabular-nums}
 @media (hover:hover) and (pointer:fine){.ctab .cmail a:hover,.ctab .ctel a:hover{color:var(--brandT);text-decoration:underline;text-underline-offset:3px}}
 .ctab .cmail a:focus-visible,.ctab .ctel a:focus-visible{outline:none;box-shadow:var(--ring)}
+/* E-Mail mit Kopieren-Knopf (mailCopy) */
+.mcp{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0}
+.mct{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;user-select:text}
+.ctab .mct{color:var(--ink2);font-size:var(--fs-13);max-width:220px}
+.mcb{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--r-xs);background:none;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),transform var(--dur-press) var(--ease-out)}
+.mcb:active{transform:scale(.97)}
+.mcb:focus-visible{outline:none;box-shadow:var(--ring)}
+.mcb.ok{color:var(--okT)}
+.mcb svg{animation:fade var(--dur-fast) var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.mcb:hover{color:var(--ink);background:var(--n100)}}
 @container (min-width:1240px){
   .ctab .cmail,.ctab .ctel{display:table-cell}
   .ctab .hwho small.em{display:none}

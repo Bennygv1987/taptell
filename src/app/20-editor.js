@@ -113,7 +113,7 @@ var FIELDS = {
 /* Zuklappen gibt es beim Eingabefeld und beim Upload mit denselben Einstellungen */
 FIELDS.upload = FIELDS.upload.concat(FIELDS.input.filter(function(r){ return /^fold/.test(r[0]); }));
 var TEXTY = {voices:1,seals:1,person:1,facts:1,box:1,social:1,recap:1,steps:1,reviews:1,avatars:1,loader:1,heading:1,text:1,badge:1,list:1,button:1,choice:1,input:1,testimonial:1,faq:1,trust:1,summary:1,checkbox:1,rating:1,calendar:1,countdown:1,slider:1,upload:1,signature:1};
-var STYLE_KEYS = ['ff','fw','scale','lh','ls','tt','it','color','bgc','pad','padT','padR','padB','padL','brad','bwid','bc','shd','anim','delay','vis','iAcc','iAccText','iSurf','iMut','iRad','iLine','iBw','iShd','iShdC','iShdB','iShdS','iShdX','iShdY','iGap','inBg','inStyle','starColor','oCheck','oIcon','liStyle','oIconC','liColor','lblColor'];
+var STYLE_KEYS = ['ff','fw','scale','lh','ls','tt','it','color','bgc','pad','padT','padR','padB','padL','brad','bwid','bc','shd','anim','delay','vis','iAcc','iAccText','iSurf','iMut','iRad','iLine','iBw','iShd','iShdC','iShdB','iShdS','iShdX','iShdY','iGap','inBg','inStyle','starColor','oCheck','oIcon','liStyle','liGap','oIconC','liColor','lblColor'];
 /* Innere Gestaltung: gilt für Antworten, Felder, Kacheln, Icons … innerhalb des Elements */
 var INNER_T = {voices:1, seals:1, person:1, facts:1, choice:1, rating:1, slider:1, input:1, checkbox:1, calendar:1, upload:1, signature:1, list:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1, reviews:1, avatars:1, badge:1, trust:1, loader:1, compare:1};
 var SURF_T = {voices:1, seals:1, person:1, facts:1, choice:1, rating:1, input:1, calendar:1, upload:1, signature:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1};
@@ -129,7 +129,7 @@ var STYLE_INNER = [
 var STYLE_EXTRA = {
   choice:[['oIconC','color','Icon-Farbe'],['oIcon','seg','Icons',[['','Normal'],['sm','Klein'],['lg','Groß'],['none','Aus']]],['oCheck','toggle','Auswahl-Kreis zeigen',null,null,true]],
   rating:[['starColor','color','Farbe der Sterne',null,function(p){ return !p.style || p.style === 'stars'; }],['lblColor','color','Farbe der Beschriftung']],
-  list:[['liColor','color','Icon-Farbe'],['liStyle','seg','Icon-Hintergrund',[['','Getönt'],['solid','Gefüllt'],['ring','Ring'],['plain','Ohne']]]],
+  list:[['liColor','color','Icon-Farbe'],['liStyle','seg','Icon-Hintergrund',[['','Getönt'],['solid','Gefüllt'],['ring','Ring'],['plain','Ohne']]],['liGap','seg','Abstand',[['tight','Eng'],['','Normal'],['wide','Weit']]]],
   input:[['inStyle','seg','Feld-Stil',[['','Theme'],['card','Karte'],['outline','Rahmen'],['filled','Gefüllt'],['soft','Soft UI'],['glass','Glas'],['line','Linie']]],['inBg','color','Feld-Hintergrund'],['lblColor','color','Farbe der Beschriftung']],
   slider:[['lblColor','color','Farbe der Beschriftung']],
   checkbox:[['inBg','color','Kästchen-Hintergrund']]
