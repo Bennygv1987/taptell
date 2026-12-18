@@ -177,7 +177,7 @@ function trashFunnel(f){
   if(!f) return;
   if(STALE) return toast('Einen Moment, die Daten werden gerade aktualisiert');
   if(!trashOk()){ /* Datenbank ohne Papierkorb-Spalten: endgültig löschen wie bisher */
-    return confirmBox('Funnel löschen?','„'+f.name+'“ wird dauerhaft gelöscht. Bestehende Kontakte bleiben erhalten.','Löschen',function(){ db.funnels = db.funnels.filter(function(x){ return x.id !== f.id; }); save(); render(); toast('Funnel gelöscht'); }, true);
+    return confirmBox('Funnel löschen?','„'+f.name+'“ wird dauerhaft gelöscht. Bestehende Leads bleiben erhalten.','Löschen',function(){ db.funnels = db.funnels.filter(function(x){ return x.id !== f.id; }); save(); render(); toast('Funnel gelöscht'); }, true);
   }
   f.deletedStatus = f.status; f.status = 'draft'; f.deletedAt = Date.now(); f._dirty = null;
   db.funnels = db.funnels.filter(function(x){ return x.id !== f.id; });
@@ -204,7 +204,7 @@ function trashModal(){
   var body = function(){
     var list = db.trash || [];
     if(!list.length) return '<div class="empty trash-empty">'+I('trash',20)+'<b>Der Papierkorb ist leer</b><span>Gelöschte Funnels landen hier, bis du sie endgültig löschst.</span></div>';
-    return '<p class="hint" style="margin:0 0 12px">Funnels im Papierkorb sind offline. Statistik, Versionen und Kontakte bleiben erhalten, bis du sie endgültig löschst.</p><div class="trash-list">'
+    return '<p class="hint" style="margin:0 0 12px">Funnels im Papierkorb sind offline. Statistik, Versionen und Leads bleiben erhalten, bis du sie endgültig löschst.</p><div class="trash-list">'
       + list.map(function(f){ return '<div class="trash-row"><div class="tr-nm"><b>'+esc(f.name)+'</b><span>Gelöscht '+fmtRel(f.deletedAt)+(f.deletedStatus === 'live' ? ' · war live' : '')+'</span></div>'
         + '<button class="btn sm" data-restore="'+f.id+'">'+I('undo',13)+'Wiederherstellen</button><button class="btn sm ghost danger" data-purge="'+f.id+'">Endgültig löschen</button></div>'; }).join('') + '</div>';
   };
@@ -216,9 +216,9 @@ function trashModal(){
         var r = e.target.closest('[data-restore]'), p = e.target.closest('[data-purge]'), em = e.target.closest('[data-empty]');
         if(r){ restoreFunnel(r.getAttribute('data-restore')); redraw(); if(!(db.trash || []).length) close(); }
         else if(p){ var f = (db.trash || []).filter(function(x){ return x.id === p.getAttribute('data-purge'); })[0]; if(!f) return;
-          confirmBox('Endgültig löschen?', '„'+f.name+'“ wird mit Statistik, Versionen und Automationen gelöscht. Kontakte bleiben erhalten. Das lässt sich nicht rückgängig machen.', 'Endgültig löschen', function(){ purgeFunnels([f.id]); toast('Endgültig gelöscht'); redraw(); }, true); }
+          confirmBox('Endgültig löschen?', '„'+f.name+'“ wird mit Statistik, Versionen und Automationen gelöscht. Leads bleiben erhalten. Das lässt sich nicht rückgängig machen.', 'Endgültig löschen', function(){ purgeFunnels([f.id]); toast('Endgültig gelöscht'); redraw(); }, true); }
         else if(em && !em.disabled){ var n = (db.trash || []).length;
-          confirmBox('Papierkorb leeren?', n + ' Funnel' + (n === 1 ? ' wird' : 's werden') + ' mit Statistik, Versionen und Automationen gelöscht. Kontakte bleiben erhalten. Das lässt sich nicht rückgängig machen.', 'Endgültig löschen', function(){ purgeFunnels((db.trash || []).map(function(x){ return x.id; })); toast('Papierkorb geleert'); redraw(); }, true); }
+          confirmBox('Papierkorb leeren?', n + ' Funnel' + (n === 1 ? ' wird' : 's werden') + ' mit Statistik, Versionen und Automationen gelöscht. Leads bleiben erhalten. Das lässt sich nicht rückgängig machen.', 'Endgültig löschen', function(){ purgeFunnels((db.trash || []).map(function(x){ return x.id; })); toast('Papierkorb geleert'); redraw(); }, true); }
       });
     }});
 }

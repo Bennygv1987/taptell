@@ -261,11 +261,15 @@ function field(spec, p, scope){
   return '';
 }
 function optionsEditor(p){
-  var openSet = S.openOpts || {};
-  return (p.options||[]).map(function(o, i){
+  var openSet = S.openOpts || {}, bwf = isBwF(F()) && !isChat();
+  /* Bewerbungs-Funnels: jede Antwort als „passt gut“ oder „passt eher nicht“ markierbar, daraus entsteht der Bewerber-Score */
+  var fitB = function(o, i){ var v = o.fit === 'gut' || o.fit === 'nein' ? o.fit : '', tt = v === 'gut' ? 'Passt gut (klicken: passt eher nicht)' : v === 'nein' ? 'Passt eher nicht (klicken: neutral)' : 'Neutral (klicken: passt gut)';
+    return '<button class="ibtn ofit'+(v ? ' f-'+v : '')+'" data-a="optFit" data-i="'+i+'" title="'+tt+'" aria-label="Bewerber-Score: '+tt+'">'+(FP.ICONS.thumb || I('check'))+'</button>'; };
+  return (bwf ? '<p class="hint ofith">'+I('user', 12)+'Daumen bei einer Antwort: hoch = passt gut, runter = passt eher nicht. Das fließt in den Bewerber-Score.</p>' : '') + (p.options||[]).map(function(o, i){
     return '<div class="oped'+(openSet[o.id]?' open':'')+'"><div class="oh"><input class="em" data-o="icon" data-oi="'+i+'" value="'+esc(o.icon||'')+'" placeholder="😀" title="Emoji"><input class="ol" data-o="label" data-oi="'+i+'" value="'+esc(o.label)+'">'
       + (o.goto?'<span title="Springt zu Seite" style="color:var(--a)">'+I('branch',13)+'</span>':'')
       + ((+o.price||+o.unitPrice)?'<span class="opr" title="'+(p.showPrices?'Preis wird angezeigt':'Preis nur intern')+'">'+(+o.price?'+'+FP.money(o.price,(F().settings||{}).currency):FP.money(o.unitPrice,(F().settings||{}).currency)+'/'+(o.unitLabel||'Einh.'))+(p.showPrices?'':' '+I('eye',11))+'</span>':'')
+      + (bwf ? fitB(o, i) : '')
       + '<button class="ibtn" data-a="optToggle" data-oid="'+o.id+'" title="Details, Preis & Logik">'+I('settings')+'</button><button class="ibtn" data-a="optMove" data-i="'+i+'" data-d="-1" title="Nach oben">'+I('chevUp')+'</button><button class="ibtn" data-a="optDel" data-i="'+i+'" title="Entfernen">'+I('x')+'</button></div>'
       + '<div class="ob">'+(isChat() ? chatOption(o, i) : '')+'<div class="fld"><label>Untertitel</label><input class="inp" data-o="sub" data-oi="'+i+'" value="'+esc(o.sub||'')+'"></div>'
       + '<div class="row2"><div class="fld"><label>Festpreis (+)</label><input class="inp" type="number" data-o="price" data-oi="'+i+'" data-num value="'+(o.price||'')+'" placeholder="0"></div><div class="fld"><label>Preis pro Einheit</label><input class="inp" type="number" data-o="unitPrice" data-oi="'+i+'" data-num value="'+(o.unitPrice||'')+'" placeholder="0"></div></div>'

@@ -183,18 +183,18 @@ function leadScore(l){
 function lsStar(){ return '<span class="lstar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg></span>'; }
 function scoreBar(s){
   if(!s) return '<span class="dim">–</span>';
-  return '<div class="lsc t-'+s.tone+'" style="--v:'+s.v+'" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.v+'" aria-label="Lead-Score '+s.v+' von 100, '+s.label+'">'
-    + '<div class="lsr"><b>'+s.v+'</b><span class="lsl">'+s.label+(s.tone === 'top' ? lsStar() : '')+'</span>'
+  return '<div class="lsc t-'+s.tone+(s.bw ? ' bw' : '')+'" style="--v:'+s.v+'" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.v+'" aria-label="'+(s.bw ? 'Bewerber-Score ' : 'Lead-Score ')+s.v+' von 100, '+s.label+'" title="'+(s.bw ? 'Bewerber-Score' : 'Lead-Score')+'">'
+    + '<div class="lsr">'+(s.bw ? '<i class="lsk" aria-hidden="true">'+I('user', 11)+'</i>' : '')+'<b>'+s.v+'</b><span class="lsl">'+s.label+(s.tone === 'top' ? lsStar() : '')+'</span>'
     + '<span class="lsw" aria-hidden="true">'+(s.tel >= 2 ? '<i class="on" title="Telefon">'+I('tel', 11)+'</i>' : '<i title="'+(s.tel ? 'Nummer prüfen' : 'Kein Telefon')+'">'+I('tel', 11)+'</i>')+(s.mail === 2 ? '<i class="on" title="E-Mail">'+I('mail', 11)+'</i>' : '<i title="'+(s.mail ? 'E-Mail prüfen' : 'Keine E-Mail')+'">'+I('mail', 11)+'</i>')+'</span></div>'
     + '<div class="lst"><span class="lsf"></span></div>'
     + (s.hint ? '<small class="lsh">'+s.hint+'</small>' : '')
     + '</div>';
 }
-function lsInfo(s){ var t = LS_INFO.replace('mehrerer Datenpunkte', s && s.n ? s.n + ' Datenpunkten' : 'mehrerer Datenpunkte'); return '<span class="gio lsi" tabindex="0" role="note" aria-label="'+esc(t)+'">'+I('info', 13)+'<span class="giot" aria-hidden="true">'+esc(t)+'</span></span>'; }
+function lsInfo(s){ var t = (s && s.info || LS_INFO).replace('mehrerer Datenpunkte', s && s.n ? 'von ' + s.n + ' Datenpunkten' : 'mehrerer Datenpunkte'); return '<span class="gio lsi" tabindex="0" role="note" aria-label="'+esc(t)+'">'+I('info', 13)+'<span class="giot" aria-hidden="true">'+esc(t)+'</span></span>'; }
 /* Aufschlüsselung im Lead-Fenster */
 function scoreDetail(s){
   if(!s) return '';
-  return '<div class="lsd t-'+s.tone+'"><div class="lsdh"><span class="lsdv">'+s.v+'</span><div><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+' · '+s.v+' von 100</b><small>Wie vollständig, erreichbar und stimmig die Anfrage ist</small></div>'+lsInfo(s)+'</div>'
+  return '<div class="lsd t-'+s.tone+'"><div class="lsdh"><span class="lsdv">'+s.v+'</span><div><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+' · '+s.v+' von 100</b><small>'+(s.sub || 'Wie vollständig, erreichbar und stimmig die Anfrage ist')+'</small></div>'+lsInfo(s)+'</div>'
     + s.parts.map(function(x){ return '<div class="lsdr"><span class="lsdl">'+x.label+'</span><span class="lst sm" style="--v:'+Math.round(x.p / x.m * 100)+'"><span class="lsf"></span></span><span class="lsdp">'+x.p+'/'+x.m+'</span><small>'+esc(x.note)+'</small></div>'; }).join('')
     + (s.again ? '<p class="lsdn">'+I('info', 12)+'Diese Person hat schon einmal angefragt.</p>' : '')
     + '</div>';

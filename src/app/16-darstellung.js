@@ -61,7 +61,7 @@ function scoreRing(s){
   var R = 34, C = 2 * Math.PI * R, id = 'sr' + (++baN);
   return '<div class="lsr t-'+s.tone+'"><div class="lsrg"><svg viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--cP)"/><stop offset="1" stop-color="var(--c)"/></linearGradient></defs>'
     + '<circle cx="42" cy="42" r="'+R+'" class="lsrt"/><circle cx="42" cy="42" r="'+R+'" class="lsrf" stroke="url(#'+id+')" style="--c:'+C.toFixed(1)+';--o:'+(C * (1 - s.v / 100)).toFixed(1)+'"/><circle cx="42" cy="42" r="'+R+'" class="lsrh" style="--c:'+C.toFixed(1)+';--o:'+(C * (1 - s.v / 100)).toFixed(1)+'"/></svg>'
-    + '<span class="lsrv" data-to="'+s.v+'">'+s.v+'</span></div><div class="lsrx"><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+'</b><small>'+s.v+' von 100 · Wie vollständig, erreichbar und stimmig die Anfrage ist</small></div>'+lsInfo(s)+'</div>';
+    + '<span class="lsrv" data-to="'+s.v+'">'+s.v+'</span></div><div class="lsrx"><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+'</b><small>'+s.v+' von 100 · '+(s.sub || 'Wie vollständig, erreichbar und stimmig die Anfrage ist')+'</small></div>'+lsInfo(s)+'</div>';
 }
 function scoreBlock(s){ if(!s) return ''; return fxOn('ring') ? scoreRing(s) + scoreDetail(s).replace('<div class="lsd ', '<div class="lsd lsdr0 ') : scoreDetail(s); }
 function scoreRingMount(d){
@@ -77,7 +77,7 @@ function hvcHide(){ clearTimeout(HVC.t); HVC.id = null; var e = HVC.el; if(e){ H
 function hvcShow(tr, x){
   var l = db.leads.filter(function(y){ return y.id === tr.getAttribute('data-id'); })[0]; if(!l) return;
   hvcHide(); HVC.id = l.id;
-  var s = !isFb(l) && !isBw(l) ? leadScore(l) : null, loc = typeof leadLoc === 'function' ? leadLoc(l) : null, cs = tr.querySelector('.csum'), ans = cs && !cs.querySelector('.dim') ? esc(cs.textContent.trim()) : '';
+  var s = anyScore(l), loc = typeof leadLoc === 'function' ? leadLoc(l) : null, cs = tr.querySelector('.csum'), ans = cs && !cs.querySelector('.dim') ? esc(cs.textContent.trim()) : '';
   var el = document.createElement('div'); el.className = 'hvc'; el.setAttribute('role', 'tooltip');
   el.innerHTML = '<div class="hvh">'+leadAv(l)+'<div><b>'+esc(l.name || 'Unbekannt')+'</b><small>'+esc(l.funnelName || '')+'</small></div>'+(s ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '')+'</div>'
     + (ans ? '<p class="hva">'+ans+'</p>' : '')

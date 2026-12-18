@@ -1769,7 +1769,7 @@ button.hd.tdy .dt i{background:#fff}
 .ctab th.cb,.ctab td.cb{width:20px;padding-right:0}
 .ctab tbody tr.sel{background:var(--brandS)}
 .ctab .rtx{display:block;margin-top:3px;color:var(--mut);font-size:var(--fs-12)}
-.csum{display:block;max-width:clamp(120px,22vw,520px);overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:var(--fs-13)}
+.csum{display:block;max-width:clamp(120px,22vw,520px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2);font-size:var(--fs-13)}
 .ctab .dim{color:var(--mut)}
 .ctab .hwho small{max-width:240px}
 .ctab .mr{display:none}
@@ -2213,6 +2213,14 @@ button.bwcv:active{transform:scale(.97)}
 .lsc.t-mid,.lsd.t-mid{--c:var(--sky);--cS:var(--skyS);--cT:var(--skyT)}
 .lsc.t-low,.lsd.t-low{--c:var(--n400);--cS:var(--n100);--cT:var(--n700)}
 .lsr{display:flex;align-items:baseline;gap:7px;line-height:1}
+/* Editor: Antwort für den Bewerber-Score markieren */
+.ofit{color:var(--n300)}
+.ofit svg{transition:transform var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+.ofit.f-gut{color:var(--okT)}
+.ofit.f-nein{color:var(--badT)}.ofit.f-nein svg{transform:rotate(180deg)}
+.ofith{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.lsk{display:inline-grid;place-items:center;width:16px;height:16px;align-self:center;border-radius:50%;background:var(--skyS);color:var(--skyT)}
+.lsk svg{width:10px;height:10px}
 .lsr b{font-size:var(--fs-14);font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--ink)}
 .lsl{font-size:var(--fs-11);font-weight:600;color:var(--cT)}
 .lsw{margin-left:auto;display:inline-flex;gap:3px}
@@ -2315,6 +2323,10 @@ button.bwcv:active{transform:scale(.97)}
 }
 .ctab.hom .cfn{max-width:240px}
 /* Spalten nach verfügbarem Platz der Tabelle, nicht nach Fenstergröße */
+/* Antworten nehmen nur den Restplatz der Tabelle und kürzen mit „…“, die Tabelle wird dadurch nie breiter als ihr Platz */
+.ctab td.cans{max-width:0;min-width:140px}
+.ctab td.cans .csum,.ctab td.cans .cfn{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctab td.cans .bwtags{flex-wrap:nowrap;overflow:hidden}
 @container (max-width:1000px){.ctab .cans{display:none}}
 @container (max-width:760px){.ctab .csc .lsh,.ctab .csc .lsw{display:none}.ctab th.csc,.ctab td.csc{width:110px;min-width:100px}.ctab .lsc{min-width:90px}}
 @container (max-width:620px){.ctab .cval,.ctab .cwhen{display:none}}

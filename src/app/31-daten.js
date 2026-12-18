@@ -344,7 +344,7 @@ async function syncRemote(){
   if(STALE){ STALE_SAVE = true; return; } /* frischer Stand lädt noch – danach wird gespeichert */
   if(syncing){ syncAgain = true; return; }
   syncing = true; setSaved(null);
-  var stage = 'Kontakte';
+  var stage = 'Leads';
   try{
     if(realAdmin()){
       await syncTable('clients', db.clients || [], clientToRow);
