@@ -132,7 +132,8 @@ function openLead(id, swap){
     else if(r) v = starsHtml(r) + (r.txt ? '<span class="rtx">'+esc(r.txt)+'</span>' : '');
     else if(fb && x.type === 'choice') v = '<span class="fbk-tags">'+(/kontakt|r(ü|ue)ckruf/i.test((x.key || '') + ' ' + (x.label || '')) ? [x.value] : pickVals(l, x)).map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>';
     else v = esc(x.value) + (x.image && x.type === 'upload' ? '<img src="'+x.image+'" alt="">' : '') + (x.type === 'upload' && x.file ? '<button type="button" class="btn sm ldfile" data-file="'+esc(x.file)+'">'+I('link', 13)+'Öffnen</button>' : '');
-    var lnk = x.inputType === 'email' ? 'mailto:'+x.value : x.inputType === 'tel' ? 'tel:'+String(x.value).replace(/\s/g, '') : '';
+    if(x.inputType === 'email' && x.value) return '<div><span class="k">'+esc(x.label)+'</span><span class="v">'+mailCopy(String(x.value).trim())+'</span></div>';
+    var lnk = x.inputType === 'tel' ? 'tel:'+String(x.value).replace(/\s/g, '') : '';
     return '<div><span class="k">'+esc(x.label)+'</span><span class="v">'+(lnk ? '<a href="'+esc(lnk)+'">'+v+'</a>' : v)+'</span></div>';
   }).join('');
   h += '<div class="ldsec"'+D()+'><h3>Antworten'+(fields.length ? '<span>'+fields.length+'</span>' : '')+'</h3>'+(rows ? '<div class="ldans">'+rows+'</div>' : '<p class="ldnone">'+(fb ? 'Keine weiteren Antworten.' : 'Keine Antworten gespeichert.')+'</p>')+'</div>';

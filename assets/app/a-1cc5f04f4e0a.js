@@ -3376,7 +3376,8 @@ function openLead(id, swap){
     else if(r) v = starsHtml(r) + (r.txt ? '<span class="rtx">'+esc(r.txt)+'</span>' : '');
     else if(fb && x.type === 'choice') v = '<span class="fbk-tags">'+(/kontakt|r(ü|ue)ckruf/i.test((x.key || '') + ' ' + (x.label || '')) ? [x.value] : pickVals(l, x)).map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>';
     else v = esc(x.value) + (x.image && x.type === 'upload' ? '<img src="'+x.image+'" alt="">' : '') + (x.type === 'upload' && x.file ? '<button type="button" class="btn sm ldfile" data-file="'+esc(x.file)+'">'+I('link', 13)+'Öffnen</button>' : '');
-    var lnk = x.inputType === 'email' ? 'mailto:'+x.value : x.inputType === 'tel' ? 'tel:'+String(x.value).replace(/\s/g, '') : '';
+    if(x.inputType === 'email' && x.value) return '<div><span class="k">'+esc(x.label)+'</span><span class="v">'+mailCopy(String(x.value).trim())+'</span></div>';
+    var lnk = x.inputType === 'tel' ? 'tel:'+String(x.value).replace(/\s/g, '') : '';
     return '<div><span class="k">'+esc(x.label)+'</span><span class="v">'+(lnk ? '<a href="'+esc(lnk)+'">'+v+'</a>' : v)+'</span></div>';
   }).join('');
   h += '<div class="ldsec"'+D()+'><h3>Antworten'+(fields.length ? '<span>'+fields.length+'</span>' : '')+'</h3>'+(rows ? '<div class="ldans">'+rows+'</div>' : '<p class="ldnone">'+(fb ? 'Keine weiteren Antworten.' : 'Keine Antworten gespeichert.')+'</p>')+'</div>';
@@ -3682,10 +3683,13 @@ function setLeadSt(l, v, btn){
 }
 
 /* Breite Tabellen: E-Mail und Telefon als eigene Spalten, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
+/* E-Mail als Text mit Kopieren-Knopf statt mailto-Link: ein Klick daneben soll kein Mailprogramm öffnen */
+function mailCopy(m){ return '<span class="mcp"><span class="mct" title="'+esc(m)+'">'+esc(m)+'</span><button type="button" class="mcb" data-cpy="'+esc(m)+'" title="E-Mail kopieren" aria-label="E-Mail kopieren">'+I('copy', 13)+'</button></span>'; }
+function mailCopied(b){ var h = b.innerHTML; b.classList.add('ok'); b.innerHTML = I('check', 13); b.setAttribute('aria-label', 'Kopiert'); clearTimeout(b._t); b._t = setTimeout(function(){ b.classList.remove('ok'); b.innerHTML = h; b.setAttribute('aria-label', 'E-Mail kopieren'); }, 1400); }
 function ctHeadWide(){ return '<th class="cmail">E-Mail</th><th class="ctel">Telefon</th>'; }
 function ctCellsWide(l){
   var m = String(l.email || '').trim(), t = String(l.phone || '').trim();
-  return '<td class="cmail">'+(m ? '<a href="mailto:'+esc(m)+'" data-stop title="'+esc(m)+'">'+esc(m)+'</a>' : '<span class="dim">–</span>')+'</td>'
+  return '<td class="cmail" data-stop>'+(m ? mailCopy(m) : '<span class="dim">–</span>')+'</td>'
     + '<td class="ctel">'+(t ? '<a href="tel:'+esc(t.replace(/[^\d+]/g, ''))+'" data-stop>'+esc(t)+'</a>' : '<span class="dim">–</span>')+'</td>';
 }
 function whenCell(l, late){
@@ -9395,6 +9399,7 @@ document.addEventListener('click', function(e){
   // table row checkboxes / selects should not open lead
   var stb = e.target.closest('[data-a="stmenu"]'); if(stb){ stMenu(stb); return; }
   var lfb = e.target.closest('[data-stop] [data-a="lfile"]'); if(lfb){ openLeadFile(lfb.getAttribute('data-p')); return; }
+  var cpy = e.target.closest('[data-cpy]'); if(cpy){ copyText(cpy.getAttribute('data-cpy'), 'E-Mail kopiert'); mailCopied(cpy); return; }
   var stop = e.target.closest('[data-stop]');
   var cb = e.target.closest('[data-a="csel"]'); if(cb){ S.csel[cb.getAttribute('data-id')] = cb.checked; render(); return; }
   var ca = e.target.closest('[data-a="callsel"]'); if(ca){ var on = ca.checked; S.csel = {}; if(on) filteredLeads().forEach(function(l){ S.csel[l.id] = true; }); render(); return; }

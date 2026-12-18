@@ -235,10 +235,13 @@ function setLeadSt(l, v, btn){
 }
 
 /* Breite Tabellen: E-Mail und Telefon als eigene Spalten, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
+/* E-Mail als Text mit Kopieren-Knopf statt mailto-Link: ein Klick daneben soll kein Mailprogramm öffnen */
+function mailCopy(m){ return '<span class="mcp"><span class="mct" title="'+esc(m)+'">'+esc(m)+'</span><button type="button" class="mcb" data-cpy="'+esc(m)+'" title="E-Mail kopieren" aria-label="E-Mail kopieren">'+I('copy', 13)+'</button></span>'; }
+function mailCopied(b){ var h = b.innerHTML; b.classList.add('ok'); b.innerHTML = I('check', 13); b.setAttribute('aria-label', 'Kopiert'); clearTimeout(b._t); b._t = setTimeout(function(){ b.classList.remove('ok'); b.innerHTML = h; b.setAttribute('aria-label', 'E-Mail kopieren'); }, 1400); }
 function ctHeadWide(){ return '<th class="cmail">E-Mail</th><th class="ctel">Telefon</th>'; }
 function ctCellsWide(l){
   var m = String(l.email || '').trim(), t = String(l.phone || '').trim();
-  return '<td class="cmail">'+(m ? '<a href="mailto:'+esc(m)+'" data-stop title="'+esc(m)+'">'+esc(m)+'</a>' : '<span class="dim">–</span>')+'</td>'
+  return '<td class="cmail" data-stop>'+(m ? mailCopy(m) : '<span class="dim">–</span>')+'</td>'
     + '<td class="ctel">'+(t ? '<a href="tel:'+esc(t.replace(/[^\d+]/g, ''))+'" data-stop>'+esc(t)+'</a>' : '<span class="dim">–</span>')+'</td>';
 }
 function whenCell(l, late){

@@ -310,6 +310,7 @@ document.addEventListener('click', function(e){
   // table row checkboxes / selects should not open lead
   var stb = e.target.closest('[data-a="stmenu"]'); if(stb){ stMenu(stb); return; }
   var lfb = e.target.closest('[data-stop] [data-a="lfile"]'); if(lfb){ openLeadFile(lfb.getAttribute('data-p')); return; }
+  var cpy = e.target.closest('[data-cpy]'); if(cpy){ copyText(cpy.getAttribute('data-cpy'), 'E-Mail kopiert'); mailCopied(cpy); return; }
   var stop = e.target.closest('[data-stop]');
   var cb = e.target.closest('[data-a="csel"]'); if(cb){ S.csel[cb.getAttribute('data-id')] = cb.checked; render(); return; }
   var ca = e.target.closest('[data-a="callsel"]'); if(ca){ var on = ca.checked; S.csel = {}; if(on) filteredLeads().forEach(function(l){ S.csel[l.id] = true; }); render(); return; }
