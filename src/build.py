@@ -225,7 +225,7 @@ _lb = _la
 for _a, _b in (
     ('<!-- FIKTIV: Kundenbilder', '<div class="hcopy">\n    <!-- FIKTIV: Kundenbilder'),
     ('      <a class="btn line" href="#funktionen">So funktioniert\u2019s</a>\n    </div>\n', '      <a class="btn line" href="#funktionen">So funktioniert\u2019s</a>\n    </div>\n    </div>\n'),
-    ('<h1 class="h1 hi" style="--d:80ms">Instant Data. Made Simple.</h1>', '<h1 class="h1 hi" style="--d:80ms">Instant Data.<br><span class="grad-t">Made Simple.</span></h1>'),
+    ('<h1 class="h1 hi" id="heroT" style="--d:80ms">Instant Data. Made Simple.</h1>', '<h1 class="h1 hi" id="heroT" style="--d:80ms">Instant Data.<br><span class="grad-t">Made Simple.</span></h1>'),
 ):
     assert _lb.count(_a) == 1, 'Startseite B: Stelle nicht gefunden: ' + _a[:50]
     _lb = _lb.replace(_a, _b)

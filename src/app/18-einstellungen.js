@@ -1,11 +1,15 @@
 /* ---------- views: settings ---------- */
 /* Startseite taptell.de: Variante A (zentriert) oder B (Headline links, Grafik rechts).
-   Gespeichert in app_settings.landing; die Edge-Funktion api/home.js liefert unter taptell.de/ die gewählte Variante aus. */
+   Gespeichert in app_settings.landing; die Edge-Funktion api/home.js liefert unter taptell.de/ die gewählte Variante aus.
+   Eigene Headline und Subheadline: app_settings.landingHero {h1, lead}, leer = Text aus landing/index.html. */
 function landingCard(){
-  var cur = db.landing === 'b' ? 'b' : 'a', base = (CONFIG && CONFIG.publicUrl) || 'https://taptell.de';
+  var hero = db.landingHero || {}, cur = db.landing === 'b' ? 'b' : 'a', base = (CONFIG && CONFIG.publicUrl) || 'https://taptell.de';
   var opt = function(k, t, d, file){ return '<button class="mode'+(cur===k?' on':'')+'" data-a="landing" data-v="'+k+'" aria-pressed="'+(cur===k)+'"><b>'+t+(cur===k?' · aktiv':'')+'</b><span>'+d+'</span></button>'; };
   return '<div class="card"><div class="ch">'+I('globe')+'<h3>Startseite taptell.de</h3></div><div class="cb"><p class="hint" style="margin:0 0 12px">Welche Variante Besucher unter taptell.de sehen. Die Umstellung ist nach spätestens einer Minute live.</p>'
     + '<div class="modes" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+opt('a','Variante A','Headline zentriert, Funnel-Handy darunter.')+opt('b','Variante B','Headline links, Funnel-Handy mit Karten rechts.')+'</div>'
+    + '<div class="fld" style="margin-top:16px"><label>Headline</label><input class="inp" data-lhero="h1" maxlength="90" value="'+esc(hero.h1 || '')+'" placeholder="Instant Data. Made Simple."></div>'
+    + '<div class="fld"><label>Subheadline</label><textarea class="inp" data-lhero="lead" maxlength="320" rows="3" placeholder="Leer lassen für den Standardtext der Startseite">'+esc(hero.lead || '')+'</textarea></div>'
+    + '<p class="hint" style="margin:-4px 0 0">Gilt für beide Varianten. Leer lassen für den Standardtext.</p>'
     + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sm" href="'+esc(base.replace(/\/$/, ''))+'/landing/index.html" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau A</a><a class="btn sm" href="'+esc(base.replace(/\/$/, ''))+'/landing/index-b.html" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau B</a></div></div></div>';
 }
 function viewSettings(){

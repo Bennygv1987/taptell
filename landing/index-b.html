@@ -6,7 +6,7 @@
 <link rel="canonical" href="https://taptell.de/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TapTell – Instant Data. Made Simple.</title>
-<meta name="description" content="Konfiguratoren, Lead-Funnels, Montageberichte und Feedback, die sich auf dem Handy wie eine App anfühlen. Deine Kunden tippen sich durch, du bekommst vollständige Anfragen.">
+<meta name="description" content="Wir bauen und betreuen mobile Funnels für deinen Betrieb: Konfiguratoren, Anfrage-Funnels, Montageberichte und Feedback. Du bekommst vollständige Anfragen und musst nichts selbst einrichten.">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="../src/logo-t.png">
@@ -448,24 +448,6 @@ p{text-wrap:pretty}
 .rt .sw.out{opacity:0;filter:blur(3px);transform:translateY(4px)}
 .rt.good .ri{background:#e3f6ec;color:#1f9a63}.rt.bad .ri{background:#fde8ea;color:#d4495c}
 /* Statistik-Karte (Stil „Sales Performance“) */
-.perf .spark{margin-bottom:22px}
-.perf h4{font:600 26px/1.15 var(--head);letter-spacing:-.03em;margin:0}
-.perf .rng{color:var(--mut);font-size:15px;margin-top:4px}
-.chart{position:relative;margin:26px 0 18px}
-.chart svg{width:100%;height:auto;overflow:visible;display:block}
-.chart .ln{fill:none;stroke:var(--c-coral);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
-.chart .ar{fill:url(#perfArea);opacity:0}
-.chart .pt{fill:#fff;stroke:var(--c-coral);stroke-width:3;opacity:0}
-.tip{position:absolute;left:61%;top:-6px;transform:translate(-50%,-100%) scale(.96);opacity:0;padding:8px 12px;border-radius:12px;background:#fff;box-shadow:var(--sh-2);font-size:13.5px;white-space:nowrap}
-.tip b{color:#ef6a5e;font-weight:600;margin-right:6px}
-.in .chart .ln{stroke-dashoffset:0;transition:stroke-dashoffset 1.4s var(--ease-in-out) 200ms}
-.in .chart .ar{opacity:1;transition:opacity .8s ease 1s}
-.in .chart .pt{opacity:1;transition:opacity .3s ease 1.3s}
-.in .tip{opacity:1;transform:translate(-50%,-100%);transition:opacity .3s ease 1.4s,transform .45s var(--ease-out) 1.4s}
-.perf .sum{display:flex;gap:16px;align-items:center}
-.perf .sum b{font:600 44px/1 var(--head);letter-spacing:-.04em;white-space:nowrap}
-.perf .sum span{color:var(--mut);font-size:14.5px;line-height:1.4}
-.ypill{display:flex;align-items:center;justify-content:center;height:48px;margin-top:22px;border-radius:999px;background:var(--sun);font:600 15px/1 var(--body);color:var(--ink)}
 /* Montage-Karten (Stil „To-do tasks“) */
 .tasks{position:relative;padding:6px 0 26px}
 .tasks .th{display:flex;justify-content:space-between;align-items:center;margin:18px 0 20px}
@@ -484,6 +466,33 @@ p{text-wrap:pretty}
 .task.t2::after{content:"";position:absolute;inset:18px 22px -14px -22px;border:1.5px dashed #cfcfd8;border-radius:24px;z-index:-2;transform:rotate(-3deg)}
 .prog{height:6px;border-radius:3px;background:#f0f0f4;margin-top:14px;overflow:hidden}
 .prog i{display:block;height:100%;width:66%;border-radius:3px;background:var(--grad)}
+/* Funktionen: schwebende Karten wie „Heute vor Ort“ – Konfigurator, Feedback, Statistik */
+.tasks .th .lv{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.7);font:500 12.5px/1 var(--body);color:var(--ink2)}
+.tasks .th .lv i{width:7px;height:7px;border-radius:50%;background:#34c58a;box-shadow:0 0 0 3px rgba(52,197,138,.18)}
+.tasks .task>h5{margin-bottom:16px}
+.tasks .row small{font-size:13px;color:var(--mut)}
+.cfg .opts{gap:8px}
+.cfg .pc{margin:-18px -14px 0 34px;transform:rotate(-2.5deg)}
+.cfg .pc::after{transform:rotate(2.5deg)}
+.cfg .pc .row{gap:10px}.cfg .pc .row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.cfg .pc{margin-left:16px;margin-right:-6px}}
+.cfg .pc b{display:block;font:600 30px/1.1 var(--head);letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin-top:8px}
+.fbk .t2 .rt{margin:0;padding:0;background:none}
+.stat .kv{font:600 44px/1 var(--head);letter-spacing:-.04em;margin:12px 0 18px;display:flex;align-items:baseline;gap:10px}
+.stat .kv b{font:inherit;white-space:nowrap}
+.stat .kv small{font:400 14px/1.3 var(--body);letter-spacing:0;color:var(--mut)}
+.kb{display:flex;align-items:flex-end;gap:5px;height:74px}
+.kb i{flex:1;height:var(--h);border-radius:4px 4px 2px 2px;background:#e6e1ff;transform:scaleY(.08);transform-origin:bottom}
+.kb i.on{background:var(--grad)}
+.in .kb i{transform:none;transition:transform 520ms var(--ease-out) calc(250ms + var(--i) * 30ms)}
+.stat .foot span:last-child{color:var(--ink);font-weight:500}
+.drop h5{margin:2px 0 14px!important;font-size:17px}
+.drop ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.drop li{display:grid;grid-template-columns:64px 1fr 42px;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+.drop li b{font:600 13px/1 var(--body);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.drop s{height:6px;border-radius:3px;background:#f0f0f4;overflow:hidden;text-decoration:none}
+.drop s i{display:block;height:100%;width:var(--w);border-radius:3px;background:var(--grad);transform:scaleX(0);transform-origin:left}
+.in .drop s i{transform:none;transition:transform 600ms var(--ease-out) calc(650ms + var(--i) * 70ms)}
 @media (max-width:900px){
   .frow{grid-template-columns:1fr;padding:36px 22px 28px;gap:32px}
   .frow.flip .ftxt{order:0}
@@ -722,9 +731,7 @@ footer{padding:56px 0 8px;overflow:hidden}
   .track{animation:none;flex-wrap:wrap;justify-content:center;width:auto}
   .marquee{-webkit-mask:none;mask:none}
   .track .dup{display:none}
-  .in .chart .ln{transition:none}
-  .in .chart .ar,.in .chart .pt,.in .tip{transition:opacity 300ms ease}
-  .in .tip{transform:translate(-50%,-100%)}
+  .kb i,.drop s i{transition:opacity 300ms ease!important;transform:none!important}
   .note{transition:opacity 250ms ease;transform:none}
   .qb,.qb p,.qi button .pl{transition:none}
 }
@@ -795,8 +802,8 @@ footer{padding:56px 0 8px;overflow:hidden}
       <div class="av" aria-hidden="true"><img src="../assets/landing/proof/men-32.jpg" alt="" width="34" height="34" decoding="async"><img src="../assets/landing/proof/women-44.jpg" alt="" width="34" height="34" decoding="async"><img src="../assets/landing/proof/men-75.jpg" alt="" width="34" height="34" decoding="async"><img src="../assets/landing/proof/women-68.jpg" alt="" width="34" height="34" decoding="async"><span>60+</span></div>
       <div class="rate"><div class="stars" aria-label="4,9 von 5 Sternen"><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg><b>4,9</b></div><small>60 Betriebe nutzen TapTell</small></div>
     </div>
-    <h1 class="h1 hi" style="--d:80ms">Instant Data.<br><span class="grad-t">Made Simple.</span></h1>
-    <p class="lead hi" style="--d:160ms">Mobile-First-Funnels, die sich auf dem Handy wie eine App anfühlen und innerhalb von Sekunden mühelos von deinen Kunden oder Mitarbeitern ausgefüllt werden. Du bekommst vollständige Anfragen – ohne Papier, ohne Abtippen, ohne Rückfragen.</p>
+    <h1 class="h1 hi" id="heroT" style="--d:80ms">Instant Data.<br><span class="grad-t">Made Simple.</span></h1>
+    <p class="lead hi" id="heroL" style="--d:160ms">Wir bauen dir Funnels, die sich auf dem Handy wie eine App anfühlen, und kümmern uns danach um alles: Design, Einrichtung, Änderungen und Betrieb. Du bekommst vollständige Anfragen, ohne selbst einen Editor anzufassen.</p>
     <div class="ctas hi" style="--d:240ms">
       <a class="btn grad" data-contact href="#">Demo anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
       <a class="btn line" href="#funktionen">So funktioniert’s</a>
@@ -855,7 +862,7 @@ footer{padding:56px 0 8px;overflow:hidden}
     <div class="sec-head center" data-r>
       <span class="pill"><i></i>Vorteile</span>
       <h2 class="h2">Gemacht fürs Handy. Gebaut für deinen Betrieb.</h2>
-      <p class="lead">Kein Formular-Baukasten, sondern Funnels mit dem Gefühl einer App – und Daten, die sofort sauber bei dir ankommen.</p>
+      <p class="lead">Kein Baukasten zum Selbermachen. Wir bauen deinen Funnel mit dem Gefühl einer App, und die Daten kommen sofort sauber bei dir an.</p>
     </div>
     <div class="bgrid">
       <article class="bcard" data-r>
@@ -882,17 +889,17 @@ footer{padding:56px 0 8px;overflow:hidden}
           <div class="smi"><span><svg viewBox="0 0 24 24" fill="none" stroke="#c6c6ce" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16c2-1.6 5-1.6 7 0M9 10h.01M15 10h.01"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#c6c6ce" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 15.5h6M9 10h.01M15 10h.01"/></svg></span><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="#1f9a63" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 13.5c2.2 3 5.8 3 8 0M9 10h.01M15 10h.01"/></svg></span></div>
           <div class="to"><svg viewBox="0 0 24 24" fill="none" stroke="#1f9a63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>weiter zur <b>Google-Bewertung</b></span></div>
         </div></div>
-        <div class="fl g-c2" data-par="0.05" aria-hidden="true"><div class="fc fc-note" style="width:262px"><span class="ni" style="width:44px;height:44px;border-radius:12px;background:#fde8ea;color:#d4495c;display:grid;place-items:center;flex:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"/></svg></span><div><b>Kritik zuerst an dich</b><small>Sofort-Alarm per E-Mail, bevor es öffentlich wird</small></div></div></div>
+        <div class="fl g-c2" data-par="0.05" aria-hidden="true"><div class="fc fc-note" style="width:262px"><span class="ni" style="width:44px;height:44px;border-radius:12px;background:#fde8ea;color:#d4495c;display:grid;place-items:center;flex:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"/></svg></span><div><b>Kritik sofort bei dir</b><small>Sofort-Alarm per E-Mail, damit du schnell reagierst</small></div></div></div>
       </div>
       <article class="bcard" data-r>
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
         <h3 class="h4">Sofort bei dir</h3>
-        <p>Jede Anfrage landet in deinem Dashboard, per E-Mail bei deinem Team und auf Wunsch in Make, Zapier, n8n oder deinem CRM.</p>
+        <p>Jede Anfrage landet in deinem Dashboard und per E-Mail bei deinem Team. Auf Wunsch verbinden wir alles mit deinem CRM, Make, Zapier oder n8n.</p>
       </article>
       <article class="bcard" data-r style="--d:80ms">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 3.5-4 3.5h-2.2a1.8 1.8 0 0 0-1.3 3.1c.6.6.5 1.6-.2 2.2-.6.6-1.5 1.2-2.3 1.2Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15.5" cy="7.5" r="1"/></svg></span>
         <h3 class="h4">In deinem Design</h3>
-        <p>Logo, Farben, Schriften und deine eigene Domain mit SSL – deine Kunden sehen nur deine Marke.</p>
+        <p>Wir gestalten alles mit deinem Logo, deinen Farben und Schriften, auf Wunsch unter deiner eigenen Domain. Deine Kunden sehen nur deine Marke.</p>
       </article>
     </div>
   </div>
@@ -904,37 +911,46 @@ footer{padding:56px 0 8px;overflow:hidden}
     <div class="sec-head center" data-r>
       <span class="pill"><i></i>Funktionen</span>
       <h2 class="h2">Alles, was nach dem Tippen passiert.</h2>
-      <p class="lead">Preise, Logik, Auswertung und Berichte – TapTell kümmert sich auch um den Teil, den deine Kunden nicht sehen.</p>
+      <p class="lead">Preise, Logik, Auswertung und Berichte: Wir richten auch den Teil ein, den deine Kunden nicht sehen.</p>
     </div>
 
     <div class="frow pink">
       <div class="ftxt" data-r>
         <span class="kick">Konfigurator</span>
         <h3 class="h3">Live-Preis, der verkauft.</h3>
-        <p>Preise pro Antwort, Mengen aus Länge mal Breite, sichtbar oder nur intern. Zeig einen exakten Preis, eine Spanne oder einen Ab-Preis.</p>
+        <p>Wir hinterlegen deine Preise pro Antwort und rechnen Mengen aus Länge mal Breite. Deine Kunden sehen einen exakten Preis, eine Spanne oder einen Ab-Preis, ganz wie du willst.</p>
         <a class="btn outline" data-contact href="#">Konfigurator zeigen lassen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
       </div>
-      <div class="frame" data-r style="--d:100ms"><div class="mock">
-        <div class="mh"><b>Welche Ölung darf es sein?</b><span class="dots" aria-hidden="true">···</span></div>
+      <div class="tasks cfg" data-r style="--d:100ms">
+        <div class="th"><b>Tischkonfigurator</b><span class="lv"><i></i>live</span></div>
+        <div class="task">
+          <div class="row"><span class="tag new">Schritt 3 von 6</span><span class="dots" aria-hidden="true">···</span></div>
+          <h5>Welche Ölung darf es sein?</h5>
         <div class="opts" id="opts" role="group" aria-label="Ölung wählen">
           <button class="opt" type="button" data-p="850" aria-pressed="false"><img src="../assets/gehlen/oelung-light-oak.jpg" alt=""><span><b>Light Oak</b><small>850 € pro m²</small></span><span class="rd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span></button>
           <button class="opt" type="button" data-p="950" aria-pressed="true"><img src="../assets/gehlen/oelung-smoked.jpg" alt=""><span><b>Eiche Smoked</b><small>950 € pro m²</small></span><span class="rd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span></button>
           <button class="opt" type="button" data-p="1090" aria-pressed="false"><img src="../assets/gehlen/oelung-wenge.jpg" alt=""><span><b>Wenge</b><small>1.090 € pro m²</small></span><span class="rd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span></button>
         </div>
-        <div class="price"><div><small>Dein Wunschtisch · 2,2 m²</small><b id="priceVal" aria-live="polite">1.900 € – 2.300 €</b></div><span class="tag new">unverbindlich</span></div>
-      </div></div>
+        </div>
+        <div class="task t2 pc">
+          <div class="row"><small>Dein Wunschtisch · 2,2 m²</small><span class="tag ok">unverbindlich</span></div>
+          <b id="priceVal" aria-live="polite">1.900 € – 2.300 €</b>
+        </div>
+      </div>
     </div>
 
     <div class="frow peach flip">
       <div class="ftxt" data-r>
         <span class="kick">Feedback</span>
         <h3 class="h3">Mehr gute Bewertungen.</h3>
-        <p>Zufriedene Kunden landen bei Google, Kritik zuerst bei dir – bevor sie öffentlich wird. Probier es aus und tipp ein Gesicht an.</p>
+        <p>Jeder Kunde kommt mit einem Tipp zu Google, Kritik erreicht dich zusätzlich direkt. Probier es aus und tipp ein Gesicht an.</p>
         <a class="btn outline" data-contact href="#">Feedback-Funnel anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
       </div>
-      <div class="frame r" data-r style="--d:100ms"><div class="mock fb">
-        <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.3 5.7 11.4 12 12-6.3.6-11.4 5.7-12 12-.6-6.3-5.7-11.4-12-12C6.3 11.4 11.4 6.3 12 0Z"/></svg>
-        <div class="q">Wie zufrieden warst du mit der Montage?</div>
+      <div class="tasks fbk" data-r style="--d:100ms">
+        <div class="th"><b>Nach der Montage</b><span class="lv"><i></i>per QR-Code</span></div>
+        <div class="task">
+          <div class="row"><span class="tag sun">Frage 1 von 3</span><span class="dots" aria-hidden="true">···</span></div>
+          <h5>Wie zufrieden warst du mit der Montage?</h5>
         <div class="smis" id="smis" role="group" aria-label="Bewertung wählen">
           <button type="button" data-v="1" aria-label="Sehr unzufrieden" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#ef7d8d" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16.5c2-1.8 5-1.8 7 0M8.5 9.5l1.5 1M15.5 9.5l-1.5 1"/></svg></button>
           <button type="button" data-v="2" aria-label="Unzufrieden" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#f3a56a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16c2-1.4 5-1.4 7 0M9 10h.01M15 10h.01"/></svg></button>
@@ -942,43 +958,44 @@ footer{padding:56px 0 8px;overflow:hidden}
           <button type="button" data-v="4" aria-label="Zufrieden" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#7cc36a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14c2 2 5 2 7 0M9 10h.01M15 10h.01"/></svg></button>
           <button type="button" data-v="5" aria-label="Sehr zufrieden" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="#34c58a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 13c2.2 3.6 6.8 3.6 9 0Z" fill="#34c58a" fill-opacity=".18"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></button>
         </div>
-        <div class="rt good" id="rt" aria-live="polite"><span class="ri" id="rtI"></span><div class="sw" id="rtT"><small>Weiter zu</small><b>Google-Bewertung</b></div></div>
-      </div></div>
+        </div>
+        <div class="task t2">
+          <div class="rt good" id="rt" aria-live="polite"><span class="ri" id="rtI"></span><div class="sw" id="rtT"><small>Weiter zu</small><b>Google-Bewertung</b></div></div>
+        </div>
+      </div>
     </div>
 
     <div class="frow lav">
       <div class="ftxt" data-r>
         <span class="kick">Statistik</span>
         <h3 class="h3">Wissen, was funktioniert.</h3>
-        <p>Aufrufe, Abschlussrate und Ausstieg pro Seite. So siehst du, welche Frage Kunden verliert – und welche verkauft.</p>
+        <p>Aufrufe, Abschlussrate und Ausstieg pro Seite. Wir sehen, welche Frage Kunden verliert, und verbessern deinen Funnel laufend.</p>
         <ul>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Ausstieg pro Seite auf einen Blick</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Eigenes Login für deine Kunden</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Eigener Zugang für dich und dein Team</li>
         </ul>
         <a class="btn outline" data-contact href="#">Dashboard ansehen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
       </div>
-      <div class="frame" data-r style="--d:100ms"><div class="mock perf" role="img" aria-label="Beispiel-Auswertung: 68 Prozent Abschlussrate im November">
-        <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.3 5.7 11.4 12 12-6.3.6-11.4 5.7-12 12-.6-6.3-5.7-11.4-12-12C6.3 11.4 11.4 6.3 12 0Z"/></svg>
-        <h4>Abschlussrate</h4>
-        <div class="rng">1. – 30. November</div>
-        <div class="chart">
-          <svg viewBox="0 0 460 190" aria-hidden="true"><defs><linearGradient id="perfArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a6a2" stop-opacity=".28"/><stop offset="1" stop-color="#f7a6a2" stop-opacity="0"/></linearGradient></defs>
-            <path class="ar" d="M4 178 C14 40 56 22 78 104 C92 150 112 96 132 104 C154 114 170 160 196 158 C222 156 226 70 250 74 C272 78 270 100 288 84 C304 70 312 40 330 42 C350 44 352 114 372 116 C394 118 404 102 424 130 C436 148 446 160 456 164 L456 190 L4 190Z"/>
-            <path class="ln" pathLength="1" d="M4 178 C14 40 56 22 78 104 C92 150 112 96 132 104 C154 114 170 160 196 158 C222 156 226 70 250 74 C272 78 270 100 288 84 C304 70 312 40 330 42 C350 44 352 114 372 116 C394 118 404 102 424 130 C436 148 446 160 456 164"/>
-            <circle class="pt" cx="330" cy="42" r="7"/>
-          </svg>
-          <div class="tip" style="left:71.7%;top:12%"><b>74 %</b>Bester Tag</div>
+      <div class="tasks stat" data-r style="--d:100ms" role="img" aria-label="Beispiel-Auswertung: 68 Prozent Abschlussrate im November, Ausstieg pro Seite von 100 auf 68 Prozent">
+        <div class="th" aria-hidden="true"><b>November im Überblick</b><span class="lv"><i></i>live</span></div>
+        <div class="task kp" aria-hidden="true">
+          <div class="row"><small>Abschlussrate</small><span class="tag ok">+12 %</span></div>
+          <div class="kv"><b>68 %</b><small>schicken die Anfrage ab</small></div>
+          <div class="kb"><i style="--h:38%;--i:0"></i><i style="--h:52%;--i:1"></i><i style="--h:44%;--i:2"></i><i style="--h:61%;--i:3"></i><i style="--h:49%;--i:4"></i><i style="--h:58%;--i:5"></i><i style="--h:72%;--i:6"></i><i style="--h:55%;--i:7"></i><i style="--h:66%;--i:8"></i><i style="--h:81%;--i:9"></i><i style="--h:63%;--i:10"></i><i style="--h:74%;--i:11"></i><i style="--h:88%;--i:12"></i><i style="--h:96%;--i:13" class="on"></i></div>
+          <div class="foot"><span>1. – 30. November</span><span>147 Anfragen</span></div>
         </div>
-        <div class="sum"><b>68 %</b><span>deiner Besucher schicken die Anfrage ab – 12 % mehr als im Vormonat</span></div>
-        <span class="ypill">Auswertung ansehen</span>
-      </div></div>
+        <div class="task t2 drop" aria-hidden="true">
+          <h5>Ausstieg pro Seite</h5>
+          <ul><li><span>Start</span><s><i style="--w:100%;--i:0"></i></s><b>100 %</b></li><li><span>Material</span><s><i style="--w:94%;--i:1"></i></s><b>94 %</b></li><li><span>Größe</span><s><i style="--w:86%;--i:2"></i></s><b>86 %</b></li><li><span>Extras</span><s><i style="--w:79%;--i:3"></i></s><b>79 %</b></li><li><span>Kontakt</span><s><i style="--w:68%;--i:4"></i></s><b>68 %</b></li></ul>
+        </div>
+      </div>
     </div>
 
     <div class="frow mint flip">
       <div class="ftxt" data-r>
         <span class="kick">Montage &amp; Service</span>
         <h3 class="h3">Berichte ohne Papier.</h3>
-        <p>Checklisten, Fotos und Unterschrift direkt beim Kunden – als vollständiges Protokoll sofort im Büro. Kein Zettel, der im Transporter verschwindet.</p>
+        <p>Checklisten, Fotos und Unterschrift direkt beim Kunden, als vollständiges Protokoll sofort im Büro. Wir bauen den Bericht nach deinem Ablauf. Kein Zettel, der im Transporter verschwindet.</p>
         <a class="btn outline" data-contact href="#">Montagebericht anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
       </div>
       <div class="tasks" data-r style="--d:100ms" aria-hidden="true">
@@ -1119,7 +1136,7 @@ footer{padding:56px 0 8px;overflow:hidden}
     <div class="sec-head center" data-r>
       <span class="pill"><i></i>Dashboard</span>
       <h2 class="h2">Alle Anfragen an einem Ort.</h2>
-      <p class="lead">Jede Eingabe landet sofort bei dir – mit Auswahl, Maßen, Fotos und Preis. Status setzen, Team informieren, nichts geht verloren.</p>
+      <p class="lead">Jede Eingabe landet sofort bei dir, mit Auswahl, Maßen, Fotos und Preis. Du setzt nur noch den Status, um den Rest kümmern wir uns.</p>
     </div>
     <div class="board" data-r aria-hidden="true">
       <aside class="side">
@@ -1168,25 +1185,25 @@ footer{padding:56px 0 8px;overflow:hidden}
 <section class="steps" id="schritte">
   <div class="wrap">
     <div class="sec-head center" data-r>
-      <span class="pill"><i></i>So einfach geht’s</span>
-      <h2 class="h2">In drei Schritten live.</h2>
-      <p class="lead">Kein Entwickler, keine Agentur. Vorlage wählen, anpassen, teilen.</p>
+      <span class="pill"><i></i>So läuft’s ab</span>
+      <h2 class="h2">In drei Schritten live. Die Arbeit machen wir.</h2>
+      <p class="lead">Du sagst uns, was du brauchst. Wir bauen, richten ein und betreuen deinen Funnel. Du kümmerst dich um deine Kunden.</p>
     </div>
     <div class="sgrid">
       <article class="step" data-r>
         <div class="ill" aria-hidden="true"><div class="tpls"><span>Feedback</span><span>Leads</span><span>Konfigurator</span></div></div>
-        <span class="num">01</span><h3 class="h4">Vorlage wählen</h3>
-        <p>Konfigurator, Lead-Funnel, Montagebericht oder Feedback – mit Vorschau, bevor du startest.</p>
+        <span class="num">01</span><h3 class="h4">Kurzes Gespräch</h3>
+        <p>In 15 Minuten klären wir Ziel, Fragen, Preise und Design. Konfigurator, Anfragen, Montagebericht oder Feedback. Vorbereiten musst du nichts.</p>
       </article>
       <article class="step" data-r style="--d:80ms">
         <div class="ill" aria-hidden="true"><div class="cust"><div class="sws"><i class="on" style="--c:#5b3df5"></i><i style="--c:#1c2e3d"></i><i style="--c:#aac520"></i><i style="--c:#ff6f8e"></i><i style="--c:#ffb35e"></i></div><div class="sl"><small><span>Rundung</span><span>16 px</span></small><div><i></i><b></b></div></div></div></div>
-        <span class="num">02</span><h3 class="h4">Anpassen</h3>
-        <p>Logo, Farben, Fragen, Bilder und Preise – im Editor mit Live-Ansicht auf dem Handy.</p>
+        <span class="num">02</span><h3 class="h4">Wir bauen</h3>
+        <p>Wir setzen deinen Funnel mit Logo, Farben, Bildern und Preisen um und schicken dir eine Vorschau aufs Handy. Du sagst, was noch anders soll.</p>
       </article>
       <article class="step" data-r style="--d:160ms">
         <div class="ill" aria-hidden="true"><div class="share"><span class="url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>konfigurator.deine-firma.de</span><div class="qr" data-qr></div></div></div>
-        <span class="num">03</span><h3 class="h4">Teilen</h3>
-        <p>Als Link, auf deiner Website, in Anzeigen oder per QR-Code. Jede Eingabe landet sofort bei dir.</p>
+        <span class="num">03</span><h3 class="h4">Live und betreut</h3>
+        <p>Wir stellen ihn live, als Link, auf deiner Website, in Anzeigen oder per QR-Code. Änderungen, Auswertung und Betrieb übernehmen wir.</p>
       </article>
     </div>
   </div>
@@ -1200,9 +1217,10 @@ footer{padding:56px 0 8px;overflow:hidden}
       <h2 class="h2">Gut zu wissen.</h2>
     </div>
     <div class="qa" data-r>
+      <div class="qi"><button type="button" aria-expanded="false">Muss ich den Funnel selbst bauen?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Nein. Wir bauen, betreiben und pflegen deinen Funnel komplett für dich. Du bekommst die Anfragen und sagst uns Bescheid, wenn sich etwas ändern soll, etwa eine neue Frage, ein neuer Preis oder ein neues Bild.</p></div></div></div>
       <div class="qi"><button type="button" aria-expanded="false">Brauchen meine Kunden oder Mitarbeiter eine App?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Nein. Ein TapTell-Funnel öffnet sich direkt im Browser – über einen Link, deine Website, eine Anzeige oder einen QR-Code, auf jedem Smartphone.</p></div></div></div>
-      <div class="qi"><button type="button" aria-expanded="false">Kann ich meine eigene Domain verwenden?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Ja. Du verbindest z. B. konfigurator.deine-firma.de mit einem DNS-Eintrag, das SSL-Zertifikat wird automatisch ausgestellt. Alternativ bindest du den Funnel direkt in deine bestehende Website ein.</p></div></div></div>
-      <div class="qi"><button type="button" aria-expanded="false">Wohin gehen die Anfragen?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>In dein Dashboard, auf Wunsch per E-Mail an dein Team und per Webhook in Tools wie Make, Zapier, n8n oder dein CRM. Mit Regeln, z. B. ein Sofort-Alarm bei schlechter Bewertung.</p></div></div></div>
+      <div class="qi"><button type="button" aria-expanded="false">Kann ich meine eigene Domain verwenden?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Ja. Wir richten z. B. konfigurator.deine-firma.de für dich ein. Du oder dein Webmaster setzt nur einen DNS-Eintrag, das SSL-Zertifikat kommt automatisch. Alternativ binden wir den Funnel direkt in deine Website ein.</p></div></div></div>
+      <div class="qi"><button type="button" aria-expanded="false">Wohin gehen die Anfragen?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>In dein Dashboard, auf Wunsch per E-Mail an dein Team und in Tools wie Make, Zapier, n8n oder dein CRM. Regeln wie einen Sofort-Alarm bei schlechter Bewertung richten wir für dich ein.</p></div></div></div>
       <div class="qi"><button type="button" aria-expanded="false">Ist TapTell DSGVO-konform?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>TapTell ist für den europäischen Markt gebaut: Daten liegen auf Servern in der EU, Einwilligungen werden pro Anfrage gespeichert und die Funnels setzen kein Cookie-Tracking ein.</p></div></div></div>
       <div class="qi"><button type="button" aria-expanded="false">Kann ich meine bestehenden Funnels übernehmen?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Ja. Wir bauen bestehende Funnels originalgetreu nach – inklusive Logik, Bildern und deiner bisherigen Links, damit gedruckte QR-Codes weiter funktionieren.</p></div></div></div>
     </div>
@@ -1216,7 +1234,7 @@ footer{padding:56px 0 8px;overflow:hidden}
       <svg class="plus" style="left:12%;top:22%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2v20M2 12h20"/></svg>
       <svg class="plus" style="right:10%;top:56%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2v20M2 12h20"/></svg>
       <h2 class="h2">Bereit für deinen ersten Funnel?</h2>
-      <p class="lead">Wir zeigen dir in 15 Minuten, wie er aussieht – mit deinem Logo, deinen Fragen und deinen Daten.</p>
+      <p class="lead">In 15 Minuten zeigen wir dir, wie er für deinen Betrieb aussieht. Danach bauen wir ihn für dich, mit deinem Logo, deinen Fragen und deinen Preisen.</p>
       <div class="ctas">
         <a class="btn grad" data-contact href="#">Demo anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
         <a class="btn ghost-d" href="#demo">Noch mal ausprobieren</a>
@@ -1238,7 +1256,7 @@ footer{padding:56px 0 8px;overflow:hidden}
     <div class="ftop">
       <div>
         <a class="logo" href="#top"><b>TAP</b>TELL</a>
-        <p>Mobile Funnels für Betriebe – Konfiguratoren, Leads, Montageberichte und Feedback. Server in der EU.</p>
+        <p>Mobile Funnels für Betriebe, von uns gebaut und betreut: Konfiguratoren, Anfragen, Montageberichte und Feedback. Server in der EU.</p>
         <a class="mail" href="mailto:kontakt@taptell.de"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></i>kontakt@taptell.de</a>
       </div>
       <div class="fcols">
@@ -1260,7 +1278,7 @@ footer{padding:56px 0 8px;overflow:hidden}
       <form class="dm-form" id="dmForm" novalidate>
         <span class="kick">Kostenlose Demo</span>
         <h2 id="dmT">Lass uns deinen Funnel zeigen.</h2>
-        <p class="sub">In 15 Minuten siehst du, wie TapTell mit deinem Logo und deinen Fragen aussieht. Wir melden uns mit Terminvorschlägen.</p>
+        <p class="sub">In 15 Minuten zeigen wir dir, wie dein Funnel mit deinem Logo und deinen Fragen aussieht, und was wir für dich übernehmen. Wir melden uns mit Terminvorschlägen.</p>
         <div class="dm-row">
           <label class="dm-fl"><span>Dein Name</span><input class="dm-in" name="name" autocomplete="name" placeholder="Vor- und Nachname" required></label>
           <label class="dm-fl"><span>Betrieb</span><input class="dm-in" name="company" autocomplete="organization" placeholder="Firmenname" required></label>

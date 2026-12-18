@@ -82,7 +82,7 @@ def build():
     pop = sub(pop, [
         ('<span class="kick">Kostenlose Demo</span>', '<span class="kick">TapTell Leads</span>'),
         ('Lass uns deinen Funnel zeigen.', 'Zugang anfragen.'),
-        ('In 15 Minuten siehst du, wie TapTell mit deinem Logo und deinen Fragen aussieht. Wir melden uns mit Terminvorschlägen.',
+        ('In 15 Minuten zeigen wir dir, wie dein Funnel mit deinem Logo und deinen Fragen aussieht, und was wir für dich übernehmen. Wir melden uns mit Terminvorschlägen.',
          'Wir prüfen, was es für dein Gewerk und Gebiet gibt, und melden uns. Die Anfrage kostet nichts.'),
         ('<div class="dm-fl"><span>Welche', '<label class="dm-fl"><span>Postleitzahl deines Betriebs</span><input class="dm-in" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="z. B. 50667"></label>\n        <div class="dm-fl"><span>Welche'),
         ('um mich wegen der Demo zu kontaktieren', 'um mich wegen TapTell Leads zu kontaktieren'),

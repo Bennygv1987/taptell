@@ -98,7 +98,7 @@ def build():
         popup = pop
         for a_, b_ in (
             ('<h2 id="dmT">Lass uns deinen Funnel zeigen.</h2>', '<h2 id="dmT">Lass uns deinen Feedback-Funnel zeigen.</h2>'),
-            ('In 15 Minuten siehst du, wie TapTell mit deinem Logo und deinen Fragen aussieht. Wir melden uns mit Terminvorschlägen.',
+            ('In 15 Minuten zeigen wir dir, wie dein Funnel mit deinem Logo und deinen Fragen aussieht, und was wir für dich übernehmen. Wir melden uns mit Terminvorschlägen.',
              f'In 15 Minuten siehst du, wie das fertige System für {e(b["deinen"])} aussieht. Wir bauen alles, du gibst nur frei.'),
             ('<button type="button" aria-pressed="false" data-v="Feedback & Bewertungen">', '<button type="button" aria-pressed="true" data-v="Feedback & Bewertungen">'),
         ):
@@ -216,14 +216,14 @@ def build():
     <div class="sec-head center" data-r>
       <span class="pill"><i></i>So funktioniert’s</span>
       <h2 class="h2">Ein Scan. Zwei Wege. Kein Feedback geht verloren.</h2>
-      <p class="lead">Deine {e(b["kunden"])} geben in unter einer Minute Feedback. Zufriedene landen bei Google, Kritik landet zuerst bei dir.</p>
+      <p class="lead">Deine {e(b["kunden"])} geben in unter einer Minute Feedback. Jeder kann dich mit einem Tipp bei Google bewerten. Wer Kritik hat, erreicht dich zusätzlich direkt.</p>
     </div>
     <div class="bfl" data-r>
       <div><div class="bst"><div class="vis"><div class="qrv" aria-hidden="true">{qr}</div></div><span class="k">Schritt 1</span><h3>Scannen</h3><p>QR-Code mit der Handykamera scannen. Ohne App, ohne Anmeldung.</p></div></div>
       <div><div class="bst"><div class="vis"><div class="smv" aria-hidden="true"><span>{ico(SMILE[1], "1.7")}</span><span>{ico(SMILE[3], "1.7")}</span><span class="on">{ico(SMILE[5], "1.7")}</span></div></div><span class="k">Schritt 2</span><h3>Bewerten</h3><p>Ein Tipp auf den passenden Smiley, danach ein paar kurze Fragen zum Grund.</p></div></div>
       <div class="bfk">
-        <div class="bst good"><span class="tag2">{ico(I["g"], "1.6")}</span><div><span class="k">4–5 Sterne</span><h3>Weiter zu Google</h3><p>Begeisterte {e(b["kunden"])} bewerten dich mit einem Tipp öffentlich.</p></div></div>
-        <div class="bst bad"><span class="tag2">{ico(I["bell"])}</span><div><span class="k">1–3 Sterne</span><h3>Zuerst zu dir</h3><p>Kritik kommt privat bei dir an, auf Wunsch sofort per E-Mail.</p></div></div>
+        <div class="bst good"><span class="tag2">{ico(I["g"], "1.6")}</span><div><span class="k">Für alle</span><h3>Google-Bewertung</h3><p>Alle {e(b["kunden"])} können dich mit einem Tipp öffentlich bewerten.</p></div></div>
+        <div class="bst bad"><span class="tag2">{ico(I["bell"])}</span><div><span class="k">Bei Kritik</span><h3>Direkt zu dir</h3><p>Wer etwas loswerden will, erreicht dich zusätzlich privat, auf Wunsch sofort per E-Mail.</p></div></div>
       </div>
       <div><div class="bst"><div class="vis"><div class="dbv" aria-hidden="true"><i style="--h:38%"></i><i style="--h:62%"></i><i style="--h:48%"></i><i style="--h:84%"></i><i style="--h:70%"></i><i style="--h:92%"></i></div></div><span class="k">Schritt 3</span><h3>Verbessern</h3><p>Im Dashboard siehst du alle Rückmeldungen, Gründe und Trends.</p></div></div>
     </div>
@@ -278,8 +278,8 @@ def build():
       <article class="blc" data-r><span class="ico">{ico(I["palette"])}</span><h3 class="h4">Funnel in deinem Design</h3><p>Logo, Farben, Bilder und Fragen passend zu {e(b["deinen"])}. Fühlt sich auf dem Handy an wie eine App.</p></article>
       <article class="blc" data-r style="--d:60ms"><span class="ico">{ico(I["qr"])}</span><h3 class="h4">QR-Code-System</h3><p>Druckfertige QR-Codes und Aufsteller für jeden Einsatzort, auf Wunsch getrennt nach Bereichen.</p></article>
       <article class="blc" data-r style="--d:120ms"><span class="ico">{ico(I["chart"])}</span><h3 class="h4">Dashboard für dich</h3><p>Alle Rückmeldungen, Gründe und Trends an einem Ort, mit eigenem Zugang für dich und dein Team.</p></article>
-      <article class="blc" data-r><span class="ico">{ico(I["bell"])}</span><h3 class="h4">Sofort-Alarm bei Kritik</h3><p>Schlechte Bewertungen erreichen dich sofort per E-Mail, damit du reagierst, bevor es öffentlich wird.</p></article>
-      <article class="blc" data-r style="--d:60ms"><span class="ico">{ico(I["star"])}</span><h3 class="h4">Google-Bewertung mit einem Tipp</h3><p>Wir hinterlegen deinen Bewertungslink. Zufriedene {e(b["kunden"])} landen direkt an der richtigen Stelle.</p></article>
+      <article class="blc" data-r><span class="ico">{ico(I["bell"])}</span><h3 class="h4">Sofort-Alarm bei Kritik</h3><p>Schlechte Bewertungen erreichen dich sofort per E-Mail, damit du schnell reagieren kannst.</p></article>
+      <article class="blc" data-r style="--d:60ms"><span class="ico">{ico(I["star"])}</span><h3 class="h4">Google-Bewertung mit einem Tipp</h3><p>Wir hinterlegen deinen Bewertungslink. Deine {e(b["kunden"])} landen direkt an der richtigen Stelle.</p></article>
       <article class="blc" data-r style="--d:120ms"><span class="ico">{ico(I["wrench"])}</span><h3 class="h4">Änderungen machen wir</h3><p>Neue Frage, neues Bild, neue Aktion: Sag uns Bescheid. Du musst nie selbst in einen Editor.</p></article>
     </div>
     <div class="bcmp" data-r>

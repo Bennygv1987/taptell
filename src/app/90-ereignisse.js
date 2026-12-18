@@ -337,6 +337,7 @@ document.addEventListener('input', function(e){
   if(el.hasAttribute('data-fslug')){ var sf = F(), sv = slug(el.value), hint = $('#fslugh'), serr = slugError(sv, sf.id), bad = !!serr; el.parentNode.classList.toggle('err', bad); if(hint){ hint.classList.toggle('errt', bad); hint.textContent = serr || publicUrl({slug:sv}); } if(!bad){ sf.slug = sv; touch(); } return; }
   if(el.id === 'fname' || el.hasAttribute('data-fn')){ var f = F(); snap(); f.name = el.value || 'Unbenannt'; touch(); if(el.id === 'fname') el.size = Math.max(8, el.value.length); else { var fn = $('#fname'); if(fn) fn.value = f.name; } return; }
   if(el.hasAttribute('data-brand')){ var k0 = el.getAttribute('data-brand'), v0 = readVal(el); db.brand[k0] = v0; syncColor(el, 'brand', k0, v0); rangeLabel(el); save(); return; }
+  if(el.hasAttribute('data-lhero')){ var hv = el.value.replace(/\s+/g, ' ').trim(), hk = el.getAttribute('data-lhero'), ho = Object.assign({}, db.landingHero || {}); if(hv) ho[hk] = hv; else delete ho[hk]; db.landingHero = Object.keys(ho).length ? ho : null; save(); return; }
   if(el.hasAttribute('data-def')){ db.defaults[el.getAttribute('data-def')] = el.value; save(); return; }
   /* Meta Conversions API: liegt unter settings.automation, damit es nie an Besucher ausgeliefert wird */
   if(el.hasAttribute('data-chat')){ chatInput(el); return; }

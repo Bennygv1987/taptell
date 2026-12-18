@@ -10,7 +10,7 @@
    "deinen": "deinen Salon",
    "kunden": "Kunden",
    "title": "Feedback-System für Friseure – mehr Google-Bewertungen | TapTell",
-   "desc": "Wir bauen deinem Salon ein fertiges Feedback-System: QR-Code am Platz, Funnel im Salon-Look und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deinem Salon ein fertiges Feedback-System: QR-Code am Platz, Funnel im Salon-Look und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Friseursalons",
    "h1": "Mehr 5-Sterne-Bewertungen für deinen Salon.",
    "lead": "Zufriedene Kunden schreiben selten eine Google-Bewertung, unzufriedene kommen einfach nicht wieder. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
@@ -114,10 +114,10 @@
    "deinen": "dein Studio",
    "kunden": "Kundinnen",
    "title": "Feedback-System für Kosmetikstudios – mehr Bewertungen | TapTell",
-   "desc": "Wir bauen deinem Kosmetikstudio ein fertiges Feedback-System: QR-Code, Funnel in deinem Look und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht zuerst dich.",
+   "desc": "Wir bauen deinem Kosmetikstudio ein fertiges Feedback-System: QR-Code, Funnel in deinem Look und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Kosmetikstudios",
    "h1": "Vertrauen, das man bei Google sieht.",
-   "lead": "Bei Behandlungen im Gesicht zählt Vertrauen. Neue Kundinnen lesen deshalb genau, was andere schreiben. Wir bauen dir ein fertiges Feedback-System, das zufriedene Kundinnen zur Bewertung führt und Kritik zuerst zu dir bringt.",
+   "lead": "Bei Behandlungen im Gesicht zählt Vertrauen. Neue Kundinnen lesen deshalb genau, was andere schreiben. Wir bauen dir ein fertiges Feedback-System, das jeder Kundin den Weg zur Google-Bewertung zeigt und dir Kritik sofort meldet.",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
     "s": "„Haut fühlt sich toll an, so entspannt!“"
@@ -199,7 +199,7 @@
     },
     {
      "q": "Was passiert bei einer unzufriedenen Kundin?",
-     "a": "Ihre Rückmeldung landet sofort bei dir, auf Wunsch per E-Mail. So kannst du dich melden, bevor sie eine öffentliche Bewertung schreibt."
+     "a": "Ihre Rückmeldung landet sofort bei dir, auf Wunsch per E-Mail. So kannst du dich schnell melden und das Problem klären."
     }
    ],
    "cta": "Bereit für mehr Vertrauen bei neuen Kundinnen?",
@@ -221,7 +221,7 @@
    "desc": "Wir bauen deinem Freizeitpark ein fertiges Feedback-System: QR-Codes im Park, Funnel in deinem Design und Dashboard. Mehr Google-Bewertungen, Probleme erkennst du noch am selben Tag.",
    "eyebrow": "Für Freizeitparks",
    "h1": "Wissen, wie der Tag im Park wirklich war.",
-   "lead": "Tausende Besucher am Tag, aber kaum einer sagt dir, was gut lief und was nicht. Wir bauen dir ein fertiges Feedback-System für den ganzen Park. Begeisterte Besucher bewerten bei Google, Kritik erreicht dich, solange die Besucher noch im Park sind.",
+   "lead": "Tausende Besucher am Tag, aber kaum einer sagt dir, was gut lief und was nicht. Wir bauen dir ein fertiges Feedback-System für den ganzen Park. Jeder Besucher kann dich mit einem Tipp bei Google bewerten, Kritik erreicht dich, solange die Besucher noch im Park sind.",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
     "s": "„Bester Familientag des Jahres!“"
@@ -325,7 +325,7 @@
    "desc": "Wir bauen deinem Restaurant ein fertiges Feedback-System: QR-Code am Tisch, Funnel in deinem Design und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht dich noch am Abend.",
    "eyebrow": "Für Restaurants, Cafés und Bars",
    "h1": "Mehr Gäste über Google. Weniger böse Überraschungen.",
-   "lead": "Gäste suchen ihr Restaurant über Google Maps. Wir bauen dir ein fertiges Feedback-System mit QR-Code am Tisch: Zufriedene Gäste bewerten dich bei Google, Kritik landet zuerst bei dir.",
+   "lead": "Gäste suchen ihr Restaurant über Google Maps. Wir bauen dir ein fertiges Feedback-System mit QR-Code am Tisch: Jeder Gast kann dich mit einem Tipp bei Google bewerten, und Kritik erreicht dich sofort.",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
     "s": "„Beste Pasta der Stadt, toller Service!“"
@@ -427,10 +427,10 @@
    "deinen": "deinen Zoo",
    "kunden": "Besucher",
    "title": "Feedback-System für Zoos und Tierparks – wie beim Kölner Zoo | TapTell",
-   "desc": "Wir bauen deinem Zoo ein fertiges Feedback-System: QR-Codes im Park, Funnel in deinem Design und Dashboard. So wie für den Kölner Zoo. Mehr Google-Bewertungen, Kritik erreicht zuerst dich.",
+   "desc": "Wir bauen deinem Zoo ein fertiges Feedback-System: QR-Codes im Park, Funnel in deinem Design und Dashboard. So wie für den Kölner Zoo. Mehr Google-Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Zoos und Tierparks",
-   "h1": "Was Besucher denken, bevor sie es bei Google schreiben.",
-   "lead": "Für den Kölner Zoo haben wir genau das gebaut: ein Feedback-System, das begeisterte Besucher zur Google-Bewertung führt und Kritik zuerst zum Zoo bringt. Wir bauen es auch für deinen Zoo oder Tierpark, fertig eingerichtet.",
+   "h1": "Wissen, was Besucher denken. Noch am selben Tag.",
+   "lead": "Für den Kölner Zoo haben wir genau das gebaut: ein Feedback-System, das Besucher mit einem Tipp zur Google-Bewertung bringt und dem Zoo Kritik sofort meldet. Wir bauen es auch für deinen Zoo oder Tierpark, fertig eingerichtet.",
    "chip": "Echter Funnel des Kölner Zoos – tipp dich durch",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
@@ -532,10 +532,10 @@
    "deinen": "dein Hotel",
    "kunden": "Gäste",
    "title": "Feedback-System für Hotels – mehr Bewertungen, weniger Ärger | TapTell",
-   "desc": "Wir bauen deinem Hotel ein fertiges Feedback-System: QR-Code im Zimmer, Funnel in deinem Design und Dashboard. Probleme löst du noch während des Aufenthalts, zufriedene Gäste bewerten bei Google.",
+   "desc": "Wir bauen deinem Hotel ein fertiges Feedback-System: QR-Code im Zimmer, Funnel in deinem Design und Dashboard. Probleme löst du noch während des Aufenthalts, jeder Gast kann mit einem Tipp bei Google bewerten.",
    "eyebrow": "Für Hotels und Pensionen",
    "h1": "Probleme lösen, bevor der Gast auscheckt.",
-   "lead": "Ein lautes Zimmer oder ein kaltes Frühstück erfährst du meist erst aus der Bewertung. Wir bauen dir ein fertiges Feedback-System, mit dem Gäste dir sofort Bescheid geben. Zufriedene Gäste führen wir direkt zu Google.",
+   "lead": "Ein lautes Zimmer oder ein kaltes Frühstück erfährst du meist erst aus der Bewertung. Wir bauen dir ein fertiges Feedback-System, mit dem Gäste dir sofort Bescheid geben. Und jeder Gast kommt mit einem Tipp zur Google-Bewertung.",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
     "s": "„Ruhiges Zimmer, Frühstück top!“"
@@ -613,7 +613,7 @@
     },
     {
      "q": "Funktioniert das neben Booking.com und Co.?",
-     "a": "Ja. Der Funnel ergänzt deine Buchungsportale. Wir verlinken zufriedene Gäste auf Wunsch zu Google oder zu einem anderen Portal."
+     "a": "Ja. Der Funnel ergänzt deine Buchungsportale. Wir verlinken auf Wunsch zu Google oder zu einem anderen Portal."
     },
     {
      "q": "Können internationale Gäste mitmachen?",
@@ -636,10 +636,10 @@
    "deinen": "dein Studio",
    "kunden": "Mitglieder",
    "title": "Feedback-System für Fitnessstudios – Mitglieder halten, Bewertungen gewinnen | TapTell",
-   "desc": "Wir bauen deinem Fitnessstudio ein fertiges Feedback-System: QR-Codes im Studio, Funnel in deinem Design und Dashboard. Kündigungsgründe erkennst du früh, zufriedene Mitglieder bewerten bei Google.",
+   "desc": "Wir bauen deinem Fitnessstudio ein fertiges Feedback-System: QR-Codes im Studio, Funnel in deinem Design und Dashboard. Kündigungsgründe erkennst du früh, jedes Mitglied kann mit einem Tipp bei Google bewerten.",
    "eyebrow": "Für Fitnessstudios",
    "h1": "Mitglieder halten, bevor sie kündigen.",
-   "lead": "Mitglieder kündigen selten aus heiterem Himmel. Volle Stoßzeiten, defekte Geräte oder fehlende Betreuung bauen sich langsam auf. Wir bauen dir ein fertiges Feedback-System, das dir das früh zeigt und zufriedene Mitglieder zur Google-Bewertung führt.",
+   "lead": "Mitglieder kündigen selten aus heiterem Himmel. Volle Stoßzeiten, defekte Geräte oder fehlende Betreuung bauen sich langsam auf. Wir bauen dir ein fertiges Feedback-System, das dir das früh zeigt und jedem Mitglied den Weg zur Google-Bewertung zeigt.",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
     "s": "„Top Trainer, immer saubere Geräte!“"
@@ -740,10 +740,10 @@
    "deinen": "dein Spa",
    "kunden": "Gäste",
    "title": "Feedback-System für Wellness und Spa – mehr Bewertungen | TapTell",
-   "desc": "Wir bauen deinem Spa oder Wellnessbereich ein fertiges Feedback-System: QR-Code, Funnel in deinem Design und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht zuerst dich.",
+   "desc": "Wir bauen deinem Spa oder Wellnessbereich ein fertiges Feedback-System: QR-Code, Funnel in deinem Design und Dashboard. Mehr 5-Sterne-Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Wellness, Spa und Thermen",
    "h1": "Entspannte Gäste. Und alle sollen es wissen.",
-   "lead": "Nach einer Massage denkt niemand an eine Bewertung. Wir bauen dir ein fertiges Feedback-System, das den richtigen Moment nutzt: Zufriedene Gäste bewerten dich bei Google, Kritik landet leise und zuerst bei dir.",
+   "lead": "Nach einer Massage denkt niemand an eine Bewertung. Wir bauen dir ein fertiges Feedback-System, das den richtigen Moment nutzt: Jeder Gast kann dich bei Google bewerten, und Kritik erreicht dich sofort und diskret.",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
     "s": "„Endlich mal richtig abgeschaltet.“"
@@ -844,7 +844,7 @@
    "deinen": "deine Praxis",
    "kunden": "Patienten",
    "title": "Feedback-System für Zahnarztpraxen – mehr Google-Bewertungen | TapTell",
-   "desc": "Wir bauen deiner Zahnarztpraxis ein fertiges Feedback-System: QR-Code am Empfang, Funnel im Praxis-Design und Dashboard. Mehr Bewertungen, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deiner Zahnarztpraxis ein fertiges Feedback-System: QR-Code am Empfang, Funnel im Praxis-Design und Dashboard. Mehr Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Zahnarztpraxen",
    "h1": "Neue Patienten finden dich über Google.",
    "lead": "Wer einen neuen Zahnarzt sucht, liest zuerst Bewertungen. Zufriedene Patienten schreiben aber selten eine. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard, damit deine gute Arbeit auch online sichtbar wird.",
@@ -948,7 +948,7 @@
    "deinen": "deine Praxis",
    "kunden": "Patienten",
    "title": "Feedback-System für Physiotherapie-Praxen – mehr Bewertungen | TapTell",
-   "desc": "Wir bauen deiner Physiotherapie-Praxis ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Google-Bewertungen, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deiner Physiotherapie-Praxis ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Google-Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Physiotherapie-Praxen",
    "h1": "Begeisterte Patienten, sichtbar bei Google.",
    "lead": "Nach der letzten Behandlung geht es den meisten besser, doch kaum jemand schreibt eine Bewertung. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
@@ -1052,7 +1052,7 @@
    "deinen": "deine Praxis",
    "kunden": "Tierhalter",
    "title": "Feedback-System für Tierarztpraxen – mehr Google-Bewertungen | TapTell",
-   "desc": "Wir bauen deiner Tierarztpraxis ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von zufriedenen Tierhaltern, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deiner Tierarztpraxis ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von zufriedenen Tierhaltern, Kritik erreicht dich sofort.",
    "eyebrow": "Für Tierarztpraxen",
    "h1": "Tierhalter vertrauen den Bewertungen anderer.",
    "lead": "Wer sein Tier zum ersten Mal in eine Praxis bringt, liest vorher genau nach. Zufriedene Tierhalter schreiben aber selten etwas. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard.",
@@ -1156,7 +1156,7 @@
    "deinen": "deine Werkstatt",
    "kunden": "Kunden",
    "title": "Feedback-System für Kfz-Werkstätten – mehr Google-Bewertungen | TapTell",
-   "desc": "Wir bauen deiner Werkstatt ein fertiges Feedback-System: QR-Code auf Rechnung und Schlüsselanhänger, Funnel und Dashboard. Mehr Bewertungen, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deiner Werkstatt ein fertiges Feedback-System: QR-Code auf Rechnung und Schlüsselanhänger, Funnel und Dashboard. Mehr Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Kfz-Werkstätten",
    "h1": "Vertrauen ist das Wichtigste in der Werkstatt.",
    "lead": "Bei Werkstätten zählt Ehrlichkeit, und genau danach suchen neue Kunden in den Bewertungen. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
@@ -1260,7 +1260,7 @@
    "deinen": "dein Autohaus",
    "kunden": "Kunden",
    "title": "Feedback-System für Autohäuser – Bewertungen zu Verkauf und Service | TapTell",
-   "desc": "Wir bauen deinem Autohaus ein fertiges Feedback-System für Verkauf und Service: QR-Codes, Funnel und Dashboard. Mehr Bewertungen, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deinem Autohaus ein fertiges Feedback-System für Verkauf und Service: QR-Codes, Funnel und Dashboard. Mehr Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Autohäuser",
    "h1": "Jede Übergabe ist eine Chance auf fünf Sterne.",
    "lead": "Ein Autokauf ist eine große Entscheidung, und Käufer lesen vorher Bewertungen. Wir bauen dir ein fertiges Feedback-System für Verkauf und Service aus QR-Code, Funnel und Dashboard.",
@@ -1364,7 +1364,7 @@
    "deinen": "deinen Betrieb",
    "kunden": "Kunden",
    "title": "Feedback-System für Handwerksbetriebe – mehr Google-Bewertungen | TapTell",
-   "desc": "Wir bauen deinem Handwerksbetrieb ein fertiges Feedback-System: QR-Code nach Abschluss, Funnel und Dashboard. Mehr Bewertungen, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deinem Handwerksbetrieb ein fertiges Feedback-System: QR-Code nach Abschluss, Funnel und Dashboard. Mehr Bewertungen, Kritik erreicht dich sofort.",
    "eyebrow": "Für Handwerksbetriebe",
    "h1": "Gute Arbeit verdient gute Bewertungen.",
    "lead": "Nach dem Auftrag sind deine Kunden zufrieden, doch eine Bewertung schreibt kaum jemand. So wie für Holz Gehlen bauen wir dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard.",
@@ -1468,7 +1468,7 @@
    "deinen": "deine Fahrschule",
    "kunden": "Fahrschüler",
    "title": "Feedback-System für Fahrschulen – mehr Google-Bewertungen | TapTell",
-   "desc": "Wir bauen deiner Fahrschule ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von bestandenen Fahrschülern, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deiner Fahrschule ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von bestandenen Fahrschülern, Kritik erreicht dich sofort.",
    "eyebrow": "Für Fahrschulen",
    "h1": "Bestanden. Und dann fünf Sterne.",
    "lead": "Nach der bestandenen Prüfung ist die Freude riesig, doch die Bewertung bleibt meist aus. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Du musst nichts selbst einrichten.",
@@ -1572,7 +1572,7 @@
    "deinen": "dein Maklerbüro",
    "kunden": "Kunden",
    "title": "Feedback-System für Immobilienmakler – mehr Google-Bewertungen | TapTell",
-   "desc": "Wir bauen deinem Maklerbüro ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von Eigentümern und Käufern, Kritik landet zuerst bei dir.",
+   "desc": "Wir bauen deinem Maklerbüro ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Mehr Bewertungen von Eigentümern und Käufern, Kritik erreicht dich sofort.",
    "eyebrow": "Für Immobilienmakler",
    "h1": "Eigentümer wählen nach Sternen.",
    "lead": "Wer sein Haus verkaufen will, sucht online nach einem Makler, dem er vertrauen kann. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard, damit zufriedene Kunden das auch zeigen.",
@@ -1783,7 +1783,7 @@
    "desc": "Wir bauen deinem Schwimmbad oder deiner Therme ein fertiges Feedback-System: QR-Codes in Umkleiden und am Ausgang, Funnel und Dashboard. Mehr Bewertungen, Probleme sofort sehen.",
    "eyebrow": "Für Schwimmbäder und Thermen",
    "h1": "Wissen, wie der Badetag wirklich war.",
-   "lead": "Hunderte Gäste am Tag, aber kaum einer sagt, was gut lief und was nicht. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Begeisterte Gäste bewerten bei Google, Probleme siehst du sofort.",
+   "lead": "Hunderte Gäste am Tag, aber kaum einer sagt, was gut lief und was nicht. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Jeder Gast kann mit einem Tipp bei Google bewerten, Probleme siehst du sofort.",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
     "s": "„Super sauber, die Kids lieben die Rutsche!“"
@@ -1887,7 +1887,7 @@
    "desc": "Wir bauen deinem Museum ein fertiges Feedback-System: QR-Codes am Ausgang und in der Ausstellung, Funnel und Dashboard. Mehr Bewertungen, ehrliches Feedback zu jeder Ausstellung.",
    "eyebrow": "Für Museen und Ausstellungen",
    "h1": "Was Besucher über deine Ausstellung denken.",
-   "lead": "Besucher gehen begeistert oder ratlos nach Hause, und du erfährst es nicht. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Begeisterte Besucher bewerten bei Google, Kritik kommt zuerst zu dir.",
+   "lead": "Besucher gehen begeistert oder ratlos nach Hause, und du erfährst es nicht. Wir bauen dir ein fertiges Feedback-System aus QR-Code, Funnel und Dashboard. Jeder Besucher kann dich bei Google bewerten, Kritik erreicht dich sofort.",
    "good": {
     "t": "Neue 5-Sterne-Bewertung",
     "s": "„Spannende Ausstellung, toller Audioguide!“"
