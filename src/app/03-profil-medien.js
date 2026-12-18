@@ -30,6 +30,7 @@ function profileModal(target, after){
     + '<div class="fld"><label>Name</label><input class="inp" id="pname" value="'+esc(target.name || '')+'" placeholder="Vor- und Nachname"></div>'
     + '<div class="fld"><label>E-Mail</label><input class="inp" value="'+esc(target.email || '')+'" disabled><p class="hint">Die Anmelde-E-Mail lässt sich hier nicht ändern.</p></div>'
     + (self ? '<div class="fld"><label>Stil der Profilbilder</label>'+avPicker(avCtx())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt für deine Ansicht und für alle Kunden, die keinen eigenen Stil haben.' : 'Gilt für alle Logins deines Betriebs und für die Mails.')+'</p></div>' : '')
+    + (self && isAdmin() && !S.as ? '<div class="fld"><label>Ersatzstil für „Personen“</label><select class="inp" data-avalt>'+AV_STYLES.filter(function(x){ return !AV_SEXED[x[0]]; }).map(function(x){ return '<option value="'+x[0]+'"'+(avAlt() === x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select><p class="hint">Wenn sich aus dem Vornamen nicht sicher sagen lässt, ob Mann oder Frau, und du es im Lead nicht festgelegt hast. Gilt für alle Kunden.</p></div>' : '')
     + (self ? '<div class="fld"><label>Darstellung</label>'+fxPanel(fxOwn())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt nur für deine Ansicht. Für Kunden stellst du es im Kundenfenster ein.' : 'Gilt für alle Logins deines Betriebs.')+'</p></div>' : '')
     + (self && realAdmin() && !S.as ? '<div class="fld"><label>Meine weiteren Adressen</label><input class="inp" id="pmails" value="" placeholder="ich@firma.de, privat@mail.de"><p class="hint">Bekommen Automationen wie du: Öffnen markiert dort nichts als gelesen.</p></div>' : '')
     + (self ? '<div class="fld"><label>Neues Passwort</label><input class="inp" id="ppw" type="password" autocomplete="new-password" placeholder="Leer lassen, um es zu behalten"></div>' : '');
@@ -43,7 +44,8 @@ function profileModal(target, after){
       el.querySelector('#pfile').onchange = function(e){ var f = e.target.files[0]; if(f) readAvatar(f, function(src){ pic = src; redraw(); }); };
       del.onclick = function(){ pic = ''; redraw(); };
       el.addEventListener('change', async function(e){
-        var x = e.target; if(!x.hasAttribute || !x.hasAttribute('data-fx')) return;
+        var x = e.target; if(x.hasAttribute && x.hasAttribute('data-avalt')){ db.avatarAlt = x.value; save(); render(); el.querySelectorAll('.avpk .avst').forEach(function(s, i){ var st = AV_STYLES[i][0]; s.innerHTML = AV_SAMPLE.map(function(nm){ return '<span class="avc ba">'+avSvg(st, nm)+'</span>'; }).join(''); }); return; }
+        if(!x.hasAttribute || !x.hasAttribute('data-fx')) return;
         try { await fxSaveOwn(x.getAttribute('data-fx'), x.checked); render(); }
         catch(err){ x.checked = !x.checked; toast('Konnte die Einstellung nicht speichern: ' + (err.message || err)); }
       });

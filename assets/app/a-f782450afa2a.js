@@ -2220,7 +2220,7 @@ function avPicker(cur){
 }
 function avPick(box, key){ $$('[data-avs]', box).forEach(function(b){ var on = b.getAttribute('data-avs') === key; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
 function readMark(l){ return l.confirmedAt ? '<span class="rdm" role="img" aria-label="Als gelesen markiert" title="Als gelesen markiert, '+fmtDT(l.confirmedAt)+'">'+I('check', 11)+'</span>' : ''; }
-function leadAv(l){ var n = l.name || l.email; return '<span class="avc ba" title="'+esc(n || 'Anonym')+'">'+avSvg(avCtx(), n || l.id || '?')+'</span>'; }
+function leadAv(l){ var n = l.name || l.email; return '<span class="avc ba" title="'+esc(n || 'Anonym')+'">'+avLead(l)+'</span>'; }
 /* ================= Dashboard-Farbe =================
    Der Admin wählt eine Grundfarbe (app_settings.accent), sie gilt für alle Logins. Lila ist der Standard
    und braucht kein Attribut. Lokal gemerkt, damit beim nächsten Laden nichts aufblitzt (siehe build.py). */
@@ -2253,6 +2253,7 @@ function profileModal(target, after){
     + '<div class="fld"><label>Name</label><input class="inp" id="pname" value="'+esc(target.name || '')+'" placeholder="Vor- und Nachname"></div>'
     + '<div class="fld"><label>E-Mail</label><input class="inp" value="'+esc(target.email || '')+'" disabled><p class="hint">Die Anmelde-E-Mail lässt sich hier nicht ändern.</p></div>'
     + (self ? '<div class="fld"><label>Stil der Profilbilder</label>'+avPicker(avCtx())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt für deine Ansicht und für alle Kunden, die keinen eigenen Stil haben.' : 'Gilt für alle Logins deines Betriebs und für die Mails.')+'</p></div>' : '')
+    + (self && isAdmin() && !S.as ? '<div class="fld"><label>Ersatzstil für „Personen“</label><select class="inp" data-avalt>'+AV_STYLES.filter(function(x){ return !AV_SEXED[x[0]]; }).map(function(x){ return '<option value="'+x[0]+'"'+(avAlt() === x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select><p class="hint">Wenn sich aus dem Vornamen nicht sicher sagen lässt, ob Mann oder Frau, und du es im Lead nicht festgelegt hast. Gilt für alle Kunden.</p></div>' : '')
     + (self ? '<div class="fld"><label>Darstellung</label>'+fxPanel(fxOwn())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt nur für deine Ansicht. Für Kunden stellst du es im Kundenfenster ein.' : 'Gilt für alle Logins deines Betriebs.')+'</p></div>' : '')
     + (self && realAdmin() && !S.as ? '<div class="fld"><label>Meine weiteren Adressen</label><input class="inp" id="pmails" value="" placeholder="ich@firma.de, privat@mail.de"><p class="hint">Bekommen Automationen wie du: Öffnen markiert dort nichts als gelesen.</p></div>' : '')
     + (self ? '<div class="fld"><label>Neues Passwort</label><input class="inp" id="ppw" type="password" autocomplete="new-password" placeholder="Leer lassen, um es zu behalten"></div>' : '');
@@ -2266,7 +2267,8 @@ function profileModal(target, after){
       el.querySelector('#pfile').onchange = function(e){ var f = e.target.files[0]; if(f) readAvatar(f, function(src){ pic = src; redraw(); }); };
       del.onclick = function(){ pic = ''; redraw(); };
       el.addEventListener('change', async function(e){
-        var x = e.target; if(!x.hasAttribute || !x.hasAttribute('data-fx')) return;
+        var x = e.target; if(x.hasAttribute && x.hasAttribute('data-avalt')){ db.avatarAlt = x.value; save(); render(); el.querySelectorAll('.avpk .avst').forEach(function(s, i){ var st = AV_STYLES[i][0]; s.innerHTML = AV_SAMPLE.map(function(nm){ return '<span class="avc ba">'+avSvg(st, nm)+'</span>'; }).join(''); }); return; }
+        if(!x.hasAttribute || !x.hasAttribute('data-fx')) return;
         try { await fxSaveOwn(x.getAttribute('data-fx'), x.checked); render(); }
         catch(err){ x.checked = !x.checked; toast('Konnte die Einstellung nicht speichern: ' + (err.message || err)); }
       });
@@ -2656,6 +2658,54 @@ document.addEventListener('keydown', function(e){
   var t = e.target;
   if(e.key === 'Enter' && t.matches && t.matches('tr[data-a],li[data-a],article[data-a],div[data-a]')){ e.preventDefault(); t.click(); }
 });
+/* ---------- Profilbild nach Geschlecht: erst aus dem Vornamen geschätzt, Admin kann je Eingang umstellen (l.sex = 'm' | 'w') ----------
+   Nur eindeutige Vornamen zählen, Namen wie Kim, Alex oder Sascha bleiben bewusst offen. Unklar → Ersatzstil (db.avatarAlt).
+   Läuft komplett im Browser, kein Name verlässt das Dashboard. */
+var GN_M = 'aaron adam adrian ahmad ahmed ahmet akif alessandro alexander alfred ali alois alwin amir anas andre andreas andrej andrzej angelo anton antonio armin arne arnold arthur artur aurel axel bastian ben benedikt benjamin bernd bernhard bertram björn bodo boris bruno burak can carl carlo carlos carsten cem christian christoph christopher claus clemens constantin cornelius daniel danilo dario darius david denis dennis detlef dieter dietmar dietrich dirk dmitri dominik egon elias emil emilio emir emre enrico eric erik ernst erwin eugen fabian fabio falk felix ferdinand finn florian frank franz fred frederik friedrich fritz gabriel georg gerald gerd gerhard gernot gert giovanni gregor guido günter günther gustav hakan hamza hannes hans harald hartmut hasan heiko heinrich heinz helge helmut hendrik henning henrik henry herbert hermann holger horst hubert hugo ibrahim igor ingo ivan jakob jan janis jannik jannis jens jeremy jochen joel johann johannes jonah jonas jonathan jörg jose josef joshua julian julius jürgen justus kai karl karsten kaspar kevin klaus konrad konstantin kurt lars lasse laurenz leo leon leonard leonhard levi linus lorenz louis luca lucas ludwig lukas luis lutz magnus maik malte manfred manuel marc marcel marco marcus mario mark marko markus martin marvin mathias matteo matthias mats max maxim maximilian mehmet michael michel mike milan mirko moritz muhammad murat mustafa nico nicolas niklas nikolai nikolas noah norbert ole oliver omar oskar otto pascal patrick paul pawel peter philip philipp pierre piotr rafael ralf ralph raphael reinhard reinhold rene richard robert roland rolf roman ronny rüdiger rudolf sami samuel sebastian serkan sergej siegfried simon sören stefan steffen stephan sven theo theodor thilo thomas thorsten till tim timo tobias tom tomasz torben torsten uli ulrich uwe valentin viktor vincent volker waldemar walter werner wilhelm willi wolfgang yannick yasin yusuf zoran';
+var GN_W = 'adriana agnes aleksandra alexandra alicia alina aline alma amelie amira ana andrea angela angelika anja anke anna annabell anne annegret anneliese annette annika antje antonia ayse aylin barbara beate bettina bianca birgit brigitte britta carina carla carmen carolin caroline cassandra celina charlotte christa christel christiane christin christina christine clara claudia cornelia dagmar dana daniela diana dilara doreen doris dorothea edith elena eleni elif elisa elisabeth elke ella ellen elsa elvira emily emine emma erika esra esther eva fatima fatma franziska frauke freya frida friederike gabi gabriele gerda gertrud gisela greta gudrun hanna hannah hannelore heidi heike helene helga henriette hildegard ida ilona ines inga inge ingrid irene iris isabel isabell isabella jacqueline jana janina jasmin jennifer jessica johanna josephine judith julia juliane jutta karin karina karla katarina katharina kathrin katja katrin kerstin klara kristin lara laura lea lena leonie liane lilli lina linda lisa lotta louisa luisa luise lydia madeleine magdalena maja mandy manuela mara maren margarete margit maria marie marina marion marlene martha martina mathilda melanie melina melissa merle mia michaela milena mira miriam monika nadine nadja natalie nathalie nele nicole nina nora olga paula pauline petra pia rebecca regina renate rita romy ronja rosa rosemarie ruth sabine sabrina sandra sara sarah selin silke silvia simone sina sofia sonja sophia sophie stefanie stephanie susanne svenja swantje sylvia tamara tanja tatjana theresa tina ursula ute valentina valerie vanessa vera verena veronika viktoria waltraud yasemin yvonne zeynep';
+var GN = null;
+function gnFold(s){ return String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+/* 'm' | 'w' | null */
+function sexGuess(name){
+  name = String(name || '').trim(); if(!name || /@/.test(name)) return null;
+  if(!GN){ GN = {}; GN_M.split(' ').forEach(function(x){ GN[gnFold(x)] = 'm'; }); GN_W.split(' ').forEach(function(x){ GN[gnFold(x)] = 'w'; }); }
+  var first = gnFold(name.split(/[\s,]+/)[0].split('-')[0]).replace(/[^a-z]/g, '');
+  if(first.length < 2) return null;
+  if(GN[first]) return GN[first];
+  if(/(ine|ina|ette|elle|ella|issa|lotte|traud|gard|linde)$/.test(first)) return 'w';
+  if(/(bert|helm|fried|mund|hold|wald)$/.test(first)) return 'm';
+  return null;
+}
+/* {s, by:'admin'|'name'|null} – Admin-Vorgabe schlägt die Schätzung */
+function leadSex(l){
+  if(l && (l.sex === 'm' || l.sex === 'w')) return {s:l.sex, by:'admin'};
+  var g = l ? sexGuess(l.name) : null; return {s:g, by:g ? 'name' : null};
+}
+/* Stile, die ein Geschlecht brauchen. Ohne sicheres Geschlecht gilt der Ersatzstil */
+var AV_SEXED = {people:1};
+function avAlt(){ return avOk(db.avatarAlt) && !AV_SEXED[db.avatarAlt] ? db.avatarAlt : 'glass'; }
+function avLead(l){
+  var n = (l && (l.name || l.email)) || (l && l.id) || '?', st = avCtx();
+  return AV_SEXED[st] ? avSvg(st, n, leadSex(l).s) : avSvg(st, n);
+}
+/* Umschalter im Lead-Fenster, nur für Admins */
+function sexPick(l){
+  var r = leadSex(l), g = sexGuess(l.name), cur = l.sex === 'm' || l.sex === 'w' ? l.sex : 'auto';
+  var hint = g ? 'Erkannt: ' + (g === 'm' ? 'männlich' : 'weiblich') : 'Aus dem Namen nicht sicher erkennbar, es gilt der Ersatzstil';
+  return '<div class="sxp"><span class="sxl">Profilbild</span><div class="sxs" role="radiogroup" aria-label="Profilbild nach Geschlecht">'
+    + [['auto', 'Automatisch'], ['m', 'Mann'], ['w', 'Frau']].map(function(o){ return '<button type="button" role="radio" data-sx="'+o[0]+'" aria-checked="'+(cur === o[0])+'" class="'+(cur === o[0] ? 'on' : '')+'">'+o[1]+'</button>'; }).join('')
+    + '</div><small>'+esc(cur === 'auto' ? hint : 'Von dir festgelegt' + (g && g !== r.s ? ', Name deutet auf ' + (g === 'm' ? 'männlich' : 'weiblich') : ''))+'</small></div>';
+}
+function sexBind(d, l){
+  var box = d.querySelector('.sxp'); if(!box) return;
+  $$('[data-sx]', box).forEach(function(b){ b.onclick = function(){
+    var v = b.dataset.sx; if(v === 'auto') delete l.sex; else l.sex = v;
+    save(); S.ldDirty = true;
+    var av = d.querySelector('.ldhero .avc'); if(av) av.innerHTML = avLead(l);
+    box.outerHTML = sexPick(l); sexBind(d, l);
+    var nb = d.querySelector('[data-sx="'+v+'"]'); if(nb) nb.focus({preventScroll:true});
+  }; });
+}
 /* ================= ÜBERSICHT (Startseite) =================
    Erster Blick nach dem Login: was seit dem letzten Besuch reingekommen ist und was wartet.
    Kennzahlen, Eingänge, „Braucht dich“, Verlauf, Herkunft – alles aus echten Daten. */
@@ -2680,15 +2730,52 @@ function boringAvatar(name){
     + '<rect x="'+(14 - eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/><rect x="'+(20 + eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/></g></g></svg>';
 }
 
+/* „Personen“: flache Pastell-Figur, Frisur nach Geschlecht. Hautton, Haarfarbe, Frisur, Bart und Ohrringe aus der Namens-Nummer */
+var AVP_SKIN = ['#f6d5bd', '#eec3a3', '#e0ab86', '#c48a63', '#9c6845', '#f2cdb0', '#d99f7a', '#7a4f35'];
+var AVP_HAIR = ['#2b2540', '#4a3326', '#6b4128', '#3a2a22', '#a86d3c', '#d6ae6e', '#1f1a24', '#8b5a3c'];
+var AVP_M = ['M12.8 17c-.4-6 3-9.5 7.4-9.5s7.6 3 7 9.5c-.8-2.6-2.6-4.6-7.2-4.6S13.6 14.4 12.8 17z',
+  'M12.6 16.5c-.6-5.6 2.6-9.6 8-9.6 4.2 0 7.4 2.6 6.8 8.8-1.6-2.4-4.2-3.6-7-3.4-2.6.2-5 1.6-7.8 4.2z',
+  'M13 15.6c0-4.7 3.1-7.4 7-7.4s7 2.7 7 7.4c-1.8-1.7-4.2-2.5-7-2.5s-5.2.8-7 2.5z',
+  'M12.7 16.8c-1-3.4.2-6.6 2.6-7.8 1-2 3.2-2.6 5-1.8 1.8-.9 4.4-.3 5.4 1.8 2.4 1.2 3.4 4.4 2.4 7.8-.8-2-2-3.2-3.4-3.6-1.4.8-3 .8-4.4.2-1.4.6-3 .6-4.4-.2-1.4.4-2.6 1.6-3.2 3.6z'];
+var AVP_WB = ['M11 18c0-7 4-11 9-11s9 4 9 11v12c-2 1-4.5 1.5-6 1v-4h-6v4c-1.5.5-4 0-6-1z',
+  'M11.2 18c0-6.6 3.8-10.6 8.8-10.6s8.8 4 8.8 10.6v6.5c-1.6.8-3 1-4.2.8V20h-9.2v5.3c-1.2.2-2.6 0-4.2-.8z',
+  '',
+  'M11.4 17.5c0-6.5 3.8-10.5 8.6-10.5s8.6 4 8.6 10.5c0 5 1.6 8 3 10-3 1.6-6 1.4-8 .4l-.6-4h-6l-.6 4c-2 1-5 1.2-8-.4 1.4-2 3-5 3-10z'];
+var AVP_WF = ['M12.8 17.5c0-6 3.2-9.5 7.2-9.5s7.4 3.4 7.2 9.5c-2.6-1-5.4-3.2-6.6-5.6-1.4 2.6-4.4 4.6-7.8 5.6z',
+  'M12.6 17c.2-5.8 3.4-9 7.4-9s7.2 3.2 7.4 9c-3-.2-6-1.6-7.4-4-1.4 2.4-4.4 3.8-7.4 4z',
+  'M12.8 17c-.2-5.8 3-9 7.2-9s7.4 3.2 7.2 9c-1.4-2.6-4-4.2-7.2-4.2S14.2 14.4 12.8 17z',
+  'M12.8 17.5c0-6 3.2-9.5 7.2-9.5s7.4 3.4 7.2 9.5c-1.8-.6-4.6-2.6-5.6-5-1.8 2.6-5.2 4.4-8.8 5z'];
+function avPeople(name, sex){
+  var n = baNum(String(name || '?')), d = function(p){ return baDigit(n, p); }, id = 'av' + (++baN);
+  var bg = AV_G[n % 8][0], shirt = AV_G[(n + 3 + d(2)) % 8][1], skin = AVP_SKIN[d(1) % 8], hair = AVP_HAIR[(d(3) + d(4)) % 8], ink = '#2b2540';
+  var k = d(5) % 4, w = sex === 'w', back = w ? AVP_WB[k] : '', front = w ? AVP_WF[k] : AVP_M[k];
+  return '<svg viewBox="0 0 40 40" aria-hidden="true"><mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40"><rect width="40" height="40" rx="20" fill="#fff"/></mask><g mask="url(#'+id+'m)">'
+    + '<rect width="40" height="40" fill="'+bg+'"/>'
+    + (back ? '<path d="'+back+'" fill="'+hair+'"/>' : '')
+    + (w && k === 2 ? '<circle cx="20" cy="7.8" r="3.4" fill="'+hair+'"/>' : '')
+    + '<path d="M6 40c1-7 6.5-10.5 14-10.5S33 33 34 40z" fill="'+shirt+'"/>'
+    + '<path d="M17 23.5h6v5.2c-1 1.2-2 1.8-3 1.8s-2-.6-3-1.8z" fill="'+skin+'"/><path d="M17 25.4c1.8 1.2 4.2 1.2 6 0v-1.9h-6z" fill="'+ink+'" fill-opacity=".12"/>'
+    + '<ellipse cx="20" cy="18" rx="7.1" ry="8" fill="'+skin+'"/>'
+    + '<circle cx="12.9" cy="19" r="1.3" fill="'+skin+'"/><circle cx="27.1" cy="19" r="1.3" fill="'+skin+'"/>'
+    + '<circle cx="17.2" cy="18.6" r=".75" fill="'+ink+'"/><circle cx="22.8" cy="18.6" r=".75" fill="'+ink+'"/>'
+    + '<path d="M18.2 22.2c1.1.9 2.5.9 3.6 0" stroke="'+ink+'" stroke-width=".8" fill="none" stroke-linecap="round"/>'
+    + '<circle cx="15.6" cy="21" r="1.1" fill="#ff8a8a" fill-opacity=".22"/><circle cx="24.4" cy="21" r="1.1" fill="#ff8a8a" fill-opacity=".22"/>'
+    + '<path d="'+front+'" fill="'+hair+'"/>'
+    + (!w && d(7) % 3 === 0 ? '<path d="M13.2 19.6c.4 5 3.2 7.5 6.8 7.5s6.4-2.5 6.8-7.5c-1 2-2.6 2.8-3.6 2.8-.8-1-2-1.4-3.2-1.4s-2.4.4-3.2 1.4c-1 0-2.6-.8-3.6-2.8z" fill="'+hair+'" fill-opacity=".9"/><path d="M18.2 22.6c1.1.8 2.5.8 3.6 0" stroke="'+skin+'" stroke-width=".8" fill="none" stroke-linecap="round"/>' : '')
+    + (w && d(8) % 2 === 0 ? '<circle cx="12.9" cy="21" r=".7" fill="#f2c14e"/><circle cx="27.1" cy="21" r=".7" fill="#f2c14e"/>' : '')
+    + '</g></svg>';
+}
+
 /* ---------- Weitere Avatar-Stile, je Kunde wählbar (c.data.avatar, Standard des Admins: app_settings.avatar) ----------
    Alles aus der Namens-Nummer n (baNum), damit api/avatar.js für Mails dasselbe Bild rechnen kann. Reines SVG mit festen
    Farben, damit es auch auf der Lead-Seite (src/lead/) gleich aussieht. Stile: comic, initials, nebel, nebelAnim, geo, silhouette, glass, glassColor */
-var AV_STYLES = [['comic', 'Comic'], ['initials', 'Initialen'], ['nebel', 'Farbnebel'], ['nebelAnim', 'Farbnebel, bewegt'], ['geo', 'Geometrie'], ['silhouette', 'Silhouette'], ['glass', 'Glas'], ['glassColor', 'Glas, farbig']];
+var AV_STYLES = [['comic', 'Comic'], ['initials', 'Initialen'], ['nebel', 'Farbnebel'], ['nebelAnim', 'Farbnebel, bewegt'], ['geo', 'Geometrie'], ['silhouette', 'Silhouette'], ['glass', 'Glas'], ['glassColor', 'Glas, farbig'], ['people', 'Personen']];
 var AV_P = [['#ebe7ff', '#5b45e0'], ['#e3f0ff', '#1f6fd1'], ['#e2f6ee', '#0b7a53'], ['#fff0e0', '#a85a0c'], ['#ffe9ef', '#bf2f58'], ['#e4f5f7', '#0f6f7d'], ['#f3ecff', '#7a3fd1'], ['#eef0f4', '#3f3f46']];
 var AV_G = [['#c9bfff', '#7b61ff'], ['#bfe0ff', '#3b8df5'], ['#bdeed8', '#14a874'], ['#ffd8ad', '#f59a3c'], ['#ffc2d3', '#f0507a'], ['#cdeef3', '#2aa6b8'], ['#e3d4ff', '#9b6cff'], ['#ffe3c9', '#ff8a5c']];
 function avInitials(name){ var p = String(name || '?').replace(/[^\p{L}\p{N}\s'-]/gu, ' ').trim().split(/\s+/).filter(Boolean); if(!p.length) return '?'; if(/@/.test(name) || p.length === 1) return (p[0][0] || '?').toUpperCase(); return (p[0][0] + p[p.length - 1][0]).toUpperCase(); }
 function avStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
-function avSvg(style, name){
+function avSvg(style, name, sex){
+  if(style === 'people'){ sex = sex || (typeof sexGuess === 'function' ? sexGuess(name) : null); return sex ? avPeople(name, sex) : avSvg(typeof avAlt === 'function' ? avAlt() : 'glass', name); }
   if(!style || style === 'comic') return boringAvatar(name);
   var n = baNum(String(name || '?')), id = 'av' + (++baN), P = AV_P[n % 8], d = function(p){ return baDigit(n, p); };
   var head = '<svg viewBox="0 0 40 40" aria-hidden="true"><mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40"><rect width="40" height="40" rx="20" fill="#fff"/></mask><g mask="url(#'+id+'m)">', foot = '</g></svg>';
@@ -3194,7 +3281,7 @@ function viewContacts(){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       var lv = fxOn('live') && LIVE_NEW[l.id] && Date.now() - LIVE_NEW[l.id] < 12000;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r||lv?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr ':'')+(lv?'lvin':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
-        + '<td><div class="hwho">'+avatar(l.name||l.email)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
+        + '<td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
         + ctCellsWide(l)
         + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
@@ -3262,7 +3349,7 @@ function openLead(id, swap){
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
-  h += '<div class="ldhero"'+D()+'>'+leadAv(l)+'<h2>'+esc(l.name || (fb ? l.email || 'Anonym' : 'Unbekannt'))+(l.test ? ' <span class="tag a">Test</span>' : '')+(l.demo ? ' <span class="tag">Demo</span>' : '')+readMark(l)+'</h2>'
+  h += '<div class="ldhero"'+D()+'>'+leadAv(l)+'<h2>'+esc(l.name || (fb ? l.email || 'Anonym' : 'Unbekannt'))+(l.test ? ' <span class="tag a">Test</span>' : '')+(l.demo ? ' <span class="tag">Demo</span>' : '')+readMark(l)+'</h2>'+(realAdmin() && !S.as && !fb ? sexPick(l) : '')
     + '<div class="ldmeta"><span class="ldk t-'+tone+'">'+I(kic, 13)+KL[kind]+'</span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</span>'+(l.total ? '<span class="dot"></span><b>'+FP.money(l.total)+'</b>' : '')+'</div>';
   var acts = [];
   if(l.phone) acts.push('<a class="lda pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel')+'Anrufen</a>', '<a class="lda" href="'+esc(waLink(l.phone))+'" target="_blank" rel="noopener">'+I('wa')+'WhatsApp</a>');
@@ -3317,6 +3404,7 @@ function openLead(id, swap){
   var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   scoreRingMount(d);
+  sexBind(d, l);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
     if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else l.status = b.dataset.st;
     save(); S.ldDirty = true; stFx(b, b.dataset.st);
@@ -4030,7 +4118,7 @@ function viewBewerber(){
     h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th>Bewerber</th><th class="hm cans">Kurzprofil</th><th class="hm">Lebenslauf</th><th class="corg">Herkunft</th><th>Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var tags = bwTags(l), fl = bwFiles(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
-      h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || 'Unbekannt')+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(l.phone || l.email || '–')+'</small></div></div></td>'
+      h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || 'Unbekannt')+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(l.phone || l.email || '–')+'</small></div></div></td>'
         + '<td class="hm cans">'+(tags.length ? '<span class="bwtags">'+tags.map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>' : '<span class="dim">–</span>')+'</td>'
         + '<td class="hm"'+(fl.length && fl[0].file ? ' data-stop' : '')+'>'+(fl.length ? (fl[0].file ? '<button type="button" class="bwcv" data-a="lfile" data-p="'+esc(fl[0].file)+'" title="'+esc(fl[0].value)+' öffnen">' : '<span class="bwcv" title="'+esc(fl[0].value)+'">')+(fl[0].image ? '<i style="background-image:url(&quot;'+fl[0].image+'&quot;)"></i>' : I('clip', 13))+'<span>'+esc(fl[0].value)+'</span>'+(fl[0].file ? '</button>' : '</span>') : '<span class="dim">–</span>')+'</td>'
         + '<td class="corg">'+srcChip(l)+'</td>'
@@ -8377,7 +8465,7 @@ function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEA
 function rowToLead(r){ return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0}); }
 function clientToRow(c){ return {id:c.id, name:c.name, logo:c.logo || null, contact:c.contact || null, data:c.data || {}, created_at:new Date(c.createdAt||Date.now()).toISOString()}; }
 function rowToClient(r){ return {id:r.id, name:r.name, logo:r.logo || '', contact:r.contact || '', data:r.data || {}, createdAt:Date.parse(r.created_at)}; }
-function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.landingHero) o.landingHero = db.landingHero; if(db.avatar) o.avatar = db.avatar; if(db.fx) o.fx = db.fx; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
+function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.landingHero) o.landingHero = db.landingHero; if(db.avatar) o.avatar = db.avatar; if(db.avatarAlt) o.avatarAlt = db.avatarAlt; if(db.fx) o.fx = db.fx; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
 
 /* ---- Sofortstart: letzter Stand aus dem Browser (IndexedDB), danach im Hintergrund frisch laden ----
    Nur für das angemeldete Konto, beim Abmelden gelöscht. Während der frische Stand lädt, wird nichts gespeichert;
@@ -8423,7 +8511,7 @@ function mergeStale(prev, prevSnap, settingsChanged, oldR, R){
     });
     gone.forEach(function(id){ if(o[id] && !same(o[id], n[id])) return; db[key] = (db[key] || []).filter(function(y){ return y.id !== id; }); });
   });
-  if(settingsChanged && same(oldR.settings, R.settings)) ['brand', 'defaults', 'fonts', 'accent', 'landing', 'landingHero', 'funnelOrder', 'avatar', 'fx'].forEach(function(k){ if(prev[k] !== undefined) db[k] = prev[k]; });
+  if(settingsChanged && same(oldR.settings, R.settings)) ['brand', 'defaults', 'fonts', 'accent', 'landing', 'landingHero', 'funnelOrder', 'avatar', 'avatarAlt', 'fx'].forEach(function(k){ if(prev[k] !== undefined) db[k] = prev[k]; });
   if(lost.length) toast('Inzwischen woanders geändert, darum nicht übernommen: ' + lost.slice(0, 3).join(', '));
 }
 async function afterLogin(u, fromCache){
@@ -8506,7 +8594,7 @@ function applyRemote(R){
   db.leads = R.leads.map(rowToLead);
   db.lists = R.lists.map(rowToList);
   db.users = R.profiles.map(function(p){ return {id:p.id, email:p.email, name:p.name, role:p.role, clientId:p.client_id, avatar:p.avatar || ''}; });
-  if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = set.landing === 'b' ? 'b' : 'a'; db.landingHero = set.landingHero && typeof set.landingHero === 'object' ? set.landingHero : null; db.avatar = typeof set.avatar === 'string' ? set.avatar : null; db.fx = set.fx && typeof set.fx === 'object' ? set.fx : null; db.accent = accentOk(set.accent || ''); applyAccent(db.accent);
+  if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = set.landing === 'b' ? 'b' : 'a'; db.landingHero = set.landingHero && typeof set.landingHero === 'object' ? set.landingHero : null; db.avatar = typeof set.avatar === 'string' ? set.avatar : null; db.avatarAlt = typeof set.avatarAlt === 'string' ? set.avatarAlt : null; db.fx = set.fx && typeof set.fx === 'object' ? set.fx : null; db.accent = accentOk(set.accent || ''); applyAccent(db.accent);
   /* Eigene Reihenfolge aus der Übersicht; neue Funnels (noch nicht einsortiert) stehen vorne */
   if(Array.isArray(set.funnelOrder)){ db.funnelOrder = set.funnelOrder; var fo = {}; set.funnelOrder.forEach(function(id, i){ fo[id] = i + 1; }); db.funnels = db.funnels.map(function(f, i){ return [f, fo[f.id] || 0, i]; }).sort(function(a, b){ return a[1] - b[1] || a[2] - b[2]; }).map(function(x){ return x[0]; }); }
   SNAP = {funnels:{}, leads:{}, clients:{}, recipient_lists:{}, settings:JSON.stringify(settingsPayload())};

@@ -22,15 +22,52 @@ function boringAvatar(name){
     + '<rect x="'+(14 - eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/><rect x="'+(20 + eye)+'" y="14" width="1.5" height="2" rx="1" fill="'+face+'"/></g></g></svg>';
 }
 
+/* „Personen“: flache Pastell-Figur, Frisur nach Geschlecht. Hautton, Haarfarbe, Frisur, Bart und Ohrringe aus der Namens-Nummer */
+var AVP_SKIN = ['#f6d5bd', '#eec3a3', '#e0ab86', '#c48a63', '#9c6845', '#f2cdb0', '#d99f7a', '#7a4f35'];
+var AVP_HAIR = ['#2b2540', '#4a3326', '#6b4128', '#3a2a22', '#a86d3c', '#d6ae6e', '#1f1a24', '#8b5a3c'];
+var AVP_M = ['M12.8 17c-.4-6 3-9.5 7.4-9.5s7.6 3 7 9.5c-.8-2.6-2.6-4.6-7.2-4.6S13.6 14.4 12.8 17z',
+  'M12.6 16.5c-.6-5.6 2.6-9.6 8-9.6 4.2 0 7.4 2.6 6.8 8.8-1.6-2.4-4.2-3.6-7-3.4-2.6.2-5 1.6-7.8 4.2z',
+  'M13 15.6c0-4.7 3.1-7.4 7-7.4s7 2.7 7 7.4c-1.8-1.7-4.2-2.5-7-2.5s-5.2.8-7 2.5z',
+  'M12.7 16.8c-1-3.4.2-6.6 2.6-7.8 1-2 3.2-2.6 5-1.8 1.8-.9 4.4-.3 5.4 1.8 2.4 1.2 3.4 4.4 2.4 7.8-.8-2-2-3.2-3.4-3.6-1.4.8-3 .8-4.4.2-1.4.6-3 .6-4.4-.2-1.4.4-2.6 1.6-3.2 3.6z'];
+var AVP_WB = ['M11 18c0-7 4-11 9-11s9 4 9 11v12c-2 1-4.5 1.5-6 1v-4h-6v4c-1.5.5-4 0-6-1z',
+  'M11.2 18c0-6.6 3.8-10.6 8.8-10.6s8.8 4 8.8 10.6v6.5c-1.6.8-3 1-4.2.8V20h-9.2v5.3c-1.2.2-2.6 0-4.2-.8z',
+  '',
+  'M11.4 17.5c0-6.5 3.8-10.5 8.6-10.5s8.6 4 8.6 10.5c0 5 1.6 8 3 10-3 1.6-6 1.4-8 .4l-.6-4h-6l-.6 4c-2 1-5 1.2-8-.4 1.4-2 3-5 3-10z'];
+var AVP_WF = ['M12.8 17.5c0-6 3.2-9.5 7.2-9.5s7.4 3.4 7.2 9.5c-2.6-1-5.4-3.2-6.6-5.6-1.4 2.6-4.4 4.6-7.8 5.6z',
+  'M12.6 17c.2-5.8 3.4-9 7.4-9s7.2 3.2 7.4 9c-3-.2-6-1.6-7.4-4-1.4 2.4-4.4 3.8-7.4 4z',
+  'M12.8 17c-.2-5.8 3-9 7.2-9s7.4 3.2 7.2 9c-1.4-2.6-4-4.2-7.2-4.2S14.2 14.4 12.8 17z',
+  'M12.8 17.5c0-6 3.2-9.5 7.2-9.5s7.4 3.4 7.2 9.5c-1.8-.6-4.6-2.6-5.6-5-1.8 2.6-5.2 4.4-8.8 5z'];
+function avPeople(name, sex){
+  var n = baNum(String(name || '?')), d = function(p){ return baDigit(n, p); }, id = 'av' + (++baN);
+  var bg = AV_G[n % 8][0], shirt = AV_G[(n + 3 + d(2)) % 8][1], skin = AVP_SKIN[d(1) % 8], hair = AVP_HAIR[(d(3) + d(4)) % 8], ink = '#2b2540';
+  var k = d(5) % 4, w = sex === 'w', back = w ? AVP_WB[k] : '', front = w ? AVP_WF[k] : AVP_M[k];
+  return '<svg viewBox="0 0 40 40" aria-hidden="true"><mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40"><rect width="40" height="40" rx="20" fill="#fff"/></mask><g mask="url(#'+id+'m)">'
+    + '<rect width="40" height="40" fill="'+bg+'"/>'
+    + (back ? '<path d="'+back+'" fill="'+hair+'"/>' : '')
+    + (w && k === 2 ? '<circle cx="20" cy="7.8" r="3.4" fill="'+hair+'"/>' : '')
+    + '<path d="M6 40c1-7 6.5-10.5 14-10.5S33 33 34 40z" fill="'+shirt+'"/>'
+    + '<path d="M17 23.5h6v5.2c-1 1.2-2 1.8-3 1.8s-2-.6-3-1.8z" fill="'+skin+'"/><path d="M17 25.4c1.8 1.2 4.2 1.2 6 0v-1.9h-6z" fill="'+ink+'" fill-opacity=".12"/>'
+    + '<ellipse cx="20" cy="18" rx="7.1" ry="8" fill="'+skin+'"/>'
+    + '<circle cx="12.9" cy="19" r="1.3" fill="'+skin+'"/><circle cx="27.1" cy="19" r="1.3" fill="'+skin+'"/>'
+    + '<circle cx="17.2" cy="18.6" r=".75" fill="'+ink+'"/><circle cx="22.8" cy="18.6" r=".75" fill="'+ink+'"/>'
+    + '<path d="M18.2 22.2c1.1.9 2.5.9 3.6 0" stroke="'+ink+'" stroke-width=".8" fill="none" stroke-linecap="round"/>'
+    + '<circle cx="15.6" cy="21" r="1.1" fill="#ff8a8a" fill-opacity=".22"/><circle cx="24.4" cy="21" r="1.1" fill="#ff8a8a" fill-opacity=".22"/>'
+    + '<path d="'+front+'" fill="'+hair+'"/>'
+    + (!w && d(7) % 3 === 0 ? '<path d="M13.2 19.6c.4 5 3.2 7.5 6.8 7.5s6.4-2.5 6.8-7.5c-1 2-2.6 2.8-3.6 2.8-.8-1-2-1.4-3.2-1.4s-2.4.4-3.2 1.4c-1 0-2.6-.8-3.6-2.8z" fill="'+hair+'" fill-opacity=".9"/><path d="M18.2 22.6c1.1.8 2.5.8 3.6 0" stroke="'+skin+'" stroke-width=".8" fill="none" stroke-linecap="round"/>' : '')
+    + (w && d(8) % 2 === 0 ? '<circle cx="12.9" cy="21" r=".7" fill="#f2c14e"/><circle cx="27.1" cy="21" r=".7" fill="#f2c14e"/>' : '')
+    + '</g></svg>';
+}
+
 /* ---------- Weitere Avatar-Stile, je Kunde wählbar (c.data.avatar, Standard des Admins: app_settings.avatar) ----------
    Alles aus der Namens-Nummer n (baNum), damit api/avatar.js für Mails dasselbe Bild rechnen kann. Reines SVG mit festen
    Farben, damit es auch auf der Lead-Seite (src/lead/) gleich aussieht. Stile: comic, initials, nebel, nebelAnim, geo, silhouette, glass, glassColor */
-var AV_STYLES = [['comic', 'Comic'], ['initials', 'Initialen'], ['nebel', 'Farbnebel'], ['nebelAnim', 'Farbnebel, bewegt'], ['geo', 'Geometrie'], ['silhouette', 'Silhouette'], ['glass', 'Glas'], ['glassColor', 'Glas, farbig']];
+var AV_STYLES = [['comic', 'Comic'], ['initials', 'Initialen'], ['nebel', 'Farbnebel'], ['nebelAnim', 'Farbnebel, bewegt'], ['geo', 'Geometrie'], ['silhouette', 'Silhouette'], ['glass', 'Glas'], ['glassColor', 'Glas, farbig'], ['people', 'Personen']];
 var AV_P = [['#ebe7ff', '#5b45e0'], ['#e3f0ff', '#1f6fd1'], ['#e2f6ee', '#0b7a53'], ['#fff0e0', '#a85a0c'], ['#ffe9ef', '#bf2f58'], ['#e4f5f7', '#0f6f7d'], ['#f3ecff', '#7a3fd1'], ['#eef0f4', '#3f3f46']];
 var AV_G = [['#c9bfff', '#7b61ff'], ['#bfe0ff', '#3b8df5'], ['#bdeed8', '#14a874'], ['#ffd8ad', '#f59a3c'], ['#ffc2d3', '#f0507a'], ['#cdeef3', '#2aa6b8'], ['#e3d4ff', '#9b6cff'], ['#ffe3c9', '#ff8a5c']];
 function avInitials(name){ var p = String(name || '?').replace(/[^\p{L}\p{N}\s'-]/gu, ' ').trim().split(/\s+/).filter(Boolean); if(!p.length) return '?'; if(/@/.test(name) || p.length === 1) return (p[0][0] || '?').toUpperCase(); return (p[0][0] + p[p.length - 1][0]).toUpperCase(); }
 function avStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
-function avSvg(style, name){
+function avSvg(style, name, sex){
+  if(style === 'people'){ sex = sex || (typeof sexGuess === 'function' ? sexGuess(name) : null); return sex ? avPeople(name, sex) : avSvg(typeof avAlt === 'function' ? avAlt() : 'glass', name); }
   if(!style || style === 'comic') return boringAvatar(name);
   var n = baNum(String(name || '?')), id = 'av' + (++baN), P = AV_P[n % 8], d = function(p){ return baDigit(n, p); };
   var head = '<svg viewBox="0 0 40 40" aria-hidden="true"><mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40"><rect width="40" height="40" rx="20" fill="#fff"/></mask><g mask="url(#'+id+'m)">', foot = '</g></svg>';

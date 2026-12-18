@@ -273,6 +273,16 @@ table.t .sub{color:var(--mut);font-size:var(--fs-12)}
 .ldst button.on::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .ldst button.on[data-st="neu"]{color:var(--brandT)}.ldst button.on[data-st="kontaktiert"]{color:var(--skyT)}.ldst button.on[data-st="angebot"]{color:var(--apriT)}.ldst button.on[data-st="gewonnen"],.ldst button.on[data-st="erledigt"]{color:var(--okT)}.ldst button.on[data-st="verloren"]{color:var(--badT)}
 @media (hover:hover) and (pointer:fine){.ldst button:not(.on):hover{color:var(--ink)}}
+/* Profilbild nach Geschlecht (nur Admin, 10-geschlecht.js) */
+.sxp{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:var(--fs-12);color:var(--mut)}
+.sxl{font-weight:550}
+.sxs{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-pill);background:var(--n100)}
+.sxs button{height:24px;padding:0 10px;border:0;border-radius:var(--r-pill);background:none;color:var(--mut);font:inherit;font-size:var(--fs-12);font-weight:550;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+.sxs button:active{transform:scale(.97)}
+.sxs button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh-md)}
+@media (hover:hover) and (pointer:fine){.sxs button:not(.on):hover{color:var(--ink)}}
+.sxp small{flex-basis:100%;font-size:var(--fs-11)}
+.ldhero .avc svg{transition:opacity var(--dur-fast) var(--ease-out)}
 .ldans{border:1px solid var(--line2);border-radius:var(--r-lg);overflow:hidden}
 .ldans>div{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:14px;padding:11px 14px;font-size:var(--fs-13);line-height:1.45}
 .ldans>div+div{border-top:1px solid var(--line2)}
