@@ -22,10 +22,10 @@ h1{margin:0;font-size:21px;line-height:1.25;letter-spacing:-.018em;font-weight:6
 .acts svg{width:19px;height:19px}
 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cf{margin-top:12px;min-height:52px}
-.go{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;border:0;border-radius:16px;background:var(--ac);color:var(--aci);font-weight:600;font-size:15px;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.go{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;border:0;border-radius:var(--br,16px);background:var(--ac);color:var(--aci);font-weight:600;font-size:15px;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .go svg{width:18px;height:18px;stroke-width:2.2}.go:disabled{opacity:.55}
 .acts a:active,.go:active,.st button:active,.undo:active{transform:scale(.97)}
-.done{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 6px 6px 14px;border-radius:16px;background:var(--okb);color:var(--ok);font-weight:600;font-size:14px;animation:in 260ms var(--ease-out) both}
+.done{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 6px 6px 14px;border-radius:var(--br,16px);background:var(--okb);color:var(--ok);font-weight:600;font-size:14px;animation:in 260ms var(--ease-out) both}
 .done svg{flex:none;width:19px;height:19px;stroke-width:2.4}.done span{display:block;white-space:nowrap;font-weight:400;font-size:12.5px}
 .undo{margin-left:auto;min-height:40px;padding:0 12px;border:0;border-radius:12px;background:none;color:inherit;font-weight:500;font-size:13px;transition:transform 160ms var(--ease-out)}
 section{margin-top:26px}
@@ -53,3 +53,23 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
 @media (max-width:430px){.card{padding:22px 18px}.card.more{padding-top:2px}.tm>div{grid-template-columns:minmax(0,1fr) 30% 56px;gap:10px}.who{gap:12px}.av{width:44px;height:44px}h1{font-size:19px}.total{font-size:15px}}
 @media (max-width:360px){.card{padding:20px 16px}.who .total{display:none}}
 @media (prefers-reduced-motion:reduce){.card.in,.done{animation:fade 180ms ease both}@keyframes fade{from{opacity:0}}*{transition-duration:0s!important}}
+
+/* Als gelesen markiert: Knopf wird zur grünen Zeile, der Haken zeichnet sich, ein weicher Ring läuft aus */
+.done.pop{position:relative;animation:readIn 420ms var(--ease-out) both}
+.done.pop svg path{stroke-dasharray:1;stroke-dashoffset:1;animation:readTick 380ms var(--ease-out) 140ms forwards}
+.done.pop::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 35%,transparent);animation:readRing 900ms var(--ease-out) 220ms both}
+.done.pop>div{animation:readTxt 320ms var(--ease-out) 120ms both}
+@keyframes readIn{0%{transform:scale(.97);background:var(--ac);color:var(--aci)}45%{transform:scale(1.01)}100%{transform:none}}
+@keyframes readTick{to{stroke-dashoffset:0}}
+@keyframes readRing{to{box-shadow:0 0 0 10px color-mix(in srgb,var(--ok) 0%,transparent)}}
+@keyframes readTxt{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.done.pop,.done.pop>div{animation:fade 200ms ease both}.done.pop svg path{animation:none;stroke-dashoffset:0}.done.pop::after{display:none}}
+
+/* Bewertung im Feedback: Sterne füllen sich nacheinander */
+.stars{display:inline-flex;gap:2px;font-size:18px;line-height:1;vertical-align:-2px}
+.stars i{font-style:normal;color:var(--line)}
+.stars i.on{color:#f5b301;animation:star 320ms var(--ease-out) calc(var(--i) * 60ms + 200ms) both}
+@keyframes star{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.rnum{font-weight:700;font-size:18px}.rnum small{font-weight:500;color:var(--mut);font-size:13px}
+.rtx{display:block;margin-top:2px;color:var(--mut);font-size:12.5px;font-weight:400}
+@media (prefers-reduced-motion:reduce){.stars i.on{animation:fade 200ms ease both}}

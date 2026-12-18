@@ -2503,3 +2503,26 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
   .hvc{transform:none}.hvs .f{animation:none}
   .hdone .dck{animation:none;stroke-dashoffset:0}.ttfx-done .hdone .ok::after{animation:none}.ttfx-done .hdone b,.ttfx-done .hdone>span:last-child{animation:fxFade 300ms ease both}
 }
+
+/* Mail-Design in Automationen */
+.mdz{display:grid;gap:8px}
+.mdzr{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px;font-size:var(--fs-13);color:var(--ink2)}
+.mdzr .segf{max-width:280px}
+.mdzc{display:flex;align-items:center;gap:10px}
+.mdzc input[type=color]{width:36px;height:28px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);cursor:pointer}
+
+/* Kundenlink im Lead-Fenster: kurz grüner Haken nach dem Kopieren */
+.ldh [data-ldlink]{transition:color var(--dur-pop) var(--ease-out),background-color var(--dur-pop) var(--ease-out)}
+.ldh [data-ldlink].okd{color:var(--mintT);background:var(--mintS)}
+.ldh [data-ldlink]:active{transform:scale(.97)}
+
+/* Herkunft (src/app/17-herkunft.js): Logo plus Name; schmal nur das Logo */
+.srcc{display:inline-flex;align-items:center;gap:7px;max-width:170px;font-size:var(--fs-13);color:var(--ink2);white-space:nowrap}
+.srcc>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.srci{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:var(--r-sm);background:var(--hover);color:var(--ink2)}
+.srci svg{width:15px;height:15px}
+.srci.k-meta,.srci.k-ig,.srci.k-fb,.srci.k-google,.srci.k-gads,.srci.k-tiktok,.srci.k-li,.srci.k-wa{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.srci.k-direct{color:var(--mut)}
+.lddet b:has(.srci){display:flex;align-items:center;gap:6px}.lddet b .srci{width:18px;height:18px}.lddet b .srci svg{width:13px;height:13px}
+@container (max-width:860px){.ctab .corg .srcc>span:last-child{display:none}.ctab th.corg{font-size:0}.ctab th.corg::after{content:"Quelle";font-size:var(--fs-12)}}
+@container (max-width:560px){.ctab .corg{display:none}}

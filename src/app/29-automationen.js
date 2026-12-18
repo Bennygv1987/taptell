@@ -144,7 +144,8 @@ function autoModal(f, tab){
     }
     var ruleSubject = kind === 'notify' && a.rules.length ? tgl('notify.ruleSubject', c.ruleSubject !== false, 'Passende Regeln im Betreff nennen') : '';
     if(c.format === 'plain') return ruleSubject;
-    return tgl(kind+'.fields', c.fields !== false, 'Antworten anhängen')
+    return (c.customLayout && !card ? '' : designControls(kind))
+      + tgl(kind+'.fields', c.fields !== false, 'Antworten anhängen')
       + tgl(kind+'.total', c.total ?? (c.fields !== false), 'Gesamtpreis anhängen')
       + ruleSubject
       + (card ? '' : tgl(kind+'.customLayout', !!c.customLayout, 'Eigenes HTML-Layout verwenden'))
@@ -154,6 +155,19 @@ function autoModal(f, tab){
         + (kind === 'notify' ? textOption('buttonText','Dashboard-Button','Im Dashboard öffnen') : '') : '')
       + (c.customLayout && !card ? fld('HTML der gesamten E-Mail', '<textarea class="inp" rows="8" data-au="'+kind+'.layoutHtml">'+esc(c.layoutHtml ?? '{{nachricht_html}}')+'</textarea>',
         'Eigene Texte, Links, Bilder und Inline-CSS. Verfügbar sind deine Variablen sowie {{betreff}}, {{nachricht_html}}, {{antworten_html}}, {{preis_html}}'+(kind === 'notify' ? ' und {{lead_html}} für die Buttons ohne Login' : '')+'. Nur eingefügte Bausteine erscheinen.') : '');
+  }
+  /* Design der Mail wie im Funnel-Builder: Button-Farbe, Stil, Form, Hintergrund (TTMail.mailDesign) */
+  function designControls(kind){
+    var c = a[kind], d = c.design || {}, card = kind === 'notify' && c.format === 'card', dz = TTMail.mailDesign(c, f, card);
+    var seg = function(k, opts, cur){ return '<div class="segf">' + opts.map(function(o){ return '<button type="button" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="'+o[0]+'" class="'+(cur === o[0] ? 'on' : '')+'">'+o[1]+'</button>'; }).join('') + '</div>'; };
+    var col = function(k, val, label, def){ return '<div class="mdzc"><input type="color" aria-label="'+label+'" data-au="'+kind+'.design.'+k+'" value="'+esc(val)+'">'
+      + (d[k] ? '<button type="button" class="btn ghost sm" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="">'+def+'</button>' : '<span class="hint" style="margin:0">'+def+'</span>') + '</div>'; };
+    return '<div class="fld mdz"><label>Design</label>'
+      + '<div class="mdzr"><span>Button-Farbe</span>' + col('color', dz.main, 'Button-Farbe', 'Funnel-Farbe') + '</div>'
+      + '<div class="mdzr"><span>Stil</span>' + seg('style', [['voll','Gefüllt'],['weich','Getönt'],['kontur','Kontur']], dz.style) + '</div>'
+      + '<div class="mdzr"><span>Form</span>' + seg('shape', [['eckig','Eckig'],['rund','Rund'],['pille','Pille']], d.shape || '') + '</div>'
+      + '<div class="mdzr"><span>Hintergrund</span>' + col('bg', dz.bg, 'Hintergrund der Mail', 'Hellgrau') + '</div>'
+      + (kind === 'notify' ? '<div class="hint">Gilt auch für die Seite hinter „Lead öffnen“.</div>' : '') + '</div>';
   }
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
   var demoNote = REMOTE ? '' : '<div class="callout" style="margin-bottom:14px">'+I('info')+'<div><b>Demo-Modus:</b> Du kannst alles einrichten und als Vorschau ansehen. Echt versendet wird, sobald TapTell mit Supabase verbunden ist.</div></div>';
@@ -216,7 +230,7 @@ function autoModal(f, tab){
         el.querySelector('#aub').innerHTML = body(); paint();
         if(key){ var n = Array.prototype.filter.call(el.querySelectorAll('input,textarea,select'), function(x){ return ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return x.getAttribute(k); }).join('|') === key; })[0]; if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } } };
       var paint = function(){ var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev')).html; } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
-      var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]]; o[p[p.length-1]] = val; };
+      var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
       var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(); };
       paint();
       /* Editor: speichern, Werkzeugleiste, Emojis, Platzhalter */
@@ -287,6 +301,7 @@ function autoModal(f, tab){
         var b = e.target.closest('[data-a]'); if(!b || !el.contains(b)) return; var act = b.getAttribute('data-a'), i = +b.getAttribute('data-i');
         if(act === 'auList'){ e.stopPropagation(); var path = b.getAttribute('data-path'), id = b.getAttribute('data-id'), arr = (path === 'notify.lists' ? a.notify.lists : []) || []; var ix = arr.indexOf(id); if(ix >= 0) arr.splice(ix, 1); else arr.push(id); a.notify.lists = arr; changed(true); }
         else if(act === 'auRuleAdd'){ var v0 = FP.vars(f).filter(function(x){ return x.type === 'rating'; })[0]; a.rules.push({id:uid(), field:v0 ? v0.key : 'total', op:v0 ? 'lte' : 'gte', value:v0 ? '3' : '3000', to:'', lists:[], label:v0 ? 'Schlechte Bewertung' : 'Großer Auftrag'}); changed(true); }
+        else if(act === 'auDz'){ var kk = b.getAttribute('data-k').split('|'), dd = a[kk[0]].design = a[kk[0]].design || {}, vv = b.getAttribute('data-v'); if(vv) dd[kk[1]] = vv; else delete dd[kk[1]]; changed(true); }
         else if(act === 'auRuleDel'){ a.rules.splice(i, 1); changed(true); }
         else if(act === 'auHookAdd'){ a.webhooks.push({id:uid(), name:'', url:'', active:true, secret:genSecret(), events:['lead.created']}); changed(true); }
         else if(act === 'auHookDel'){ confirmBox('Webhook löschen?', 'Dieser Webhook erhält danach keine Anfragen mehr.', 'Löschen', function(){ a.webhooks.splice(i, 1); changed(true); }, true); }

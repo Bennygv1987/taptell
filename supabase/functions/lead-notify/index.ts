@@ -299,8 +299,17 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     if (to.length) {
       const subject = renderText(a.notify?.subject ?? 'Neue Anfrage: {{funnel}}', vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
       if (a.notify?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
-      const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), await leadToken(admin, a.notify, lead, !!only)), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, feedback: funnelKind(funnel) === 'feedback' });
-      await log('email', to.join(', '), await sendMail(to, subject, message, lead.email || undefined));
+      // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
+      const token = await leadToken(admin, a.notify, lead, !!only);
+      // Admin = Login mit Rolle admin oder eine seiner weiteren Adressen (Meine Daten → profiles.extra_mails)
+      let { data: ads, error: adErr } = await admin.from('profiles').select('email, extra_mails').eq('role', 'admin');
+      if (adErr) ({ data: ads } = await admin.from('profiles').select('email').eq('role', 'admin'));
+      const adm = new Set((ads ?? []).flatMap((p: any) => [p.email, ...splitMails(p.extra_mails)]).map((x: any) => String(x || '').toLowerCase()).filter(Boolean));
+      for (const group of [to.filter((x) => !adm.has(x)), to.filter((x) => adm.has(x))]) {
+        if (!group.length) continue;
+        const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), token, adm.has(group[0])), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, feedback: funnelKind(funnel) === 'feedback' });
+        await log('email', group.join(', '), await sendMail(group, subject, message, lead.email || undefined));
+      }
     }
   }
 

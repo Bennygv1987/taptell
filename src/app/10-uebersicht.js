@@ -149,13 +149,13 @@ function viewHome(){
   var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
   else { LS_CACHE = {}; var hSc = shown.some(function(l){ return !isFb(l); }), hVal = shown.some(function(l){ return +l.total > 0; });
-    h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">Lead-Score</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
+    h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">Lead-Score</th>' : '')+'<th class="corg">Herkunft</th><th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
     + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); var lv = fxOn('live') && LIVE_NEW[l.id] && now - LIVE_NEW[l.id] < 12000; return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since || lv ? ' class="'+(l.createdAt > since ? 'nw' : '')+(lv ? ' lvin' : '')+'"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email || l.phone || '–')+'</small></div></div></td>'
       + ctCellsWide(l)
       + '<td class="hm cans"><span class="csum">'+(sub(l) || '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName || '')+'</small></td>'
       + (hVal ? '<td class="cval r">'+(+l.total > 0 ? fmtMoney(l.total) : '<span class="dim">–</span>')+'</td>' : '')
       + (hSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
-      + '<td class="cwhen">'+whenCell(l, late)+'</td><td class="cst" data-stop>'+stPick(l, isFb(l) ? fbSt(l) : null)+'</td></tr>'; }).join('')
+      + '<td class="corg">'+srcChip(l)+'</td><td class="cwhen">'+whenCell(l, late)+'</td><td class="cst" data-stop>'+stPick(l, isFb(l) ? fbSt(l) : null)+'</td></tr>'; }).join('')
     + '</tbody></table></div>'; }
   h += '</div>';
   h += '<div class="card hneed hrv"><div class="hch"><h2>Braucht dich</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Warten länger als 24 Stunden</p><ul class="htodo">'

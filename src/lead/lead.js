@@ -1,10 +1,11 @@
-/* Lead ohne Login: taptell.de/lead#<schlüssel>, mit „.ok“ am Ende gleich als gelesen markieren.
+/* Lead ohne Login: taptell.de/lead#<schlüssel>. Schon das Öffnen markiert als gelesen, außer mit „.a“ (Mail an den Admin).
+   Mit „.ok“ am Ende gleich als gelesen markieren.
    Mit „.s-gewonnen“ setzt die Seite gleich den Status (Buttons in der Kartenansicht der E-Mail).
    Der Schlüssel steht hinter dem #, er landet also in keinem Server-Protokoll. Daten nur über supabase/lead-link.sql. */
 var C = window.FS_CONFIG || {}, app = document.getElementById('app'), L = null, busy = false;
-var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo)(\.ok|\.s-[a-z]+)?$/), KEY = m && m[1], AUTO = (m && m[2] || '').slice(1), DEMO = KEY === 'demo';
+var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo(?:-b|-f)?)(\.ok|\.a|\.s-[a-z]+)?$/), KEY = m && m[1], AUTO = m ? (m[2] ? m[2].slice(1) : 'open') : '', DEMO = /^demo/.test(KEY || '');
 var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
-var IC = {tel:'<path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>', wa:'<path d="M20 11.800a8 8 0 0 1-11.800 7L4 20l1.200-4.100A8 8 0 1 1 20 11.800z"/>', mail:'<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="m4.500 8 7.500 5 7.500-5"/>', ok:'<path d="m5 12.500 4.500 4.500L19 7.500"/>'};
+var IC = {tel:'<path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>', wa:'<path d="M20 11.800a8 8 0 0 1-11.800 7L4 20l1.200-4.100A8 8 0 1 1 20 11.800z"/>', mail:'<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="m4.500 8 7.500 5 7.500-5"/>', ok:'<path pathLength="1" d="m5 12.500 4.500 4.500L19 7.500"/>'};
 var I = function(n){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; };
 var when = function(t){ return new Date(t).toLocaleString('de-DE', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}).replace(' um ', ', ') + ' Uhr'; };
 var money = function(n){ try{ return new Intl.NumberFormat('de-DE', {style:'currency', currency:L.currency || 'EUR', maximumFractionDigits:0}).format(+n || 0); }catch(e){ return (+n || 0) + ' €'; } };
@@ -41,10 +42,13 @@ function note(t, p){ app.innerHTML = '<div class="card empty in"><h1>' + t + '</
 function confirmHtml(){
   if(L.ask) return '<button class="go" data-do="ask">' + I('ok') + 'Status auf „' + esc(label(L.ask)) + '“ setzen</button>';
   if(L.flash) return '<div class="done" role="status">' + I('ok') + '<div>Status: ' + esc(label(L.status)) + '<span>Gerade geändert</span></div><button class="undo" data-do="back">Rückgängig</button></div>';
-  return L.confirmed_at ? '<div class="done" role="status">' + I('ok') + '<div>Als gelesen markiert<span>' + when(L.confirmed_at) + '</span></div><button class="undo" data-do="undo">Rückgängig</button></div>'
+  var pop = L.pop; L.pop = '';
+  return L.confirmed_at ? '<div class="done' + (pop ? ' pop' : '') + '" role="status">' + I('ok') + '<div>' + (pop === 'open' ? 'Automatisch als gelesen markiert' : 'Als gelesen markiert') + '<span>' + when(L.confirmed_at) + '</span></div><button class="undo" data-do="undo">Rückgängig</button></div>'
     : '<button class="go" data-do="confirm">' + I('ok') + 'Als gelesen markieren</button>';
 }
-function states(){ return L.feedback ? [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']] : [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']]; }
+/* Status-Namen wie im Dashboard: Bewerbungen haben dieselben Werte wie Anfragen, aber eigene Namen (15-bewerber.js) */
+function kind(){ return L.feedback ? 'feedback' : L.kind === 'bewerbung' ? 'bewerbung' : 'anfrage'; }
+function states(){ return L.feedback ? [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']] : kind() === 'bewerbung' ? [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']] : [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']]; }
 function label(id){ var s = states().filter(function(x){ return x[0] === id; })[0]; return s ? s[1] : id; }
 function stHtml(){
   var now = L.feedback && L.status !== 'neu' && L.status !== 'kontaktiert' ? 'erledigt' : L.status || 'neu';
@@ -55,14 +59,18 @@ function view(){
   var b = L.brand || {}, name = L.name || (L.feedback ? 'Anonym' : 'Unbekannt'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
   /* Markenfarbe nur, wenn sich der Knopf damit von der weißen Karte abhebt */
   var lu = /^#[0-9a-f]{6}$/i.test(b.color || '') ? lum(b.color) : -1, rs = document.documentElement.style;
-  if(lu >= 0 && lu < .6){ rs.setProperty('--ac', b.color); rs.setProperty('--aci', lu > .3 ? '#16161a' : '#ffffff'); }
+  /* Selbst gewählte Mail-Farbe gilt immer (Automationen → Design), sonst nur dunkle Markenfarben */
+  if(lu >= 0 && (lu < .6 || b.custom)){ rs.setProperty('--ac', b.color); rs.setProperty('--aci', lu > .45 ? '#16161a' : '#ffffff'); }
+  var br = {eckig:'6px', rund:'14px', pille:'999px'}[b.shape]; if(br) rs.setProperty('--br', br);
   var acts = (L.phone ? '<a href="tel:' + esc(digits(L.phone)) + '">' + I('tel') + 'Anrufen</a><a href="' + esc(wa(L.phone)) + '" target="_blank" rel="noopener noreferrer">' + I('wa') + 'WhatsApp</a>' : '') + (L.email ? '<a href="mailto:' + esc(L.email) + '">' + I('mail') + 'E-Mail</a>' : '');
   var rows = (L.fields || []).filter(function(x){ return x.value || pic(x.image); }).map(function(x){
-    var v = esc(x.value), img = pic(x.image);
+    var v = esc(x.value), img = pic(x.image), rt = x.type === 'rating' && String(x.value).match(/^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+)\s*(?:\((.*)\))?/);
+    /* Bewertung wie im Dashboard: Sterne bis 7, darüber (z. B. 0–10) als Zahl */
+    if(rt){ var rv = +rt[1].replace(',', '.'), rm = +rt[2]; v = rm > 7 ? '<span class="rnum">' + esc(rt[1]) + '<small>/' + rm + '</small></span>' : '<span class="stars" role="img" aria-label="' + esc(rt[1]) + ' von ' + rm + ' Sternen">' + Array.apply(null, Array(rm)).map(function(_, i){ return '<i class="' + (i < Math.round(rv) ? 'on' : '') + '" style="--i:' + i + '">★</i>'; }).join('') + '</span>' + (rt[3] ? '<small class="rtx">' + esc(rt[3]) + '</small>' : ''); }
     if(x.inputType === 'email') v = '<a href="mailto:' + v + '">' + v + '</a>'; else if(x.inputType === 'tel') v = '<a href="tel:' + esc(digits(x.value)) + '">' + v + '</a>';
     return '<div><dt>' + esc(x.label) + '</dt><dd>' + (x.type === 'signature' && img ? '' : v) + (img ? '<img src="' + esc(img) + '" alt="' + (x.type === 'signature' ? 'Unterschrift' : 'Hochgeladenes Bild') + '">' : '') + '</dd></div>'; }).join('');
   var bill = (L.items || []).map(function(x){ return '<div><dt>' + esc(x.label) + (x.detail ? '<small>' + esc(x.detail) + '</small>' : '') + '</dt><dd>' + money(x.amount) + '</dd></div>'; }).join('');
-  document.title = name + ' · ' + (L.feedback ? 'Feedback' : 'Anfrage');
+  document.title = name + ' · ' + {feedback:'Feedback', bewerbung:'Bewerbung', anfrage:'Anfrage'}[kind()];
   app.innerHTML = (DEMO ? '<div class="test">Testansicht mit Beispieldaten. Hier wird nichts gespeichert.</div>' : '')
     + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time></div>'
     + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + avSvg(L.avatar, L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
@@ -75,16 +83,16 @@ function view(){
 }
 /* Sofort anzeigen, bei einem Fehler zurück auf den alten Stand */
 function act(a, st, flash){
-  if(busy) return; busy = true; L.ask = ''; L.flash = flash ? {status:L.status, read:!!L.confirmed_at} : null;
+  if(busy) return; busy = true; L.ask = ''; L.flash = flash === true ? {status:L.status, read:!!L.confirmed_at} : null;
   var old = {status:L.status, confirmed_at:L.confirmed_at}, err = app.querySelector('.msg'); err.classList.remove('on');
-  if(a === 'confirm'){ L.before = L.status; L.confirmed_at = new Date().toISOString(); if((L.status || 'neu') === 'neu') L.status = 'kontaktiert'; }
+  if(a === 'confirm'){ L.pop = flash === 'open' ? 'open' : 'ok'; L.before = L.status; L.confirmed_at = new Date().toISOString(); if((L.status || 'neu') === 'neu') L.status = 'kontaktiert'; }
   if(a === 'undo'){ L.confirmed_at = null; st = st || (L.before && L.status === 'kontaktiert' ? L.before : null); if(st) L.status = st; }
   if(a === 'status'){ L.status = st; if(st !== 'neu' && !L.confirmed_at) L.confirmed_at = new Date().toISOString(); }
   paint();
-  var keep = app.querySelector(a === 'status' ? '[data-st="' + st + '"]' : '.cf button'); if(keep && !flash) keep.focus({preventScroll:true});
+  var keep = app.querySelector(a === 'status' ? '[data-st="' + st + '"]' : '.cf button'); if(keep && flash !== true && flash !== 'open') keep.focus({preventScroll:true});
   call('lead_link_set', {p_action:a, p_status:st || null}).then(function(r){
     if(r.gone) return note('Dieser Link gilt nicht mehr', 'Er ist abgelaufen oder wurde ausgeschaltet. Frag im Betrieb nach einem aktuellen Zugang.');
-    L.status = r.status; L.confirmed_at = r.confirmed_at; paint();
+    var same = L.status === r.status && L.confirmed_at === r.confirmed_at; L.status = r.status; L.confirmed_at = r.confirmed_at; if(!same) paint();
   }).catch(function(){ Object.assign(L, old); paint(); err.textContent = 'Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.'; err.classList.add('on'); }).then(function(){ busy = false; });
 }
 app.addEventListener('click', function(e){
@@ -95,14 +103,15 @@ app.addEventListener('click', function(e){
 });
 /* Aus der Mail heraus: erst markieren, wenn die Seite wirklich bei jemandem auf dem Bildschirm ist. Mail-Scanner rufen Links vorab auf und sollen nichts auslösen. */
 function auto(){
-  if(!AUTO) return; var want = AUTO === 'ok' ? '' : AUTO.slice(2); AUTO = ''; history.replaceState(null, '', location.pathname + '#' + KEY);
+  /* Nach dem ersten Mal gilt der Link wie der des Admins: Neu laden markiert nicht noch einmal (z. B. nach „Rückgängig“) */
+  var open = AUTO === 'open'; if(!AUTO || AUTO === 'a') return; var want = AUTO === 'ok' || open ? '' : AUTO.slice(2); AUTO = ''; history.replaceState(null, '', location.pathname + '#' + KEY + (open ? '.a' : ''));
   if(want){
     if(L.status === want || !states().some(function(s){ return s[0] === want; })) return;
     /* Scanner öffnen gleich nach der Zustellung gern alle Links einer Mail. In den ersten Minuten braucht der Status darum einen Tipp auf der Seite. */
     if(navigator.webdriver || !DEMO && Date.now() - Date.parse(L.created_at) < 18e4){ L.ask = want; paint(); return; }
   }
   if(!want && L.confirmed_at || navigator.webdriver) return;
-  var go = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', go); setTimeout(function(){ if(busy) return; if(want) act('status', want, true); else if(!L.confirmed_at) act('confirm'); }, want ? 500 : 900); };
+  var go = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', go); setTimeout(function(){ if(busy) return; if(want) act('status', want, true); else if(!L.confirmed_at) act('confirm', null, open ? 'open' : ''); }, want ? 500 : 900); };
   document.addEventListener('visibilitychange', go); go();
 }
 function load(){
@@ -114,6 +123,12 @@ function load(){
   }).catch(function(){ note('Gerade keine Verbindung', 'Die Daten konnten nicht geladen werden.'); app.querySelector('.card').insertAdjacentHTML('beforeend', '<button class="go" style="margin-top:20px" id="again">Noch einmal versuchen</button>'); document.getElementById('again').onclick = load; });
 }
 function demo(fn, b){
+  if(fn === 'lead_link_get' && KEY === 'demo-b') return {name:'Lena Hoffmann', email:'lena@beispiel.de', phone:'+49 151 2345678', status:'neu', created_at:new Date(Date.now() - 9e5).toISOString(), confirmed_at:null, funnel:'Azubi Tischler', feedback:false, kind:'bewerbung', brand:{name:'Muster GmbH'},
+    fields:[{label:'Welche Stelle?', value:'Ausbildung Tischler/in'}, {label:'Ab wann?', value:'August 2027'}, {label:'Führerschein', value:'Klasse B'}, {label:'Telefon', value:'+49 151 2345678', inputType:'tel'}, {label:'E-Mail', value:'lena@beispiel.de', inputType:'email'}, {label:'Über dich', value:'Ich baue in meiner Freizeit gern Möbel und habe ein Praktikum in einer Schreinerei gemacht.'}],
+    items:[], details:{origin:'Instagram', ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0', geo:{city:'Bonn', region:'Nordrhein-Westfalen', country:'DE'}, duration:96}};
+  if(fn === 'lead_link_get' && KEY === 'demo-f') return {name:'', email:'', phone:'', status:'neu', created_at:new Date(Date.now() - 36e5).toISOString(), confirmed_at:null, funnel:'Wie war dein Besuch?', feedback:true, kind:'feedback', brand:{name:'Restaurant Muster'},
+    fields:[{label:'Wie zufrieden warst du?', value:'4/5 (Gut)', type:'rating'}, {label:'Was hat dir gefallen?', value:'Essen, Service'}, {label:'Was können wir besser machen?', value:'Etwas längere Wartezeit auf die Getränke.'}],
+    items:[], details:{origin:'Direkt', geo:{city:'Köln', region:'Nordrhein-Westfalen', country:'DE'}, duration:41}};
   if(fn === 'lead_link_get') return {name:'Max Mustermann', email:'max@beispiel.de', phone:'+49 170 1234567', total:12900, status:'neu', created_at:new Date(Date.now() - 6e5).toISOString(), confirmed_at:null, funnel:'Badplaner', feedback:false, currency:'EUR', brand:{name:'Muster GmbH'},
     fields:[{label:'Was planst du?', value:'Neues Bad'}, {label:'Wann soll es losgehen?', value:'So bald wie möglich'}, {label:'Telefon', value:'+49 170 1234567', inputType:'tel'}, {label:'E-Mail', value:'max@beispiel.de', inputType:'email'}, {label:'Nachricht', value:'Wir möchten die Wanne durch eine bodengleiche Dusche ersetzen.'}],
     items:[{label:'Komplettbad', detail:'8 m²', amount:11400}, {label:'Bodengleiche Dusche', amount:1500}],

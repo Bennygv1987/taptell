@@ -31,10 +31,14 @@ function profileModal(target, after){
     + '<div class="fld"><label>E-Mail</label><input class="inp" value="'+esc(target.email || '')+'" disabled><p class="hint">Die Anmelde-E-Mail lässt sich hier nicht ändern.</p></div>'
     + (self ? '<div class="fld"><label>Stil der Profilbilder</label>'+avPicker(avCtx())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt für deine Ansicht und für alle Kunden, die keinen eigenen Stil haben.' : 'Gilt für alle Logins deines Betriebs und für die Mails.')+'</p></div>' : '')
     + (self ? '<div class="fld"><label>Darstellung</label>'+fxPanel(fxOwn())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt nur für deine Ansicht. Für Kunden stellst du es im Kundenfenster ein.' : 'Gilt für alle Logins deines Betriebs.')+'</p></div>' : '')
+    + (self && realAdmin() && !S.as ? '<div class="fld"><label>Meine weiteren Adressen</label><input class="inp" id="pmails" value="" placeholder="ich@firma.de, privat@mail.de"><p class="hint">Bekommen Automationen wie du: Öffnen markiert dort nichts als gelesen.</p></div>' : '')
     + (self ? '<div class="fld"><label>Neues Passwort</label><input class="inp" id="ppw" type="password" autocomplete="new-password" placeholder="Leer lassen, um es zu behalten"></div>' : '');
   modal({title:self ? 'Meine Daten' : (target.name || target.email), sub:self ? (S.user.role === 'admin' ? 'Administrator' : 'Kundenlogin') : 'Login bearbeiten', body:body,
     foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
     onOpen:function(el, close){
+      /* Weitere Adressen des Admins liegen im eigenen Profil (nur für Admins lesbar), nicht in den allgemeinen Einstellungen */
+      var pm = el.querySelector('#pmails'), fill = function(v){ if(pm){ pm.value = pm.defaultValue = v || ''; } };
+      if(pm){ if(REMOTE) sb.from('profiles').select('extra_mails').eq('id', S.user.id).maybeSingle().then(function(r){ if(r.data) fill(r.data.extra_mails); }); else { try{ fill(localStorage.getItem('tt.extraMails')); }catch(x){} } }
       var del = el.querySelector('#pdel'), redraw = function(){ el.querySelector('#ppv').innerHTML = big(); del.hidden = !pic; };
       el.querySelector('#pfile').onchange = function(e){ var f = e.target.files[0]; if(f) readAvatar(f, function(src){ pic = src; redraw(); }); };
       del.onclick = function(){ pic = ''; redraw(); };
@@ -55,7 +59,10 @@ function profileModal(target, after){
         } catch(err){ avPick(el, prev); toast('Konnte den Stil nicht speichern: ' + (err.message || err)); }
       });
       el.querySelector('[data-ok]').onclick = async function(){
-        var name = el.querySelector('#pname').value.trim(), pwI = el.querySelector('#ppw'), pw = pwI ? pwI.value : '';
+        var name = el.querySelector('#pname').value.trim(), pwI = el.querySelector('#ppw'), pw = pwI ? pwI.value : '', mI = el.querySelector('#pmails');
+        if(mI && mI.value !== mI.defaultValue){ var ml = splitMails(mI.value).join(', ');
+          if(REMOTE){ var mr = await sb.from('profiles').update({extra_mails:ml}).eq('id', S.user.id); if(mr.error) return toast(/extra_mails/.test(mr.error.message) ? 'Datenbank-Update fehlt: supabase/lead-link.sql ausführen.' : 'Adressen nicht gespeichert: ' + mr.error.message); }
+          else { try{ localStorage.setItem('tt.extraMails', ml); }catch(x){} } }
         if(pw && pw.length < 8) return toast('Das Passwort braucht mindestens 8 Zeichen.');
         var btn = this; btn.disabled = true;
         try{

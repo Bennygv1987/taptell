@@ -60,16 +60,35 @@ export function renderText(tpl, vars) {
    Nur für die Mail an den Betrieb, nie für die Bestätigung an den Interessenten. */
 const statusOn = (config) => config?.format === 'card' && config.statusBtns !== false;
 export const wantsLeadLink = (config) => !!(config?.leadLink || config?.confirmBtn || statusOn(config));
-export function withLeadLink(vars, config, origin, token) {
+// admin: Link für das Postfach des Admins. „Lead öffnen“ markiert dort nicht als gelesen (src/lead/lead.js, „.a“).
+export function withLeadLink(vars, config, origin, token, admin = false) {
   const v = Object.assign(Object.create(null), vars);
   let base = ''; try { base = new URL(origin).origin; } catch { return v; }
-  if (token && config?.leadLink) v.lead_link = `${base}/lead#${token}`;
+  if (token && config?.leadLink) v.lead_link = `${base}/lead#${token}${admin ? '.a' : ''}`;
   if (token && config?.confirmBtn) v.gelesen_link = `${base}/lead#${token}.ok`;
   if (token && statusOn(config)) v.status_link = `${base}/lead#${token}.s-`;
   return v;
 }
 const leadLinks = (config, vars) => [[vars.lead_link, config.leadText || 'Lead öffnen'], [vars.gelesen_link, config.confirmText || 'Als gelesen markieren']].filter((x) => x[0]);
-const mailButton = (href, label, color, solid) => `<a href="${esc(href)}" style="display:inline-block;${solid ? `background:${esc(color)};color:#fff;border:1px solid ${esc(color)}` : 'background:#ffffff;color:#12141a;border:1px solid #d5d8de'};text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:8px;margin:0 6px 8px 0">${esc(label)}</a>`;
+/* ---------- Design der Mail (Button-Farbe, Form, Stil, Hintergrund), im Dashboard unter Automationen einstellbar ---------- */
+const HEX = /^#[0-9a-f]{6}$/i;
+const mix = (h, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, '0')).join('');
+const darken = (h, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * a).toString(16).padStart(2, '0')).join('');
+export const MAIL_SHAPES = {eckig:6, rund:14, pille:999};
+export function mailDesign(config, funnel, card) {
+  const d = config?.design || {}, raw = HEX.test(d.color || '') ? d.color : funnel?.theme?.primary || '';
+  let main = HEX.test(raw) ? raw.toLowerCase() : card ? '#16161a' : '#1c2e3d';
+  if (!HEX.test(d.color || '') && card && luminance(main) >= .6) main = '#16161a';
+  const lu = luminance(main), ink = lu > .45 ? '#16161a' : '#ffffff';
+  const style = ['kontur', 'weich'].includes(d.style) ? d.style : 'voll';
+  const radius = MAIL_SHAPES[d.shape] ?? (card ? 16 : 8);
+  const tone = lu > .45 ? darken(main, .55) : main;
+  const bg = HEX.test(d.bg || '') ? d.bg : card ? '#f5f5f7' : '#f5f6f8';
+  // Hauptbutton je Stil: [Hintergrund, Text, Rahmen]
+  const solid = style === 'kontur' ? ['#ffffff', tone, main] : style === 'weich' ? [mix(main, .14), tone, mix(main, .14)] : [main, ink, main];
+  return {main, ink, tone, style, radius, bg, solid, light: solid[1] === '#ffffff'};
+}
+const mailButton = (href, label, dz, solid) => { const [b, c, r] = solid ? dz.solid : ['#ffffff', '#12141a', '#d5d8de']; return `<a href="${esc(href)}" style="display:inline-block;background:${b};color:${c};border:1.5px solid ${r};text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:${Math.min(dz.radius, 24)}px;margin:0 6px 8px 0">${esc(label)}</a>`; };
 function assetUrl(src, origin) {
   if (!src) return '';
   try {
@@ -78,8 +97,8 @@ function assetUrl(src, origin) {
   } catch { return ''; }
 }
 
-function mailRender(html, v, primary) {
-  const P = primary || '#18181b';
+function mailRender(html, v, primary, dz) {
+  const P = primary || '#18181b', B = dz ? dz.solid : [P, '#ffffff', P], R = dz ? Math.min(dz.radius, 24) : 8;
   return String(html || '')
     .replace(/<\/?(script|style|iframe|object|embed)[^>]*>/gi, '')
     .replace(/\son\w+="[^"]*"/gi, '')
@@ -89,7 +108,7 @@ function mailRender(html, v, primary) {
     .replace(/<h3>/g, '<h3 style="margin:0 0 8px;font-size:17px;line-height:1.35;color:#12141a">')
     .replace(/<(ul|ol)>/g, '<$1 style="margin:0 0 12px;padding-left:22px;font-size:15px;line-height:1.6;color:#3d424d">')
     .replace(/<hr>/g, '<hr style="border:0;border-top:1px solid #e6e8ec;margin:18px 0">')
-    .replace(/<a data-btn="[^"]*" href="([^"]*)">|<a href="([^"]*)" data-btn="[^"]*">/g, (_m, h1, h2) => `<a href="${h1 || h2}" style="display:inline-block;background:${P};color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:8px;margin:4px 0 12px">`)
+    .replace(/<a data-btn="[^"]*" href="([^"]*)">|<a href="([^"]*)" data-btn="[^"]*">/g, (_m, h1, h2) => `<a href="${h1 || h2}" style="display:inline-block;background:${B[0]};color:${B[1]};border:1.5px solid ${B[2]};text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:${R}px;margin:4px 0 12px">`)
     .replace(/<a href="([^"]*)">/g, `<a href="$1" style="color:${P}">`);
 }
 
@@ -104,8 +123,7 @@ export const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['an
 export const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']];
 export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false, avatar = ''}) {
   let home = 'https://taptell.de'; try { home = new URL(origin).origin; } catch { /* Standard-Adresse */ }
-  const raw = funnel.theme?.primary || '', lu = /^#[0-9a-f]{6}$/i.test(raw) ? luminance(raw) : 1;
-  const main = lu < .6 ? raw : '#16161a', ink = lu < .6 && lu > .3 ? '#16161a' : '#ffffff';
+  const dz = mailDesign(config, funnel, true), main = dz.main;
   const name = lead.name || vars.name || (feedback ? 'Anonym' : 'Unbekannt');
   const st = /^(nebel|nebelAnim|geo|silhouette|glass|glassColor)$/.test(funnel.avatar_style || '') ? funnel.avatar_style : '', no = faceNo(String(lead.name || lead.email || name)), face = avatar || (funnel.avatar_style === 'initials' ? '' : `${home}/av/${no}${st ? '-' + st : ''}.png`);
   const icon = (file, w) => `<img src="${esc(home)}/assets/mail/${file}.png" width="${w}" height="${w}" alt="" style="border:0;width:${w}px;height:${w}px;vertical-align:middle">`;
@@ -118,15 +136,17 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
   const acts = [phone && ['Anrufen', `tel:${phone}`, 'tel'], phone && ['WhatsApp', `https://wa.me/${wa}`, 'wa'], email && ['E-Mail', `mailto:${email}`, 'mail']].filter(Boolean);
   const gap = '<td style="width:8px;font-size:0;line-height:0">&nbsp;</td>';
   const soft = (label, href, ic) => `<td align="center" bgcolor="#f5f5f8" style="background:#f5f5f8;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`;
-  const big = (label, href, solid, read) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px"><tr><td align="center" bgcolor="${solid ? main : '#f5f5f8'}" style="background:${solid ? main : '#f5f5f8'};border-radius:16px"><a href="${esc(href)}" style="display:block;padding:16px 12px;font-size:15px;line-height:20px;font-weight:600;color:${solid ? ink : '#16161a'};text-decoration:none">${read ? icon(solid && ink === '#ffffff' ? 'ok-hell' : 'ok-dunkel', 20) + '&nbsp; ' : ''}${esc(label)}</a></td></tr></table>`;
+  // Ein Button als Zelle: kräftig im gewählten Stil, sonst hellgrau
+  const cell = (label, href, solid, read) => { const [b, c, r] = solid ? dz.solid : ['#f5f5f8', '#16161a', '#f5f5f8']; return `<td align="center" bgcolor="${b}" style="background:${b};border:1.5px solid ${r};border-radius:${dz.radius}px"><a href="${esc(href)}" style="display:block;padding:15px 10px;font-size:15px;line-height:20px;font-weight:600;color:${c};text-decoration:none">${read ? icon(solid && dz.light ? 'ok-hell' : 'ok-dunkel', 20) + '&nbsp; ' : ''}${esc(label)}</a></td>`; };
+  const row = (list, first) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;table-layout:fixed"><tr>${list.map((x, i) => cell(x[1], x[0], first && !i, x[0] === vars.gelesen_link)).join(gap)}</tr></table>`;
   const h2 = (t) => `<div style="padding:26px 0 8px;font-size:12.5px;line-height:18px;color:#65656e">${t}</div>`;
   const line = (i) => (i ? 'border-top:1px solid #ececf0;' : '');
-  // Reihenfolge: gelesen, öffnen, Dashboard. Der erste vorhandene Button ist der kräftige.
+  // „Lead öffnen“ und „Als gelesen markieren“ nebeneinander, der erste ist der kräftige; das Dashboard darunter
   const dash = renderText(config.buttonText ?? 'Im Dashboard öffnen', {...vars, betreff:subject});
-  const links = [[vars.gelesen_link, config.confirmText || 'Als gelesen markieren'], [vars.lead_link, config.leadText || 'Lead öffnen'], [dash && vars.link, dash]].filter((x) => x[0]);
+  const pair = leadLinks(config, vars), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
   const now = lead.status || 'neu';
   const pills = vars.status_link ? (feedback ? FEEDBACK_STATUS : LEAD_STATUS).map(([id, label]) => {
-    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:12px 14px;border-radius:13px;font-size:13px;line-height:18px;font-weight:500;${on ? 'background:#16161a;color:#ffffff' : 'background:#f5f5f8;color:#16161a'};text-decoration:none`;
+    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:12px 14px;border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:500;${on ? 'background:#16161a;color:#ffffff' : 'background:#f5f5f8;color:#16161a'};text-decoration:none`;
     return on ? `<span style="${box}">${label}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${label}</a>`;
   }).join('') : '';
   const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature').map((f, i) => {
@@ -135,10 +155,10 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
   }).join('') : '';
   const items = total ? (lead.data?.items ?? []).map((x, i) => `<tr><td style="${line(i)}padding:11px 12px 11px 0;font-size:13px;line-height:20px;color:#65656e">${esc(x.label)}${x.detail ? `<br><span style="font-size:12px">${esc(x.detail)}</span>` : ''}</td><td align="right" style="${line(i)}padding:11px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;white-space:nowrap">${esc(money(+x.amount, funnel.settings?.currency))}</td></tr>`).join('') : '';
   const when = new Date(lead.created_at ?? Date.now()).toLocaleString('de-DE', {timeZone:'Europe/Berlin', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}).replace(' um ', ', ') + ' Uhr';
-  const body = config.html ?? esc(config.body ?? '').replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main) : '';
+  const body = config.html ?? esc(config.body ?? '').replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main, dz) : '';
   const footer = renderText(config.footerText ?? 'Gesendet mit TapTell', {...vars, betreff:subject});
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}</style></head>
-<body style="margin:0;padding:0;background:#f5f5f7;color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#f5f5f7" style="background:#f5f5f7"><tr><td align="center" style="padding:24px 12px 32px">
+<body style="margin:0;padding:0;background:${dz.bg};color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${dz.bg}" style="background:${dz.bg}"><tr><td align="center" style="padding:24px 12px 32px">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${font}">
 <tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td><td align="right" style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
 ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
@@ -147,7 +167,7 @@ ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 <td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a">${esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
 ${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
 ${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}
-${links.map((x, i) => big(x[1], x[0], !i, x[0] === vars.gelesen_link)).join('')}
+${pair.length ? row(pair, true) : ''}${dashLink.length ? row(dashLink, !pair.length) : ''}
 ${pills ? h2('Status ändern') + `<div style="font-size:0;line-height:0">${pills}</div>` : ''}
 ${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}
 ${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}
@@ -157,7 +177,7 @@ ${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;lin
 }
 
 export function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, origin, subject}) {
-  const p = funnel.theme?.primary || '#1c2e3d';
+  const dz = mailDesign(config, funnel, false), p = dz.main;
   const logo = assetUrl(funnel.theme?.logoImg, origin);
   const images = new Map();
   for (const page of funnel.pages || []) for (const block of page.blocks || []) {
@@ -165,7 +185,7 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
   }
   const defaultBody = kind === 'confirm' ? 'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.' : 'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.';
   const plain = config.body ?? defaultBody;
-  const introHtml = mailRender(config.html ?? esc(plain).replace(/\n/g,'<br>'), vars, p);
+  const introHtml = mailRender(config.html ?? esc(plain).replace(/\n/g,'<br>'), vars, p, dz);
   if (config.fields === false) fields = [];
   if (kind === 'confirm') fields = fields.filter(f => !['email','tel'].includes(f.inputType) && f.type !== 'checkbox');
   const rows = fields.filter((f) => f.value && f.type !== 'signature').map((f) => {
@@ -176,7 +196,7 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
   const answerTable = rows ? `<table width="100%" cellpadding="0" cellspacing="0">${rows}</table>` : '';
   const total = (config.total ?? (config.fields !== false)) ? vars.total : '';
   const totalBlock = total ? `<div style="background:#f5f6f8;border-radius:8px;padding:12px 14px;font-size:14px;color:#3d424d">Gesamt: <b style="color:#12141a">${esc(total)}</b></div>` : '';
-  const leadHtml = kind === 'notify' ? leadLinks(config, vars).map((x, i) => mailButton(x[0], x[1], p, !i)).join('') : '';
+  const leadHtml = kind === 'notify' ? leadLinks(config, vars).map((x, i) => mailButton(x[0], x[1], dz, !i)).join('') : '';
   if (config.customLayout) {
     const slots = {nachricht_html:introHtml, antworten_html:answerTable, preis_html:totalBlock, lead_html:leadHtml};
     let layout = String(config.layoutHtml ?? '{{nachricht_html}}');
@@ -192,8 +212,8 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
   const heading = renderText(config.headingText ?? '{{betreff}}', layoutVars);
   const footer = renderText(config.footerText ?? (kind === 'confirm' ? '{{funnel}}' : 'Gesendet mit TapTell'), layoutVars);
   const button = renderText(config.buttonText ?? 'Im Dashboard öffnen', layoutVars);
-  return `<!doctype html><html><body style="margin:0;background:#f5f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f8;padding:32px 12px"><tr><td align="center">
+  return `<!doctype html><html><body style="margin:0;background:${dz.bg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:${dz.bg};padding:32px 12px"><tr><td align="center">
   <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e6e8ec">
     <tr><td style="height:4px;background:${esc(p)}"></td></tr>
     <tr><td style="padding:28px 32px 8px">${logo && config.showLogo !== false ? `<img src="${esc(logo)}" height="36" alt="" style="display:block;margin-bottom:20px">` : ''}
@@ -201,7 +221,7 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
       <div style="font-size:15px;line-height:1.6;color:#3d424d">${introHtml}</div></td></tr>
     ${answerTable ? `<tr><td style="padding:16px 32px 4px">${answerTable}</td></tr>` : ''}
     ${totalBlock ? `<tr><td style="padding:12px 32px 0">${totalBlock}</td></tr>` : ''}
-    ${kind === 'notify' && (leadHtml || (button && vars.link)) ? `<tr><td style="padding:24px 32px 0">${leadHtml}${button && vars.link ? mailButton(vars.link, button, p, !leadHtml) : ''}</td></tr>` : ''}
+    ${kind === 'notify' && (leadHtml || (button && vars.link)) ? `<tr><td style="padding:24px 32px 0">${leadHtml}${button && vars.link ? mailButton(vars.link, button, dz, !leadHtml) : ''}</td></tr>` : ''}
     ${footer ? `<tr><td style="padding:28px 32px;font-size:12px;color:#9aa0ab">${esc(footer)}</td></tr>` : ''}
   </table></td></tr></table></body></html>`;
 }

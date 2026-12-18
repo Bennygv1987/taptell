@@ -4,8 +4,10 @@
 function meId(){ return (S.user && (S.user.id || S.user.email)) || 'me'; }
 function leadClient(l){ var f = getF(l.funnelId); return f && f.clientId ? clientById(f.clientId) : null; }
 function flameOn(l){ var c = leadClient(l); return !(c && c.data && c.data.noFlame); }
-function isHot(l){ return !isFb(l) && l.status === 'neu' && Date.now() - l.createdAt < 7 * 864e5 && !(l.seen && l.seen[meId()]) && flameOn(l); }
-function markSeen(l){ if(!l || !isHot(l)) return; l.seen = Object.assign({}, l.seen || {}); l.seen[meId()] = Date.now(); save(); }
+/* In der Kundenansicht des Admins (S.as) zählt nur, ob ein Login des Kunden den Lead schon geöffnet hat, nicht das eigene Öffnen */
+function seenHere(l){ var s = l.seen || {}, me = meId(); return S.as ? Object.keys(s).some(function(k){ return k !== me; }) : !!s[me]; }
+function isHot(l){ return !isFb(l) && l.status === 'neu' && Date.now() - l.createdAt < 7 * 864e5 && !seenHere(l) && flameOn(l); }
+function markSeen(l){ if(!l || S.as || !isHot(l)) return; l.seen = Object.assign({}, l.seen || {}); l.seen[meId()] = Date.now(); save(); }
 var FLAME_SVG = '<svg viewBox="0 0 24 30" aria-hidden="true"><defs>'
   + '<linearGradient id="flO" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fl1)"/><stop offset=".55" stop-color="var(--fl2)"/><stop offset="1" stop-color="var(--fl3)"/></linearGradient>'
   + '<linearGradient id="flI" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fl4)"/><stop offset="1" stop-color="var(--fl5)"/></linearGradient></defs>'
@@ -92,4 +94,23 @@ function dashSpend(c, x){
   /* Betrag geändert: Stand auf heute (laufender Monat) bzw. Monatsende setzen */
   if(k === 'v' || k === 'm'){ sp[i].to = spendTo(sp[i].m); var f = x.closest('.spr') && x.closest('.spr').querySelector('[data-sp="to"]'); if(f){ f.value = sp[i].to; f.min = sp[i].m + '-01'; f.max = spendTo(sp[i].m); } }
   save();
+}
+
+/* ---------- Kundenlink: Eingang ohne Login an den Kunden schicken (taptell.de/lead#…, supabase/lead-link.sql → lead_link_new) ----------
+   Jeder Klick erzeugt einen neuen Schlüssel, 90 Tage gültig. Öffnet der Kunde ihn, gilt der Eingang als gelesen. */
+function copyLeadLink(l, btn){
+  if(btn.disabled) return; btn.disabled = true;
+  var base = location.origin, done = function(){ btn.disabled = false; };
+  var get = !REMOTE ? Promise.resolve('demo' + ({bewerbung:'-b', feedback:'-f'}[fKind(getF(l.funnelId))] || '')) : sb.rpc('lead_link_new', {p_lead:l.id}).then(function(r){ if(r.error) throw r.error; return r.data; });
+  var url = get.then(function(t){ return base + '/lead#' + t; });
+  var ok = function(){ toast(REMOTE ? 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.' : 'Demo: Testansicht kopiert. Echte Links gibt es mit Datenbank.'); btn.classList.add('okd'); setTimeout(function(){ btn.classList.remove('okd'); }, 1400); };
+  var fail = function(e){ toast(/lead_link_new|function/.test(String(e && e.message)) ? 'Datenbank-Update fehlt: supabase/lead-link.sql ausführen.' : 'Link konnte nicht erstellt werden: ' + ((e && e.message) || e)); };
+  /* Safari: Zwischenablage nur mit Versprechen direkt im Klick, sonst gilt das Kopieren nach dem Warten nicht mehr als Klick */
+  try{
+    if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+      navigator.clipboard.write([new ClipboardItem({'text/plain':url.then(function(u){ return new Blob([u], {type:'text/plain'}); })})]).then(ok, function(e){ url.then(function(u){ copyText(u, 'Kundenlink kopiert.'); }, fail); }).then(done, done);
+      return;
+    }
+  }catch(e){}
+  url.then(function(u){ copyText(u, 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.'); }, fail).then(done, done);
 }

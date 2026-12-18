@@ -1548,16 +1548,35 @@ function renderText(tpl, vars) {
    Nur für die Mail an den Betrieb, nie für die Bestätigung an den Interessenten. */
 const statusOn = (config) => config?.format === 'card' && config.statusBtns !== false;
 const wantsLeadLink = (config) => !!(config?.leadLink || config?.confirmBtn || statusOn(config));
-function withLeadLink(vars, config, origin, token) {
+// admin: Link für das Postfach des Admins. „Lead öffnen“ markiert dort nicht als gelesen (src/lead/lead.js, „.a“).
+function withLeadLink(vars, config, origin, token, admin = false) {
   const v = Object.assign(Object.create(null), vars);
   let base = ''; try { base = new URL(origin).origin; } catch { return v; }
-  if (token && config?.leadLink) v.lead_link = `${base}/lead#${token}`;
+  if (token && config?.leadLink) v.lead_link = `${base}/lead#${token}${admin ? '.a' : ''}`;
   if (token && config?.confirmBtn) v.gelesen_link = `${base}/lead#${token}.ok`;
   if (token && statusOn(config)) v.status_link = `${base}/lead#${token}.s-`;
   return v;
 }
 const leadLinks = (config, vars) => [[vars.lead_link, config.leadText || 'Lead öffnen'], [vars.gelesen_link, config.confirmText || 'Als gelesen markieren']].filter((x) => x[0]);
-const mailButton = (href, label, color, solid) => `<a href="${esc(href)}" style="display:inline-block;${solid ? `background:${esc(color)};color:#fff;border:1px solid ${esc(color)}` : 'background:#ffffff;color:#12141a;border:1px solid #d5d8de'};text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:8px;margin:0 6px 8px 0">${esc(label)}</a>`;
+/* ---------- Design der Mail (Button-Farbe, Form, Stil, Hintergrund), im Dashboard unter Automationen einstellbar ---------- */
+const HEX = /^#[0-9a-f]{6}$/i;
+const mix = (h, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, '0')).join('');
+const darken = (h, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * a).toString(16).padStart(2, '0')).join('');
+const MAIL_SHAPES = {eckig:6, rund:14, pille:999};
+function mailDesign(config, funnel, card) {
+  const d = config?.design || {}, raw = HEX.test(d.color || '') ? d.color : funnel?.theme?.primary || '';
+  let main = HEX.test(raw) ? raw.toLowerCase() : card ? '#16161a' : '#1c2e3d';
+  if (!HEX.test(d.color || '') && card && luminance(main) >= .6) main = '#16161a';
+  const lu = luminance(main), ink = lu > .45 ? '#16161a' : '#ffffff';
+  const style = ['kontur', 'weich'].includes(d.style) ? d.style : 'voll';
+  const radius = MAIL_SHAPES[d.shape] ?? (card ? 16 : 8);
+  const tone = lu > .45 ? darken(main, .55) : main;
+  const bg = HEX.test(d.bg || '') ? d.bg : card ? '#f5f5f7' : '#f5f6f8';
+  // Hauptbutton je Stil: [Hintergrund, Text, Rahmen]
+  const solid = style === 'kontur' ? ['#ffffff', tone, main] : style === 'weich' ? [mix(main, .14), tone, mix(main, .14)] : [main, ink, main];
+  return {main, ink, tone, style, radius, bg, solid, light: solid[1] === '#ffffff'};
+}
+const mailButton = (href, label, dz, solid) => { const [b, c, r] = solid ? dz.solid : ['#ffffff', '#12141a', '#d5d8de']; return `<a href="${esc(href)}" style="display:inline-block;background:${b};color:${c};border:1.5px solid ${r};text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:${Math.min(dz.radius, 24)}px;margin:0 6px 8px 0">${esc(label)}</a>`; };
 function assetUrl(src, origin) {
   if (!src) return '';
   try {
@@ -1566,8 +1585,8 @@ function assetUrl(src, origin) {
   } catch { return ''; }
 }
 
-function mailRender(html, v, primary) {
-  const P = primary || '#18181b';
+function mailRender(html, v, primary, dz) {
+  const P = primary || '#18181b', B = dz ? dz.solid : [P, '#ffffff', P], R = dz ? Math.min(dz.radius, 24) : 8;
   return String(html || '')
     .replace(/<\/?(script|style|iframe|object|embed)[^>]*>/gi, '')
     .replace(/\son\w+="[^"]*"/gi, '')
@@ -1577,7 +1596,7 @@ function mailRender(html, v, primary) {
     .replace(/<h3>/g, '<h3 style="margin:0 0 8px;font-size:17px;line-height:1.35;color:#12141a">')
     .replace(/<(ul|ol)>/g, '<$1 style="margin:0 0 12px;padding-left:22px;font-size:15px;line-height:1.6;color:#3d424d">')
     .replace(/<hr>/g, '<hr style="border:0;border-top:1px solid #e6e8ec;margin:18px 0">')
-    .replace(/<a data-btn="[^"]*" href="([^"]*)">|<a href="([^"]*)" data-btn="[^"]*">/g, (_m, h1, h2) => `<a href="${h1 || h2}" style="display:inline-block;background:${P};color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:8px;margin:4px 0 12px">`)
+    .replace(/<a data-btn="[^"]*" href="([^"]*)">|<a href="([^"]*)" data-btn="[^"]*">/g, (_m, h1, h2) => `<a href="${h1 || h2}" style="display:inline-block;background:${B[0]};color:${B[1]};border:1.5px solid ${B[2]};text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:${R}px;margin:4px 0 12px">`)
     .replace(/<a href="([^"]*)">/g, `<a href="$1" style="color:${P}">`);
 }
 
@@ -1592,8 +1611,7 @@ const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot',
 const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']];
 function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false, avatar = ''}) {
   let home = 'https://taptell.de'; try { home = new URL(origin).origin; } catch { /* Standard-Adresse */ }
-  const raw = funnel.theme?.primary || '', lu = /^#[0-9a-f]{6}$/i.test(raw) ? luminance(raw) : 1;
-  const main = lu < .6 ? raw : '#16161a', ink = lu < .6 && lu > .3 ? '#16161a' : '#ffffff';
+  const dz = mailDesign(config, funnel, true), main = dz.main;
   const name = lead.name || vars.name || (feedback ? 'Anonym' : 'Unbekannt');
   const st = /^(nebel|nebelAnim|geo|silhouette|glass|glassColor)$/.test(funnel.avatar_style || '') ? funnel.avatar_style : '', no = faceNo(String(lead.name || lead.email || name)), face = avatar || (funnel.avatar_style === 'initials' ? '' : `${home}/av/${no}${st ? '-' + st : ''}.png`);
   const icon = (file, w) => `<img src="${esc(home)}/assets/mail/${file}.png" width="${w}" height="${w}" alt="" style="border:0;width:${w}px;height:${w}px;vertical-align:middle">`;
@@ -1606,15 +1624,17 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   const acts = [phone && ['Anrufen', `tel:${phone}`, 'tel'], phone && ['WhatsApp', `https://wa.me/${wa}`, 'wa'], email && ['E-Mail', `mailto:${email}`, 'mail']].filter(Boolean);
   const gap = '<td style="width:8px;font-size:0;line-height:0">&nbsp;</td>';
   const soft = (label, href, ic) => `<td align="center" bgcolor="#f5f5f8" style="background:#f5f5f8;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`;
-  const big = (label, href, solid, read) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px"><tr><td align="center" bgcolor="${solid ? main : '#f5f5f8'}" style="background:${solid ? main : '#f5f5f8'};border-radius:16px"><a href="${esc(href)}" style="display:block;padding:16px 12px;font-size:15px;line-height:20px;font-weight:600;color:${solid ? ink : '#16161a'};text-decoration:none">${read ? icon(solid && ink === '#ffffff' ? 'ok-hell' : 'ok-dunkel', 20) + '&nbsp; ' : ''}${esc(label)}</a></td></tr></table>`;
+  // Ein Button als Zelle: kräftig im gewählten Stil, sonst hellgrau
+  const cell = (label, href, solid, read) => { const [b, c, r] = solid ? dz.solid : ['#f5f5f8', '#16161a', '#f5f5f8']; return `<td align="center" bgcolor="${b}" style="background:${b};border:1.5px solid ${r};border-radius:${dz.radius}px"><a href="${esc(href)}" style="display:block;padding:15px 10px;font-size:15px;line-height:20px;font-weight:600;color:${c};text-decoration:none">${read ? icon(solid && dz.light ? 'ok-hell' : 'ok-dunkel', 20) + '&nbsp; ' : ''}${esc(label)}</a></td>`; };
+  const row = (list, first) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;table-layout:fixed"><tr>${list.map((x, i) => cell(x[1], x[0], first && !i, x[0] === vars.gelesen_link)).join(gap)}</tr></table>`;
   const h2 = (t) => `<div style="padding:26px 0 8px;font-size:12.5px;line-height:18px;color:#65656e">${t}</div>`;
   const line = (i) => (i ? 'border-top:1px solid #ececf0;' : '');
-  // Reihenfolge: gelesen, öffnen, Dashboard. Der erste vorhandene Button ist der kräftige.
+  // „Lead öffnen“ und „Als gelesen markieren“ nebeneinander, der erste ist der kräftige; das Dashboard darunter
   const dash = renderText(config.buttonText ?? 'Im Dashboard öffnen', {...vars, betreff:subject});
-  const links = [[vars.gelesen_link, config.confirmText || 'Als gelesen markieren'], [vars.lead_link, config.leadText || 'Lead öffnen'], [dash && vars.link, dash]].filter((x) => x[0]);
+  const pair = leadLinks(config, vars), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
   const now = lead.status || 'neu';
   const pills = vars.status_link ? (feedback ? FEEDBACK_STATUS : LEAD_STATUS).map(([id, label]) => {
-    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:12px 14px;border-radius:13px;font-size:13px;line-height:18px;font-weight:500;${on ? 'background:#16161a;color:#ffffff' : 'background:#f5f5f8;color:#16161a'};text-decoration:none`;
+    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:12px 14px;border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:500;${on ? 'background:#16161a;color:#ffffff' : 'background:#f5f5f8;color:#16161a'};text-decoration:none`;
     return on ? `<span style="${box}">${label}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${label}</a>`;
   }).join('') : '';
   const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature').map((f, i) => {
@@ -1623,10 +1643,10 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   }).join('') : '';
   const items = total ? (lead.data?.items ?? []).map((x, i) => `<tr><td style="${line(i)}padding:11px 12px 11px 0;font-size:13px;line-height:20px;color:#65656e">${esc(x.label)}${x.detail ? `<br><span style="font-size:12px">${esc(x.detail)}</span>` : ''}</td><td align="right" style="${line(i)}padding:11px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;white-space:nowrap">${esc(money(+x.amount, funnel.settings?.currency))}</td></tr>`).join('') : '';
   const when = new Date(lead.created_at ?? Date.now()).toLocaleString('de-DE', {timeZone:'Europe/Berlin', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}).replace(' um ', ', ') + ' Uhr';
-  const body = config.html ?? esc(config.body ?? '').replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main) : '';
+  const body = config.html ?? esc(config.body ?? '').replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main, dz) : '';
   const footer = renderText(config.footerText ?? 'Gesendet mit TapTell', {...vars, betreff:subject});
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}</style></head>
-<body style="margin:0;padding:0;background:#f5f5f7;color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#f5f5f7" style="background:#f5f5f7"><tr><td align="center" style="padding:24px 12px 32px">
+<body style="margin:0;padding:0;background:${dz.bg};color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${dz.bg}" style="background:${dz.bg}"><tr><td align="center" style="padding:24px 12px 32px">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${font}">
 <tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td><td align="right" style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
 ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
@@ -1635,7 +1655,7 @@ ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 <td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a">${esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
 ${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
 ${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}
-${links.map((x, i) => big(x[1], x[0], !i, x[0] === vars.gelesen_link)).join('')}
+${pair.length ? row(pair, true) : ''}${dashLink.length ? row(dashLink, !pair.length) : ''}
 ${pills ? h2('Status ändern') + `<div style="font-size:0;line-height:0">${pills}</div>` : ''}
 ${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}
 ${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}
@@ -1645,7 +1665,7 @@ ${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;lin
 }
 
 function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, origin, subject}) {
-  const p = funnel.theme?.primary || '#1c2e3d';
+  const dz = mailDesign(config, funnel, false), p = dz.main;
   const logo = assetUrl(funnel.theme?.logoImg, origin);
   const images = new Map();
   for (const page of funnel.pages || []) for (const block of page.blocks || []) {
@@ -1653,7 +1673,7 @@ function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, or
   }
   const defaultBody = kind === 'confirm' ? 'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.' : 'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.';
   const plain = config.body ?? defaultBody;
-  const introHtml = mailRender(config.html ?? esc(plain).replace(/\n/g,'<br>'), vars, p);
+  const introHtml = mailRender(config.html ?? esc(plain).replace(/\n/g,'<br>'), vars, p, dz);
   if (config.fields === false) fields = [];
   if (kind === 'confirm') fields = fields.filter(f => !['email','tel'].includes(f.inputType) && f.type !== 'checkbox');
   const rows = fields.filter((f) => f.value && f.type !== 'signature').map((f) => {
@@ -1664,7 +1684,7 @@ function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, or
   const answerTable = rows ? `<table width="100%" cellpadding="0" cellspacing="0">${rows}</table>` : '';
   const total = (config.total ?? (config.fields !== false)) ? vars.total : '';
   const totalBlock = total ? `<div style="background:#f5f6f8;border-radius:8px;padding:12px 14px;font-size:14px;color:#3d424d">Gesamt: <b style="color:#12141a">${esc(total)}</b></div>` : '';
-  const leadHtml = kind === 'notify' ? leadLinks(config, vars).map((x, i) => mailButton(x[0], x[1], p, !i)).join('') : '';
+  const leadHtml = kind === 'notify' ? leadLinks(config, vars).map((x, i) => mailButton(x[0], x[1], dz, !i)).join('') : '';
   if (config.customLayout) {
     const slots = {nachricht_html:introHtml, antworten_html:answerTable, preis_html:totalBlock, lead_html:leadHtml};
     let layout = String(config.layoutHtml ?? '{{nachricht_html}}');
@@ -1680,8 +1700,8 @@ function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, or
   const heading = renderText(config.headingText ?? '{{betreff}}', layoutVars);
   const footer = renderText(config.footerText ?? (kind === 'confirm' ? '{{funnel}}' : 'Gesendet mit TapTell'), layoutVars);
   const button = renderText(config.buttonText ?? 'Im Dashboard öffnen', layoutVars);
-  return `<!doctype html><html><body style="margin:0;background:#f5f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f8;padding:32px 12px"><tr><td align="center">
+  return `<!doctype html><html><body style="margin:0;background:${dz.bg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:${dz.bg};padding:32px 12px"><tr><td align="center">
   <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e6e8ec">
     <tr><td style="height:4px;background:${esc(p)}"></td></tr>
     <tr><td style="padding:28px 32px 8px">${logo && config.showLogo !== false ? `<img src="${esc(logo)}" height="36" alt="" style="display:block;margin-bottom:20px">` : ''}
@@ -1689,7 +1709,7 @@ function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, or
       <div style="font-size:15px;line-height:1.6;color:#3d424d">${introHtml}</div></td></tr>
     ${answerTable ? `<tr><td style="padding:16px 32px 4px">${answerTable}</td></tr>` : ''}
     ${totalBlock ? `<tr><td style="padding:12px 32px 0">${totalBlock}</td></tr>` : ''}
-    ${kind === 'notify' && (leadHtml || (button && vars.link)) ? `<tr><td style="padding:24px 32px 0">${leadHtml}${button && vars.link ? mailButton(vars.link, button, p, !leadHtml) : ''}</td></tr>` : ''}
+    ${kind === 'notify' && (leadHtml || (button && vars.link)) ? `<tr><td style="padding:24px 32px 0">${leadHtml}${button && vars.link ? mailButton(vars.link, button, dz, !leadHtml) : ''}</td></tr>` : ''}
     ${footer ? `<tr><td style="padding:28px 32px;font-size:12px;color:#9aa0ab">${esc(footer)}</td></tr>` : ''}
   </table></td></tr></table></body></html>`;
 }
@@ -1704,7 +1724,7 @@ function automationMessage(options) {
   return {html:config.format === 'card' && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
 }
 
-return {LEAD_STATUS, FEEDBACK_STATUS, automationMessage, sampleLead, varsFor, renderText, withLeadLink};})();
+return {LEAD_STATUS, FEEDBACK_STATUS, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();
 var TTReport = (function(){
 // Monatsbericht für Kunden: Zahlen und E-Mail. Gemeinsam genutzt von lead-notify (Versand) und Dashboard (Vorschau).
 const escR = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2234,10 +2254,14 @@ function profileModal(target, after){
     + '<div class="fld"><label>E-Mail</label><input class="inp" value="'+esc(target.email || '')+'" disabled><p class="hint">Die Anmelde-E-Mail lässt sich hier nicht ändern.</p></div>'
     + (self ? '<div class="fld"><label>Stil der Profilbilder</label>'+avPicker(avCtx())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt für deine Ansicht und für alle Kunden, die keinen eigenen Stil haben.' : 'Gilt für alle Logins deines Betriebs und für die Mails.')+'</p></div>' : '')
     + (self ? '<div class="fld"><label>Darstellung</label>'+fxPanel(fxOwn())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt nur für deine Ansicht. Für Kunden stellst du es im Kundenfenster ein.' : 'Gilt für alle Logins deines Betriebs.')+'</p></div>' : '')
+    + (self && realAdmin() && !S.as ? '<div class="fld"><label>Meine weiteren Adressen</label><input class="inp" id="pmails" value="" placeholder="ich@firma.de, privat@mail.de"><p class="hint">Bekommen Automationen wie du: Öffnen markiert dort nichts als gelesen.</p></div>' : '')
     + (self ? '<div class="fld"><label>Neues Passwort</label><input class="inp" id="ppw" type="password" autocomplete="new-password" placeholder="Leer lassen, um es zu behalten"></div>' : '');
   modal({title:self ? 'Meine Daten' : (target.name || target.email), sub:self ? (S.user.role === 'admin' ? 'Administrator' : 'Kundenlogin') : 'Login bearbeiten', body:body,
     foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
     onOpen:function(el, close){
+      /* Weitere Adressen des Admins liegen im eigenen Profil (nur für Admins lesbar), nicht in den allgemeinen Einstellungen */
+      var pm = el.querySelector('#pmails'), fill = function(v){ if(pm){ pm.value = pm.defaultValue = v || ''; } };
+      if(pm){ if(REMOTE) sb.from('profiles').select('extra_mails').eq('id', S.user.id).maybeSingle().then(function(r){ if(r.data) fill(r.data.extra_mails); }); else { try{ fill(localStorage.getItem('tt.extraMails')); }catch(x){} } }
       var del = el.querySelector('#pdel'), redraw = function(){ el.querySelector('#ppv').innerHTML = big(); del.hidden = !pic; };
       el.querySelector('#pfile').onchange = function(e){ var f = e.target.files[0]; if(f) readAvatar(f, function(src){ pic = src; redraw(); }); };
       del.onclick = function(){ pic = ''; redraw(); };
@@ -2258,7 +2282,10 @@ function profileModal(target, after){
         } catch(err){ avPick(el, prev); toast('Konnte den Stil nicht speichern: ' + (err.message || err)); }
       });
       el.querySelector('[data-ok]').onclick = async function(){
-        var name = el.querySelector('#pname').value.trim(), pwI = el.querySelector('#ppw'), pw = pwI ? pwI.value : '';
+        var name = el.querySelector('#pname').value.trim(), pwI = el.querySelector('#ppw'), pw = pwI ? pwI.value : '', mI = el.querySelector('#pmails');
+        if(mI && mI.value !== mI.defaultValue){ var ml = splitMails(mI.value).join(', ');
+          if(REMOTE){ var mr = await sb.from('profiles').update({extra_mails:ml}).eq('id', S.user.id); if(mr.error) return toast(/extra_mails/.test(mr.error.message) ? 'Datenbank-Update fehlt: supabase/lead-link.sql ausführen.' : 'Adressen nicht gespeichert: ' + mr.error.message); }
+          else { try{ localStorage.setItem('tt.extraMails', ml); }catch(x){} } }
         if(pw && pw.length < 8) return toast('Das Passwort braucht mindestens 8 Zeichen.');
         var btn = this; btn.disabled = true;
         try{
@@ -2780,13 +2807,13 @@ function viewHome(){
   var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
   else { LS_CACHE = {}; var hSc = shown.some(function(l){ return !isFb(l); }), hVal = shown.some(function(l){ return +l.total > 0; });
-    h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">Lead-Score</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
+    h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">Lead-Score</th>' : '')+'<th class="corg">Herkunft</th><th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
     + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); var lv = fxOn('live') && LIVE_NEW[l.id] && now - LIVE_NEW[l.id] < 12000; return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since || lv ? ' class="'+(l.createdAt > since ? 'nw' : '')+(lv ? ' lvin' : '')+'"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email || l.phone || '–')+'</small></div></div></td>'
       + ctCellsWide(l)
       + '<td class="hm cans"><span class="csum">'+(sub(l) || '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName || '')+'</small></td>'
       + (hVal ? '<td class="cval r">'+(+l.total > 0 ? fmtMoney(l.total) : '<span class="dim">–</span>')+'</td>' : '')
       + (hSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
-      + '<td class="cwhen">'+whenCell(l, late)+'</td><td class="cst" data-stop>'+stPick(l, isFb(l) ? fbSt(l) : null)+'</td></tr>'; }).join('')
+      + '<td class="corg">'+srcChip(l)+'</td><td class="cwhen">'+whenCell(l, late)+'</td><td class="cst" data-stop>'+stPick(l, isFb(l) ? fbSt(l) : null)+'</td></tr>'; }).join('')
     + '</tbody></table></div>'; }
   h += '</div>';
   h += '<div class="card hneed hrv"><div class="hch"><h2>Braucht dich</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Warten länger als 24 Stunden</p><ul class="htodo">'
@@ -3162,7 +3189,7 @@ function viewContacts(){
   if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Kontakte')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Lead-Score</th>':'')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Lead-Score</th>':'')+'<th class="corg">Herkunft</th><th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       var lv = fxOn('live') && LIVE_NEW[l.id] && Date.now() - LIVE_NEW[l.id] < 12000;
@@ -3173,6 +3200,7 @@ function viewContacts(){
         + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
         + (showVal ? '<td class="cval r">'+(+l.total > 0 ? FP.money(l.total) : '<span class="dim">–</span>')+'</td>' : '')
         + (showSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
+        + '<td class="corg">'+srcChip(l)+'</td>'
         + '<td class="cwhen">'+whenCell(l, late)+'</td>'
         + '<td class="cst" data-stop>'+stPick(l)+'</td></tr>';
     });
@@ -3230,7 +3258,7 @@ function openLead(id, swap){
   fields.forEach(function(x){ var r = rateOf(x); if(r && !rate){ rate = r; rateF = x; } });
   var dn = 0, D = function(){ return ' style="--d:'+(dn++)+'"'; };
   var h = '<div class="ldh"><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
-    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span><button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
+    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
@@ -3265,14 +3293,14 @@ function openLead(id, swap){
   if(fb) h += '<div class="ldsec"'+D()+'><h3>Interne Notizen</h3><form class="fbk-nf"><input class="inp" id="fbnote" autocomplete="off" aria-label="Neue Notiz" placeholder="Notiz hinzufügen …"><button class="btn" type="submit">Hinzufügen</button></form><div class="fbk-nl">'+fbNotesHtml(l)+'</div></div>';
   else h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
   /* Details */
-  var det = [['Eingang', fmtDT(l.createdAt)], ['Herkunft', leadOrg(l)]];
+  var det = [['Eingang', fmtDT(l.createdAt)], ['Herkunft', srcOf(l).l, 'src']];
   if(l.confirmedAt) det.splice(1, 0, ['Als gelesen markiert', fmtDT(l.confirmedAt)]);
   if(l.ab && f) Object.keys(l.ab).forEach(function(id){ var ap = f.pages.filter(function(p){ return p.ab && p.ab.id === id; })[0]; det.push(['A/B-Test', 'Version ' + String(l.ab[id]).toUpperCase() + (ap ? ' · ' + ap.name : '')]); });
   if(leadDev(l)) det.push(['Gerät', leadDev(l)]);
   var loc = leadLoc(l); if(loc) det.push([loc.kind === 'est' ? 'Standort (ungefähr)' : 'Standort', loc.text, 'geo']);
   if(l.durationSec) det.push(['Ausfülldauer', l.durationSec < 90 ? l.durationSec + ' Sek.' : Math.round(l.durationSec / 60) + ' Min.']);
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
-  h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span>'+'</button></div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
+  h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span>'+'</button></div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
   var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
   h += '<div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
   h += '</div></div>';
@@ -3286,6 +3314,7 @@ function openLead(id, swap){
   }
   d.dataset.id = id; if(!d.contains(document.activeElement)) d.focus({preventScroll:true});
   d.querySelector('[data-x]').onclick = function(){ closeLead(); };
+  var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   scoreRingMount(d);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
@@ -3589,8 +3618,10 @@ async function pushHint(home){
 function meId(){ return (S.user && (S.user.id || S.user.email)) || 'me'; }
 function leadClient(l){ var f = getF(l.funnelId); return f && f.clientId ? clientById(f.clientId) : null; }
 function flameOn(l){ var c = leadClient(l); return !(c && c.data && c.data.noFlame); }
-function isHot(l){ return !isFb(l) && l.status === 'neu' && Date.now() - l.createdAt < 7 * 864e5 && !(l.seen && l.seen[meId()]) && flameOn(l); }
-function markSeen(l){ if(!l || !isHot(l)) return; l.seen = Object.assign({}, l.seen || {}); l.seen[meId()] = Date.now(); save(); }
+/* In der Kundenansicht des Admins (S.as) zählt nur, ob ein Login des Kunden den Lead schon geöffnet hat, nicht das eigene Öffnen */
+function seenHere(l){ var s = l.seen || {}, me = meId(); return S.as ? Object.keys(s).some(function(k){ return k !== me; }) : !!s[me]; }
+function isHot(l){ return !isFb(l) && l.status === 'neu' && Date.now() - l.createdAt < 7 * 864e5 && !seenHere(l) && flameOn(l); }
+function markSeen(l){ if(!l || S.as || !isHot(l)) return; l.seen = Object.assign({}, l.seen || {}); l.seen[meId()] = Date.now(); save(); }
 var FLAME_SVG = '<svg viewBox="0 0 24 30" aria-hidden="true"><defs>'
   + '<linearGradient id="flO" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fl1)"/><stop offset=".55" stop-color="var(--fl2)"/><stop offset="1" stop-color="var(--fl3)"/></linearGradient>'
   + '<linearGradient id="flI" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fl4)"/><stop offset="1" stop-color="var(--fl5)"/></linearGradient></defs>'
@@ -3677,6 +3708,25 @@ function dashSpend(c, x){
   /* Betrag geändert: Stand auf heute (laufender Monat) bzw. Monatsende setzen */
   if(k === 'v' || k === 'm'){ sp[i].to = spendTo(sp[i].m); var f = x.closest('.spr') && x.closest('.spr').querySelector('[data-sp="to"]'); if(f){ f.value = sp[i].to; f.min = sp[i].m + '-01'; f.max = spendTo(sp[i].m); } }
   save();
+}
+
+/* ---------- Kundenlink: Eingang ohne Login an den Kunden schicken (taptell.de/lead#…, supabase/lead-link.sql → lead_link_new) ----------
+   Jeder Klick erzeugt einen neuen Schlüssel, 90 Tage gültig. Öffnet der Kunde ihn, gilt der Eingang als gelesen. */
+function copyLeadLink(l, btn){
+  if(btn.disabled) return; btn.disabled = true;
+  var base = location.origin, done = function(){ btn.disabled = false; };
+  var get = !REMOTE ? Promise.resolve('demo' + ({bewerbung:'-b', feedback:'-f'}[fKind(getF(l.funnelId))] || '')) : sb.rpc('lead_link_new', {p_lead:l.id}).then(function(r){ if(r.error) throw r.error; return r.data; });
+  var url = get.then(function(t){ return base + '/lead#' + t; });
+  var ok = function(){ toast(REMOTE ? 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.' : 'Demo: Testansicht kopiert. Echte Links gibt es mit Datenbank.'); btn.classList.add('okd'); setTimeout(function(){ btn.classList.remove('okd'); }, 1400); };
+  var fail = function(e){ toast(/lead_link_new|function/.test(String(e && e.message)) ? 'Datenbank-Update fehlt: supabase/lead-link.sql ausführen.' : 'Link konnte nicht erstellt werden: ' + ((e && e.message) || e)); };
+  /* Safari: Zwischenablage nur mit Versprechen direkt im Klick, sonst gilt das Kopieren nach dem Warten nicht mehr als Klick */
+  try{
+    if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+      navigator.clipboard.write([new ClipboardItem({'text/plain':url.then(function(u){ return new Blob([u], {type:'text/plain'}); })})]).then(ok, function(e){ url.then(function(u){ copyText(u, 'Kundenlink kopiert.'); }, fail); }).then(done, done);
+      return;
+    }
+  }catch(e){}
+  url.then(function(u){ copyText(u, 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.'); }, fail).then(done, done);
 }
 /* ---------- Besuch hinter einem Kontakt: Gerät, ungefährer Ort, Zeit pro Seite ---------- */
 var UA_DEMO = ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/22B83 Instagram 360.0', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'];
@@ -3865,12 +3915,13 @@ function viewBewerber(){
     + '<label class="search">'+I('search')+'<input id="bwq" placeholder="Name, Telefon, Antwort …" value="'+esc(S.bw.q)+'"></label></div>';
   if(!ls.length) h += '<div class="hempty">'+I('userPlus', 22)+'<b>'+(AL.length ? 'Nichts gefunden' : 'Noch keine Bewerbungen')+'</b><span>'+(AL.length ? 'Für diese Auswahl gibt es keine Bewerbungen. Probier einen anderen Filter.' : 'Stell bei einem Funnel unter „Funnel“ die Art auf „Bewerbungen“. Eingänge landen dann hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th>Bewerber</th><th class="hm cans">Kurzprofil</th><th class="hm">Lebenslauf</th><th>Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th>Bewerber</th><th class="hm cans">Kurzprofil</th><th class="hm">Lebenslauf</th><th class="corg">Herkunft</th><th>Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var tags = bwTags(l), fl = bwFiles(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+avatar(l.name || l.email)+'<div><b>'+esc(l.name || 'Unbekannt')+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(l.phone || l.email || '–')+'</small></div></div></td>'
         + '<td class="hm cans">'+(tags.length ? '<span class="bwtags">'+tags.map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>' : '<span class="dim">–</span>')+'</td>'
         + '<td class="hm"'+(fl.length && fl[0].file ? ' data-stop' : '')+'>'+(fl.length ? (fl[0].file ? '<button type="button" class="bwcv" data-a="lfile" data-p="'+esc(fl[0].file)+'" title="'+esc(fl[0].value)+' öffnen">' : '<span class="bwcv" title="'+esc(fl[0].value)+'">')+(fl[0].image ? '<i style="background-image:url(&quot;'+fl[0].image+'&quot;)"></i>' : I('clip', 13))+'<span>'+esc(fl[0].value)+'</span>'+(fl[0].file ? '</button>' : '</span>') : '<span class="dim">–</span>')+'</td>'
+        + '<td class="corg">'+srcChip(l)+'</td>'
         + '<td data-stop>'+stPick(l)+'<small class="hwhen'+(late ? ' late' : '')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
     });
     h += '</tbody></table></div>';
@@ -4488,6 +4539,41 @@ function hvcInit(){
 
 /* 7: Häkchen, das sich zeichnet */
 function doneIcon(){ return fxOn('done') ? '<svg viewBox="0 0 24 24" class="dck" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>' : I('check', 22); }
+/* ---------- Herkunft eines Eingangs mit Icon: Meta-Anzeige, Instagram, Facebook, Google, TikTok, QR-Code, Direkt …
+   Quelle: Link-Parameter (l.utm), die Seite davor (l.src) und der Browser (l.userAgent, z. B. In-App-Browser von Instagram).
+   Markenlogos als eigene, vereinfachte SVGs in den Markenfarben; alles andere über die normalen Icons. */
+var SRC_LOGO = {
+  meta:'<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="srcMeta" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0064e0"/><stop offset="1" stop-color="#0082fb"/></linearGradient></defs><path d="M4.2 15.6c0-3.6 1.7-7.4 4.1-7.4 2.1 0 3.3 2.3 4.6 4.6 1.2 2.1 2.4 4.1 4 4.1 1.4 0 2.6-1.2 2.6-3.4 0-3.1-1.5-5.4-3.2-5.4-1.5 0-2.7 1.6-4 3.8-1.4 2.3-2.6 4.8-4.8 4.8-1.8 0-3.3-1.2-3.3-3.1z" fill="none" stroke="url(#srcMeta)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  instagram:'<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="srcIg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".65" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="url(#srcIg)"/><rect x="6.5" y="6.5" width="11" height="11" rx="3.4" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.3" cy="7.7" r="1" fill="#fff"/></svg>',
+  facebook:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#0866ff"/><path d="M13.2 21.9v-7h2.4l.4-2.8h-2.8v-1.8c0-.8.3-1.4 1.4-1.4h1.5V6.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.6 1.3-3.6 3.7v2.1H7.9v2.8h2.4v7" fill="#fff"/></svg>',
+  google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285f4"/><path d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34a853"/><path d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9z" fill="#fbbc05"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z" fill="#ea4335"/></svg>',
+  tiktok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 3h2.9c.2 1.9 1.6 3.4 3.5 3.6v2.9a6.8 6.8 0 0 1-3.5-1.1v6.4a5.6 5.6 0 1 1-5.6-5.6h.5v3a2.6 2.6 0 1 0 2.2 2.6z" fill="#111"/><path d="M13.4 3.8h1.6M19.8 7.4v1.3" stroke="#25f4ee" stroke-width="1" fill="none"/></svg>',
+  linkedin:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3.5" fill="#0a66c2"/><path d="M7 10v7M7 7.2v.1M11 17v-4.2c0-1.6 1-2.8 2.5-2.8S16 11 16 12.8V17M11 10v7" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',
+  whatsapp:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.4 9.4 0 0 0-8.1 14.2L2.6 21.4l4.8-1.3A9.4 9.4 0 1 0 12 2.5z" fill="#25d366"/><path d="M8.6 7.6c.3-.6.6-.6.9-.6h.6c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .6l-.6.8c-.1.2-.2.4 0 .6.9 1.5 2 2.4 3.4 3 .2.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.4 0 .5-.2 1.3-.9 1.7-.6.4-1.6.6-3.2 0-1.9-.7-3.6-2.3-4.6-3.9-.9-1.5-.9-2.6-.3-3.7z" fill="#fff"/></svg>'
+};
+function srcOf(l){
+  var u = l.utm || {}, s = String(u.utm_source || '').toLowerCase(), md = String(u.utm_medium || '').toLowerCase(), ref = String(l.src || '').toLowerCase(), ua = String(l.userAgent || '');
+  var paid = /paid|cpc|ppc|^ad|ads|anzeige|sponsor|cpm/.test(md) || !!(u.ad_id || u.adset_id || u.campaign_id || u.fb_ad_id || u.utm_id);
+  var meta = /^(fb|ig|meta|facebook|instagram|an|msg|messenger)$|facebook|instagram|meta/.test(s) || !!u.fbclid;
+  if(u.ref) return {k:'qr', l:leadOrigin(l) || 'QR-Code & NFC', ic:I('qr', 14)};
+  if(paid && meta) return {k:'meta', l:'Meta-Anzeige', logo:'meta'};
+  if(u.gclid || u.gbraid || u.wbraid || paid && /google/.test(s)) return {k:'gads', l:'Google-Anzeige', logo:'google'};
+  if(paid && /tiktok/.test(s)) return {k:'tiktok', l:'TikTok-Anzeige', logo:'tiktok'};
+  if(/^ig$|insta/.test(s) || /instagram/.test(ref) || /Instagram/.test(ua)) return {k:'ig', l:/bio/.test(String(u.utm_content || '').toLowerCase()) ? 'Instagram-Bio' : 'Instagram', logo:'instagram'};
+  if(/^fb$|facebook/.test(s) || /facebook|fb\.com|fb\.me/.test(ref) || /FBAN|FBAV|FB_IAB/.test(ua) || u.fbclid) return {k:'fb', l:'Facebook', logo:'facebook'};
+  if(/tiktok/.test(s + ref) || /musical_ly|BytedanceWebview|TikTok/i.test(ua)) return {k:'tiktok', l:'TikTok', logo:'tiktok'};
+  if(/linkedin|lnkd/.test(s + ref) || /LinkedInApp/.test(ua)) return {k:'li', l:'LinkedIn', logo:'linkedin'};
+  if(/whatsapp|^wa$/.test(s) || /whatsapp|wa\.me/.test(ref) || /WhatsApp/.test(ua)) return {k:'wa', l:'WhatsApp', logo:'whatsapp'};
+  if(/google/.test(s + ref)) return {k:'google', l:'Google', logo:'google'};
+  if(/mail|newsletter/.test(s + md)) return {k:'mail', l:'E-Mail', ic:I('mail', 14)};
+  if(s && s !== 'direkt') return {k:'web', l:s.charAt(0).toUpperCase() + s.slice(1, 30), ic:I('globe', 14)};
+  if(ref && ref !== 'direkt' && !/taptell/.test(ref)) return {k:'web', l:ref.replace(/^www\./, '').slice(0, 30), ic:I('globe', 14)};
+  return {k:'direct', l:'Direkt', ic:I('link', 14)};
+}
+/* Verläufe brauchen je Icon eine eigene ID, sonst fehlen sie, sobald das erste Icon versteckt ist */
+var SRC_N = 0;
+function srcIcon(o){ var n = ++SRC_N; return '<span class="srci k-'+o.k+'">'+(o.logo ? SRC_LOGO[o.logo].replace(/src(Meta|Ig)/g, '$&'+n) : o.ic)+'</span>'; }
+function srcChip(l){ var o = srcOf(l); return '<span class="srcc" title="Herkunft: '+esc(o.l)+'">'+srcIcon(o)+'<span>'+esc(o.l)+'</span></span>'; }
 /* ---------- Smart Analytics: Verlauf pro Seite mit Miniaturen, Seitendetails und Empfehlungen ----------
    Daten aus funnel_flow (supabase/smart-analytics.sql). Ohne die Datei: Erreicht, Absprung und Zeit aus funnel_insights.
    Im Demo-Modus erzeugt flowDemo gleichbleibende Beispielzahlen. */
@@ -7631,7 +7717,8 @@ function autoModal(f, tab){
     }
     var ruleSubject = kind === 'notify' && a.rules.length ? tgl('notify.ruleSubject', c.ruleSubject !== false, 'Passende Regeln im Betreff nennen') : '';
     if(c.format === 'plain') return ruleSubject;
-    return tgl(kind+'.fields', c.fields !== false, 'Antworten anhängen')
+    return (c.customLayout && !card ? '' : designControls(kind))
+      + tgl(kind+'.fields', c.fields !== false, 'Antworten anhängen')
       + tgl(kind+'.total', c.total ?? (c.fields !== false), 'Gesamtpreis anhängen')
       + ruleSubject
       + (card ? '' : tgl(kind+'.customLayout', !!c.customLayout, 'Eigenes HTML-Layout verwenden'))
@@ -7641,6 +7728,19 @@ function autoModal(f, tab){
         + (kind === 'notify' ? textOption('buttonText','Dashboard-Button','Im Dashboard öffnen') : '') : '')
       + (c.customLayout && !card ? fld('HTML der gesamten E-Mail', '<textarea class="inp" rows="8" data-au="'+kind+'.layoutHtml">'+esc(c.layoutHtml ?? '{{nachricht_html}}')+'</textarea>',
         'Eigene Texte, Links, Bilder und Inline-CSS. Verfügbar sind deine Variablen sowie {{betreff}}, {{nachricht_html}}, {{antworten_html}}, {{preis_html}}'+(kind === 'notify' ? ' und {{lead_html}} für die Buttons ohne Login' : '')+'. Nur eingefügte Bausteine erscheinen.') : '');
+  }
+  /* Design der Mail wie im Funnel-Builder: Button-Farbe, Stil, Form, Hintergrund (TTMail.mailDesign) */
+  function designControls(kind){
+    var c = a[kind], d = c.design || {}, card = kind === 'notify' && c.format === 'card', dz = TTMail.mailDesign(c, f, card);
+    var seg = function(k, opts, cur){ return '<div class="segf">' + opts.map(function(o){ return '<button type="button" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="'+o[0]+'" class="'+(cur === o[0] ? 'on' : '')+'">'+o[1]+'</button>'; }).join('') + '</div>'; };
+    var col = function(k, val, label, def){ return '<div class="mdzc"><input type="color" aria-label="'+label+'" data-au="'+kind+'.design.'+k+'" value="'+esc(val)+'">'
+      + (d[k] ? '<button type="button" class="btn ghost sm" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="">'+def+'</button>' : '<span class="hint" style="margin:0">'+def+'</span>') + '</div>'; };
+    return '<div class="fld mdz"><label>Design</label>'
+      + '<div class="mdzr"><span>Button-Farbe</span>' + col('color', dz.main, 'Button-Farbe', 'Funnel-Farbe') + '</div>'
+      + '<div class="mdzr"><span>Stil</span>' + seg('style', [['voll','Gefüllt'],['weich','Getönt'],['kontur','Kontur']], dz.style) + '</div>'
+      + '<div class="mdzr"><span>Form</span>' + seg('shape', [['eckig','Eckig'],['rund','Rund'],['pille','Pille']], d.shape || '') + '</div>'
+      + '<div class="mdzr"><span>Hintergrund</span>' + col('bg', dz.bg, 'Hintergrund der Mail', 'Hellgrau') + '</div>'
+      + (kind === 'notify' ? '<div class="hint">Gilt auch für die Seite hinter „Lead öffnen“.</div>' : '') + '</div>';
   }
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
   var demoNote = REMOTE ? '' : '<div class="callout" style="margin-bottom:14px">'+I('info')+'<div><b>Demo-Modus:</b> Du kannst alles einrichten und als Vorschau ansehen. Echt versendet wird, sobald TapTell mit Supabase verbunden ist.</div></div>';
@@ -7703,7 +7803,7 @@ function autoModal(f, tab){
         el.querySelector('#aub').innerHTML = body(); paint();
         if(key){ var n = Array.prototype.filter.call(el.querySelectorAll('input,textarea,select'), function(x){ return ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return x.getAttribute(k); }).join('|') === key; })[0]; if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } } };
       var paint = function(){ var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev')).html; } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
-      var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]]; o[p[p.length-1]] = val; };
+      var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
       var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(); };
       paint();
       /* Editor: speichern, Werkzeugleiste, Emojis, Platzhalter */
@@ -7774,6 +7874,7 @@ function autoModal(f, tab){
         var b = e.target.closest('[data-a]'); if(!b || !el.contains(b)) return; var act = b.getAttribute('data-a'), i = +b.getAttribute('data-i');
         if(act === 'auList'){ e.stopPropagation(); var path = b.getAttribute('data-path'), id = b.getAttribute('data-id'), arr = (path === 'notify.lists' ? a.notify.lists : []) || []; var ix = arr.indexOf(id); if(ix >= 0) arr.splice(ix, 1); else arr.push(id); a.notify.lists = arr; changed(true); }
         else if(act === 'auRuleAdd'){ var v0 = FP.vars(f).filter(function(x){ return x.type === 'rating'; })[0]; a.rules.push({id:uid(), field:v0 ? v0.key : 'total', op:v0 ? 'lte' : 'gte', value:v0 ? '3' : '3000', to:'', lists:[], label:v0 ? 'Schlechte Bewertung' : 'Großer Auftrag'}); changed(true); }
+        else if(act === 'auDz'){ var kk = b.getAttribute('data-k').split('|'), dd = a[kk[0]].design = a[kk[0]].design || {}, vv = b.getAttribute('data-v'); if(vv) dd[kk[1]] = vv; else delete dd[kk[1]]; changed(true); }
         else if(act === 'auRuleDel'){ a.rules.splice(i, 1); changed(true); }
         else if(act === 'auHookAdd'){ a.webhooks.push({id:uid(), name:'', url:'', active:true, secret:genSecret(), events:['lead.created']}); changed(true); }
         else if(act === 'auHookDel'){ confirmBox('Webhook löschen?', 'Dieser Webhook erhält danach keine Anfragen mehr.', 'Löschen', function(){ a.webhooks.splice(i, 1); changed(true); }, true); }

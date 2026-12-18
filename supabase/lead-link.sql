@@ -10,6 +10,10 @@ create table if not exists public.lead_links (
   expires_at timestamptz not null default now() + interval '90 days'
 );
 create index if not exists lead_links_lead on public.lead_links (lead_id);
+-- manual: vom Admin im Dashboard erzeugt („Kundenlink kopieren“), gilt unabhängig von den Mail-Schaltern des Funnels
+alter table public.lead_links add column if not exists manual boolean not null default false;
+-- Weitere eigene Adressen des Admins (Meine Daten): bekommen Automationen mit Admin-Link (Öffnen markiert nicht als gelesen)
+alter table public.profiles add column if not exists extra_mails text;
 alter table public.lead_links enable row level security; -- keine Regeln: nur der Server legt Links an
 revoke all on public.lead_links from anon, authenticated;
 
@@ -28,9 +32,32 @@ create or replace function public.lead_link_find(p_token text) returns text
 language sql stable security definer set search_path = public as $$
   select l.id from lead_links k join leads l on l.id = k.lead_id join funnels f on f.id = l.funnel_id
   where p_token ~ '^[0-9a-f]{64}$' and k.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex') and k.expires_at > now()
-    and ('true' in (f.settings#>>'{automation,notify,leadLink}', f.settings#>>'{automation,notify,confirmBtn}')
+    and (k.manual or 'true' in (f.settings#>>'{automation,notify,leadLink}', f.settings#>>'{automation,notify,confirmBtn}')
       or (f.settings#>>'{automation,notify,format}' = 'card' and coalesce(f.settings#>>'{automation,notify,statusBtns}', 'true') <> 'false')); -- Status-Buttons der Kartenansicht
 $$;
+
+-- Art des Eingangs für die Lead-Seite: anfrage, feedback oder bewerbung (Status-Namen wie im Dashboard)
+create or replace function public.lead_link_kind(f public.funnels) returns text
+language sql immutable set search_path = public as $$
+  select case
+    when lead_link_feedback(f) then 'feedback'
+    when f.settings->>'kind' = 'bewerbung' then 'bewerbung'
+    when f.settings->>'kind' in ('anfrage','bericht') then 'anfrage'
+    when lower(coalesce(f.settings->>'template','') || ' ' || coalesce(f.name,'')) ~ 'recruit|azubi|pflege|bewerb|job|karriere' then 'bewerbung'
+    else 'anfrage' end;
+$$;
+
+-- Kundenlink aus dem Dashboard: nur Admins, neuer Schlüssel je Aufruf (die Datenbank kennt nur die Prüfsumme)
+create or replace function public.lead_link_new(p_lead text) returns text
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare t text;
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'admin') then raise exception 'Keine Berechtigung'; end if;
+  if not exists (select 1 from leads where id = p_lead) then raise exception 'Eingang nicht gefunden'; end if;
+  t := encode(gen_random_bytes(32), 'hex');
+  insert into lead_links (token_hash, lead_id, manual) values (encode(sha256(convert_to(t, 'UTF8')), 'hex'), p_lead, true);
+  return t;
+end $$;
 
 -- Details wie im Dashboard („Details“, „Zeit pro Seite“), schon ausgewertet: keine Notizen, keine Werbe-Kennungen, keine Seitenadresse
 create or replace function public.lead_link_details(l public.leads, f public.funnels) returns jsonb
@@ -41,10 +68,15 @@ language sql stable set search_path = public as $$
   select jsonb_strip_nulls(jsonb_build_object(
     'origin', (select case
         when jsonb_typeof(d->'utm'->'ref') = 'string' and d->'utm'->>'ref' <> '' then coalesce((select c->>'name' from jsonb_array_elements(case when jsonb_typeof(f.settings#>'{codes,items}') = 'array' then f.settings#>'{codes,items}' else '[]'::jsonb end) c where c->>'ref' = d->'utm'->>'ref' limit 1), d->'utm'->>'ref')
-        when coalesce(d->'utm'->>'utm_source', '') = '' then 'Direkt'
-        when d->'utm' ? 'fbclid' or lower(d->'utm'->>'utm_source') ~ 'insta|facebook|meta|fb' then 'Social Media'
-        when d->'utm' ? 'gclid' or lower(d->'utm'->>'utm_source') ~ 'google' then 'Google'
-        else initcap(left(d->'utm'->>'utm_source', 40)) end from d),
+        -- gleiche Einordnung wie srcOf in src/app/17-herkunft.js
+        when (lower(coalesce(d->'utm'->>'utm_medium', '')) ~ 'paid|cpc|ppc|^ad|ads|anzeige|sponsor|cpm' or d->'utm' ?| array['ad_id','adset_id','campaign_id','fb_ad_id','utm_id'])
+          and (lower(coalesce(d->'utm'->>'utm_source', '')) ~ '^(fb|ig|meta|an|msg)$|facebook|instagram|meta' or d->'utm' ? 'fbclid') then 'Meta-Anzeige'
+        when d->'utm' ?| array['gclid','gbraid','wbraid'] then 'Google-Anzeige'
+        when lower(coalesce(d->'utm'->>'utm_source', '')) ~ '^ig$|insta' or lower(coalesce(d->>'src', '')) ~ 'instagram' or coalesce(d->>'userAgent', '') ~ 'Instagram' then 'Instagram'
+        when lower(coalesce(d->'utm'->>'utm_source', '')) ~ '^fb$|facebook' or lower(coalesce(d->>'src', '')) ~ 'facebook|fb\.' or coalesce(d->>'userAgent', '') ~ 'FBAN|FBAV' or d->'utm' ? 'fbclid' then 'Facebook'
+        when lower(coalesce(d->'utm'->>'utm_source', '') || ' ' || coalesce(d->>'src', '')) ~ 'google' then 'Google'
+        when coalesce(d->'utm'->>'utm_source', '') <> '' and lower(d->'utm'->>'utm_source') <> 'direkt' then initcap(left(d->'utm'->>'utm_source', 40))
+        else 'Direkt' end from d),
     'ua', (select left(nullif(d->>'userAgent', ''), 300) from d),
     'geo', (select case when jsonb_typeof(d->'geo') = 'object' then jsonb_build_object('city', left(d->'geo'->>'city', 60), 'region', left(d->'geo'->>'region', 60), 'country', left(d->'geo'->>'country', 4)) end from d),
     'duration', (select case when d->>'durationSec' ~ '^\d{1,7}(\.\d+)?$' then round((d->>'durationSec')::numeric) end from d),
@@ -67,9 +99,9 @@ begin
   select * into f from funnels where id = l.funnel_id;
   return jsonb_build_object(
     'name', l.name, 'email', l.email, 'phone', l.phone, 'total', l.total, 'status', l.status, 'created_at', l.created_at, 'confirmed_at', l.confirmed_at, 'details', lead_link_details(l, f),
-    'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f),
+    'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f), 'kind', lead_link_kind(f),
     'avatar', coalesce((select c.data->>'avatar' from clients c where c.id = f.client_id), (select data->>'avatar' from app_settings where id = 1)), 'currency', coalesce(f.settings->>'currency', 'EUR'),
-    'brand', jsonb_build_object('name', f.theme->>'logoText', 'logo', f.theme->>'logoImg', 'color', f.theme->>'primary'),
+    'brand', jsonb_build_object('name', f.theme->>'logoText', 'logo', f.theme->>'logoImg', 'color', coalesce(nullif(f.settings#>>'{automation,notify,design,color}', ''), f.theme->>'primary'), 'shape', f.settings#>>'{automation,notify,design,shape}', 'custom', nullif(f.settings#>>'{automation,notify,design,color}', '') is not null),
     'fields', coalesce((select jsonb_agg(jsonb_build_object('label', x->'label', 'value', x->'value', 'type', x->'type', 'inputType', x->'inputType', 'image', x->'image') order by n)
       from jsonb_array_elements(case when jsonb_typeof(l.data->'fields') = 'array' then l.data->'fields' else '[]'::jsonb end) with ordinality t(x, n)), '[]'::jsonb),
     'items', coalesce((select jsonb_agg(jsonb_build_object('label', x->'label', 'detail', x->'detail', 'amount', x->'amount') order by n)
@@ -96,6 +128,8 @@ begin
   return jsonb_build_object('status', l.status, 'confirmed_at', l.confirmed_at);
 end $$;
 
-revoke all on function public.lead_link_find(text), public.lead_link_feedback(public.funnels), public.lead_link_details(public.leads, public.funnels) from public, anon, authenticated;
+revoke all on function public.lead_link_new(text) from public, anon;
+grant execute on function public.lead_link_new(text) to authenticated;
+revoke all on function public.lead_link_find(text), public.lead_link_kind(public.funnels), public.lead_link_feedback(public.funnels), public.lead_link_details(public.leads, public.funnels) from public, anon, authenticated;
 revoke all on function public.lead_link_get(text), public.lead_link_set(text, text, text) from public;
 grant execute on function public.lead_link_get(text), public.lead_link_set(text, text, text) to anon, authenticated;
