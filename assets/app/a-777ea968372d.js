@@ -2745,9 +2745,9 @@ var AVP_WF = ['M12.8 17.5c0-6 3.2-9.5 7.2-9.5s7.4 3.4 7.2 9.5c-2.6-1-5.4-3.2-6.6
   'M12.6 17c.2-5.8 3.4-9 7.4-9s7.2 3.2 7.4 9c-3-.2-6-1.6-7.4-4-1.4 2.4-4.4 3.8-7.4 4z',
   'M12.8 17c-.2-5.8 3-9 7.2-9s7.4 3.2 7.2 9c-1.4-2.6-4-4.2-7.2-4.2S14.2 14.4 12.8 17z',
   'M12.8 17.5c0-6 3.2-9.5 7.2-9.5s7.4 3.4 7.2 9.5c-1.8-.6-4.6-2.6-5.6-5-1.8 2.6-5.2 4.4-8.8 5z'];
-/* „Fotos“: 30 Männer, 30 Frauen (assets/avatars/fotos/m01–m30.jpg, w01–w30.jpg, 160 px). Bild aus der Namens-Nummer, Farbfläche als Platzhalter bis es geladen ist */
+/* „Fotos“: 80 Männer, 80 Frauen (assets/avatars/fotos/m01–m80.jpg, w01–w80.jpg, 160 px). Bild aus der Namens-Nummer, Farbfläche als Platzhalter bis es geladen ist */
 function avFoto(name, sex){
-  var n = baNum(String(name || '?')), id = 'av' + (++baN), k = String(n % 30 + 1).padStart(2, '0');
+  var n = baNum(String(name || '?')), id = 'av' + (++baN), k = String(n % 80 + 1).padStart(2, '0');
   return '<svg viewBox="0 0 40 40" aria-hidden="true"><clipPath id="'+id+'c"><circle cx="20" cy="20" r="20"/></clipPath><g clip-path="url(#'+id+'c)"><rect width="40" height="40" fill="'+AV_G[n % 8][0]+'"/>'
     + '<image href="/assets/avatars/fotos/'+(sex === 'w' ? 'w' : 'm')+k+'.jpg" width="40" height="40" preserveAspectRatio="xMidYMid slice"/></g></svg>';
 }
