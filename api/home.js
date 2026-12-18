@@ -26,9 +26,18 @@ async function settings() {
 
 const page = (origin, v) => fetch(new URL(v === 'b' ? '/landing/index-b.html' : '/landing/index.html', origin));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const swap = (html, id, tag, txt) => typeof txt === 'string' && txt.trim()
-  ? html.replace(new RegExp('(<' + tag + '[^>]*\\bid="' + id + '"[^>]*>)[\\s\\S]*?(</' + tag + '>)'), (m, a, b) => a + esc(txt.trim().slice(0, tag === 'h1' ? 90 : 320)) + b)
+const swap = (html, id, tag, inner) => inner
+  ? html.replace(new RegExp('(<' + tag + '[^>]*\\bid="' + id + '"[^>]*>)[\\s\\S]*?(</' + tag + '>)'), (m, a, b) => a + inner + b)
   : html;
+/* Headline: „|“ setzt den Umbruch selbst, sonst nach dem ersten Satz. Variante B zeigt Zeile 2 im Farbverlauf wie der Standardtext, Variante A bleibt einzeilig. */
+const headline = (txt, v) => {
+  const t = String(txt || '').trim().slice(0, 90); if (!t) return '';
+  let i = t.indexOf('|'), a, b;
+  if (i >= 0) { a = t.slice(0, i); b = t.slice(i + 1).replace(/\|/g, ' '); }
+  else { const m = t.match(/^(.+?[.!?:])\s+(\S.*)$/); if (m) { a = m[1]; b = m[2]; } }
+  if (a === undefined || !a.trim() || !b.trim()) return esc(t.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim());
+  return v === 'b' ? esc(a.trim()) + '<br><span class="grad-t">' + esc(b.trim()) + '</span>' : esc(a.trim() + ' ' + b.trim());
+};
 
 export default async function handler(req) {
   const origin = new URL(req.url).origin;
@@ -38,7 +47,7 @@ export default async function handler(req) {
   const head = {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': CACHE, 'X-Content-Type-Options': 'nosniff', 'X-TT-Landing': v};
   if (!r.ok || !s.hero || !(s.hero.h1 || s.hero.lead)) return new Response(r.body, {status: r.status, headers: head});
   let html = await r.text();
-  html = swap(html, 'heroT', 'h1', s.hero.h1);
-  html = swap(html, 'heroL', 'p', s.hero.lead);
+  html = swap(html, 'heroT', 'h1', headline(s.hero.h1, v));
+  html = swap(html, 'heroL', 'p', typeof s.hero.lead === 'string' && s.hero.lead.trim() ? esc(s.hero.lead.trim().slice(0, 320)) : '');
   return new Response(html, {status: 200, headers: head});
 }

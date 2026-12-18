@@ -4760,7 +4760,7 @@ function landingCard(){
     + '<div class="modes" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+opt('a','Variante A','Headline zentriert, Funnel-Handy darunter.')+opt('b','Variante B','Headline links, Funnel-Handy mit Karten rechts.')+'</div>'
     + '<div class="fld" style="margin-top:16px"><label>Headline</label><input class="inp" data-lhero="h1" maxlength="90" value="'+esc(hero.h1 || '')+'" placeholder="Instant Data. Made Simple."></div>'
     + '<div class="fld"><label>Subheadline</label><textarea class="inp" data-lhero="lead" maxlength="320" rows="3" placeholder="Leer lassen für den Standardtext der Startseite">'+esc(hero.lead || '')+'</textarea></div>'
-    + '<p class="hint" style="margin:-4px 0 0">Gilt für beide Varianten. Leer lassen für den Standardtext.</p>'
+    + '<p class="hint" style="margin:-4px 0 0">Gilt für beide Varianten, leer lassen für den Standardtext. In Variante B kommt alles nach dem ersten Punkt in die zweite Zeile mit Farbverlauf. Eigene Stelle: einen Strich | setzen, z. B. „Mobile Funnels.|Auf Steroiden.“</p>'
     + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sm" href="'+esc(base.replace(/\/$/, ''))+'/landing/index.html" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau A</a><a class="btn sm" href="'+esc(base.replace(/\/$/, ''))+'/landing/index-b.html" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau B</a></div></div></div>';
 }
 function viewSettings(){
