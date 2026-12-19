@@ -1278,7 +1278,8 @@ FP.renderBlock = function(b, ctx){
   if(p.oIcon) cl0 += ' oic-'+esc(p.oIcon);
   if(p.liStyle) cl0 += ' li-'+esc(p.liStyle);
   if(p.liGap === 'tight' || p.liGap === 'wide') cl0 += ' lg-'+p.liGap;
-  if(p.liAlign === 'center') cl0 += ' la-c';
+  if(p.liAlign === 'center') cl0 += ' la-c'; else if(p.liAlign === 'narrow') cl0 += ' la-n';
+  if(p.liJust) cl0 += ' lj';
   if(p.color && b.type !== 'heading' && b.type !== 'text'){ st += '--tx:'+p.color+';--mt:'+p.color+';color:'+p.color+';--uc:'+p.color+';'; cl0 += ' uc'; } /* --uc: auch Elemente, die ihre Schriftfarbe sonst aus der Markenfarbe nehmen (Badge, Button) */
   /* Buttons haben eigene Farbe, Rahmen und Schatten. Eine Fläche dahinter (z. B. aus übernommenem Stil) lag als Kasten hinter dem gerundeten Button – darum hier ignorieren */
   var nobox = b.type === 'button';

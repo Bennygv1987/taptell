@@ -256,7 +256,7 @@ textarea.fp-in{min-height:110px;resize:vertical}
 .fp-cb a{color:var(--tx)}
 .fp-hr{border:0;border-top:1px solid color-mix(in srgb,var(--tx) 10%,transparent);margin:0}
 .fp-list{list-style:none;padding:0;margin:0;display:grid;gap:11px;text-align:left}
-.fp-list li > :last-child{text-wrap:pretty}.fp-b.la-c .fp-list{width:fit-content;max-width:100%;margin-inline:auto}
+.fp-list li > :last-child{text-wrap:pretty}.fp-b.la-c .fp-list{width:fit-content;max-width:100%;margin-inline:auto}.fp-b.la-n .fp-list{max-width:min(84%,19em);margin-inline:auto}.fp-b.lj .fp-list li > :last-child{text-align:justify;text-wrap:wrap;hyphens:auto;-webkit-hyphens:auto}
 .fp-b.lg-tight .fp-list{gap:5px}.fp-b.lg-wide .fp-list{gap:20px}
 .fp-list li{display:flex;gap:12px;align-items:flex-start;font-size:calc(15px*var(--sc,1));line-height:1.45}
 .fp-list .fp-li{width:24px;height:24px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--p) 14%,transparent);color:var(--p);display:grid;place-items:center;font-size:12px;font-weight:700}
@@ -3214,7 +3214,8 @@ FP.renderBlock = function(b, ctx){
   if(p.oIcon) cl0 += ' oic-'+esc(p.oIcon);
   if(p.liStyle) cl0 += ' li-'+esc(p.liStyle);
   if(p.liGap === 'tight' || p.liGap === 'wide') cl0 += ' lg-'+p.liGap;
-  if(p.liAlign === 'center') cl0 += ' la-c';
+  if(p.liAlign === 'center') cl0 += ' la-c'; else if(p.liAlign === 'narrow') cl0 += ' la-n';
+  if(p.liJust) cl0 += ' lj';
   if(p.color && b.type !== 'heading' && b.type !== 'text'){ st += '--tx:'+p.color+';--mt:'+p.color+';color:'+p.color+';--uc:'+p.color+';'; cl0 += ' uc'; } /* --uc: auch Elemente, die ihre Schriftfarbe sonst aus der Markenfarbe nehmen (Badge, Button) */
   /* Buttons haben eigene Farbe, Rahmen und Schatten. Eine Fläche dahinter (z. B. aus übernommenem Stil) lag als Kasten hinter dem gerundeten Button – darum hier ignorieren */
   var nobox = b.type === 'button';
