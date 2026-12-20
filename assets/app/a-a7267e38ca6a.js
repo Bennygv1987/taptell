@@ -2554,17 +2554,25 @@ function render(){
     .concat(isAdmin() || hasLd || !(hasFb || hasBw) ? [['contacts','Leads','users',nLeadsNew]] : [], hasBw ? [['bewerber','Bewerber','userPlus',nBwNew]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
       mkNav() && !isAdmin() ? [['§','Neue Kunden'],['markt','Marktplatz','zap']] : [],
       isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
+  /* Handy: höchstens 5 Plätze unten. Passt nicht alles, kommen die übrigen Punkte, Hell/Dunkel und Abmelden unter „Mehr“ */
+  var mAll = nav.filter(function(n){ return n[0] !== '§'; }), mOver = mAll.length > 5, mTabs = mOver ? mAll.slice(0, 4) : mAll, mRest = mOver ? mAll.slice(4) : [];
+  var mNew = function(n){ return n[3] && n[0] !== 'funnels' && n[0] !== 'customers'; }; /* Zahl als Hinweis nur für Neues, nicht für Bestände */
+  S.mRest = mRest;
   var brand = cl ? '<div class="brand">'+(cl.logo?'<div class="lg" style="background:#fff center/contain no-repeat url(&quot;'+esc(cl.logo)+'&quot;);box-shadow:0 0 0 1px var(--line)"></div>':'<img class="lg lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">')+'<div>'+esc(cl.name)+'<small>Kundenportal · TapTell</small></div></div>'
     : '<div class="brand tt"><div class="ttrow">'+'<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<span class="ttwm"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true"><small>'+(REMOTE?'Admin':'Admin · Demo-Modus')+'</small></span></div></div>';
   var html = '<div class="shell"><aside class="side">' + brand
-    + (isAdmin() ? (function(){ var s = scopeId(), c = s && s !== '-' ? clientById(s) : null; return '<button class="scope" data-a="scope" title="Arbeitsbereich wechseln"><span class="sav">'+(c && c.logo ? '<i style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)"></i>' : I(!s?'grid':s==='-'?'layers':'folder',14))+'</span><span class="stx"><small>Arbeitsbereich</small><b>'+esc(scopeLabel())+'</b></span>'+I('chevDown',14)+'</button>'; })() : '')
+    + (isAdmin() ? (function(){ var s = scopeId(), c = s && s !== '-' ? clientById(s) : null; return '<button class="scope" data-a="scope" title="Arbeitsbereich wechseln"><span class="sav">'+(c && c.logo ? '<i style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)"></i>' : I(!s?'grid':s==='-'?'layers':'folder',14))+'</span><span class="stx"><small>Arbeitsbereich'+(!s && hiddenCount() ? ' · '+hiddenCount()+' ausgeblendet' : '')+'</small><b>'+esc(scopeLabel())+'</b></span>'+I('chevDown',14)+'</button>'; })() : '')
     + '<button class="nav sfind" data-a="find" aria-keyshortcuts="Meta+K Control+K">'+I('search')+'Suchen<kbd>'+MOD_KEY+'K</kbd></button>'
     + nav.map(function(n){ if(n[0] === '§') return '<div class="sec">'+n[1]+'</div>'; return '<button class="nav'+(S.view===n[0]?' on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2])+n[1]+(n[3]?'<span class="ct">'+n[3]+'</span>':'')+'</button>'; }).join('')
     + '<div class="foot"><button class="fwho" data-a="profile" title="Meine Daten bearbeiten">'+(S.user.avatar ? '<div class="av pic" style="background-image:url(&quot;'+esc(S.user.avatar)+'&quot;)"></div>' : '<div class="av">'+esc((S.user.name||S.user.email||'?')[0].toUpperCase())+'</div>')+'<div style="flex:1;min-width:0"><div style="color:var(--ink);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(S.user.name||S.user.email)+'</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(S.user.role==='admin'?'Administrator':'Kunde')+'</div></div></button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy">'+I('bell',15)+'</button><button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',15)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden">'+I('ext',15)+'</button></div></aside>'
     /* Handy: Kopfzeile + Tab-Leiste unten (die Seitenleiste ist dort ausgeblendet) */
-    + '<header class="mtop">'+(cl ? '<b>'+esc(cl.name)+'</b>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">')+'<span style="flex:1"></span><button class="btn ghost sm ic" data-a="find" title="Suchen" aria-label="Suchen">'+I('search',16)+'</button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy">'+I('bell',16)+'</button><button class="btn ghost sm ic" data-a="profile" title="Meine Daten">'+I('user',16)+'</button><button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',16)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden">'+I('ext',16)+'</button></header>'
+    + '<header class="mtop">'+(cl ? '<b>'+esc(cl.name)+'</b>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+(isAdmin() ? '' : '<img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">'))
+      + (isAdmin() ? (function(){ var s = scopeId(), c = s && s !== '-' ? clientById(s) : null; return '<button class="mscope" data-a="scope" aria-label="Arbeitsbereich wechseln: '+esc(scopeLabel())+'">'+(c && c.logo ? '<i style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)"></i>' : I(!s?'grid':s==='-'?'layers':'folder',14))+'<b>'+esc(scopeLabel())+'</b>'+(!s && hiddenCount() ? '<small>'+hiddenCount()+' aus</small>' : '')+I('chevDown',13)+'</button>'; })() : '<span style="flex:1"></span>')
+      + '<button class="btn ghost sm ic" data-a="find" title="Suchen" aria-label="Suchen">'+I('search',16)+'</button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy" aria-label="Mitteilungen aufs Handy">'+I('bell',16)+'</button><button class="btn ghost sm ic" data-a="profile" title="Meine Daten" aria-label="Meine Daten">'+I('user',16)+'</button>'
+      + (mOver ? '' : '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel" aria-label="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',16)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden" aria-label="Abmelden">'+I('ext',16)+'</button>')+'</header>'
     + '<main class="main" id="main"></main>'
-    + '<nav class="tabbar" aria-label="Navigation">' + nav.filter(function(n){ return n[0] !== '§'; }).slice(0,6).map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2],20)+'<span>'+n[1]+'</span></button>'; }).join('') + '</nav></div>';
+    + '<nav class="tabbar" aria-label="Navigation">' + mTabs.map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+'>'+I(n[2],20)+(mNew(n)?'<em>'+n[3]+'</em>':'')+'<span>'+n[1]+'</span></button>'; }).join('')
+      + (mOver ? '<button class="'+(mRest.some(function(n){ return n[0] === S.view; })?'on':'')+'" data-a="mmore" aria-haspopup="menu">'+I('more',20)+(mRest.some(mNew)?'<em class="dot"></em>':'')+'<span>Mehr</span></button>' : '') + '</nav></div>';
   $('#app').innerHTML = html;
   var m = $('#main');
   var banner = S.as ? '<div class="asbar">'+I('eye',15)+'<span>Du siehst das Portal so, wie <b>'+esc((clientById(S.as)||{}).name||'der Kunde')+'</b> es sieht.</span><span style="flex:1"></span><button class="btn sm" data-a="endAs">Zurück zur Admin-Ansicht</button></div>' : '';
@@ -2969,7 +2977,7 @@ function homeMount(root){
     var VF = scopedFunnels(), views = series14(VF, 'v'), leads = series14(VF, 'l'), lab = []; for(var i = 13; i >= 0; i--){ var dt = new Date(Date.now() - i * 864e5); lab.push(dt.getDate() + '.' + (dt.getMonth() + 1) + '.'); }
     /* Breite in echten Pixeln, damit Schrift und Kurve nicht gestreckt werden; bei anderer Breite neu zeichnen */
     var W = Math.max(320, Math.round(cv.getBoundingClientRect().width) || 760), H = 240; cv.setAttribute('viewBox', '0 0 ' + W + ' ' + H); cv.removeAttribute('preserveAspectRatio');
-    if(window.ResizeObserver && !cv._ro){ var w0 = W, rt; cv._ro = new ResizeObserver(function(en){ var w = en[0].contentRect.width; if(Math.abs(w - w0) < 24) return; w0 = w; clearTimeout(rt); rt = setTimeout(function(){ if(S.view === 'home' && document.body.contains(cv) && !document.querySelector('.drw.ld,.modal')) render(); }, 200); }); cv._ro.observe(cv); }
+    if(window.ResizeObserver && !cv._ro){ var w0 = cv.getBoundingClientRect().width || W, rt; /* gemessene Breite, nicht W: W ist mindestens 320, sonst baut sich die Übersicht am Handy ständig neu auf */ cv._ro = new ResizeObserver(function(en){ var w = en[0].contentRect.width; if(Math.abs(w - w0) < 24) return; w0 = w; clearTimeout(rt); rt = setTimeout(function(){ if(S.view === 'home' && document.body.contains(cv) && !document.querySelector('.drw.ld,.modal')) render(); }, 200); }); cv._ro.observe(cv); }
     var pl = 36, pb = 22, pt = 10, mx = Math.max.apply(null, views.concat([10])) * 1.15, ml = Math.max.apply(null, leads.concat([4])) * 2.4;
     var X = function(i){ return pl + i * (W - pl - 8) / 13; }, Y = function(v){ return pt + (H - pt - pb) * (1 - v / mx); }, YL = function(v){ return pt + (H - pt - pb) * (1 - v / ml); };
     var pts = views.map(function(v, i){ return [X(i), Y(v)]; }), d = 'M' + pts[0][0] + ' ' + pts[0][1];
@@ -8261,7 +8269,10 @@ function clientById(id){ return (db.clients||[]).filter(function(c){ return c.id
 function visibleFunnels(){ if(isAdmin()) return db.funnels; var c = myClientId(); return db.funnels.filter(function(f){ return c && f.clientId === c && f.shared; }); }
 /* Arbeitsbereich (Kunden-Umschalter): '' = alle, '-' = intern, sonst clientId */
 function scopeId(){ return isAdmin() ? (S.scope || '') : ''; }
-function inScope(f){ var s = scopeId(); return !s || (s === '-' ? !f.clientId : f.clientId === s); }
+/* Ausgeblendete Kunden (c.data.hide) zählen unter „Alle Kunden“ nicht mit; einzeln gewählt sind sie normal sichtbar. Nur für den Admin. */
+function cHidden(id){ var c = id && clientById(id); return !!(c && c.data && c.data.hide); }
+function hiddenCount(){ return (db.clients||[]).filter(function(c){ return c.data && c.data.hide; }).length; }
+function inScope(f){ var s = scopeId(); return !s ? !(isAdmin() && cHidden(f.clientId)) : (s === '-' ? !f.clientId : f.clientId === s); }
 function scopedFunnels(){ return visibleFunnels().filter(inScope); }
 function scopedLeads(){ var ids = scopedFunnels().map(function(f){ return f.id; }); return visibleLeads().filter(function(l){ return ids.indexOf(l.funnelId) >= 0; }); }
 function scopeLabel(){ var s = scopeId(); return !s ? 'Alle Kunden' : s === '-' ? 'Intern' : ((clientById(s)||{}).name || 'Kunde'); }
@@ -8269,9 +8280,17 @@ function setScope(v){ S.scope = v || ''; S.fclient = ''; S.cf.funnel = 'all'; S.
 function scopeMenu(btn){
   var items = [{k:'all', ic:!scopeId()?'check':'grid', l:'Alle Kunden', fn:function(){ setScope(''); }}, {k:'int', ic:scopeId()==='-'?'check':'layers', l:'Intern (ohne Kunde)', fn:function(){ setScope('-'); }}];
   if((db.clients||[]).length) items.push('-');
-  (db.clients||[]).forEach(function(c){ items.push({k:'c'+c.id, ic:scopeId()===c.id?'check':'folder', l:c.name, fn:function(){ setScope(c.id); }}); });
-  items.push('-', {k:'new', ic:'plus', l:'Neuer Kunde', fn:function(){ newClient(); }}, {k:'mng', ic:'settings', l:'Kunden verwalten', fn:function(){ S.view = 'customers'; render(); }});
+  (db.clients||[]).forEach(function(c){ items.push({k:'c'+c.id, ic:scopeId()===c.id?'check':cHidden(c.id)?'eyeOff':'folder', l:c.name + (cHidden(c.id) ? ' (ausgeblendet)' : ''), fn:function(){ setScope(c.id); }}); });
+  items.push('-', {k:'hide', ic:'eyeOff', l:'Kunden ein- und ausblenden', fn:function(){ hideModal(); }}, {k:'new', ic:'plus', l:'Neuer Kunde', fn:function(){ newClient(); }}, {k:'mng', ic:'settings', l:'Kunden verwalten', fn:function(){ go('customers'); }});
   dropdown(btn, items);
+}
+function hideModal(){
+  var cs = db.clients || [];
+  modal({title:'Kunden in der Übersicht', sub:'Was unter „Alle Kunden“ mitzählt', body:'<p class="hint" style="margin:0 0 12px">Ausgeblendete Kunden fehlen in Übersicht, Leads und Analytics, solange „Alle Kunden“ gewählt ist. Wählst du den Kunden direkt, siehst du alles wie gewohnt. Der Kunde merkt davon nichts.</p>'
+      + (cs.length ? cs.map(function(c){ return '<label class="tgl crow" style="margin:0 0 8px"><span style="flex:1;min-width:0"><b>'+esc(c.name)+'</b></span><input type="checkbox" data-hc="'+c.id+'"'+(cHidden(c.id) ? '' : ' checked')+' aria-label="'+esc(c.name)+' zeigen"><span class="sw"></span></label>'; }).join('') : '<div class="empty">Noch keine Kunden.</div>'),
+    foot:'<span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>',
+    onClose:function(){ render(); },
+    onOpen:function(el){ el.addEventListener('change', function(e){ var x = e.target, c = x.hasAttribute('data-hc') && clientById(x.getAttribute('data-hc')); if(!c) return; c.data = c.data || {}; if(x.checked) delete c.data.hide; else c.data.hide = true; save(); }); }});
 }
 function visibleLeads(){ if(isAdmin()) return db.leads; var ids = visibleFunnels().map(function(f){ return f.id; }); return db.leads.filter(function(l){ return ids.indexOf(l.funnelId) >= 0; }); }
 function linkBase(){ return ((CONFIG && CONFIG.publicUrl) || (location.origin + location.pathname.replace(/[^/]*$/, ''))).replace(/\/$/, ''); }
@@ -9207,6 +9226,9 @@ var ACT = {
   edit:function(el){ go('editor', el.getAttribute('data-id')); },
   newFunnel:function(){ newFunnelModal(); },
   scope:function(el){ scopeMenu(el); },
+  mmore:function(el){ var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    dropdown(el, (S.mRest || []).map(function(n){ return {k:'n'+n[0], ic:S.view === n[0] ? 'check' : n[2], l:n[1] + (n[3] ? ' (' + n[3] + ')' : ''), fn:function(){ if(n[0] === 'markt') return mkOpen(); go(n[0]); }}; })
+      .concat(['-', {k:'theme', ic:dark ? 'sun' : 'moon', l:dark ? 'Helles Design' : 'Dunkles Design', fn:function(){ ACT.theme(); }}, {k:'out', ic:'ext', l:'Abmelden', fn:function(){ logout(); }}])); },
   manageMedia:function(){ mediaModal(); },
   landing:function(el){ var v = el.getAttribute('data-v') === 'b' ? 'b' : 'a'; if(db.landing === v) return; db.landing = v; save(true); render(); toast('Startseite: Variante ' + v.toUpperCase() + ' ist aktiv'); },
   fmenu:function(el){ funnelMenu(el, el.getAttribute('data-id')); },

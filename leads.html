@@ -944,6 +944,19 @@ table.dnst code{background:var(--n50);padding:2px 6px;border-radius:var(--r-xs);
   .tabbar button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tabbar button.on{color:var(--ink)}
   .tabbar button.on svg.i{color:var(--acc)}
+  .tabbar button{position:relative}
+  .tabbar em{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:var(--r-pill);background:var(--a);color:var(--pt);font:600 var(--fs-11)/16px var(--ui);font-style:normal;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--side)}
+  .tabbar em.dot{min-width:8px;width:8px;height:8px;padding:0;top:5px;left:calc(50% + 8px)}
+  /* Kundenwähler in der Kopfzeile (nur Admin) */
+  .mscope{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:32px;margin:0 4px 0 0;padding:0 8px 0 6px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink2);font:500 var(--fs-13)/1 var(--ui);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease}
+  .mscope:active{transform:scale(.97)}
+  .mscope>svg.i:first-child{color:var(--a);flex:none}
+  .mscope>i{width:18px;height:18px;border-radius:var(--r-xs);flex:none}
+  .mscope b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
+  .mscope small{flex:none;font-size:var(--fs-11);color:var(--mut)}
+  .mscope>svg.i:last-child{flex:none;margin-left:auto;color:var(--mut)}
+  .dd{max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain}
+  .dd button{min-height:40px}
 }
 @media (max-width:760px){
   .setgrid,.charts,.au2,.wz2{grid-template-columns:minmax(0,1fr)}
@@ -955,7 +968,7 @@ table.dnst code{background:var(--n50);padding:2px 6px;border-radius:var(--r-xs);
   .toolbar .search,.toolbar select.inp{flex:1 1 100%;min-width:0;width:auto!important}
   .ph{flex-wrap:wrap}.ph .sp{display:none}.ph>.btn.pri{width:100%;justify-content:center}
 }
-@media (prefers-reduced-motion:reduce){.tabbar button:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.tabbar button:active,.mscope:active{transform:none}}
 
 /* ---- Veröffentlichen → Teilen ---- */
 .sharetabs{margin-bottom:12px;max-width:100%;overflow-x:auto;scrollbar-width:none}.sharetabs::-webkit-scrollbar{display:none}.sharetabs button{flex:none}

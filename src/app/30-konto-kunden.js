@@ -10,7 +10,10 @@ function clientById(id){ return (db.clients||[]).filter(function(c){ return c.id
 function visibleFunnels(){ if(isAdmin()) return db.funnels; var c = myClientId(); return db.funnels.filter(function(f){ return c && f.clientId === c && f.shared; }); }
 /* Arbeitsbereich (Kunden-Umschalter): '' = alle, '-' = intern, sonst clientId */
 function scopeId(){ return isAdmin() ? (S.scope || '') : ''; }
-function inScope(f){ var s = scopeId(); return !s || (s === '-' ? !f.clientId : f.clientId === s); }
+/* Ausgeblendete Kunden (c.data.hide) zählen unter „Alle Kunden“ nicht mit; einzeln gewählt sind sie normal sichtbar. Nur für den Admin. */
+function cHidden(id){ var c = id && clientById(id); return !!(c && c.data && c.data.hide); }
+function hiddenCount(){ return (db.clients||[]).filter(function(c){ return c.data && c.data.hide; }).length; }
+function inScope(f){ var s = scopeId(); return !s ? !(isAdmin() && cHidden(f.clientId)) : (s === '-' ? !f.clientId : f.clientId === s); }
 function scopedFunnels(){ return visibleFunnels().filter(inScope); }
 function scopedLeads(){ var ids = scopedFunnels().map(function(f){ return f.id; }); return visibleLeads().filter(function(l){ return ids.indexOf(l.funnelId) >= 0; }); }
 function scopeLabel(){ var s = scopeId(); return !s ? 'Alle Kunden' : s === '-' ? 'Intern' : ((clientById(s)||{}).name || 'Kunde'); }
@@ -18,9 +21,17 @@ function setScope(v){ S.scope = v || ''; S.fclient = ''; S.cf.funnel = 'all'; S.
 function scopeMenu(btn){
   var items = [{k:'all', ic:!scopeId()?'check':'grid', l:'Alle Kunden', fn:function(){ setScope(''); }}, {k:'int', ic:scopeId()==='-'?'check':'layers', l:'Intern (ohne Kunde)', fn:function(){ setScope('-'); }}];
   if((db.clients||[]).length) items.push('-');
-  (db.clients||[]).forEach(function(c){ items.push({k:'c'+c.id, ic:scopeId()===c.id?'check':'folder', l:c.name, fn:function(){ setScope(c.id); }}); });
-  items.push('-', {k:'new', ic:'plus', l:'Neuer Kunde', fn:function(){ newClient(); }}, {k:'mng', ic:'settings', l:'Kunden verwalten', fn:function(){ S.view = 'customers'; render(); }});
+  (db.clients||[]).forEach(function(c){ items.push({k:'c'+c.id, ic:scopeId()===c.id?'check':cHidden(c.id)?'eyeOff':'folder', l:c.name + (cHidden(c.id) ? ' (ausgeblendet)' : ''), fn:function(){ setScope(c.id); }}); });
+  items.push('-', {k:'hide', ic:'eyeOff', l:'Kunden ein- und ausblenden', fn:function(){ hideModal(); }}, {k:'new', ic:'plus', l:'Neuer Kunde', fn:function(){ newClient(); }}, {k:'mng', ic:'settings', l:'Kunden verwalten', fn:function(){ go('customers'); }});
   dropdown(btn, items);
+}
+function hideModal(){
+  var cs = db.clients || [];
+  modal({title:'Kunden in der Übersicht', sub:'Was unter „Alle Kunden“ mitzählt', body:'<p class="hint" style="margin:0 0 12px">Ausgeblendete Kunden fehlen in Übersicht, Leads und Analytics, solange „Alle Kunden“ gewählt ist. Wählst du den Kunden direkt, siehst du alles wie gewohnt. Der Kunde merkt davon nichts.</p>'
+      + (cs.length ? cs.map(function(c){ return '<label class="tgl crow" style="margin:0 0 8px"><span style="flex:1;min-width:0"><b>'+esc(c.name)+'</b></span><input type="checkbox" data-hc="'+c.id+'"'+(cHidden(c.id) ? '' : ' checked')+' aria-label="'+esc(c.name)+' zeigen"><span class="sw"></span></label>'; }).join('') : '<div class="empty">Noch keine Kunden.</div>'),
+    foot:'<span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>',
+    onClose:function(){ render(); },
+    onOpen:function(el){ el.addEventListener('change', function(e){ var x = e.target, c = x.hasAttribute('data-hc') && clientById(x.getAttribute('data-hc')); if(!c) return; c.data = c.data || {}; if(x.checked) delete c.data.hide; else c.data.hide = true; save(); }); }});
 }
 function visibleLeads(){ if(isAdmin()) return db.leads; var ids = visibleFunnels().map(function(f){ return f.id; }); return db.leads.filter(function(l){ return ids.indexOf(l.funnelId) >= 0; }); }
 function linkBase(){ return ((CONFIG && CONFIG.publicUrl) || (location.origin + location.pathname.replace(/[^/]*$/, ''))).replace(/\/$/, ''); }
