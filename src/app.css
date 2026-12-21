@@ -2582,3 +2582,10 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .lddet b:has(.srci){display:flex;align-items:center;gap:6px}.lddet b .srci{width:18px;height:18px}.lddet b .srci svg{width:13px;height:13px}
 @container (max-width:860px){.ctab .corg .srcc>span:last-child{display:none}.ctab th.corg{font-size:0}.ctab th.corg::after{content:"Quelle";font-size:var(--fs-12)}}
 @container (max-width:560px){.ctab .corg{display:none}}
+
+/* Handy: nach unten ziehen zum Neuladen (src/app/37-ziehen.js) */
+.ptr{position:fixed;left:50%;top:0;z-index:45;width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh-md);display:grid;place-items:center;color:var(--mut);opacity:0;transform:translate(-50%,-44px);pointer-events:none}
+.ptr span{display:grid;place-items:center}
+.ptr.go{color:var(--acc)}
+.ptr.spin span{animation:spin 700ms linear infinite}
+@media (prefers-reduced-motion:reduce){.ptr.spin span{animation:none}}
