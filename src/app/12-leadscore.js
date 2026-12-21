@@ -201,16 +201,22 @@ function scoreDetail(s){
 }
 
 /* Status als eigenes Menü: Knopf in der Zeile, Liste wächst aus dem Knopf */
+/* Symbol je Status: Kreis füllt sich mit dem Fortschritt, am Ende Haken oder X */
+function stIcon(id){
+  var end = id === 'gewonnen' || id === 'erledigt' ? 'M5 8.2l2.1 2.1L11 6.3' : id === 'verloren' ? 'M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4' : '';
+  return '<svg class="stg" viewBox="0 0 16 16" aria-hidden="true">'+(end ? '<circle cx="8" cy="8" r="7" fill="currentColor"/><path class="ck" d="'+end+'"/>'
+    : '<circle class="rg" cx="8" cy="8" r="6.25"'+(id === 'neu' ? ' stroke-dasharray="2.2 1.73"' : '')+'/>'+(id === 'kontaktiert' ? '<path d="M8 8V4a4 4 0 014 4z" fill="currentColor"/>' : id === 'angebot' ? '<path d="M8 4a4 4 0 010 8z" fill="currentColor"/>' : ''))+'</svg>';
+}
 function stPick(l, now){
   var L = stList(l), cur = L.filter(function(s){ return s[0] === (now || l.status); })[0] || L[0];
-  return '<button type="button" class="stb" data-s="'+esc(cur[0])+'" data-a="stmenu" data-id="'+l.id+'" aria-haspopup="menu" aria-label="Status: '+esc(cur[1])+', ändern"><span class="d"></span><span class="t">'+esc(cur[1])+'</span>'+I('chevDown', 12)+'</button>';
+  return '<button type="button" class="stb" data-s="'+esc(cur[0])+'" data-a="stmenu" data-id="'+l.id+'" aria-haspopup="menu" aria-label="Status: '+esc(cur[1])+', ändern">'+stIcon(cur[0])+'<span class="t">'+esc(cur[1])+'</span>'+I('chevDown', 12)+'</button>';
 }
 function stMenu(btn){
   var id = btn.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
   if(btn.getAttribute('aria-expanded') === 'true'){ closeDD(); return; }
   closeDD();
   var L = stList(l), now = btn.getAttribute('data-s') || l.status, d = document.createElement('div'); d.className = 'dd stdd'; d.setAttribute('role', 'menu');
-  d.innerHTML = L.map(function(s){ return '<button role="menuitemradio" aria-checked="'+(s[0] === now)+'" data-s="'+s[0]+'" data-v="'+s[0]+'"><span class="d"></span>'+esc(s[1])+(s[0] === now ? I('check', 14) : '')+'</button>'; }).join('');
+  d.innerHTML = L.map(function(s){ return '<button role="menuitemradio" aria-checked="'+(s[0] === now)+'" data-s="'+s[0]+'" data-v="'+s[0]+'">'+stIcon(s[0])+esc(s[1])+(s[0] === now ? I('check', 14) : '')+'</button>'; }).join('');
   document.body.appendChild(d);
   var r = btn.getBoundingClientRect(), w = Math.max(d.offsetWidth, r.width), h = d.offsetHeight, top = r.bottom + 6;
   if(top + h > innerHeight - 8){ top = r.top - h - 6; d.classList.add('up'); }
