@@ -30,7 +30,7 @@ var ACT = {
   },
   pubcodes:function(el){ var f = getF(el.getAttribute('data-id')); if(f) publishModal(f, {share:'codes'}); },
   origin:function(el){ if(isFbF(getF(el.getAttribute('data-id')))){ S.fb = fbNew(); S.fb.funnel = el.getAttribute('data-id'); S.fb.code = el.getAttribute('data-ref'); return go('feedback'); } S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:el.getAttribute('data-ref')}; S.csel = {}; go('contacts'); },
-  theme:function(){ var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); try{ localStorage.setItem('tt-theme', t); }catch(e){} render(); },
+  theme:function(){ var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); var tc = $('#tcol'); if(tc) tc.content = t === 'dark' ? '#09090b' : '#fafafa'; try{ localStorage.setItem('tt-theme', t); }catch(e){} render(); },
   accent:function(el){ var v = accentOk(el.getAttribute('data-v') || ''); if((db.accent || '') === v) return; db.accent = v; applyAccent(v); save(true); render(); toast('Dashboard-Farbe: ' + ACCENTS.filter(function(a){ return a[0] === v; })[0][1]); },
   profile:function(){ var u = (db.users||[]).filter(function(x){ return x.id === S.user.id; })[0] || S.user; profileModal(Object.assign({}, S.user, {avatar:S.user.avatar || u.avatar || ''})); },
   demoLogin:function(el){ var u = (db.users||[]).filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; if(u) loginLocal(u); },
