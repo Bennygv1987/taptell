@@ -164,8 +164,8 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
   const pair = leadLinks(config, vars, art), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
   const now = lead.status || 'neu';
   const pills = vars.status_link ? W.status.map(([id, label]) => {
-    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:12px 14px;border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:500;${on ? 'background:#16161a;color:#ffffff' : 'background:#f5f5f8;color:#16161a'};text-decoration:none`;
-    return on ? `<span style="${box}">${label}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${label}</a>`;
+    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id === 'erledigt' ? 'gewonnen' : id}${on ? '-an' : ''}`, 16)}&nbsp; ${label}`;
+    return on ? `<span style="${box}">${body}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${body}</a>`;
   }).join('') : '';
   const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature').map((f, i) => {
     const href = f.inputType === 'email' ? `mailto:${f.value}` : f.inputType === 'tel' ? `tel:${String(f.value).replace(/[^\d+]/g, '')}` : '', val = esc(f.value).replace(/\n/g, '<br>');

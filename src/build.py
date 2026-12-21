@@ -183,6 +183,7 @@ def _leads(demo):
 (d.parent/'leads.html').write_text(_leads(False)); (d.parent/'leads-demo.html').write_text(_leads(True))
 print('leads.html erzeugt')
 
+_sti = (d/'app/12-leadscore.js').read_text(); _sti = _sti[_sti.index('function stIcon('):_sti.index('function stPick(')]
 # ---- lead.html: ein Eingang ohne Login (taptell.de/lead#…, Link aus der Benachrichtigungs-Mail) aus src/lead/ ----
 (d.parent/'lead.html').write_text(f"""<!DOCTYPE html>
 <html lang="de">
@@ -202,7 +203,7 @@ print('leads.html erzeugt')
 <main id="app"></main>
 <script>window.FS_CONFIG={FCFG};</script>
 <script>(function(){{
-{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%UA%%*/', 'var uaInfo = ' + _re.search(r'FP\.uaInfo = (function\(ua\)\{.*?\n\});', (d/'player.js').read_text(), _re.S).group(1) + ';')}}})();</script>
+{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%STICON%%*/', _sti).replace('/*%%UA%%*/', 'var uaInfo = ' + _re.search(r'FP\.uaInfo = (function\(ua\)\{.*?\n\});', (d/'player.js').read_text(), _re.S).group(1) + ';')}}})();</script>
 </body>
 </html>
 """)

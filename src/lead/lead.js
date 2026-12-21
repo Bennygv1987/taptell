@@ -50,9 +50,11 @@ function confirmHtml(){
 function kind(){ return L.feedback ? 'feedback' : L.kind === 'bewerbung' ? 'bewerbung' : 'anfrage'; }
 function states(){ return L.feedback ? [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']] : kind() === 'bewerbung' ? [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']] : [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']]; }
 function label(id){ var s = states().filter(function(x){ return x[0] === id; })[0]; return s ? s[1] : id; }
+/* stIcon: dieselben Symbole wie im Dashboard, setzt der Build aus 12-leadscore.js ein */
+/*%%STICON%%*/
 function stHtml(){
   var now = L.feedback && L.status !== 'neu' && L.status !== 'kontaktiert' ? 'erledigt' : L.status || 'neu';
-  return states().map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + s[1] + '</button>'; }).join('');
+  return states().map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + stIcon(s[0]) + '<span>' + s[1] + '</span></button>'; }).join('');
 }
 function paint(){ app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); }
 function view(){
