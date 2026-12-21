@@ -1557,7 +1557,26 @@ function withLeadLink(vars, config, origin, token, admin = false) {
   if (token && statusOn(config)) v.status_link = `${base}/lead#${token}.s-`;
   return v;
 }
-const leadLinks = (config, vars) => [[vars.lead_link, config.leadText || 'Lead öffnen'], [vars.gelesen_link, config.confirmText || 'Als gelesen markieren']].filter((x) => x[0]);
+/* ---------- Wörter je Funnel-Art (Anfrage, Bewerbung, Feedback, Bericht) ----------
+   Gespeicherte Standardtexte für Anfragen gelten bei anderen Arten als nicht geändert und werden ersetzt. */
+const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
+const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']];
+// gleiche Werte wie Leads, damit Lead-Seite und Dashboard passen (src/lead/lead.js, states)
+const BEWERBUNG_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']];
+const MAIL_WORDS = {
+  anfrage: {open:'Lead öffnen', subject:'Neue Anfrage: {{funnel}}', body:'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Anfrage, {{vorname|}}', confirmBody:'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.', status:LEAD_STATUS, anon:'Unbekannt'},
+  bewerbung: {open:'Bewerbung öffnen', subject:'Neue Bewerbung: {{funnel}}', body:'Es ist eine neue Bewerbung über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Bewerbung, {{vorname|}}', confirmBody:'Wir haben deine Bewerbung erhalten und melden uns in Kürze bei dir.', status:BEWERBUNG_STATUS, anon:'Unbekannt'},
+  feedback: {open:'Feedback öffnen', subject:'Neues Feedback: {{funnel}}', body:'Es ist neues Feedback über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für dein Feedback', confirmBody:'Danke, dass du dir die Zeit genommen hast. Wir lesen jede Rückmeldung.', status:FEEDBACK_STATUS, anon:'Anonym'},
+  bericht: {open:'Bericht öffnen', subject:'Neuer Bericht: {{funnel}}', body:'Es ist ein neuer Bericht über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deinen Bericht, {{vorname|}}', confirmBody:'Wir haben deinen Bericht erhalten.', status:LEAD_STATUS, anon:'Unbekannt'},
+};
+const mailWords = (art) => MAIL_WORDS[art] || MAIL_WORDS.anfrage;
+// Text aus der Einstellung, leer oder unverändert vom Anfrage-Standard → Standard der Art
+function kindText(value, key, art) {
+  const w = mailWords(art), old = MAIL_WORDS.anfrage[key];
+  if (value == null) return w[key];
+  return w === MAIL_WORDS.anfrage || !old ? value : String(value).split(old).join(w[key]);
+}
+const leadLinks = (config, vars, art) => [[vars.lead_link, kindText(config.leadText, 'open', art) || 'Lead öffnen'], [vars.gelesen_link, config.confirmText || 'Als gelesen markieren']].filter((x) => x[0]);
 /* ---------- Design der Mail (Button-Farbe, Form, Stil, Hintergrund), im Dashboard unter Automationen einstellbar ---------- */
 const HEX = /^#[0-9a-f]{6}$/i;
 const mix = (h, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, '0')).join('');
@@ -1607,12 +1626,11 @@ const PASTEL = ['#ffc4b8', '#ffd6b0', '#f6e3c6', '#fdeea0', '#e6f5a6', '#c8efb4'
 // Nummer des Avatars wie im Dashboard (baNum): /av/<nummer>.png zeigt dasselbe Gesicht, ohne den Namen zu verraten (api/avatar.js)
 const faceNo = (s) => { let n = 2166136261; for (let i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0; return n % 1000003; };
 const luminance = (h) => { const n = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2]; };
-const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
-const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']];
-function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false, avatar = ''}) {
+function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false, avatar = '', art = feedback ? 'feedback' : 'anfrage'}) {
+  const W = mailWords(art);
   let home = 'https://taptell.de'; try { home = new URL(origin).origin; } catch { /* Standard-Adresse */ }
   const dz = mailDesign(config, funnel, true), main = dz.main;
-  const name = lead.name || vars.name || (feedback ? 'Anonym' : 'Unbekannt');
+  const name = lead.name || vars.name || W.anon;
   const st = /^(nebel|nebelAnim|geo|silhouette|glass|glassColor)$/.test(funnel.avatar_style || '') ? funnel.avatar_style : '', no = faceNo(String(lead.name || lead.email || name)), face = avatar || (funnel.avatar_style === 'initials' ? '' : `${home}/av/${no}${st ? '-' + st : ''}.png`);
   const icon = (file, w) => `<img src="${esc(home)}/assets/mail/${file}.png" width="${w}" height="${w}" alt="" style="border:0;width:${w}px;height:${w}px;vertical-align:middle">`;
   const initials = name.split(/\s+/).slice(0, 2).map((x) => [...x][0] || '').join('').toUpperCase();
@@ -1631,9 +1649,9 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   const line = (i) => (i ? 'border-top:1px solid #ececf0;' : '');
   // „Lead öffnen“ und „Als gelesen markieren“ nebeneinander, der erste ist der kräftige; das Dashboard darunter
   const dash = renderText(config.buttonText ?? 'Im Dashboard öffnen', {...vars, betreff:subject});
-  const pair = leadLinks(config, vars), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
+  const pair = leadLinks(config, vars, art), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
   const now = lead.status || 'neu';
-  const pills = vars.status_link ? (feedback ? FEEDBACK_STATUS : LEAD_STATUS).map(([id, label]) => {
+  const pills = vars.status_link ? W.status.map(([id, label]) => {
     const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:12px 14px;border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:500;${on ? 'background:#16161a;color:#ffffff' : 'background:#f5f5f8;color:#16161a'};text-decoration:none`;
     return on ? `<span style="${box}">${label}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${label}</a>`;
   }).join('') : '';
@@ -1643,7 +1661,7 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   }).join('') : '';
   const items = total ? (lead.data?.items ?? []).map((x, i) => `<tr><td style="${line(i)}padding:11px 12px 11px 0;font-size:13px;line-height:20px;color:#65656e">${esc(x.label)}${x.detail ? `<br><span style="font-size:12px">${esc(x.detail)}</span>` : ''}</td><td align="right" style="${line(i)}padding:11px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;white-space:nowrap">${esc(money(+x.amount, funnel.settings?.currency))}</td></tr>`).join('') : '';
   const when = new Date(lead.created_at ?? Date.now()).toLocaleString('de-DE', {timeZone:'Europe/Berlin', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}).replace(' um ', ', ') + ' Uhr';
-  const body = config.html ?? esc(config.body ?? '').replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main, dz) : '';
+  const body = config.html != null ? kindText(config.html, 'body', art) : esc(kindText(config.body ?? '', 'body', art)).replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main, dz) : '';
   const footer = renderText(config.footerText ?? 'Gesendet mit TapTell', {...vars, betreff:subject});
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}</style></head>
 <body style="margin:0;padding:0;background:${dz.bg};color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${dz.bg}" style="background:${dz.bg}"><tr><td align="center" style="padding:24px 12px 32px">
@@ -1664,16 +1682,15 @@ ${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;lin
 </table></td></tr></table></body></html>`;
 }
 
-function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, origin, subject}) {
+function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, origin, subject, feedback = false, art = feedback ? 'feedback' : 'anfrage'}) {
   const dz = mailDesign(config, funnel, false), p = dz.main;
   const logo = assetUrl(funnel.theme?.logoImg, origin);
   const images = new Map();
   for (const page of funnel.pages || []) for (const block of page.blocks || []) {
     for (const option of block.props?.options || []) if (option.img) images.set(option.label, assetUrl(option.img, origin));
   }
-  const defaultBody = kind === 'confirm' ? 'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.' : 'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.';
-  const plain = config.body ?? defaultBody;
-  const introHtml = mailRender(config.html ?? esc(plain).replace(/\n/g,'<br>'), vars, p, dz);
+  const key = kind === 'confirm' ? 'confirmBody' : 'body', plain = kindText(config.body, key, art);
+  const introHtml = mailRender((config.html == null ? null : kindText(config.html, key, art)) ?? esc(plain).replace(/\n/g,'<br>'), vars, p, dz);
   if (config.fields === false) fields = [];
   if (kind === 'confirm') fields = fields.filter(f => !['email','tel'].includes(f.inputType) && f.type !== 'checkbox');
   const rows = fields.filter((f) => f.value && f.type !== 'signature').map((f) => {
@@ -1684,7 +1701,7 @@ function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, or
   const answerTable = rows ? `<table width="100%" cellpadding="0" cellspacing="0">${rows}</table>` : '';
   const total = (config.total ?? (config.fields !== false)) ? vars.total : '';
   const totalBlock = total ? `<div style="background:#f5f6f8;border-radius:8px;padding:12px 14px;font-size:14px;color:#3d424d">Gesamt: <b style="color:#12141a">${esc(total)}</b></div>` : '';
-  const leadHtml = kind === 'notify' ? leadLinks(config, vars).map((x, i) => mailButton(x[0], x[1], dz, !i)).join('') : '';
+  const leadHtml = kind === 'notify' ? leadLinks(config, vars, art).map((x, i) => mailButton(x[0], x[1], dz, !i)).join('') : '';
   if (config.customLayout) {
     const slots = {nachricht_html:introHtml, antworten_html:answerTable, preis_html:totalBlock, lead_html:leadHtml};
     let layout = String(config.layoutHtml ?? '{{nachricht_html}}');
@@ -1716,15 +1733,16 @@ function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, or
 
 
 function automationMessage(options) {
-  const config = options.config || {};
+  const config = options.config || {}, art = options.art || (options.feedback ? 'feedback' : 'anfrage');
+  options = {...options, art};
   if (config.format === 'plain') {
-    const body = config.plainBody ?? config.body ?? '', links = options.kind === 'notify' && !/\{\{\s*(lead_link|gelesen_link)\b/.test(body) ? leadLinks(config, options.vars) : [];
+    const body = kindText(config.plainBody ?? config.body ?? '', options.kind === 'confirm' ? 'confirmBody' : 'body', art), links = options.kind === 'notify' && !/\{\{\s*(lead_link|gelesen_link)\b/.test(body) ? leadLinks(config, options.vars, art) : [];
     return {text:renderText(body, options.vars) + links.map((x) => `\n\n${x[1]}:\n${x[0]}`).join('')};
   }
   return {html:config.format === 'card' && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
 }
 
-return {LEAD_STATUS, FEEDBACK_STATUS, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();
+return {LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();
 var TTReport = (function(){
 // Monatsbericht für Kunden: Zahlen und E-Mail. Gemeinsam genutzt von lead-notify (Versand) und Dashboard (Vorschau).
 const escR = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7865,7 +7883,15 @@ function originHtml(f, ls){
 function slug(s){ return String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
 
 /* ================= AUTOMATIONEN (E-Mails, Regeln, Webhooks, Domain) ================= */
-function auto(f){ f.settings.automation = f.settings.automation || {}; var a = f.settings.automation; a.notify = a.notify || {enabled:false, to:'', lists:[], subject:'Neue Anfrage: {{funnel}}', body:'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.'}; a.confirm = a.confirm || {enabled:false, subject:'Danke für deine Anfrage, {{vorname|}}', body:'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.', replyTo:''}; a.rules = a.rules || []; a.webhooks = a.webhooks || []; return a; }
+// Texte passend zur Art des Funnels (Anfrage, Bewerbung, Feedback, Bericht); alte Standardtexte für Anfragen werden ersetzt
+function auto(f){
+  f.settings.automation = f.settings.automation || {}; var a = f.settings.automation, art = fKind(f), W = TTMail.mailWords(art);
+  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; a.rules = a.rules || []; a.webhooks = a.webhooks || [];
+  [['notify', 'subject', 'subject'], ['notify', 'body', 'body'], ['notify', 'html', 'body'], ['notify', 'plainBody', 'body'], ['confirm', 'subject', 'confirmSubject'], ['confirm', 'body', 'confirmBody'], ['confirm', 'html', 'confirmBody'], ['confirm', 'plainBody', 'confirmBody']].forEach(function(x){
+    var v = a[x[0]][x[1]]; if(typeof v === 'string') a[x[0]][x[1]] = TTMail.kindText(v, x[2], art);
+  });
+  return a;
+}
 function lists(){ db.lists = db.lists || []; return db.lists; }
 function genSecret(){ var a = new Uint8Array(24); (window.crypto || window.msCrypto).getRandomValues(a); return 'whsec_' + Array.prototype.map.call(a, function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }
 function splitMails(s){ return String(s||'').split(/[\s,;]+/).map(function(x){ return x.trim(); }).filter(function(x){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x); }); }
@@ -7986,7 +8012,7 @@ function emailPreview(f, kind){
   var c = auto(f)[kind], lead = TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, feedback:fKind(f) === 'feedback', avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -8033,32 +8059,32 @@ function autoModal(f, tab){
       + '<div class="mdzr"><span>Stil</span>' + seg('style', [['voll','Gefüllt'],['weich','Getönt'],['kontur','Kontur']], dz.style) + '</div>'
       + '<div class="mdzr"><span>Form</span>' + seg('shape', [['eckig','Eckig'],['rund','Rund'],['pille','Pille']], d.shape || '') + '</div>'
       + '<div class="mdzr"><span>Hintergrund</span>' + col('bg', dz.bg, 'Hintergrund der Mail', 'Hellgrau') + '</div>'
-      + (kind === 'notify' ? '<div class="hint">Gilt auch für die Seite hinter „Lead öffnen“.</div>' : '') + '</div>';
+      + (kind === 'notify' ? '<div class="hint">Gilt auch für die Seite hinter „'+TTMail.mailWords(fKind(f)).open+'“.</div>' : '') + '</div>';
   }
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
   var demoNote = REMOTE ? '' : '<div class="callout" style="margin-bottom:14px">'+I('info')+'<div><b>Demo-Modus:</b> Du kannst alles einrichten und als Vorschau ansehen. Echt versendet wird, sobald TapTell mit Supabase verbunden ist.</div></div>';
   var body = function(){
     var h = '<div class="tabs2">'+[['notify','E-Mail an Betrieb'],['confirm','Bestätigung'],['rules','Regeln'],['hooks','Webhooks'],['domain','Domain']].map(function(x){ return '<button class="'+(tab===x[0]?'on':'')+'" data-at="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>' + demoNote;
     if(tab === 'notify'){
-      h += '<div class="au2"><div>' + tgl('notify.enabled', a.notify.enabled, isFbF(f) ? 'Bei jedem neuen Feedback eine E-Mail senden' : 'Bei jeder neuen Anfrage eine E-Mail senden')
+      h += '<div class="au2"><div>' + tgl('notify.enabled', a.notify.enabled, {feedback:'Bei jedem neuen Feedback eine E-Mail senden', bewerbung:'Bei jeder neuen Bewerbung eine E-Mail senden', bericht:'Bei jedem neuen Bericht eine E-Mail senden'}[fKind(f)] || 'Bei jeder neuen Anfrage eine E-Mail senden')
         + critHtml(f, a)
         + fld('Empfänger', '<input class="inp" data-au="notify.to" value="'+esc(a.notify.to||'')+'" placeholder="info@firma.de, vertrieb@firma.de">', 'Mehrere Adressen mit Komma trennen.')
         + fld('Empfängerlisten', listChips(a.notify.lists, 'notify.lists'))
         + flds('Betreff', '<input class="inp" data-au="notify.subject" value="'+esc(a.notify.subject||'')+'">')
         + messageEditor('notify')
-        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „Lead öffnen“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (a.notify.format === 'card' ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') : '')
+        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (a.notify.format === 'card' ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') : '')
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'
         + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'notify').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="notify"></iframe></div></div>';
     } else if(tab === 'confirm'){
       var dl = String(+a.confirm.delay || 0);
-      h += '<div class="au2"><div>' + tgl('confirm.enabled', a.confirm.enabled, 'Interessent erhält eine Bestätigung')
+      h += '<div class="au2"><div>' + tgl('confirm.enabled', a.confirm.enabled, {feedback:'Absender erhält eine Bestätigung', bewerbung:'Bewerber erhält eine Bestätigung'}[fKind(f)] || 'Interessent erhält eine Bestätigung')
         + fld('Senden', '<select class="inp" data-au="confirm.delay">'+[['0','Sofort nach dem Absenden'],['5','Nach 5 Minuten'],['10','Nach 10 Minuten'],['30','Nach 30 Minuten'],['60','Nach 1 Stunde']].map(function(o){ return '<option value="'+o[0]+'"'+(dl===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>', 'Mit kurzer Pause wirkt die Antwort persönlicher. Die Testmail kommt immer sofort.')
         + flds('Betreff', '<input class="inp" data-au="confirm.subject" value="'+esc(a.confirm.subject||'')+'">')
         + messageEditor('confirm')
         + layoutControls('confirm')
-        + fld('Antworten gehen an', '<input class="inp" data-au="confirm.replyTo" value="'+esc(a.confirm.replyTo||'')+'" placeholder="info@firma.de">', 'Wenn der Interessent auf die Mail antwortet.')
+        + fld('Antworten gehen an', '<input class="inp" data-au="confirm.replyTo" value="'+esc(a.confirm.replyTo||'')+'" placeholder="info@firma.de">', 'Wenn '+({feedback:'der Absender', bewerbung:'der Bewerber'}[fKind(f)] || 'der Interessent')+' auf die Mail antwortet.')
         + '<div class="hint">Wird nur verschickt, wenn im Funnel ein E-Mail-Feld ausgefüllt wurde.</div>'
         + '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-a="auTest" data-k="confirm">'+I('send',13)+'Testmail an mich</button></div></div>'
         + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'confirm').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="confirm"></iframe></div></div>';

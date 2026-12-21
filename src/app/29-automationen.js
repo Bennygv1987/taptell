@@ -1,5 +1,13 @@
 /* ================= AUTOMATIONEN (E-Mails, Regeln, Webhooks, Domain) ================= */
-function auto(f){ f.settings.automation = f.settings.automation || {}; var a = f.settings.automation; a.notify = a.notify || {enabled:false, to:'', lists:[], subject:'Neue Anfrage: {{funnel}}', body:'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.'}; a.confirm = a.confirm || {enabled:false, subject:'Danke für deine Anfrage, {{vorname|}}', body:'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.', replyTo:''}; a.rules = a.rules || []; a.webhooks = a.webhooks || []; return a; }
+// Texte passend zur Art des Funnels (Anfrage, Bewerbung, Feedback, Bericht); alte Standardtexte für Anfragen werden ersetzt
+function auto(f){
+  f.settings.automation = f.settings.automation || {}; var a = f.settings.automation, art = fKind(f), W = TTMail.mailWords(art);
+  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; a.rules = a.rules || []; a.webhooks = a.webhooks || [];
+  [['notify', 'subject', 'subject'], ['notify', 'body', 'body'], ['notify', 'html', 'body'], ['notify', 'plainBody', 'body'], ['confirm', 'subject', 'confirmSubject'], ['confirm', 'body', 'confirmBody'], ['confirm', 'html', 'confirmBody'], ['confirm', 'plainBody', 'confirmBody']].forEach(function(x){
+    var v = a[x[0]][x[1]]; if(typeof v === 'string') a[x[0]][x[1]] = TTMail.kindText(v, x[2], art);
+  });
+  return a;
+}
 function lists(){ db.lists = db.lists || []; return db.lists; }
 function genSecret(){ var a = new Uint8Array(24); (window.crypto || window.msCrypto).getRandomValues(a); return 'whsec_' + Array.prototype.map.call(a, function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }
 function splitMails(s){ return String(s||'').split(/[\s,;]+/).map(function(x){ return x.trim(); }).filter(function(x){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x); }); }
@@ -120,7 +128,7 @@ function emailPreview(f, kind){
   var c = auto(f)[kind], lead = TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, feedback:fKind(f) === 'feedback', avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -167,32 +175,32 @@ function autoModal(f, tab){
       + '<div class="mdzr"><span>Stil</span>' + seg('style', [['voll','Gefüllt'],['weich','Getönt'],['kontur','Kontur']], dz.style) + '</div>'
       + '<div class="mdzr"><span>Form</span>' + seg('shape', [['eckig','Eckig'],['rund','Rund'],['pille','Pille']], d.shape || '') + '</div>'
       + '<div class="mdzr"><span>Hintergrund</span>' + col('bg', dz.bg, 'Hintergrund der Mail', 'Hellgrau') + '</div>'
-      + (kind === 'notify' ? '<div class="hint">Gilt auch für die Seite hinter „Lead öffnen“.</div>' : '') + '</div>';
+      + (kind === 'notify' ? '<div class="hint">Gilt auch für die Seite hinter „'+TTMail.mailWords(fKind(f)).open+'“.</div>' : '') + '</div>';
   }
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
   var demoNote = REMOTE ? '' : '<div class="callout" style="margin-bottom:14px">'+I('info')+'<div><b>Demo-Modus:</b> Du kannst alles einrichten und als Vorschau ansehen. Echt versendet wird, sobald TapTell mit Supabase verbunden ist.</div></div>';
   var body = function(){
     var h = '<div class="tabs2">'+[['notify','E-Mail an Betrieb'],['confirm','Bestätigung'],['rules','Regeln'],['hooks','Webhooks'],['domain','Domain']].map(function(x){ return '<button class="'+(tab===x[0]?'on':'')+'" data-at="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>' + demoNote;
     if(tab === 'notify'){
-      h += '<div class="au2"><div>' + tgl('notify.enabled', a.notify.enabled, isFbF(f) ? 'Bei jedem neuen Feedback eine E-Mail senden' : 'Bei jeder neuen Anfrage eine E-Mail senden')
+      h += '<div class="au2"><div>' + tgl('notify.enabled', a.notify.enabled, {feedback:'Bei jedem neuen Feedback eine E-Mail senden', bewerbung:'Bei jeder neuen Bewerbung eine E-Mail senden', bericht:'Bei jedem neuen Bericht eine E-Mail senden'}[fKind(f)] || 'Bei jeder neuen Anfrage eine E-Mail senden')
         + critHtml(f, a)
         + fld('Empfänger', '<input class="inp" data-au="notify.to" value="'+esc(a.notify.to||'')+'" placeholder="info@firma.de, vertrieb@firma.de">', 'Mehrere Adressen mit Komma trennen.')
         + fld('Empfängerlisten', listChips(a.notify.lists, 'notify.lists'))
         + flds('Betreff', '<input class="inp" data-au="notify.subject" value="'+esc(a.notify.subject||'')+'">')
         + messageEditor('notify')
-        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „Lead öffnen“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (a.notify.format === 'card' ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') : '')
+        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (a.notify.format === 'card' ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') : '')
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'
         + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'notify').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="notify"></iframe></div></div>';
     } else if(tab === 'confirm'){
       var dl = String(+a.confirm.delay || 0);
-      h += '<div class="au2"><div>' + tgl('confirm.enabled', a.confirm.enabled, 'Interessent erhält eine Bestätigung')
+      h += '<div class="au2"><div>' + tgl('confirm.enabled', a.confirm.enabled, {feedback:'Absender erhält eine Bestätigung', bewerbung:'Bewerber erhält eine Bestätigung'}[fKind(f)] || 'Interessent erhält eine Bestätigung')
         + fld('Senden', '<select class="inp" data-au="confirm.delay">'+[['0','Sofort nach dem Absenden'],['5','Nach 5 Minuten'],['10','Nach 10 Minuten'],['30','Nach 30 Minuten'],['60','Nach 1 Stunde']].map(function(o){ return '<option value="'+o[0]+'"'+(dl===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>', 'Mit kurzer Pause wirkt die Antwort persönlicher. Die Testmail kommt immer sofort.')
         + flds('Betreff', '<input class="inp" data-au="confirm.subject" value="'+esc(a.confirm.subject||'')+'">')
         + messageEditor('confirm')
         + layoutControls('confirm')
-        + fld('Antworten gehen an', '<input class="inp" data-au="confirm.replyTo" value="'+esc(a.confirm.replyTo||'')+'" placeholder="info@firma.de">', 'Wenn der Interessent auf die Mail antwortet.')
+        + fld('Antworten gehen an', '<input class="inp" data-au="confirm.replyTo" value="'+esc(a.confirm.replyTo||'')+'" placeholder="info@firma.de">', 'Wenn '+({feedback:'der Absender', bewerbung:'der Bewerber'}[fKind(f)] || 'der Interessent')+' auf die Mail antwortet.')
         + '<div class="hint">Wird nur verschickt, wenn im Funnel ein E-Mail-Feld ausgefüllt wurde.</div>'
         + '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-a="auTest" data-k="confirm">'+I('send',13)+'Testmail an mich</button></div></div>'
         + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'confirm').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="confirm"></iframe></div></div>';

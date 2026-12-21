@@ -16,7 +16,7 @@
 // Meta Conversions API braucht keine Secrets hier: Pixel-ID und Zugriffsschlüssel stehen pro Funnel
 // in settings.pixel bzw. settings.automation.meta (siehe _shared/meta-capi.mjs).
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
-import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink } from '../_shared/automation-mail.mjs';
+import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText } from '../_shared/automation-mail.mjs';
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
@@ -187,8 +187,8 @@ async function sendTicket(admin: any, saleId: string) {
 const confirmDelay = (a: Automation) => Math.min(1440, Math.max(0, Math.round(Number(a.confirm?.delay) || 0)));
 
 async function sendConfirm(a: Automation, vars: any, fields: Field[], funnel: any, target: string, log: (k: 'email', t: string, r: any) => Promise<void>) {
-  const subject = renderText(a.confirm?.subject ?? 'Danke für deine Anfrage, {{vorname|}}', vars);
-  const message = automationMessage({ config:a.confirm, vars, kind:'confirm', fields, funnel, origin:env('APP_URL'), subject });
+  const art = funnelKind(funnel), subject = renderText(kindText(a.confirm?.subject, 'confirmSubject', art), vars);
+  const message = automationMessage({ config:a.confirm, vars, kind:'confirm', fields, funnel, origin:env('APP_URL'), subject, art });
   await log('email', target, await sendMail([target], subject, message, a.confirm?.replyTo || undefined));
 }
 
@@ -297,7 +297,7 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     if (!only) (a.rules ?? []).forEach((r) => { if (ruleMatches(r, vars, lead)) { to = to.concat(splitMails(r.to), fromLists(r.lists)); ruleHits.push(r.label || r.field); } });
     to = [...new Set(to.map((x) => x.toLowerCase()))];
     if (to.length) {
-      const subject = renderText(a.notify?.subject ?? 'Neue Anfrage: {{funnel}}', vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
+      const art = funnelKind(funnel), subject = renderText(kindText(a.notify?.subject, 'subject', art), vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
       if (a.notify?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
       // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
       const token = await leadToken(admin, a.notify, lead, !!only);
@@ -307,7 +307,7 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
       const adm = new Set((ads ?? []).flatMap((p: any) => [p.email, ...splitMails(p.extra_mails)]).map((x: any) => String(x || '').toLowerCase()).filter(Boolean));
       for (const group of [to.filter((x) => !adm.has(x)), to.filter((x) => adm.has(x))]) {
         if (!group.length) continue;
-        const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), token, adm.has(group[0])), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, feedback: funnelKind(funnel) === 'feedback' });
+        const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), token, adm.has(group[0])), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, art });
         await log('email', group.join(', '), await sendMail(group, subject, message, lead.email || undefined));
       }
     }
