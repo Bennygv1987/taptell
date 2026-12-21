@@ -42,7 +42,7 @@ function viewBewerber(){
     h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th>Bewerber</th><th class="hm cans">Kurzprofil</th><th class="hm">Lebenslauf</th><th class="csc">Bewerber-Score</th><th class="corg">Herkunft</th><th>Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var tags = bwTags(l), fl = bwFiles(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
-      h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || 'Unbekannt')+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(l.phone || l.email || '–')+'</small></div></div></td>'
+      h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(leadSub(l, true))+'</small></div></div></td>'
         + '<td class="hm cans">'+(tags.length ? '<span class="bwtags">'+tags.map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>' : '<span class="dim">–</span>')+'</td>'
         + '<td class="hm"'+(fl.length && fl[0].file ? ' data-stop' : '')+'>'+(fl.length ? (fl[0].file ? '<button type="button" class="bwcv" data-a="lfile" data-p="'+esc(fl[0].file)+'" title="'+esc(fl[0].value)+' öffnen">' : '<span class="bwcv" title="'+esc(fl[0].value)+'">')+(fl[0].image ? '<i style="background-image:url(&quot;'+fl[0].image+'&quot;)"></i>' : I('clip', 13))+'<span>'+esc(fl[0].value)+'</span>'+(fl[0].file ? '</button>' : '</span>') : '<span class="dim">–</span>')+'</td>'
         + '<td class="csc">'+scoreBar(bwScore(l))+'</td>'

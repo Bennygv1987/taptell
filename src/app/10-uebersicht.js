@@ -121,6 +121,10 @@ function isFbF(f){ return fKind(f) === 'feedback'; }
 function leadKind(l){ return fKind(getF(l.funnelId) || {name:l.funnelName}); }
 function isFb(l){ return leadKind(l) === 'feedback'; }
 function notFb(l){ return !isFb(l); }
+/* Ohne Namen steht die E-Mail als Titel; die Zeile darunter sagt dann, dass der Name fehlt */
+function leadName(l){ return l.name || l.email || (isFb(l) ? 'Anonym' : 'Ohne Namen'); }
+function leadNameH(l){ return l.name || !l.email ? esc(leadName(l)) : '<span class="nmail">'+esc(l.email)+'</span>'; }
+function leadSub(l, telFirst){ return l.name || !l.email ? (telFirst && l.phone) || l.email || l.phone || '–' : l.phone || (isFb(l) ? 'Anonym' : 'Ohne Namen'); }
 var HK = {anfrage:'Leads', feedback:'Feedback', bericht:'Berichte', bewerbung:'Bewerbungen'};
 function leadSrc(l){ var u = l.utm || {}, s = String(u.utm_source || '').toLowerCase();
   if(u.ref) return 'QR-Codes & NFC';
@@ -194,7 +198,7 @@ function viewHome(){
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
   else { LS_CACHE = {}; var hSc = shown.some(function(l){ return !isFb(l); }), hBw = shown.some(isBw), hLd = shown.some(function(l){ return !isFb(l) && !isBw(l); }), hVal = shown.some(function(l){ return +l.total > 0; });
     h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">'+(hBw && hLd ? 'Scoring' : hBw ? 'Bewerber-Score' : 'Lead-Score')+'</th>' : '')+'<th class="corg">Herkunft</th><th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
-    + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); var lv = fxOn('live') && LIVE_NEW[l.id] && now - LIVE_NEW[l.id] < 12000; return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since || lv ? ' class="'+(l.createdAt > since ? 'nw' : '')+(lv ? ' lvin' : '')+'"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email || l.phone || '–')+'</small></div></div></td>'
+    + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); var lv = fxOn('live') && LIVE_NEW[l.id] && now - LIVE_NEW[l.id] < 12000; return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since || lv ? ' class="'+(l.createdAt > since ? 'nw' : '')+(lv ? ' lvin' : '')+'"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(leadSub(l))+'</small></div></div></td>'
       + ctCellsWide(l)
       + '<td class="hm cans"><span class="csum">'+(sub(l) || '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName || '')+'</small></td>'
       + (hVal ? '<td class="cval r">'+(+l.total > 0 ? fmtMoney(l.total) : '<span class="dim">–</span>')+'</td>' : '')
@@ -203,7 +207,7 @@ function viewHome(){
     + '</tbody></table></div>'; }
   h += '</div>';
   h += '<div class="card hneed hrv"><div class="hch"><h2>Braucht dich</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Warten länger als 24 Stunden</p><ul class="htodo">'
-    + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+leadAv(l)+'<div><b>'+esc(l.name || (isFb(l) ? 'Anonym' : 'Unbekannt'))+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
+    + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+leadAv(l)+'<div><b>'+leadNameH(l)+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
     + '</ul><div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+doneIcon()+'</span><b>Alles erledigt</b><span>Nichts wartet länger als einen Tag.</span></div></div></section>';
   /* Verlauf + Herkunft */
   var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = srcOf(l).l; src[s] = (src[s] || 0) + 1; });

@@ -76,10 +76,10 @@ export const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], 
 // gleiche Werte wie Leads, damit Lead-Seite und Dashboard passen (src/lead/lead.js, states)
 export const BEWERBUNG_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']];
 export const MAIL_WORDS = {
-  anfrage: {open:'Lead öffnen', subject:'Neue Anfrage: {{funnel}}', body:'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Anfrage, {{vorname|}}', confirmBody:'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.', status:LEAD_STATUS, anon:'Unbekannt'},
-  bewerbung: {open:'Bewerbung öffnen', subject:'Neue Bewerbung: {{funnel}}', body:'Es ist eine neue Bewerbung über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Bewerbung, {{vorname|}}', confirmBody:'Wir haben deine Bewerbung erhalten und melden uns in Kürze bei dir.', status:BEWERBUNG_STATUS, anon:'Unbekannt'},
+  anfrage: {open:'Lead öffnen', subject:'Neue Anfrage: {{funnel}}', body:'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Anfrage, {{vorname|}}', confirmBody:'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.', status:LEAD_STATUS, anon:'Ohne Namen'},
+  bewerbung: {open:'Bewerbung öffnen', subject:'Neue Bewerbung: {{funnel}}', body:'Es ist eine neue Bewerbung über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Bewerbung, {{vorname|}}', confirmBody:'Wir haben deine Bewerbung erhalten und melden uns in Kürze bei dir.', status:BEWERBUNG_STATUS, anon:'Ohne Namen'},
   feedback: {open:'Feedback öffnen', subject:'Neues Feedback: {{funnel}}', body:'Es ist neues Feedback über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für dein Feedback', confirmBody:'Danke, dass du dir die Zeit genommen hast. Wir lesen jede Rückmeldung.', status:FEEDBACK_STATUS, anon:'Anonym'},
-  bericht: {open:'Bericht öffnen', subject:'Neuer Bericht: {{funnel}}', body:'Es ist ein neuer Bericht über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deinen Bericht, {{vorname|}}', confirmBody:'Wir haben deinen Bericht erhalten.', status:LEAD_STATUS, anon:'Unbekannt'},
+  bericht: {open:'Bericht öffnen', subject:'Neuer Bericht: {{funnel}}', body:'Es ist ein neuer Bericht über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deinen Bericht, {{vorname|}}', confirmBody:'Wir haben deinen Bericht erhalten.', status:LEAD_STATUS, anon:'Ohne Namen'},
 };
 export const mailWords = (art) => MAIL_WORDS[art] || MAIL_WORDS.anfrage;
 // Text aus der Einstellung, leer oder unverändert vom Anfrage-Standard → Standard der Art
@@ -142,7 +142,7 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
   const W = mailWords(art);
   let home = 'https://taptell.de'; try { home = new URL(origin).origin; } catch { /* Standard-Adresse */ }
   const dz = mailDesign(config, funnel, true), main = dz.main;
-  const name = lead.name || vars.name || W.anon;
+  const name = lead.name || vars.name || lead.email || vars.email || W.anon;
   const st = /^(nebel|nebelAnim|geo|silhouette|glass|glassColor)$/.test(funnel.avatar_style || '') ? funnel.avatar_style : '', no = faceNo(String(lead.name || lead.email || name)), face = avatar || (funnel.avatar_style === 'initials' ? '' : `${home}/av/${no}${st ? '-' + st : ''}.png`);
   const icon = (file, w) => `<img src="${esc(home)}/assets/mail/${file}.png" width="${w}" height="${w}" alt="" style="border:0;width:${w}px;height:${w}px;vertical-align:middle">`;
   const initials = name.split(/\s+/).slice(0, 2).map((x) => [...x][0] || '').join('').toUpperCase();
@@ -182,7 +182,7 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
 ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:22px 20px 18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 36px -18px rgba(20,20,30,.2)">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px">${face ? `<img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540">` : `<div style="width:46px;height:46px;border-radius:23px;background:${AV_INI[no % 8][0]};color:${AV_INI[no % 8][1]};text-align:center;font-size:16px;line-height:46px;font-weight:650;letter-spacing:.2px">${esc(initials)}</div>`}</td>
-<td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a">${esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
+<td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a;word-break:break-word">${name === email ? `<a href="mailto:${esc(email)}" style="color:#16161a;text-decoration:none">${esc(name)}</a>` : esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
 ${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
 ${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}
 ${pair.length ? row(pair, true) : ''}${dashLink.length ? row(dashLink, !pair.length) : ''}

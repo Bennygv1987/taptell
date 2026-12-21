@@ -113,7 +113,7 @@ function leadScore(l){
   var fl = l.fields || [], tel = l.phone || (fl.filter(function(x){ return x.inputType === 'tel'; })[0] || {}).value;
   var mail = String(l.email || (fl.filter(function(x){ return x.inputType === 'email'; })[0] || {}).value || '').trim().toLowerCase();
   var dom = mail.indexOf('@') > 0 ? mail.split('@')[1] : '';
-  var t = lsPhone(tel), e = lsMail(mail), nm = lsName(l.name);
+  var t = lsPhone(tel), e = lsMail(mail), nm = lsName(givenName(l));
   lsQueue(l, e === 2 ? dom : '');
   /* Telefon */
   n += 2;
@@ -145,7 +145,7 @@ function leadScore(l){
   if(dur > 0){ n++; add('Sorgfalt', dur < 10 ? 4 : dur < 20 ? 9 : dur < 40 ? 13 : 15, 15, dur < 10 ? 'Sehr schnell ausgefüllt' : dur < 20 ? 'Zügig ausgefüllt' : 'In Ruhe ausgefüllt'); }
   /* Stimmigkeit: Name ↔ E-Mail, PLZ ↔ Ort, Freitext ohne Gestammel */
   var gk = typeof leadLoc === 'function' ? LSX.geo[lsGeoKey(l)] : null, sp = 0, sm = 0, sn = [];
-  var nmm = lsNameMail(l.name, mail);
+  var nmm = lsNameMail(givenName(l), mail);
   if(nmm != null){ n++; sm += 4; if(nmm){ sp += 4; sn.push('Name passt zur E-Mail'); } else { sp += 2; } }
   if(gk && gk.plz != null){ n++; sm += 3; if(gk.plz){ sp += 3; sn.push('PLZ gibt es'); } else sn.push('PLZ unbekannt'); }
   if(gk && gk.match != null){ n++; sm += 3; if(gk.match){ sp += 3; sn.push('PLZ passt zum Ort'); } else { sp += 1; sn.push('PLZ und Ort passen nicht ganz'); } }

@@ -44,7 +44,7 @@ function viewContacts(){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       var lv = fxOn('live') && LIVE_NEW[l.id] && Date.now() - LIVE_NEW[l.id] < 12000;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r||lv?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr ':'')+(lv?'lvin':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
-        + '<td><div class="hwho">'+leadAv(l)+'<div><b>'+esc(l.name||'Unbekannt')+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(l.email||l.phone||'–')+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
+        + '<td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(leadSub(l))+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
         + ctCellsWide(l)
         + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
@@ -112,7 +112,7 @@ function openLead(id, swap){
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
-  h += '<div class="ldhero"'+D()+'>'+leadAv(l)+'<h2>'+esc(l.name || (fb ? l.email || 'Anonym' : 'Unbekannt'))+(l.test ? ' <span class="tag a">Test</span>' : '')+(l.demo ? ' <span class="tag">Demo</span>' : '')+readMark(l)+'</h2>'+(realAdmin() && !S.as && !fb ? sexPick(l) : '')
+  h += '<div class="ldhero"'+D()+'>'+leadAv(l)+''+nameHead(l)+(realAdmin() && !S.as && !fb ? sexPick(l) : '')
     + '<div class="ldmeta"><span class="ldk t-'+tone+'">'+I(kic, 13)+KL[kind]+'</span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</span>'+(l.total ? '<span class="dot"></span><b>'+FP.money(l.total)+'</b>' : '')+'</div>';
   var acts = [];
   if(l.phone) acts.push('<a class="lda pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel')+'Anrufen</a>', '<a class="lda" href="'+esc(waLink(l.phone))+'" target="_blank" rel="noopener">'+I('wa')+'WhatsApp</a>');
@@ -159,7 +159,7 @@ function openLead(id, swap){
   if(d){ d.innerHTML = h; d.classList.add('swap'); }
   else {
     var bg = document.createElement('div'); bg.className = 'drwbg';
-    d = document.createElement('div'); d.className = 'drw ld'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.tabIndex = -1; d.setAttribute('aria-label', 'Eingang von '+(l.name || (fb ? 'Anonym' : 'Unbekannt')));
+    d = document.createElement('div'); d.className = 'drw ld'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.tabIndex = -1; d.setAttribute('aria-label', 'Eingang von '+leadName(l));
     d.innerHTML = h; document.body.appendChild(bg); document.body.appendChild(d);
     bg.onclick = function(){ closeLead(); };
   }
@@ -168,7 +168,7 @@ function openLead(id, swap){
   var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   scoreRingMount(d);
-  sexBind(d, l);
+  sexBind(d, l); nameBind(d, l);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
     if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else l.status = b.dataset.st;
     save(); S.ldDirty = true; stFx(b, b.dataset.st);

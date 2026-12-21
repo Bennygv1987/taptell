@@ -56,7 +56,7 @@ function stHtml(){
 }
 function paint(){ app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); }
 function view(){
-  var b = L.brand || {}, name = L.name || (L.feedback ? 'Anonym' : 'Unbekannt'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
+  var b = L.brand || {}, name = L.name || L.email || (L.feedback ? 'Anonym' : 'Ohne Namen'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
   /* Markenfarbe nur, wenn sich der Knopf damit von der weißen Karte abhebt */
   var lu = /^#[0-9a-f]{6}$/i.test(b.color || '') ? lum(b.color) : -1, rs = document.documentElement.style;
   /* Selbst gewählte Mail-Farbe gilt immer (Automationen → Design), sonst nur dunkle Markenfarben */

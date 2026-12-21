@@ -20,7 +20,7 @@ function bwScore(l){
   var fl = l.fields || [], f = getF(l.funnelId);
   var tel = l.phone || (fl.filter(function(x){ return x.inputType === 'tel'; })[0] || {}).value;
   var mail = String(l.email || (fl.filter(function(x){ return x.inputType === 'email'; })[0] || {}).value || '').trim().toLowerCase();
-  var t = lsPhone(tel), e = lsMail(mail), nm = lsName(l.name);
+  var t = lsPhone(tel), e = lsMail(mail), nm = lsName(givenName(l));
   n += 3;
   add('Telefon', t >= 2 ? 20 : t === 1.5 ? 17 : t ? 6 : 0, 20, t === 3 ? 'Handynummer, plausibel' : t === 2 ? 'Festnetz, plausibel' : t === 1.5 ? 'Ausländische Nummer' : t ? 'Nummer bitte prüfen' : 'Nicht angegeben');
   add('E-Mail', e === 2 ? 8 : e ? 3 : 0, 8, e === 2 ? 'Adresse plausibel' : e ? 'Adresse bitte prüfen' : 'Nicht angegeben');

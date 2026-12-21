@@ -46,7 +46,7 @@ async function liveTick(full){
     if(mine.length){
       if(document.hidden || !document.hasFocus()){ LIVE.unseen += mine.length; liveTitle(); }
       var l0 = mine.sort(function(a, b){ return b.createdAt - a.createdAt; })[0];
-      toast(mine.length === 1 ? (isFb(l0) ? 'Neues Feedback' : 'Neuer Eingang') + ' von ' + (l0.name || 'Anonym') : mine.length + ' neue Eingänge', 'Ansehen', function(){
+      toast(mine.length === 1 ? (isFb(l0) ? 'Neues Feedback' : 'Neuer Eingang') + (l0.name || l0.email ? ' von ' + leadName(l0) : '') : mine.length + ' neue Eingänge', 'Ansehen', function(){
         if($('.mbg')) return; if(mine.length > 1 || S.view === 'editor') go(isFb(l0) ? 'feedback' : 'contacts'); if(mine.length === 1) openLead(l0.id); });
     }
   }catch(e){ /* offline oder Zeitlimit: beim nächsten Mal wieder */ }

@@ -2589,3 +2589,16 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .ptr.go{color:var(--acc)}
 .ptr.spin span{animation:spin 700ms linear infinite}
 @media (prefers-reduced-motion:reduce){.ptr.spin span{animation:none}}
+/* Lead ohne Namen: E-Mail als Titel */
+.nmail{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.ldhero .nmail{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+/* Namen im Lead-Fenster korrigieren (18-name.js) */
+.ldnm{width:100%}
+.ldpen{color:var(--mut);margin-left:-4px;transition:color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+.ldpen:active,.ldnf .btn:active,.ldorig button:active{transform:scale(.97)}
+.ldorig{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:4px 0 0;font-size:var(--fs-12);color:var(--mut);overflow-wrap:anywhere}
+.ldorig button{border:0;background:none;padding:4px 0;font:inherit;color:var(--acc);cursor:pointer}
+.ldnf{display:flex;align-items:center;gap:6px}
+.ldnf .inp{flex:1;min-width:0;font-weight:600}
+@media (hover:hover) and (pointer:fine){.ldpen:hover{color:var(--ink)}.ldorig button:hover{text-decoration:underline}}
+@media (max-width:900px){.ldnf .inp{font-size:max(16px,1rem)}}

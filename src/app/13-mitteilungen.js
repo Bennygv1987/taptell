@@ -64,7 +64,7 @@ function pushText(l){
   var f = getF(l.funnelId), k = fKind(f), rate = null; (l.fields || []).some(function(x){ return (rate = rateOf(x)); });
   var T0 = {anfrage:'Neue Anfrage', feedback:'Neues Feedback', bericht:'Neuer Bericht', bewerbung:'Neue Bewerbung'}[k];
   var cl = f && f.clientId && clientById(f.clientId), stars = rate && rate.max <= 7 ? '★★★★★★★'.slice(0, Math.round(rate.v)) + '☆☆☆☆☆☆☆'.slice(0, rate.max - Math.round(rate.v)) : rate ? rate.v + '/' + rate.max : '';
-  return {title:T0 + (cl ? ' · ' + cl.name : '') + (stars ? ' ' + stars : ''), body:[l.name || 'Unbekannt', l.funnelName, l.total ? FP.money(l.total) : ''].filter(Boolean).join(' · ')};
+  return {title:T0 + (cl ? ' · ' + cl.name : '') + (stars ? ' ' + stars : ''), body:[leadName(l), l.funnelName, l.total ? FP.money(l.total) : ''].filter(Boolean).join(' · ')};
 }
 function pushPrefs(){ var p = (S.user && S.user.pushPrefs) || {}; p.mute = p.mute || {}; return p; }
 async function savePushPrefs(p){

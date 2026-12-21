@@ -111,7 +111,7 @@ function pushPayload(lead: any, funnel: any, clientName: string) {
   let stars = '';
   if (m) { const v = Math.round(parseFloat(m[1].replace(',', '.'))), max = +m[2]; stars = max <= 7 ? '★'.repeat(v) + '☆'.repeat(Math.max(0, max - v)) : `${m[1]}/${max}`; }
   const note = fields.find((f) => f.inputType === 'textarea' && f.value)?.value ?? '';
-  const name = lead.name || 'Unbekannt';
+  const name = lead.name || lead.email || (kind === 'feedback' ? 'Anonym' : 'Ohne Namen');
   const title = [KIND_TITLE[kind], clientName].filter(Boolean).join(' · ') + (stars ? ' ' + stars : '');
   const body = kind === 'feedback' && note
     ? `„${String(note).slice(0, 90)}${String(note).length > 90 ? '…' : ''}“ – ${name}`
