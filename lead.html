@@ -72,6 +72,8 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
 .lt button:active,.nf button:active,.wf button:active{transform:scale(.97)}
 .lt button[aria-pressed="true"]{border-style:solid;border-color:transparent;background:var(--soft);font-weight:600}
 .ltx,.ntx{margin:8px 0 0;font-size:12.5px;color:var(--mut)}.ntx:empty{display:none}
+.wh button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 7px}.wa{flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden}.wa :is(img,svg){display:block;width:100%;height:100%;object-fit:cover;stroke:none}
+.go.nx{margin-top:8px}
 .wf{display:flex;gap:6px;margin-top:8px}.wf input{flex:1;min-width:0;height:44px;padding:0 13px;border:1px solid var(--line);border-radius:13px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px}.wf input::placeholder{color:var(--mut)}.wf button{min-height:44px;border-style:solid;border-color:var(--line)}
 .nf{display:grid;gap:8px;justify-items:start}
 .nf textarea{width:100%;min-height:68px;padding:11px 13px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;resize:vertical}
@@ -117,9 +119,10 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
    Mit „.ok“ am Ende gleich als gelesen markieren.
    Mit „.s-gewonnen“ setzt die Seite gleich den Status (Buttons in der Kartenansicht der E-Mail).
    Aus der Nachfass-Mail (supabase/nachfassen.sql): „.n“ öffnet die Notiz, „.r“ = nicht erreicht, „.z3“ = in 3 Tagen erinnern, „.v“ = verloren, keine Antwort.
+   „.w-<id>“ trägt einen Mitarbeiter als zuständig ein, „.w“ zeigt nur die Auswahl.
    Der Schlüssel steht hinter dem #, er landet also in keinem Server-Protokoll. Daten nur über supabase/lead-link.sql. */
 var C = window.FS_CONFIG || {}, app = document.getElementById('app'), L = null, busy = false;
-var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo(?:-b|-f)?)(\.ok|\.a|\.n|\.r|\.v|\.z\d{1,2}|\.s-[a-z]+)?$/), KEY = m && m[1], AUTO = m ? (m[2] ? m[2].slice(1) : 'open') : '', DEMO = /^demo/.test(KEY || '');
+var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo(?:-b|-f)?)(\.ok|\.a|\.n|\.r|\.v|\.z\d{1,2}|\.w(?:-[A-Za-z0-9_-]{1,40})?|\.s-[a-z]+)?$/), KEY = m && m[1], AUTO = m ? (m[2] ? m[2].slice(1) : 'open') : '', DEMO = /^demo/.test(KEY || '');
 var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
 var IC = {tel:'<path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>', wa:'<path d="M20 11.800a8 8 0 0 1-11.800 7L4 20l1.200-4.100A8 8 0 1 1 20 11.800z"/>', mail:'<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="m4.500 8 7.500 5 7.500-5"/>', ok:'<path pathLength="1" d="m5 12.500 4.500 4.500L19 7.500"/>'};
 var I = function(n){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; };
@@ -285,8 +288,9 @@ function call(fn, body){
 }
 function note(t, p){ app.innerHTML = '<div class="card empty in"><h1>' + t + '</h1><p>' + p + '</p></div>'; }
 function confirmHtml(){
-  if(L.ask) return '<button class="go" data-do="ask">' + I('ok') + (typeof L.ask === 'object' ? L.ask.none ? 'Als „Keine Antwort“ abschließen' : L.ask.miss ? '„Nicht erreicht“ eintragen' : esc(laterTxt(L.ask.d)) + ' erinnern' : 'Status auf „' + esc(label(L.ask)) + '“ setzen') + '</button>';
+  if(L.ask) return '<button class="go" data-do="ask">' + I('ok') + (typeof L.ask === 'object' ? L.ask.who ? esc(member(L.assignee) ? member(L.ask.who).n + ' statt ' + member(L.assignee).n + ' eintragen' : member(L.ask.who).n + ' eintragen') : L.ask.none ? 'Als „Keine Antwort“ abschließen' : L.ask.miss ? '„Nicht erreicht“ eintragen' : esc(laterTxt(L.ask.d)) + ' erinnern' : 'Status auf „' + esc(label(L.ask)) + '“ setzen') + '</button>';
   if(L.flash) return '<div class="done" role="status">' + I('ok') + '<div>Status: ' + esc(label(L.status)) + '<span>Gerade geändert</span></div><button class="undo" data-do="back">Rückgängig</button></div>';
+  if(L.took){ var tk = member(L.assignee); return '<div class="done" role="status">' + I('ok') + '<div>' + (tk ? esc(tk.n) + ' kümmert sich' : 'Niemand zuständig') + '<span>Gerade eingetragen</span></div><button class="undo" data-do="unwho">Rückgängig</button></div>' + (tk && (L.status || 'neu') === 'neu' ? '<button class="go nx" data-st="kontaktiert">Auf „' + esc(label('kontaktiert')) + '“ setzen</button>' : ''); }
   var pop = L.pop; L.pop = '';
   return L.confirmed_at ? '<div class="done' + (pop ? ' pop' : '') + '" role="status">' + I('ok') + '<div>' + (pop === 'open' ? 'Automatisch als gelesen markiert' : 'Als gelesen markiert') + '<span>' + when(L.confirmed_at) + '</span></div><button class="undo" data-do="undo">Rückgängig</button></div>'
     : '<button class="go" data-do="confirm">' + I('ok') + 'Als gelesen markieren</button>';
@@ -321,7 +325,23 @@ function laterHtml(){
   return '<section><h2>Später nachfassen</h2><div class="lt"><button data-do="miss">Nicht erreicht</button>' + LATER.map(function(d){ return '<button data-later="' + d + '">' + laterTxt(d) + '</button>'; }).join('') + '</div>'
     + '<p class="ltx" role="status">' + (L.missed ? '„Nicht erreicht“ ist notiert. ' : '') + (day ? 'Nächste Erinnerung: ' + day + '.' : L.follow ? 'Du bekommst dann noch einmal eine Mail.' : 'Steht dann im Dashboard unter „Heute dran“.') + '</p></section>';
 }
-function paint(){ app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); app.querySelector('.fu').innerHTML = laterHtml(); }
+/* Zuständig: Mitarbeiter des Betriebs (nur Name und Bild), ein zweiter Tipp nimmt die Zuweisung zurück */
+function member(id){ return (L.team || []).filter(function(x){ return x.id === id; })[0]; }
+function whoHtml(){
+  if(L.feedback || !(L.team || []).length) return '';
+  return '<section><h2>Wer kümmert sich?</h2><div class="lt wh">' + L.team.map(function(x){ var p = pic(x.pic); return '<button aria-pressed="' + (L.assignee === x.id) + '" data-who="' + esc(x.id) + '"><span class="wa" aria-hidden="true">' + (p ? '<img src="' + esc(p) + '" alt="">' : avSvg('initials', x.n)) + '</span>' + esc(x.n) + '</button>'; }).join('') + '</div></section>';
+}
+/* force: bewusst gewählt. Ohne force (Klick aus der Mail) bleibt ein schon eingetragener Mitarbeiter stehen und die Seite fragt nach. */
+function assign(id, force, back){
+  if(busy) return; busy = true; var old = L.assignee || ''; L.ask = ''; L.flash = null; L.took = back ? null : {who:old}; L.assignee = id || null; app.querySelector('.msg').classList.remove('on'); paint();
+  call('lead_link_assign', {p_who:id || '', p_force:!!force}).then(function(r){
+    if(r.gone) return note(GONE[0], GONE[1]);
+    if(r.confirmed_at) L.confirmed_at = r.confirmed_at; else if(id) seen();
+    if(r.taken){ L.assignee = r.assignee; L.took = null; L.ask = {who:id}; }
+    paint();
+  }).catch(function(){ L.assignee = old; L.took = null; paint(); fail(); }).then(function(){ busy = false; });
+}
+function paint(){ app.querySelector('.wo').innerHTML = whoHtml(); app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); app.querySelector('.fu').innerHTML = laterHtml(); }
 function view(){
   var b = L.brand || {}, name = L.name || L.email || (L.feedback ? 'Anonym' : 'Ohne Namen'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
   /* Markenfarbe nur, wenn sich der Knopf damit von der weißen Karte abhebt */
@@ -342,7 +362,7 @@ function view(){
     + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time></div>'
     + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + avSvg(L.avatar, L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
     + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
-    + '<section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section><div class="fu"></div>'
+    + '<div class="wo"></div><section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section><div class="fu"></div>'
     + (L.note ? '<section><h2><label for="nt">Notiz</label></h2><form class="nf"><textarea id="nt" rows="2" maxlength="1000" placeholder="z. B. Angebot bis Freitag zugesagt"></textarea><button type="submit">Notiz speichern</button></form><p class="ntx" role="status"></p></section>' : '')
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
     + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>' + moreHtml()
@@ -351,7 +371,7 @@ function view(){
 }
 /* Sofort anzeigen, bei einem Fehler zurück auf den alten Stand */
 function act(a, st, flash){
-  if(busy) return; busy = true; L.ask = ''; L.flash = flash === true ? {status:L.status, read:!!L.confirmed_at} : null;
+  if(busy) return; busy = true; L.ask = ''; L.took = null; L.flash = flash === true ? {status:L.status, read:!!L.confirmed_at} : null;
   var old = {status:L.status, confirmed_at:L.confirmed_at}, err = app.querySelector('.msg'); err.classList.remove('on');
   if(a === 'confirm'){ L.pop = flash === 'open' ? 'open' : 'ok'; L.confirmed_at = new Date().toISOString(); } /* gelesen heißt nicht kontaktiert: Den Status setzt der Betrieb selbst */
   if(a === 'undo'){ L.confirmed_at = null; if(st) L.status = st; }
@@ -375,7 +395,7 @@ function why(r){
 /* „Keine Antwort“ aus der Mail: Status und Grund in einem */
 function none(){ var p = act('status', 'verloren', true); if(p) p.then(function(){ if(L.status === 'verloren' && L.reason !== 'Keine Antwort') why('Keine Antwort'); }); }
 function later(d, miss){
-  if(busy) return; busy = true; L.ask = ''; app.querySelector('.msg').classList.remove('on');
+  if(busy) return; busy = true; L.ask = ''; L.took = null; app.querySelector('.msg').classList.remove('on');
   call('lead_link_later', {p_days:d || null, p_miss:!!miss}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); L.snooze = r.snooze; L.missed = !!miss; seen(); paint(); }).catch(function(){ paint(); fail(); }).then(function(){ busy = false; });
 }
 app.addEventListener('submit', function(e){
@@ -390,10 +410,13 @@ function tip(on){ var t = app.querySelector('.tipb'); if(t){ t.setAttribute('ari
 document.addEventListener('click', function(e){ var t = e.target.closest('.tipb'); tip(t && t.getAttribute('aria-expanded') !== 'true'); });
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') tip(false); });
 app.addEventListener('click', function(e){
-  var b = e.target.closest('[data-do]'), s = e.target.closest('[data-st]'), z = e.target.closest('[data-later]'), y = e.target.closest('[data-why]');
+  var b = e.target.closest('[data-do]'), s = e.target.closest('[data-st]'), z = e.target.closest('[data-later]'), y = e.target.closest('[data-why]'), w = e.target.closest('[data-who]');
+  if(w){ var wi = w.getAttribute('data-who'); assign(L.assignee === wi ? '' : wi, true); var wb = app.querySelector('[data-who="' + wi + '"]'); if(wb) wb.focus({preventScroll:true}); return; }
   if(z) later(+z.getAttribute('data-later'));
   else if(y) why(y.getAttribute('data-why'));
   else if(b && b.getAttribute('data-do') === 'ask' && L.ask.none) none();
+  else if(b && b.getAttribute('data-do') === 'unwho') assign(L.took.who, true, true);
+  else if(b && b.getAttribute('data-do') === 'ask' && L.ask.who) assign(L.ask.who, true);
   else if(b && b.getAttribute('data-do') === 'miss') later(0, true);
   else if(b && b.getAttribute('data-do') === 'ask' && typeof L.ask === 'object') later(L.ask.d, L.ask.miss);
   else if(b && b.getAttribute('data-do') === 'ask') act('status', L.ask, true);
@@ -403,10 +426,18 @@ app.addEventListener('click', function(e){
 /* Aus der Mail heraus: erst markieren, wenn die Seite wirklich bei jemandem auf dem Bildschirm ist. Mail-Scanner rufen Links vorab auf und sollen nichts auslösen. */
 function auto(){
   /* Nach dem ersten Mal gilt der Link wie der des Admins: Neu laden markiert nicht noch einmal (z. B. nach „Rückgängig“) */
-  var open = AUTO === 'open'; if(!AUTO || AUTO === 'a') return; var lat = AUTO === 'r' ? {d:0, miss:true} : AUTO[0] === 'z' ? {d:Math.min(60, Math.max(1, +AUTO.slice(1))), miss:false} : null, nt = AUTO === 'n', want = AUTO === 'ok' || open || lat || nt ? '' : AUTO === 'v' ? 'verloren' : AUTO.slice(2), nn = AUTO === 'v'; AUTO = ''; history.replaceState(null, '', location.pathname + '#' + KEY + (open ? '.a' : ''));
+  var open = AUTO === 'open'; if(!AUTO || AUTO === 'a') return; var lat = AUTO === 'r' ? {d:0, miss:true} : AUTO[0] === 'z' ? {d:Math.min(60, Math.max(1, +AUTO.slice(1))), miss:false} : null, nt = AUTO === 'n', wm = AUTO[0] === 'w', wid = wm ? AUTO.slice(2) : '', want = AUTO === 'ok' || open || lat || nt || wm ? '' : AUTO === 'v' ? 'verloren' : AUTO.slice(2), nn = AUTO === 'v'; AUTO = ''; history.replaceState(null, '', location.pathname + '#' + KEY + (open ? '.a' : ''));
   /* Der Zeitpunkt des Versands zählt: Bei Nachfass-Mails ist die Anfrage alt, der Link aber neu */
   var fresh = navigator.webdriver || !DEMO && Date.now() - Math.max(Date.parse(L.created_at), Date.parse(L.sent) || 0) < 18e4;
   if(nt){ var tx = app.querySelector('#nt'); if(tx){ tx.scrollIntoView({block:'center'}); tx.focus({preventScroll:true}); } return; }
+  if(wm){
+    var box = app.querySelector('.wo'); if(!wid || !member(wid)){ box.scrollIntoView({block:'center'}); return; }
+    if(L.assignee === wid) return;
+    /* Schon vergeben oder Mail eben erst zugestellt (Scanner): erst nach einem Tipp auf der Seite */
+    if(fresh || member(L.assignee)){ L.ask = {who:wid}; paint(); return; }
+    var ww = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', ww); setTimeout(function(){ assign(wid, false); }, 500); };
+    document.addEventListener('visibilitychange', ww); ww(); return;
+  }
   if(lat){
     if(!L.stages || !openSt() || L.later === false) return;
     if(fresh){ L.ask = lat; paint(); return; }
@@ -427,11 +458,12 @@ function load(){
   app.innerHTML = '<div class="card sk" aria-label="Lädt"><i></i><i></i><i></i><i></i></div>';
   call('lead_link_get', {}).then(function(r){
     if(r.gone) return note(GONE[0], GONE[1]);
-    L = r; if(DEMO){ L.note = true; L.follow = !L.feedback; L.stages = {names:{}, reasons:L.kind === 'bewerbung' ? [] : ['Keine Antwort', 'Zu teuer', 'Kein Interesse', 'Anderer Anbieter']}; } view(); auto();
+    L = r; if(DEMO){ L.note = true; L.follow = !L.feedback; L.stages = {names:{}, reasons:L.kind === 'bewerbung' ? [] : ['Keine Antwort', 'Zu teuer', 'Kein Interesse', 'Anderer Anbieter']}; if(!L.feedback) L.team = [{id:'m1', n:'Mia Holz'}, {id:'m2', n:'Tom Berger'}, {id:'m3', n:'Jana Keller'}]; } view(); auto();
   }).catch(function(){ note('Gerade keine Verbindung', 'Die Daten konnten nicht geladen werden.'); app.querySelector('.card').insertAdjacentHTML('beforeend', '<button class="go" style="margin-top:20px" id="again">Noch einmal versuchen</button>'); document.getElementById('again').onclick = load; });
 }
 function demo(fn, b){
   if(fn === 'lead_link_note' || fn === 'lead_link_reason') return {ok:true};
+  if(fn === 'lead_link_assign') return {assignee:b.p_who || null};
   if(fn === 'lead_link_later'){ var dd = new Date(Date.now() + (b.p_days || 3) * 864e5); return {snooze:dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0')}; }
   if(fn === 'lead_link_get' && KEY === 'demo-b') return {name:'Lena Hoffmann', email:'lena@beispiel.de', phone:'+49 151 2345678', status:'neu', created_at:new Date(Date.now() - 9e5).toISOString(), confirmed_at:null, funnel:'Azubi Tischler', feedback:false, kind:'bewerbung', brand:{name:'Muster GmbH'},
     fields:[{label:'Welche Stelle?', value:'Ausbildung Tischler/in'}, {label:'Ab wann?', value:'August 2027'}, {label:'Führerschein', value:'Klasse B'}, {label:'Telefon', value:'+49 151 2345678', inputType:'tel'}, {label:'E-Mail', value:'lena@beispiel.de', inputType:'email'}, {label:'Über dich', value:'Ich baue in meiner Freizeit gern Möbel und habe ein Praktikum in einer Schreinerei gemacht.'}],

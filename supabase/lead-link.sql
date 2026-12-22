@@ -90,6 +90,31 @@ language sql stable set search_path = public as $$
   ));
 $$;
 
+-- Mitarbeiter des Kunden, gepflegt im Dashboard (mitarbeiter.sql)
+create or replace function public.lead_link_team(f public.funnels) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', x->'id', 'n', x->'n', 'pic', x->'pic')) order by n)
+    from clients c, jsonb_array_elements(case when jsonb_typeof(c.data->'team') = 'array' then c.data->'team' else '[]'::jsonb end) with ordinality t(x, n) where c.id = f.client_id), '[]'::jsonb);
+$$;
+
+-- Zuständig werden (leer = niemand). Ist schon jemand anderes eingetragen, ändert erst p_force etwas: Zwei Klicks aus derselben Mail überschreiben sich nicht.
+create or replace function public.lead_link_assign(p_token text, p_who text, p_force boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare l leads; f funnels; tm jsonb; w text := nullif(p_who, '');
+begin
+  select * into l from leads where id = lead_link_find(p_token) for update;
+  if not found then return jsonb_build_object('gone', true); end if;
+  select * into f from funnels where id = l.funnel_id;
+  if lead_link_feedback(f) then raise exception 'Nicht für Feedback'; end if;
+  tm := lead_link_team(f);
+  if w is not null and not exists (select 1 from jsonb_array_elements(tm) x where x->>'id' = w) then raise exception 'Mitarbeiter unbekannt'; end if;
+  if not p_force and l.assignee is distinct from w and exists (select 1 from jsonb_array_elements(tm) x where x->>'id' = l.assignee) then
+    return jsonb_build_object('assignee', l.assignee, 'taken', true, 'confirmed_at', l.confirmed_at);
+  end if;
+  update leads set assignee = w, confirmed_at = case when w is null then confirmed_at else coalesce(confirmed_at, now()) end where id = l.id returning * into l;
+  return jsonb_build_object('assignee', l.assignee, 'confirmed_at', l.confirmed_at);
+end $$;
+
 -- Nur was ein Betrieb zum Bearbeiten braucht, dazu die ausgewerteten Details (lead_link_details)
 create or replace function public.lead_link_get(p_token text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -103,6 +128,8 @@ begin
     -- sent: wann der Link rausging (Schutz vor Mail-Scannern) · note: Notizen lassen sich anhängen, aber nie lesen · follow: Nachfassen ist an, snooze = nächste Erinnerung
     'sent', (select k.created_at from lead_links k where k.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')), 'note', true,
     'follow', follow_cfg(f) is not null, 'later', follow_ui(f), 'snooze', l.follow_on, 'reason', l.lost_reason, 'stages', lead_stages(f),
+    -- Mitarbeiter des Kunden zum Zuweisen (Name und Bild), nie bei Feedback
+    'assignee', l.assignee, 'team', case when lead_link_feedback(f) then '[]'::jsonb else lead_link_team(f) end,
     'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f), 'kind', lead_link_kind(f),
     'avatar', coalesce((select c.data->>'avatar' from clients c where c.id = f.client_id), (select data->>'avatar' from app_settings where id = 1)), 'currency', coalesce(f.settings->>'currency', 'EUR'),
     'brand', jsonb_build_object('name', f.theme->>'logoText', 'logo', f.theme->>'logoImg', 'color', coalesce(nullif(f.settings#>>'{automation,notify,design,color}', ''), f.theme->>'primary'), 'shape', f.settings#>>'{automation,notify,design,shape}', 'custom', nullif(f.settings#>>'{automation,notify,design,color}', '') is not null),
@@ -134,6 +161,8 @@ end $$;
 
 revoke all on function public.lead_link_new(text) from public, anon;
 grant execute on function public.lead_link_new(text) to authenticated;
-revoke all on function public.lead_link_find(text), public.lead_link_kind(public.funnels), public.lead_link_feedback(public.funnels), public.lead_link_details(public.leads, public.funnels) from public, anon, authenticated;
+revoke all on function public.lead_link_find(text), public.lead_link_kind(public.funnels), public.lead_link_feedback(public.funnels), public.lead_link_details(public.leads, public.funnels), public.lead_link_team(public.funnels) from public, anon, authenticated;
+revoke all on function public.lead_link_assign(text, text, boolean) from public;
+grant execute on function public.lead_link_assign(text, text, boolean) to anon, authenticated;
 revoke all on function public.lead_link_get(text), public.lead_link_set(text, text, text) from public;
 grant execute on function public.lead_link_get(text), public.lead_link_set(text, text, text) to anon, authenticated;

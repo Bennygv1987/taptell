@@ -60,6 +60,8 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
 .lt button:active,.nf button:active,.wf button:active{transform:scale(.97)}
 .lt button[aria-pressed="true"]{border-style:solid;border-color:transparent;background:var(--soft);font-weight:600}
 .ltx,.ntx{margin:8px 0 0;font-size:12.5px;color:var(--mut)}.ntx:empty{display:none}
+.wh button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 7px}.wa{flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden}.wa :is(img,svg){display:block;width:100%;height:100%;object-fit:cover;stroke:none}
+.go.nx{margin-top:8px}
 .wf{display:flex;gap:6px;margin-top:8px}.wf input{flex:1;min-width:0;height:44px;padding:0 13px;border:1px solid var(--line);border-radius:13px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px}.wf input::placeholder{color:var(--mut)}.wf button{min-height:44px;border-style:solid;border-color:var(--line)}
 .nf{display:grid;gap:8px;justify-items:start}
 .nf textarea{width:100%;min-height:68px;padding:11px 13px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;resize:vertical}

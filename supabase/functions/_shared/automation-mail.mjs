@@ -59,6 +59,8 @@ export function renderText(tpl, vars) {
 /* Link zum Eingang ohne Login (supabase/lead-link.sql). Der Schlüssel steht hinter dem #, damit ihn kein Server mitschreibt.
    Nur für die Mail an den Betrieb, nie für die Bestätigung an den Interessenten. */
 const statusOn = (config) => config?.format === 'card' && config.statusBtns !== false;
+// Knöpfe „Wer kümmert sich?“: nur wenn der Kunde Mitarbeiter hat (funnel.client_team = [{id, n}])
+const teamOn = (config) => config?.format === 'card' && config.teamBtns !== false && wantsLeadLink(config);
 export const wantsLeadLink = (config) => !!(config?.leadLink || config?.confirmBtn || statusOn(config));
 // admin: Link für das Postfach des Admins. „Lead öffnen“ markiert dort nicht als gelesen (src/lead/lead.js, „.a“).
 export function withLeadLink(vars, config, origin, token, admin = false) {
@@ -67,6 +69,7 @@ export function withLeadLink(vars, config, origin, token, admin = false) {
   if (token && config?.leadLink) v.lead_link = `${base}/lead#${token}${admin ? '.a' : ''}`;
   if (token && config?.confirmBtn) v.gelesen_link = `${base}/lead#${token}.ok`;
   if (token && statusOn(config)) v.status_link = `${base}/lead#${token}.s-`;
+  if (token && teamOn(config)) v.team_link = `${base}/lead#${token}.w`;
   return v;
 }
 /* ---------- Wörter je Funnel-Art (Anfrage, Bewerbung, Feedback, Bericht) ----------
@@ -177,6 +180,11 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
     const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id === 'erledigt' ? 'gewonnen' : id}${on ? '-an' : ''}`, 16)}&nbsp; ${esc(label)}`;
     return on ? `<span style="${box}">${body}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${body}</a>`;
   }).join('') : '';
+  // Fotos liegen als Daten im Dashboard und erscheinen in Mails nicht zuverlässig, darum hier Initialen in den Farben des Dashboards
+  const TM = art !== 'feedback' && vars.team_link ? (funnel.client_team || []).filter((x) => x?.id && x.n) : [];
+  const teamBox = `display:inline-block;margin:0 6px 6px 0;border:1px dashed #d4d4d8;border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:24px;font-weight:500;background:#ffffff;color:#16161a;text-decoration:none;white-space:nowrap`;
+  const team = TM.slice(0, 8).map((x) => { const c = AV_INI[faceNo(String(x.n)) % 8], ini = String(x.n).trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase();
+    return `<a href="${esc(`${vars.team_link}-${x.id}`)}" style="${teamBox};padding:7px 13px 7px 8px"><span style="display:inline-block;width:24px;height:24px;border-radius:12px;background:${c[0]};color:${c[1]};text-align:center;font-size:10px;line-height:24px;font-weight:650">${esc(ini)}</span>&nbsp; ${esc(x.n)}</a>`; }).join('') + (TM.length > 8 ? `<a href="${esc(vars.team_link)}" style="${teamBox};padding:7px 13px">Alle ${TM.length} zeigen</a>` : '');
   const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature').map((f, i) => {
     const href = f.inputType === 'email' ? `mailto:${f.value}` : f.inputType === 'tel' ? `tel:${String(f.value).replace(/[^\d+]/g, '')}` : '', val = esc(f.value).replace(/\n/g, '<br>');
     return `<tr><td width="40%" style="${line(i)}padding:11px 12px 11px 0;font-size:13px;line-height:20px;color:#65656e;vertical-align:top">${esc(f.label)}</td><td style="${line(i)}padding:11px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;vertical-align:top;word-break:break-word">${href ? `<a href="${esc(href)}" style="color:#16161a">${val}</a>` : val}</td></tr>`;
@@ -196,6 +204,7 @@ ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 ${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
 ${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}
 ${pair.length ? row(pair, true) : ''}${dashLink.length ? row(dashLink, !pair.length) : ''}
+${team ? h2('Wer kümmert sich?') + `<div style="font-size:0;line-height:0">${team}</div>` : ''}
 ${pills ? h2('Status ändern') + `<div style="font-size:0;line-height:0">${pills}</div>` : ''}
 ${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}
 ${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}

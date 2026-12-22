@@ -352,7 +352,10 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     to = [...new Set(to.map((x) => x.toLowerCase()))];
     if (to.length) {
       const art = funnelKind(funnel), subject = renderText(kindText(a.notify?.subject, 'subject', art), vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
-      if (a.notify?.statusBtns && funnel.client_id) funnel.client_stages = (await admin.from('clients').select('stages:data->stages').eq('id', funnel.client_id).maybeSingle()).data?.stages;
+      if (a.notify?.format === 'card' && funnel.client_id) {
+        const { data: c } = await admin.from('clients').select('stages:data->stages, team:data->team').eq('id', funnel.client_id).maybeSingle();
+        funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.map((x: any) => ({ id: x.id, n: x.n })) : [];
+      }
       if (a.notify?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
       // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
       const token = await leadToken(admin, a.notify, lead, !!only);
