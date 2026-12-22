@@ -15,10 +15,10 @@ function accentCard(){
     + '<div class="acc-cur"><i></i>Aktiv: '+esc(name)+'</div></div></div>';
 }
 /* Profilbild: mittig quadratisch zuschneiden, 256 px, JPEG – klein genug für die Profilzeile in der Datenbank */
-function readAvatar(file, cb){
+function readAvatar(file, cb, size){
   if(!/^image\//.test(file.type)) return toast('Bitte ein Bild auswählen.');
   var rd = new FileReader();
-  rd.onload = function(){ var img = new Image(); img.onload = function(){ var n = 256, c = document.createElement('canvas'), m = Math.min(img.width, img.height); c.width = c.height = n; c.getContext('2d').drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, n, n); cb(c.toDataURL('image/jpeg', .85)); }; img.onerror = function(){ toast('Dieses Bildformat konnte nicht geladen werden.'); }; img.src = rd.result; };
+  rd.onload = function(){ var img = new Image(); img.onload = function(){ var n = size || 256, c = document.createElement('canvas'), m = Math.min(img.width, img.height); c.width = c.height = n; c.getContext('2d').drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, n, n); cb(c.toDataURL('image/jpeg', .85)); }; img.onerror = function(){ toast('Dieses Bildformat konnte nicht geladen werden.'); }; img.src = rd.result; };
   rd.onerror = function(){ toast('Bild konnte nicht gelesen werden.'); };
   rd.readAsDataURL(file);
 }
@@ -31,6 +31,7 @@ function profileModal(target, after){
     + '<div class="fld"><label>E-Mail</label><input class="inp" value="'+esc(target.email || '')+'" disabled><p class="hint">Die Anmelde-E-Mail lässt sich hier nicht ändern.</p></div>'
     + (self ? '<div class="fld"><label>Stil der Profilbilder</label>'+avPicker(avCtx())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt für deine Ansicht und für alle Kunden, die keinen eigenen Stil haben.' : 'Gilt für alle Logins deines Betriebs und für die Mails.')+'</p></div>' : '')
     + (self && isAdmin() && !S.as ? '<div class="fld"><label>Ersatzstil für „Personen“</label><select class="inp" data-avalt>'+AV_STYLES.filter(function(x){ return !AV_SEXED[x[0]]; }).map(function(x){ return '<option value="'+x[0]+'"'+(avAlt() === x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select><p class="hint">Wenn sich aus dem Vornamen nicht sicher sagen lässt, ob Mann oder Frau, und du es im Lead nicht festgelegt hast. Gilt für alle Kunden.</p></div>' : '')
+    + (self && !realAdmin() && stageOn() && clientById(S.user.clientId) ? '<div class="fld"><label>Mitarbeiter</label><button type="button" class="btn sm" data-team>'+I('users', 13)+'Mitarbeiter verwalten</button><p class="hint">Zum Zuweisen von Anfragen, ohne eigenen Login.</p></div>' : '')
     + (self ? '<div class="fld"><label>Darstellung</label>'+fxPanel(fxOwn())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt nur für deine Ansicht. Für Kunden stellst du es im Kundenfenster ein.' : 'Gilt für alle Logins deines Betriebs.')+'</p></div>' : '')
     + (self && realAdmin() && !S.as ? '<div class="fld"><label>Meine weiteren Adressen</label><input class="inp" id="pmails" value="" placeholder="ich@firma.de, privat@mail.de"><p class="hint">Bekommen Automationen wie du: Öffnen markiert dort nichts als gelesen.</p></div>' : '')
     + (self ? '<div class="fld"><label>Neues Passwort</label><input class="inp" id="ppw" type="password" autocomplete="new-password" placeholder="Leer lassen, um es zu behalten"></div>' : '');
@@ -40,6 +41,7 @@ function profileModal(target, after){
       /* Weitere Adressen des Admins liegen im eigenen Profil (nur für Admins lesbar), nicht in den allgemeinen Einstellungen */
       var pm = el.querySelector('#pmails'), fill = function(v){ if(pm){ pm.value = pm.defaultValue = v || ''; } };
       if(pm){ if(REMOTE) sb.from('profiles').select('extra_mails').eq('id', S.user.id).maybeSingle().then(function(r){ if(r.data) fill(r.data.extra_mails); }); else { try{ fill(localStorage.getItem('tt.extraMails')); }catch(x){} } }
+      var tb = el.querySelector('[data-team]'); if(tb) tb.onclick = function(){ teamModal(clientById(S.user.clientId), render); };
       var del = el.querySelector('#pdel'), redraw = function(){ el.querySelector('#ppv').innerHTML = big(); del.hidden = !pic; };
       el.querySelector('#pfile').onchange = function(e){ var f = e.target.files[0]; if(f) readAvatar(f, function(src){ pic = src; redraw(); }); };
       del.onclick = function(){ pic = ''; redraw(); };

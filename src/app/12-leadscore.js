@@ -209,7 +209,7 @@ function stIcon(id){
 }
 function stPick(l, now){
   var L = stList(l), cur = L.filter(function(s){ return s[0] === (now || l.status); })[0] || L[0];
-  return '<button type="button" class="stb" data-s="'+esc(cur[0])+'" data-a="stmenu" data-id="'+l.id+'" aria-haspopup="menu" aria-label="Status: '+esc(cur[1])+', ändern">'+stIcon(cur[0])+'<span class="t">'+esc(cur[1])+'</span>'+I('chevDown', 12)+'</button>';
+  return '<button type="button" class="stb" data-s="'+esc(cur[0])+'" data-a="stmenu" data-id="'+l.id+'" title="'+esc(cur[1])+'" aria-haspopup="menu" aria-label="Status: '+esc(cur[1])+', ändern">'+stIcon(cur[0])+'<span class="t">'+esc(cur[1])+'</span>'+I('chevDown', 12)+'</button>';
 }
 function stMenu(btn){
   var id = btn.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
@@ -226,7 +226,7 @@ function ddMenu(btn, html, on, pick, shut){
   if(top + h > innerHeight - 8){ top = r.top - h - 6; d.classList.add('up'); }
   d.style.minWidth = w + 'px'; d.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; d.style.top = top + 'px';
   btn.setAttribute('aria-expanded', 'true');
-  var items = $$('button', d);
+  var items = $$('button[data-v],input', d);
   items[on].focus({preventScroll:true});
   var done = function(){ btn.setAttribute('aria-expanded', 'false'); if(shut && !picked) shut(); };
   new MutationObserver(function(m, o){ if(!d.isConnected){ done(); o.disconnect(); } }).observe(document.body, {childList:true});
@@ -235,6 +235,7 @@ function ddMenu(btn, html, on, pick, shut){
     if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
     else if(e.key === 'Escape' || e.key === 'Tab'){ e.preventDefault(); e.stopPropagation(); closeDD(); btn.focus(); }
   });
+  d.addEventListener('submit', function(e){ e.preventDefault(); var i = d.querySelector('input'), v = i.value.trim(); if(!v) return i.focus(); picked = true; closeDD(); pick(v); });
   d.addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if(!b) return; picked = true; closeDD(); pick(b.getAttribute('data-v')); });
 }
 function setLeadSt(l, v, btn){
@@ -251,7 +252,7 @@ function mailCopied(b){ var h = b.innerHTML; b.classList.add('ok'); b.innerHTML 
 function ctHeadWide(){ return '<th class="cmail">E-Mail</th><th class="ctel">Telefon</th>'; }
 function ctCellsWide(l){
   var m = String(l.email || '').trim(), t = String(l.phone || '').trim();
-  return '<td class="cmail" data-stop>'+(m ? mailCopy(m) : '<span class="dim">–</span>')+'</td>'
+  return '<td class="cmail">'+(m ? mailCopy(m) : '<span class="dim">–</span>')+'</td>'
     + '<td class="ctel">'+(t ? '<a href="tel:'+esc(t.replace(/[^\d+]/g, ''))+'" data-stop>'+esc(t)+'</a>' : '<span class="dim">–</span>')+'</td>';
 }
 function whenCell(l, late){

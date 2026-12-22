@@ -130,7 +130,7 @@ function viewFeedback(){
       + '<div class="fbk-s">'+(r ? starsHtml(r) : '<span class="dim">ohne Sterne</span>')+'</div>'
       + (c.length ? '<p>'+esc(c.join(' · '))+'</p>' : '')
       + (tg.length ? '<div class="fbk-tags">'+tg.slice(0, 5).map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+(tg.length > 5 ? '<span>+'+(tg.length - 5)+'</span>' : '')+'</div>' : '')+'</div>'
-      + '<div class="fbk-e" data-stop>'+stPick(l, st)+'<small title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</small></div></article>'; }).join('')+'</div>'+(ls.length > (F0.n || 20) ? '<div class="fbk-more"><button class="btn" data-a="fbN">Mehr anzeigen ('+(ls.length - (F0.n || 20))+')</button></div>' : '');
+      + '<div class="fbk-e">'+stPick(l, st)+'<small title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</small></div></article>'; }).join('')+'</div>'+(ls.length > (F0.n || 20) ? '<div class="fbk-more"><button class="btn" data-a="fbN">Mehr anzeigen ('+(ls.length - (F0.n || 20))+')</button></div>' : '');
   return h + '</div></section></div>';
 }
 

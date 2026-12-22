@@ -6,7 +6,7 @@ function kindLeads(){ var k = S.cf.kind || 'all'; return scopedLeads().filter(fu
 function filteredLeads(){
   var q = S.cf.q.toLowerCase();
   var code = S.cf.code || 'all';
-  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadSum(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadSum(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewContacts(){
   var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length, now = Date.now();
@@ -15,7 +15,7 @@ function viewContacts(){
   var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[leadKind(l)]++; });
   var rates = KL.map(leadRate).filter(Boolean), avg = rates.length ? rates.reduce(function(a, r){ return a + r.v / r.max * 5; }, 0) / rates.length : 0;
   var showRate = ls.some(function(l){ return leadRate(l); }), showSc = ls.some(function(l){ return !isFb(l); }), showVal = ls.some(function(l){ return +l.total > 0; });
-  LS_CACHE = {};
+  LS_CACHE = {}; var showWho = hasTeam(ls);
   var wait = KL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
@@ -34,13 +34,13 @@ function viewContacts(){
   h += '<div class="ctb"><div class="seg cseg"><button class="'+(S.cf.status==='all'?'on':'')+'" data-a="cstat" data-v="all">Alle <span>'+KL.length+'</span></button>'+ST.map(function(s){ return '<button class="'+(S.cf.status===s[0]?'on':'')+'" data-a="cstat" data-v="'+s[0]+'">'+esc(s[1])+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
     + (rates.length ? '<button class="chipb'+(S.cf.low?' on':'')+'" data-a="clow" aria-pressed="'+!!S.cf.low+'">'+I('star', 13)+'Nur Kritik</button>' : '')
     + '<select class="inp" id="cfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(function(f){ return isCtF(f) && (kind === 'all' || fKind(f) === kind); }).map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
-    + originSelect()
+    + whoSelect() + originSelect()
     + '<label class="search">'+I('search')+'<input id="cq" placeholder="Name, E-Mail, Antwort …" value="'+esc(S.cf.q)+'"></label></div>';
-  if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+ST.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+esc(s[1])+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
+  if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+ST.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+esc(s[1])+'</button>'; }).join('')+(bulkClient() ? '<button class="btn sm" data-a="bulkwho" aria-haspopup="menu" aria-expanded="false">'+I('user', 13)+'Zuweisen</button>' : '')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
   if(S.cf.status === 'verloren') h += lostSum(ls);
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Anfragen')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Anfragen-Score</th>':'')+'<th class="corg">Herkunft</th><th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Anfragen-Score</th>':'')+''+(showWho ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
       var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       var lv = fxOn('live') && LIVE_NEW[l.id] && Date.now() - LIVE_NEW[l.id] < 12000;
@@ -51,9 +51,9 @@ function viewContacts(){
         + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
         + (showVal ? '<td class="cval r">'+(+l.total > 0 ? FP.money(l.total) : '<span class="dim">–</span>')+'</td>' : '')
         + (showSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
-        + '<td class="corg">'+srcChip(l)+'</td>'
+        + (showWho ? '<td class="cwho">'+asPick(l)+'</td>' : '')
         + '<td class="cwhen">'+whenCell(l, late)+'</td>'
-        + '<td class="cst" data-stop>'+stPick(l)+'</td></tr>';
+        + '<td class="cst">'+stPick(l)+'</td></tr>';
     });
     h += '</tbody></table></div>';
   }
@@ -124,7 +124,7 @@ function openLead(id, swap){
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
   h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
-  if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-stx>'+stxHtml(l)+'</div>';
+  if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-asx>'+asHtml(l)+'</div><div class="ldsec ldstx"'+D()+' data-stx>'+stxHtml(l)+'</div>';
   if(!fb) h += '<div class="ldsec"'+D()+'><h3>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+'</h3>'+scoreBlock(anyScore(l))+(isBw(l) && !anyScore(l).marks && realAdmin() && !S.as ? '<p class="hint" style="margin:8px 0 0">Tipp: Markiere im Editor bei Auswahlfragen, welche Antworten gut passen. Dann zählt auch die Passung zur Stelle.</p>' : '')+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
@@ -155,6 +155,7 @@ function openLead(id, swap){
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
   h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo'+(loc.kind === 'est' ? ' est' : '')+'"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span></button>'+(loc.kind === 'est' ? geoInfo() : '')+'</div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
   var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
+  if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-hist>'+histHtml(l)+'</div>';
   h += '<div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
   h += '</div></div>';
   var d = old;

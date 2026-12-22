@@ -9,6 +9,11 @@ alter table public.leads add column if not exists confirmed_at timestamptz; -- w
 alter table public.leads add column if not exists stage_at timestamptz;
 alter table public.leads add column if not exists follow_on date;
 alter table public.leads add column if not exists lost_reason text;
+-- Zuständiger Mitarbeiter: id aus clients.data.team (mitarbeiter.sql)
+alter table public.leads add column if not exists assignee text;
+-- Verlauf, schreibt nur der Trigger: {at, by, f, t, g} Statuswechsel (von, nach, Grund), {at, by, d} Erinnerung oder {at, by, a} zuständig (Name, leer = niemand).
+-- by: 'admin', 'link' (Mail oder Kundenlink) oder der Name des Logins
+alter table public.leads add column if not exists history jsonb not null default '[]'::jsonb;
 
 -- Wie oft per Mail schon nachgefragt wurde
 create table if not exists public.lead_follow (
@@ -64,6 +69,7 @@ $$;
 -- eine alte Wiedervorlage fällt weg. Einen Grund gibt es nur bei „Verloren“.
 create or replace function public.lead_stage() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare h jsonb := coalesce(old.history, '[]'::jsonb); la jsonb := h->-1; e jsonb; who text;
 begin
   if new.status is distinct from old.status then
     new.stage_at := now();
@@ -74,6 +80,32 @@ begin
   if new.status is distinct from old.status or (new.follow_on is not null and new.follow_on is distinct from old.follow_on) then
     delete from lead_follow where lead_id = new.id;
   end if;
+  if new.status is distinct from old.status then
+    -- Gleich wieder rückgängig gemacht: beide Schritte weglassen
+    if la->>'f' = new.status and la->>'t' = old.status and (la->>'at')::timestamptz > now() - interval '2 minutes' then h := h - (-1);
+    else e := jsonb_build_object('f', old.status, 't', new.status); end if;
+  elsif new.follow_on is not null and new.follow_on is distinct from old.follow_on then
+    if la ? 'd' then h := h - (-1); end if;
+    e := jsonb_build_object('d', new.follow_on);
+  end if;
+  if e is not null then
+    if auth.uid() is null then who := 'link';
+    else select case when p.role = 'admin' then 'admin' else coalesce(nullif(btrim(p.name), ''), 'Kunde') end into who from profiles p where p.id = auth.uid(); end if;
+    h := h || jsonb_build_array(e || jsonb_build_object('at', now(), 'by', coalesce(who, 'Kunde')));
+  end if;
+  new.assignee := nullif(left(new.assignee, 40), '');
+  if new.assignee is distinct from old.assignee then
+    if h->-1 ? 'a' and (h->-1->>'at')::timestamptz > now() - interval '2 minutes' then h := h - (-1); end if;
+    if auth.uid() is null then who := 'link';
+    else select case when p.role = 'admin' then 'admin' else coalesce(nullif(btrim(p.name), ''), 'Kunde') end into who from profiles p where p.id = auth.uid(); end if;
+    h := h || jsonb_build_array(jsonb_build_object('at', now(), 'by', coalesce(who, 'Kunde'), 'a', case when new.assignee is null then '' else coalesce((
+      select x->>'n' from funnels f join clients c on c.id = f.client_id, jsonb_array_elements(c.data->'team') x where f.id = new.funnel_id and x->>'id' = new.assignee limit 1), 'Mitarbeiter') end));
+  end if;
+  if new.status = 'verloren' and h->-1->>'t' = 'verloren' and (h->-1->>'g') is distinct from new.lost_reason then
+    h := jsonb_set(h, '{-1}', (h->-1) || jsonb_build_object('g', new.lost_reason));
+  end if;
+  if jsonb_array_length(h) > 100 then h := h - 0; end if;
+  new.history := h;
   return new;
 end $$;
 drop trigger if exists lead_stage on public.leads;
@@ -175,7 +207,7 @@ begin
   return jsonb_build_object('snooze', d);
 end $$;
 
--- Grund zu „Verloren“, nur aus der eingestellten Liste (leer = zurücknehmen)
+-- Grund zu „Verloren“: aus der eingestellten Liste oder frei, höchstens 60 Zeichen (leer = zurücknehmen). Nicht für Bewerbungen.
 create or replace function public.lead_link_reason(p_token text, p_reason text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare l leads; f funnels;
@@ -183,8 +215,8 @@ begin
   select * into l from leads where id = lead_link_find(p_token) for update;
   if not found then return jsonb_build_object('gone', true); end if;
   select * into f from funnels where id = l.funnel_id;
-  if l.status is distinct from 'verloren' or not (coalesce(p_reason, '') = '' or lead_stages(f)->'reasons' ? p_reason) then raise exception 'Grund unbekannt'; end if;
-  update leads set lost_reason = nullif(p_reason, '') where id = l.id returning * into l;
+  if l.status is distinct from 'verloren' or jsonb_array_length(lead_stages(f)->'reasons') = 0 then raise exception 'Grund unbekannt'; end if;
+  update leads set lost_reason = left(btrim(regexp_replace(coalesce(p_reason, ''), '\s+', ' ', 'g')), 60) where id = l.id returning * into l;
   return jsonb_build_object('reason', l.lost_reason);
 end $$;
 

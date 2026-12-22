@@ -93,7 +93,7 @@ function hvcInit(){
   document.addEventListener('mouseover', function(e){
     if(!fine.matches || !fxOn('hover')) return;
     var tr = e.target.closest && e.target.closest('tr[data-a="lead"]');
-    if(!tr || e.target.closest('[data-stop]')){ if(!tr) { clearTimeout(HVC.t); if(HVC.el && !e.target.closest('.hvc')) hvcHide(); } return; }
+    if(!tr || e.target.closest('[data-stop],.stb,.asb,.mcb,.bwcv')){ if(!tr) { clearTimeout(HVC.t); if(HVC.el && !e.target.closest('.hvc')) hvcHide(); } return; }
     if(HVC.id === tr.getAttribute('data-id')) return;
     clearTimeout(HVC.t); var x = e.clientX;
     HVC.t = setTimeout(function(){ if(tr.isConnected && tr.matches(':hover') && !$('.drw.ld,.mbg,.dd')) hvcShow(tr, x); }, HVC.el ? 120 : 420);

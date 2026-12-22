@@ -110,7 +110,32 @@ function stScope(ls, std){
 }
 function stageOn(){ return !REMOTE || HAS_STAGE; }
 function isOpenSt(l){ return ['neu', 'kontaktiert', 'angebot'].indexOf(l.status || 'neu') >= 0; }
-function stSet(l, v){ if(l.status === v) return; l.status = v; l.stageAt = Date.now(); l.followOn = ''; if(v !== 'verloren') l.lostReason = ''; }
+/* Verlauf: führt die Datenbank selbst (Trigger lead_stage in supabase/nachfassen.sql), hier nur dieselbe Rechnung für die sofortige Anzeige */
+function histAdd(l, e){
+  var h = (l.history || []).slice(), la = h[h.length - 1] || {};
+  if(e.t && la.f === e.t && la.t === e.f && Date.now() - Date.parse(la.at) < 12e4){ h.pop(); l.history = h; return; }
+  if(e.d && la.d || e.a !== undefined && la.a !== undefined && Date.now() - Date.parse(la.at) < 12e4) h.pop();
+  e.at = new Date().toISOString(); e.by = realAdmin() ? 'admin' : (S.user && S.user.name) || 'Kunde'; h.push(e); l.history = h;
+}
+function histBy(b){ return b === 'admin' ? (realAdmin() && !S.as ? 'Admin' : 'TapTell') : b === 'link' ? 'über den Link, ohne Login' : b || ''; }
+function histHtml(l){
+  if(!stageOn()) return '';
+  var h = l.history || [], n = {}, last = -1, row = function(ic, txt, at, by){ return '<li>'+ic+'<div><p>'+txt+'</p><small>'+(at ? '<time>'+esc(fmtDT(at))+'</time>' : 'Zeitpunkt nicht aufgezeichnet')+(by ? ' · '+esc(by) : '')+'</small></div></li>'; };
+  stList(l).forEach(function(s){ n[s[0]] = s[1]; }); h.forEach(function(e, i){ if(e.t) last = i; });
+  var R = [row(I('inbox', 16), 'Eingegangen', l.createdAt)];
+  if(l.confirmedAt) R.push(row(I('check', 16), 'Als gelesen markiert', l.confirmedAt));
+  /* Vor dem 22.12.2026 wurde nichts mitgeschrieben: dann nur zeigen, wo die Anfrage beim ersten bekannten Schritt stand */
+  var st = l.status || 'neu', from = last < 0 ? st : h.filter(function(e){ return e.t; })[0].f;
+  if(from !== 'neu') R.push(row(stIcon(from), '<b>'+esc(n[from] || from)+'</b>', last < 0 ? l.stageAt : 0));
+  h.forEach(function(e, i){
+    if(e.a !== undefined) return R.push(row(I('user', 16), e.a ? 'Zuständig: <b>'+esc(e.a)+'</b>' : 'Niemand mehr zuständig', Date.parse(e.at), histBy(e.by)));
+    if(e.d) return R.push(row(I('clock', 16), 'Erinnerung für '+esc(dayTxt(e.d)), Date.parse(e.at), histBy(e.by)));
+    var g = i === last && st === 'verloren' ? l.lostReason : e.g;
+    R.push(row(stIcon(e.t), '<span>'+esc(n[e.f] || e.f)+' → </span><b>'+esc(n[e.t] || e.t)+'</b>'+(g ? '<span> · '+esc(g)+'</span>' : ''), Date.parse(e.at), histBy(e.by)));
+  });
+  return '<h3>Verlauf</h3><ol class="lhist">'+R.reverse().join('')+'</ol>';
+}
+function stSet(l, v){ if(l.status === v) return; histAdd(l, {f:l.status || 'neu', t:v}); l.status = v; l.stageAt = Date.now(); l.followOn = ''; if(v !== 'verloren') l.lostReason = ''; }
 function followOf(l){
   var f = getF(l.funnelId), o = ((f && f.settings.automation) || {}).follow || {}, c = f && f.clientId ? clientById(f.clientId) : null;
   return TTMail.followConfig(o.mode === 'own' ? o : ((c && c.data) || {}).follow);
@@ -137,7 +162,7 @@ function dayTxt(iso){ return new Date(iso + 'T12:00:00').toLocaleDateString('de-
 function laterSet(l, days, miss){
   var c = followOf(l), d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + (days || +c.days[l.status || 'neu'] || 3));
   if(c.weekdays !== false && (d.getDay() === 6 || d.getDay() === 0)) d.setDate(d.getDate() + (d.getDay() === 6 ? 2 : 1));
-  l.followOn = dayKey(d); if(miss) fbNote(l, 'Nicht erreicht'); save();
+  l.followOn = dayKey(d); histAdd(l, {d:l.followOn}); if(miss) fbNote(l, 'Nicht erreicht'); save();
 }
 /* Menü „Status“ in „Heute dran“ */
 function dueMenu(btn){
@@ -147,7 +172,7 @@ function dueMenu(btn){
     + (due.last && R.indexOf('Keine Antwort') >= 0 ? it('none', stIcon('verloren'), 'Keine Antwort, abschließen') : '')
     + (stageOn() ? '<hr>'+it('miss', I('tel', 14), 'Nicht erreicht')+FO_LATER.map(function(x){ return it('d:' + x[0], I('clock', 14), x[1] + ' erinnern'); }).join('') : '');
   ddMenu(btn, h, 0, function(v){
-    var o = {status:l.status, stageAt:l.stageAt, followOn:l.followOn, lostReason:l.lostReason, notes:l.notes}, li = btn.closest('li'), box = btn.closest('.hneed');
+    var o = {status:l.status, stageAt:l.stageAt, followOn:l.followOn, lostReason:l.lostReason, notes:l.notes, history:l.history}, li = btn.closest('li'), box = btn.closest('.hneed');
     var fin = function(msg){
       S.ldDirty = true; if(li) li.classList.add('out');
       var n = dueList(scopedLeads()).length, c = box && box.querySelector('[data-hcnt]'); if(c) c.textContent = n ? n + ' offen' : 'erledigt';
@@ -168,16 +193,19 @@ function dueRepaint(){
 }
 function dueCard(wait){
   return '<div class="card hneed hrv"><div class="hch"><h2>Heute dran</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Wartet auf dich oder auf eine Erinnerung</p><ul class="htodo">'
-    + wait.slice(0, S.hdue ? 50 : 4).map(function(x){ var l = x.l; return '<li data-id="'+l.id+'"><div><div class="htd">'+leadAv(l)+'<div><b><button type="button" class="hnm" data-a="lead" data-id="'+l.id+'">'+leadNameH(l)+'</button></b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+esc(x.txt)+'</span></div><div class="hac">'
-      + (l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')
+    + wait.slice(0, S.hdue ? 50 : 4).map(function(x){ var l = x.l; return '<li data-id="'+l.id+'"><div><div class="htd" data-a="lead" data-id="'+l.id+'">'+leadAv(l)+asPick(l)+'<div><b><button type="button" class="hnm" data-a="lead" data-id="'+l.id+'">'+leadNameH(l)+'</button></b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+esc(x.txt)+'</span></div><div class="hac">'
+      + (l.phone ? '<a class="btn sm pri" data-stop href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')
       + (isFb(l) ? '<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button>' : '<button class="btn sm" data-a="homeStand" data-id="'+l.id+'" aria-haspopup="menu" aria-expanded="false">Status'+I('chevDown', 12)+'</button>')+'</div></div></div></li>'; }).join('')
     + '</ul>'+(wait.length > 4 ? '<button class="btn ghost sm hmore" data-a="homeMore">'+(S.hdue ? 'Weniger zeigen' : 'Alle '+wait.length+' zeigen')+'</button>' : '')
     + '<div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+doneIcon()+'</span><b>Alles erledigt</b><span>Heute wartet keine Anfrage auf dich.</span></div></div>';
 }
+/* Eigener Grund als Freitext; schreibt jemand einen der festen Gründe, zählt der mit */
+function ownWhy(){ return '<form class="ownw"><input class="inp" maxlength="60" placeholder="Eigener Grund" aria-label="Eigener Grund" enterkeyhint="done" autocomplete="off"><button class="btn sm" aria-label="Eigenen Grund speichern">'+I('check', 14)+'</button></form>'; }
+function whyOf(l, v){ v = v.trim().slice(0, 60); return stagesOf(l).reasons.filter(function(r){ return r.toLowerCase() === v.toLowerCase(); })[0] || v; }
 /* Grund wählen, direkt nach „Verloren“; Schließen ohne Wahl ist erlaubt */
 function lostMenu(l, btn, done){
   var R = stagesOf(l).reasons; if(!stageOn() || !R.length || !btn.isConnected){ if(done) done(); return; }
-  ddMenu(btn, '<div class="ddh">Woran lag es?</div>'+R.map(function(r){ return '<button role="menuitem" data-v="'+esc(r)+'">'+esc(r)+'</button>'; }).join(''), 0, function(v){ l.lostReason = v; S.ldDirty = true; save(); if(done) done(); else if(btn.isConnected) btn.focus({preventScroll:true}); }, done);
+  ddMenu(btn, '<div class="ddh">Woran lag es?</div>'+R.map(function(r){ return '<button role="menuitem" data-v="'+esc(r)+'">'+esc(r)+'</button>'; }).join('')+ownWhy(), 0, function(v){ l.lostReason = whyOf(l, v); S.ldDirty = true; save(); if(done) done(); else if(btn.isConnected) btn.focus({preventScroll:true}); }, done);
 }
 /* Gründe zusammengezählt, über der Liste im Filter „Verloren“ */
 function lostSum(ls){
@@ -187,15 +215,20 @@ function lostSum(ls){
 /* Im Anfrage-Fenster unter dem Status */
 function stxHtml(l){
   if(!stageOn()) return '';
-  if(l.status === 'verloren'){ var R = stagesOf(l).reasons; if(l.lostReason && R.indexOf(l.lostReason) < 0) R = R.concat([l.lostReason]); return R.length ? '<h3>Woran lag es?</h3><div class="chips-l">'+R.map(function(r){ return '<button type="button" class="chip'+(l.lostReason === r ? ' on' : '')+'" aria-pressed="'+(l.lostReason === r)+'" data-why="'+esc(r)+'">'+esc(r)+'</button>'; }).join('')+'</div>' : ''; }
+  if(l.status === 'verloren'){ var R = stagesOf(l).reasons; if(l.lostReason && R.indexOf(l.lostReason) < 0) R = R.concat([l.lostReason]); return R.length ? '<h3>Woran lag es?</h3><div class="chips-l">'+R.map(function(r){ return '<button type="button" class="chip'+(l.lostReason === r ? ' on' : '')+'" aria-pressed="'+(l.lostReason === r)+'" data-why="'+esc(r)+'">'+esc(r)+'</button>'; }).join('')+'</div>'+ownWhy() : ''; }
   if(!isOpenSt(l)) return '';
   var due = dueOf(l), days = +followOf(l).days[l.status || 'neu'] || 0;
   return '<h3>Nachfassen</h3><p class="stxp">'+(due ? I('clock', 13)+'Heute dran: '+esc(due.txt) : l.followOn ? 'Erinnerung am '+dayTxt(l.followOn) : days ? 'Kommt von selbst unter „Heute dran“, wenn sich '+(days === 1 ? 'einen Tag' : days + ' Tage')+' nichts ändert.' : 'Keine automatische Erinnerung für diesen Status.')+'</p>'
     + '<div class="chips-l"><button type="button" class="chip" data-lat="0">Nicht erreicht</button>'+FO_LATER.map(function(x){ return '<button type="button" class="chip" data-lat="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'<input type="date" class="inp stxd" aria-label="Datum der Erinnerung" min="'+dayKey(Date.now() + 864e5)+'" value="'+esc(l.followOn || '')+'"></div>';
 }
-function stxPaint(d, l){ var b = d.querySelector('[data-stx]'); if(b) b.innerHTML = stxHtml(l); }
+function stxPaint(d, l){ var a = d.querySelector('[data-asx]'); if(a) a.innerHTML = asHtml(l); var b = d.querySelector('[data-stx]'); if(b) b.innerHTML = stxHtml(l); b = d.querySelector('[data-hist]'); if(b) b.innerHTML = histHtml(l); }
 function stxBind(d, l){
-  var b = d.querySelector('[data-stx]'); if(!b) return;
+  var b = d.querySelector('[data-stx]'), a = d.querySelector('[data-asx]');
+  if(a) a.onclick = function(e){
+    if(e.target.closest('[data-team]')) return teamModal(leadClient(l), function(){ S.ldDirty = true; stxPaint(d, l); });
+    var w = e.target.closest('[data-who]'); if(!w) return; var id = w.getAttribute('data-who'); whoSet(l, l.assignee === id ? '' : id); stxPaint(d, l); asPaint(l);
+  };
+  if(!b) return;
   b.onclick = function(e){
     var w = e.target.closest('[data-why]'), t = e.target.closest('[data-lat]'), n = d.querySelector('#dnote');
     if(w){ var r = w.getAttribute('data-why'); l.lostReason = l.lostReason === r ? '' : r; save(); }
@@ -203,7 +236,8 @@ function stxBind(d, l){
     else return;
     S.ldDirty = true; stxPaint(d, l);
   };
-  b.onchange = function(e){ if(!e.target.classList.contains('stxd')) return; l.followOn = e.target.value && e.target.value > dayKey(Date.now()) ? e.target.value : ''; save(); S.ldDirty = true; stxPaint(d, l); };
+  b.onsubmit = function(e){ e.preventDefault(); var i = b.querySelector('.ownw input'), v = i.value.trim(); if(!v) return i.focus(); l.lostReason = whyOf(l, v); save(); S.ldDirty = true; stxPaint(d, l); };
+  b.onchange = function(e){ if(!e.target.classList.contains('stxd')) return; l.followOn = e.target.value && e.target.value > dayKey(Date.now()) ? e.target.value : ''; if(l.followOn) histAdd(l, {d:l.followOn}); save(); S.ldDirty = true; stxPaint(d, l); };
 }
 /* Einstellung der Namen und Gründe; inh: Namen und Gründe, die ohne eigene Eingabe gelten */
 function stagesPanel(raw, inh, bw){

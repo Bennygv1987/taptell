@@ -67,7 +67,8 @@ function openSt(){ return ['neu', 'kontaktiert', 'angebot'].indexOf(L.status || 
 function laterHtml(){
   if(L.feedback || !L.stages) return '';
   var R = L.status === 'verloren' ? L.stages.reasons || [] : [];
-  if(R.length) return '<section><h2>Woran lag es?</h2><div class="lt">' + R.map(function(r){ return '<button aria-pressed="' + (L.reason === r) + '" data-why="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div></section>';
+  if(L.reason && R.indexOf(L.reason) < 0) R = R.concat([L.reason]);
+  if(R.length) return '<section><h2>Woran lag es?</h2><div class="lt">' + R.map(function(r){ return '<button aria-pressed="' + (L.reason === r) + '" data-why="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div><form class="wf"><input maxlength="60" placeholder="Eigener Grund" aria-label="Eigener Grund" enterkeyhint="done" autocomplete="off"><button type="submit">Speichern</button></form></section>';
   if(!openSt()) return '';
   var day = L.snooze ? new Date(L.snooze + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'}) : '';
   return '<section><h2>Später nachfassen</h2><div class="lt"><button data-do="miss">Nicht erreicht</button>' + LATER.map(function(d){ return '<button data-later="' + d + '">' + laterTxt(d) + '</button>'; }).join('') + '</div>'
@@ -131,7 +132,9 @@ function later(d, miss){
   call('lead_link_later', {p_days:d || null, p_miss:!!miss}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); L.snooze = r.snooze; L.missed = !!miss; seen(); paint(); }).catch(function(){ paint(); fail(); }).then(function(){ busy = false; });
 }
 app.addEventListener('submit', function(e){
-  e.preventDefault(); var t = app.querySelector('#nt'), b = app.querySelector('.nf button'), x = app.querySelector('.ntx'), v = t.value.trim(); if(!v) return t.focus();
+  e.preventDefault();
+  if(e.target.className === 'wf'){ var wi = e.target.querySelector('input'), w = wi.value.trim(); if(!w) return wi.focus(); w = (L.stages.reasons || []).filter(function(r){ return r.toLowerCase() === w.toLowerCase(); })[0] || w; if(w !== L.reason) why(w); else wi.value = ''; return; }
+  var t = app.querySelector('#nt'), b = app.querySelector('.nf button'), x = app.querySelector('.ntx'), v = t.value.trim(); if(!v) return t.focus();
   b.disabled = true; x.textContent = '';
   call('lead_link_note', {p_text:v}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); seen(); paint(); t.value = ''; x.textContent = 'Gespeichert. Die Notiz steht jetzt im Dashboard.'; b.disabled = false; }).catch(function(){ x.textContent = 'Nicht gespeichert. Prüfe deine Verbindung und versuch es noch einmal.'; b.disabled = false; });
 });
