@@ -3,7 +3,7 @@
 // Aufruf nur aus der Datenbank mit x-taptell-secret. Nutzt dieselben Secrets wie lead-notify.
 //   {action:'alert', id}            Meldung per Push und Mail an alle Admins
 //   {action:'backup', run, whole}   alle Tabellen nacheinander sichern, alte Stände und Papierkorb aufräumen
-//   {action:'table', …}             eine Tabelle (eigener Aufruf, damit jede ihr eigenes Rechenzeit-Budget hat)
+//   {action:'table', …}             eine große Tabelle (eigener Aufruf, damit sie ihr eigenes Rechenzeit-Budget hat)
 // Deploy: supabase functions deploy waechter --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
@@ -74,17 +74,25 @@ async function backupTable(admin: any, folder: string, x: { t: string; pk: strin
   if (error) throw new Error(`${x.t}: ${error.message}`);
   return { rows: got, bytes: b.size };
 }
+async function tableCall(folder: string, x: any, tries = 0): Promise<any> {
+  const r = await fetch(`${env('SUPABASE_URL')}/functions/v1/waechter`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-taptell-secret': env('LEAD_NOTIFY_SECRET') }, body: JSON.stringify({ action: 'table', folder, table: x }) }).catch((e) => e as Error);
+  const d = r instanceof Response ? await r.json().catch(() => ({})) : { error: r.message };
+  if (r instanceof Response && r.ok && !d.error) return d;
+  const why = String(d.error || d.message || `HTTP ${(r as Response).status}`), wait = /Retry after (\d+)ms/.exec(why);
+  if (tries >= 2) throw new Error(`${x.t}: ${why}`);
+  await new Promise((ok) => setTimeout(ok, wait ? Math.min(+wait[1] + 1000, 65000) : 3000));
+  return tableCall(folder, x, tries + 1);
+}
 async function backup(admin: any, run: number, whole: boolean) {
   const folder = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
-  let rows = 0, bytes = 0;
+  let rows = 0, bytes = 0, inline = 0;
   try {
     const { data: tables, error } = await admin.rpc('backup_tables', { p_whole: whole });
     if (error) throw new Error(error.message);
     if (!tables?.length) throw new Error('Keine Tabellen gefunden');
     for (const x of tables) {
-      const r = await fetch(`${env('SUPABASE_URL')}/functions/v1/waechter`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-taptell-secret': env('LEAD_NOTIFY_SECRET') }, body: JSON.stringify({ action: 'table', folder, table: x }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || d.error) throw new Error(d.error || `${x.t}: HTTP ${r.status}`);
+      // Kleine Tabellen direkt, nur große in einem eigenen Aufruf: Supabase begrenzt, wie oft eine Funktion sich selbst aufruft
+      const small = x.bytes < 1.5e6 && (inline += x.bytes) < 8e6, d = small ? await backupTable(admin, folder, x) : await tableCall(folder, x);
       rows += d.rows; bytes += d.bytes;
     }
     await admin.from('backup_runs').update({ ok: true, finished_at: new Date().toISOString(), folder, n_rows: rows, bytes }).eq('id', run);
