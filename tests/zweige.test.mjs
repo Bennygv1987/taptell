@@ -21,3 +21,16 @@ test('Antwort aus einem Zweig steht nur einmal im Eingang', () => {
 test('Beim Absenden zählen nur die besuchten Seiten', () => {
   assert.ok(/FP\.onPath\(f, path\), r = FP\.readable\(fp, ans\)/.test(source) && source.includes('values: FP.values(fp, ans)'));
 });
+test('Preis und Zusammenfassung zeigen keine Antwort aus einem verlassenen Zweig', () => {
+  const opt = (id, price) => ({ id, type: 'choice', props: { key: id, options: [{ id: id + '1', label: id, price }] } });
+  const g = { settings: {}, pages: [{ id: 'form', blocks: [opt('form', 1000)] }, { id: 'kante', blocks: [opt('kante', 280)] }, { id: 'preis', blocks: [] }] };
+  const alle = { form: 'form1', kante: 'kante1' };
+  assert.equal(FP.computeTotal(g, FP.pathAnswers(g, alle, ['form', 'preis'])).total, 1000);
+  assert.equal(FP.computeTotal(g, FP.pathAnswers(g, alle, ['form', 'kante', 'preis'])).total, 1280);
+  assert.ok(source.includes('chatHist:chatHist(), answers:shown(), errors:st.errors'));
+});
+test('Nach einem Sprung zurück zählt nur der letzte Durchgang', () => {
+  assert.deepEqual([...FP.lastPath(['start', 'form', 'kante', 'preis', 'klein', 'form', 'preis'])], ['start', 'form', 'preis']);
+  assert.deepEqual([...FP.lastPath(['start', undefined, 'form'])], ['start', 'form']);
+  assert.equal(source.split('FP.lastPath(st.hist').length, 3); // Anzeige und Absenden rechnen gleich
+});

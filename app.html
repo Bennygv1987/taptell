@@ -4999,6 +4999,8 @@ FP.pathAnswers = function(f, answers, path){
   Object.keys(answers || {}).forEach(function(k){ if(onPath[k] || !known[k]) out[k] = answers[k]; });
   return out;
 };
+/* Letzter Durchgang: Wer per Button auf eine frühere Seite springt („Kleinere Größe wählen“), beginnt ab dort neu; die alte Runde zählt nicht mehr */
+FP.lastPath = function(ids){ var out = []; (ids || []).forEach(function(id){ if(!id) return; var i = out.indexOf(id); if(i >= 0) out.length = i; out.push(id); }); return out; };
 /* Nur die besuchten Seiten: Zwei Zweige dürfen denselben Feld-Schlüssel haben, im Eingang steht die Antwort trotzdem nur einmal */
 FP.onPath = function(f, path){ return Object.assign({}, f, {pages:(f.pages||[]).filter(function(pg){ return path.indexOf(pg.id) >= 0; })}); };
 
@@ -6743,6 +6745,14 @@ FP.showConsent = function(f, opts, done){
 FP.mount = function(root, f, opts){
   opts = opts || {}; FP.tlOpen = {}; FP.foldOpen = {}; FP.foldKeep = {}; FP.upTok = {};
   var st = {i:0, hist:[], answers:Object.assign({}, opts.answers), errors:{}, dir:'fwd', started:false, done:false, startedAt:Date.now()}, upP = {};
+  /* Anzeige (Preis, Zusammenfassung, Platzhalter) wie beim Absenden: Antworten aus einem verlassenen Zweig zählen nicht mit.
+     st.answers behält sie, damit beim Zurückwechseln nichts verloren geht; vorgegebene Antworten bleiben immer. */
+  function shown(){
+    if(!st.hist.length) return st.answers;
+    var on = FP.pathAnswers(f, st.answers, FP.lastPath(st.hist.concat([st.i]).map(function(i){ return pages[i] && pages[i].id; })));
+    Object.keys(opts.answers || {}).forEach(function(k){ if(!(k in on) && st.answers[k] != null) on[k] = st.answers[k]; });
+    return on;
+  }
   /* A/B-Test: Besucher sehen pro getesteter Seite eine Version. Ab dem Moment, in dem sie die Seite erreichen (EXP),
      tragen alle Ereignisse und die Anfrage die Version mit. Funnels ohne Test bleiben unberührt. */
   var AB = {}, EXP = null;
@@ -6796,7 +6806,7 @@ FP.mount = function(root, f, opts){
     if(!st.done) lapTo(page.id);
     var sc = stay ? scroller() : null, top = sc ? sc.scrollTop : 0;
     var odk = root.querySelector('[data-dock]');
-    root.innerHTML = FP.renderPage(f, st.i, {hist:st.hist, noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:st.answers, errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, noPageAnim:firstPaint, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
+    root.innerHTML = FP.renderPage(f, st.i, {hist:st.hist, noFab:!!opts.inline, resume:!!(st.resume && st.i === 0 && !st.started), chatHist:chatHist(), answers:shown(), errors:st.errors, dir:st.dir, live:opts.live, noAnim:!!stay || !!opts.still || !!quiet, noPageAnim:firstPaint, scope:!!opts.scope, back: st.hist.length>0 && !st.done && page.allowBack!==false && (f.theme||{}).backButton!==false, startedAt:st.startedAt});
     dockKeep(odk, stay);
     if(sc) sc.scrollTop = top;
     initSignatures(); initCountdown(); initPills();
@@ -6844,7 +6854,7 @@ FP.mount = function(root, f, opts){
       var p = b.props || {}, uses = ['text','label','question','desc','sub','title','note','quote'].some(function(k){ return typeof p[k] === 'string' && p[k].indexOf('{{') >= 0; });
       if(!uses || ['choice','rating','checkbox','input'].indexOf(b.type) >= 0) return;
       var w = root.querySelector('.fp-b[data-bid="'+b.id+'"]'); if(!w) return;
-      var tmp = document.createElement('div'); tmp.innerHTML = FP.renderBlock(b, {f:f, answers:st.answers, errors:st.errors, live:opts.live, noAnim:true});
+      var tmp = document.createElement('div'); tmp.innerHTML = FP.renderBlock(b, {f:f, answers:shown(), errors:st.errors, live:opts.live, noAnim:true});
       var n = tmp.firstElementChild; if(n && n.innerHTML !== w.innerHTML) w.innerHTML = n.innerHTML;
     });
   }
@@ -7252,7 +7262,7 @@ FP.mount = function(root, f, opts){
     if(st.done) return;
     uxPicks(pages[st.i]);
     st.done = true; clearTimeout(rsT); try{ localStorage.removeItem(resumeKey); }catch(e){}
-    var path = st.hist.concat([st.i]).map(function(i){ return pages[i] && pages[i].id; }).filter(Boolean);
+    var path = FP.lastPath(st.hist.concat([st.i]).map(function(i){ return pages[i] && pages[i].id; }));
     var ans = FP.pathAnswers(f, st.answers, path);
     var fp = FP.onPath(f, path), r = FP.readable(fp, ans), tot = FP.computeTotal(f, ans);
     var lead = {answers: JSON.parse(JSON.stringify(ans)), values: FP.values(fp, ans), path: path, fields:r, total:tot.total, items:tot.items, score:tot.score, durationSec: Math.round((Date.now()-st.startedAt)/1000), times:lapTimes()};
@@ -7293,7 +7303,7 @@ FP.mount = function(root, f, opts){
     root.querySelectorAll('[data-sum]').forEach(function(el){
       var b = blockById(el.getAttribute('data-sum')); if(!b) return;
       var ob = el.querySelector('[data-tot]'), from = ob ? +(ob.getAttribute('data-shown') || ob.getAttribute('data-tot')) : null;
-      var tmp = document.createElement('div'); tmp.innerHTML = FP.renderBlock(b, {f:f, answers:st.answers});
+      var tmp = document.createElement('div'); tmp.innerHTML = FP.renderBlock(b, {f:f, answers:shown()});
       var n = tmp.querySelector('[data-sum]'); if(n){ el.replaceWith(n); if(from != null) countTo(n.querySelector('[data-tot]'), from); }
     });
   }
