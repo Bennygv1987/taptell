@@ -22,7 +22,7 @@ function filteredBw(){
 function viewBewerber(){
   if(!S.bw) S.bw = bwNew();
   var ls = filteredBw(), AL = bwAll(), now = Date.now();
-  var counts = {}; BW_ST.forEach(function(s){ counts[s[0]] = AL.filter(function(l){ return l.status === s[0]; }).length; });
+  var ST = stScope(AL, BW_ST), counts = {}; ST.forEach(function(s){ counts[s[0]] = AL.filter(function(l){ return l.status === s[0]; }).length; });
   var wait = AL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = AL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = AL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(AL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
@@ -34,7 +34,7 @@ function viewBewerber(){
     + card('', 'mint', 'check', 'Zusagen', counts.gewonnen, '<span class="x">'+counts.verloren+' Absagen</span>')
     + card('', 'rose', 'trendUp', 'Letzte 7 Tage', d7, trendTxt(d7, d14, 'zur Vorwoche'), sp)
     + '</section>';
-  h += '<div class="card ctl hrv"><div class="ctb"><div class="seg cseg" role="group" aria-label="Status"><button class="'+(S.bw.status === 'all' ? 'on' : '')+'" data-a="bwst" data-v="all">Alle <span>'+AL.length+'</span></button>'+BW_ST.map(function(s){ return '<button class="'+(S.bw.status === s[0] ? 'on' : '')+'" data-a="bwst" data-v="'+s[0]+'">'+s[1]+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
+  h += '<div class="card ctl hrv"><div class="ctb"><div class="seg cseg" role="group" aria-label="Status"><button class="'+(S.bw.status === 'all' ? 'on' : '')+'" data-a="bwst" data-v="all">Alle <span>'+AL.length+'</span></button>'+ST.map(function(s){ return '<button class="'+(S.bw.status === s[0] ? 'on' : '')+'" data-a="bwst" data-v="'+s[0]+'">'+esc(s[1])+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
     + '<select class="inp" id="bwfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(isBwF).map(function(f){ return '<option value="'+f.id+'"'+(S.bw.funnel === f.id ? ' selected' : '')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
     + '<label class="search">'+I('search')+'<input id="bwq" placeholder="Name, Telefon, Antwort …" value="'+esc(S.bw.q)+'"></label></div>';
   if(!ls.length) h += '<div class="hempty">'+I('userPlus', 22)+'<b>'+(AL.length ? 'Nichts gefunden' : 'Noch keine Bewerbungen')+'</b><span>'+(AL.length ? 'Für diese Auswahl gibt es keine Bewerbungen. Probier einen anderen Filter.' : 'Stell bei einem Funnel unter „Funnel“ die Art auf „Bewerbungen“. Eingänge landen dann hier.')+'</span></div>';

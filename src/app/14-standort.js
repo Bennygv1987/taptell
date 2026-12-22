@@ -52,7 +52,7 @@ function clientLoc(l){
 }
 function locCoords(x){ if(!x) return Promise.resolve(null); return geoPlz(x.plz).then(function(p){ return p || (x.ort ? geoOrt(x.ort) : null); }); }
 
-var GEO_HINT = 'Dieser Standort wurde aus den Verbindungsdaten des Besuchers geschätzt und kann abweichen. Entfernung und Karte sind deshalb nur ein Richtwert.';
+var GEO_HINT = 'Der Ort ist nur geschätzt. Er zeigt oft einen Knotenpunkt des Internetanbieters, nicht den Wohnort. Vor allem im Mobilfunk kann er weit daneben liegen. Frag im Gespräch am besten kurz nach der PLZ.';
 function geoInfo(){ return '<span class="gio" tabindex="0" role="note" aria-label="'+esc(GEO_HINT)+'">'+I('info', 13)+'<span class="giot" aria-hidden="true">'+esc(GEO_HINT)+'</span></span>'; }
 
 /* Karte zeichnen: Landkreise im Ausschnitt, Lead, Kunde, Linie mit Entfernung */

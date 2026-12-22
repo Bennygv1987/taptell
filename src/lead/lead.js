@@ -1,9 +1,10 @@
 /* Lead ohne Login: taptell.de/lead#<schlüssel>. Schon das Öffnen markiert als gelesen, außer mit „.a“ (Mail an den Admin).
    Mit „.ok“ am Ende gleich als gelesen markieren.
    Mit „.s-gewonnen“ setzt die Seite gleich den Status (Buttons in der Kartenansicht der E-Mail).
+   Aus der Nachfass-Mail (supabase/nachfassen.sql): „.n“ öffnet die Notiz, „.r“ = nicht erreicht, „.z3“ = in 3 Tagen erinnern, „.v“ = verloren, keine Antwort.
    Der Schlüssel steht hinter dem #, er landet also in keinem Server-Protokoll. Daten nur über supabase/lead-link.sql. */
 var C = window.FS_CONFIG || {}, app = document.getElementById('app'), L = null, busy = false;
-var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo(?:-b|-f)?)(\.ok|\.a|\.s-[a-z]+)?$/), KEY = m && m[1], AUTO = m ? (m[2] ? m[2].slice(1) : 'open') : '', DEMO = /^demo/.test(KEY || '');
+var m = location.hash.slice(1).match(/^([0-9a-f]{64}|demo(?:-b|-f)?)(\.ok|\.a|\.n|\.r|\.v|\.z\d{1,2}|\.s-[a-z]+)?$/), KEY = m && m[1], AUTO = m ? (m[2] ? m[2].slice(1) : 'open') : '', DEMO = /^demo/.test(KEY || '');
 var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
 var IC = {tel:'<path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>', wa:'<path d="M20 11.800a8 8 0 0 1-11.800 7L4 20l1.200-4.100A8 8 0 1 1 20 11.800z"/>', mail:'<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="m4.500 8 7.500 5 7.500-5"/>', ok:'<path pathLength="1" d="m5 12.500 4.500 4.500L19 7.500"/>'};
 var I = function(n){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; };
@@ -16,6 +17,8 @@ var lum = function(h){ var n = [1, 3, 5].map(function(i){ var v = parseInt(h.sub
 
 /*%%AVATAR%%*/
 /*%%UA%%*/
+/* GEO_HINT: derselbe Hinweis wie im Dashboard, setzt der Build aus 14-standort.js ein */
+/*%%GEOHINT%%*/
 /* Details und Zeit pro Seite wie im Dashboard (14-besuch.js); die Datenbank liefert sie schon ausgewertet (lead_link_details) */
 var full = function(t){ return new Date(t).toLocaleString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}); };
 var secs = function(s){ s = Math.round(+s || 0); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
@@ -26,10 +29,10 @@ function moreHtml(){
   var d = L.details || {}, det = [['Eingang', full(L.created_at)], ['Herkunft', d.origin || 'Direkt']];
   (d.ab || []).forEach(function(x){ det.push(['A/B-Test', 'Version ' + x.v + (x.page ? ' · ' + x.page : '')]); });
   if(device(d.ua)) det.push(['Gerät', device(d.ua)]);
-  if(place(d.geo)) det.push(['Standort (ungefähr)', place(d.geo)]);
+  if(place(d.geo)) det.push(['Ort (geschätzt)', place(d.geo), 1]);
   if(d.duration) det.push(['Ausfülldauer', d.duration < 90 ? d.duration + ' Sek.' : Math.round(d.duration / 60) + ' Min.']);
   var ts = d.times || [], mx = Math.max.apply(null, ts.map(function(x){ return +x.s || 0; }).concat([1]));
-  return '<article class="card more in"><section><h2>Details</h2><div class="det">' + det.map(function(x){ return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div></section>'
+  return '<article class="card more in"><section><h2>Details</h2><div class="det">' + det.map(function(x){ return '<div' + (x[2] ? ' class="geo"' : '') + '><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b>' + (x[2] ? '<button type="button" class="tipb" aria-label="Hinweis zum Standort" aria-expanded="false" aria-describedby="gtip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 11.500v4.500M12 8v.010"/></svg></button><em class="tip" id="gtip" role="tooltip">' + esc(GEO_HINT) + '</em>' : '') + '</div>'; }).join('') + '</div></section>'
     + (ts.length ? '<section><h2>Zeit pro Seite</h2><div class="tm">' + ts.map(function(x){ return '<div><span>' + esc(x.n) + '</span><i><b style="width:' + Math.max(3, Math.round(x.s / mx * 100)) + '%"></b></i><em>' + secs(x.s) + '</em></div>'; }).join('') + '</div></section>' : '') + '</article>';
 }
 
@@ -40,7 +43,7 @@ function call(fn, body){
 }
 function note(t, p){ app.innerHTML = '<div class="card empty in"><h1>' + t + '</h1><p>' + p + '</p></div>'; }
 function confirmHtml(){
-  if(L.ask) return '<button class="go" data-do="ask">' + I('ok') + 'Status auf „' + esc(label(L.ask)) + '“ setzen</button>';
+  if(L.ask) return '<button class="go" data-do="ask">' + I('ok') + (typeof L.ask === 'object' ? L.ask.none ? 'Als „Keine Antwort“ abschließen' : L.ask.miss ? '„Nicht erreicht“ eintragen' : esc(laterTxt(L.ask.d)) + ' erinnern' : 'Status auf „' + esc(label(L.ask)) + '“ setzen') + '</button>';
   if(L.flash) return '<div class="done" role="status">' + I('ok') + '<div>Status: ' + esc(label(L.status)) + '<span>Gerade geändert</span></div><button class="undo" data-do="back">Rückgängig</button></div>';
   var pop = L.pop; L.pop = '';
   return L.confirmed_at ? '<div class="done' + (pop ? ' pop' : '') + '" role="status">' + I('ok') + '<div>' + (pop === 'open' ? 'Automatisch als gelesen markiert' : 'Als gelesen markiert') + '<span>' + when(L.confirmed_at) + '</span></div><button class="undo" data-do="undo">Rückgängig</button></div>'
@@ -48,15 +51,29 @@ function confirmHtml(){
 }
 /* Status-Namen wie im Dashboard: Bewerbungen haben dieselben Werte wie Anfragen, aber eigene Namen (15-bewerber.js) */
 function kind(){ return L.feedback ? 'feedback' : L.kind === 'bewerbung' ? 'bewerbung' : 'anfrage'; }
-function states(){ return L.feedback ? [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']] : kind() === 'bewerbung' ? [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']] : [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']]; }
+function states(){ var n = (L.stages || {}).names || {}; return states0().map(function(s){ return L.feedback || !n[s[0]] ? s : [s[0], String(n[s[0]]).slice(0, 24)]; }); }
+function states0(){ return L.feedback ? [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']] : kind() === 'bewerbung' ? [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']] : [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Im Gespräch'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']]; }
 function label(id){ var s = states().filter(function(x){ return x[0] === id; })[0]; return s ? s[1] : id; }
 /* stIcon: dieselben Symbole wie im Dashboard, setzt der Build aus 12-leadscore.js ein */
 /*%%STICON%%*/
 function stHtml(){
   var now = L.feedback && L.status !== 'neu' && L.status !== 'kontaktiert' ? 'erledigt' : L.status || 'neu';
-  return states().map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + stIcon(s[0]) + '<span>' + s[1] + '</span></button>'; }).join('');
+  return states().map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + stIcon(s[0]) + '<span>' + esc(s[1]) + '</span></button>'; }).join('');
 }
-function paint(){ app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); }
+/* Nachfassen: später erinnern oder „Nicht erreicht“. Bei „Verloren“ stattdessen der Grund */
+var LATER = [1, 3, 7, 14];
+function laterTxt(d){ return d === 1 ? 'Morgen' : d === 7 ? 'In 1 Woche' : d % 7 === 0 ? 'In ' + d / 7 + ' Wochen' : 'In ' + d + ' Tagen'; }
+function openSt(){ return ['neu', 'kontaktiert', 'angebot'].indexOf(L.status || 'neu') >= 0; }
+function laterHtml(){
+  if(L.feedback || !L.stages) return '';
+  var R = L.status === 'verloren' ? L.stages.reasons || [] : [];
+  if(R.length) return '<section><h2>Woran lag es?</h2><div class="lt">' + R.map(function(r){ return '<button aria-pressed="' + (L.reason === r) + '" data-why="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div></section>';
+  if(!openSt()) return '';
+  var day = L.snooze ? new Date(L.snooze + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'}) : '';
+  return '<section><h2>Später nachfassen</h2><div class="lt"><button data-do="miss">Nicht erreicht</button>' + LATER.map(function(d){ return '<button data-later="' + d + '">' + laterTxt(d) + '</button>'; }).join('') + '</div>'
+    + '<p class="ltx" role="status">' + (L.missed ? '„Nicht erreicht“ ist notiert. ' : '') + (day ? 'Nächste Erinnerung: ' + day + '.' : L.follow ? 'Du bekommst dann noch einmal eine Mail.' : 'Steht dann im Dashboard unter „Heute dran“.') + '</p></section>';
+}
+function paint(){ app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); app.querySelector('.fu').innerHTML = laterHtml(); }
 function view(){
   var b = L.brand || {}, name = L.name || L.email || (L.feedback ? 'Anonym' : 'Ohne Namen'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
   /* Markenfarbe nur, wenn sich der Knopf damit von der weißen Karte abhebt */
@@ -77,7 +94,8 @@ function view(){
     + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time></div>'
     + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + avSvg(L.avatar, L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
     + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
-    + '<section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section>'
+    + '<section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section><div class="fu"></div>'
+    + (L.note ? '<section><h2><label for="nt">Notiz</label></h2><form class="nf"><textarea id="nt" rows="2" maxlength="1000" placeholder="z. B. Angebot bis Freitag zugesagt"></textarea><button type="submit">Notiz speichern</button></form><p class="ntx" role="status"></p></section>' : '')
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
     + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>' + moreHtml()
     + '<p class="foot">Wer diesen Link hat, sieht diesen Eingang. Bitte nur im Team weitergeben.</p>';
@@ -87,44 +105,84 @@ function view(){
 function act(a, st, flash){
   if(busy) return; busy = true; L.ask = ''; L.flash = flash === true ? {status:L.status, read:!!L.confirmed_at} : null;
   var old = {status:L.status, confirmed_at:L.confirmed_at}, err = app.querySelector('.msg'); err.classList.remove('on');
-  if(a === 'confirm'){ L.pop = flash === 'open' ? 'open' : 'ok'; L.before = L.status; L.confirmed_at = new Date().toISOString(); if((L.status || 'neu') === 'neu') L.status = 'kontaktiert'; }
-  if(a === 'undo'){ L.confirmed_at = null; st = st || (L.before && L.status === 'kontaktiert' ? L.before : null); if(st) L.status = st; }
-  if(a === 'status'){ L.status = st; if(st !== 'neu' && !L.confirmed_at) L.confirmed_at = new Date().toISOString(); }
+  if(a === 'confirm'){ L.pop = flash === 'open' ? 'open' : 'ok'; L.confirmed_at = new Date().toISOString(); } /* gelesen heißt nicht kontaktiert: Den Status setzt der Betrieb selbst */
+  if(a === 'undo'){ L.confirmed_at = null; if(st) L.status = st; }
+  if(a === 'status'){ if(st !== L.status){ L.snooze = null; L.missed = false; L.reason = null; } L.status = st; if(st !== 'neu' && !L.confirmed_at) L.confirmed_at = new Date().toISOString(); }
   paint();
   var keep = app.querySelector(a === 'status' ? '[data-st="' + st + '"]' : '.cf button'); if(keep && flash !== true && flash !== 'open') keep.focus({preventScroll:true});
-  call('lead_link_set', {p_action:a, p_status:st || null}).then(function(r){
-    if(r.gone) return note('Dieser Link gilt nicht mehr', 'Er ist abgelaufen oder wurde ausgeschaltet. Frag im Betrieb nach einem aktuellen Zugang.');
+  return call('lead_link_set', {p_action:a, p_status:st || null}).then(function(r){
+    if(r.gone) return note(GONE[0], GONE[1]);
+    if(r.reason !== undefined) L.reason = r.reason;
     var same = L.status === r.status && L.confirmed_at === r.confirmed_at; L.status = r.status; L.confirmed_at = r.confirmed_at; if(!same) paint();
   }).catch(function(){ Object.assign(L, old); paint(); err.textContent = 'Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.'; err.classList.add('on'); }).then(function(){ busy = false; });
 }
+var GONE = ['Dieser Link gilt nicht mehr', 'Er ist abgelaufen oder wurde ausgeschaltet. Frag im Betrieb nach einem aktuellen Zugang.'];
+function fail(){ var err = app.querySelector('.msg'); err.textContent = 'Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.'; err.classList.add('on'); }
+/* Notiz oder Erinnerung heißt auch gelesen, der Server hält es genauso */
+function seen(){ if(!L.confirmed_at) L.confirmed_at = new Date().toISOString(); }
+function why(r){
+  if(busy || L.status !== 'verloren') return; busy = true; var old = L.reason; L.reason = old === r ? null : r; paint();
+  call('lead_link_reason', {p_reason:L.reason || ''}).then(function(x){ if(x.gone) return note(GONE[0], GONE[1]); }).catch(function(){ L.reason = old; paint(); fail(); }).then(function(){ busy = false; });
+}
+/* „Keine Antwort“ aus der Mail: Status und Grund in einem */
+function none(){ var p = act('status', 'verloren', true); if(p) p.then(function(){ if(L.status === 'verloren' && L.reason !== 'Keine Antwort') why('Keine Antwort'); }); }
+function later(d, miss){
+  if(busy) return; busy = true; L.ask = ''; app.querySelector('.msg').classList.remove('on');
+  call('lead_link_later', {p_days:d || null, p_miss:!!miss}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); L.snooze = r.snooze; L.missed = !!miss; seen(); paint(); }).catch(function(){ paint(); fail(); }).then(function(){ busy = false; });
+}
+app.addEventListener('submit', function(e){
+  e.preventDefault(); var t = app.querySelector('#nt'), b = app.querySelector('.nf button'), x = app.querySelector('.ntx'), v = t.value.trim(); if(!v) return t.focus();
+  b.disabled = true; x.textContent = '';
+  call('lead_link_note', {p_text:v}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); seen(); paint(); t.value = ''; x.textContent = 'Gespeichert. Die Notiz steht jetzt im Dashboard.'; b.disabled = false; }).catch(function(){ x.textContent = 'Nicht gespeichert. Prüfe deine Verbindung und versuch es noch einmal.'; b.disabled = false; });
+});
+/* Hinweis am i: Tippen öffnet und schließt, ein Tipp daneben oder Escape schließt */
+function tip(on){ var t = app.querySelector('.tipb'); if(t){ t.setAttribute('aria-expanded', on ? 'true' : 'false'); } }
+document.addEventListener('click', function(e){ var t = e.target.closest('.tipb'); tip(t && t.getAttribute('aria-expanded') !== 'true'); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') tip(false); });
 app.addEventListener('click', function(e){
-  var b = e.target.closest('[data-do]'), s = e.target.closest('[data-st]');
-  if(b && b.getAttribute('data-do') === 'ask') act('status', L.ask, true);
+  var b = e.target.closest('[data-do]'), s = e.target.closest('[data-st]'), z = e.target.closest('[data-later]'), y = e.target.closest('[data-why]');
+  if(z) later(+z.getAttribute('data-later'));
+  else if(y) why(y.getAttribute('data-why'));
+  else if(b && b.getAttribute('data-do') === 'ask' && L.ask.none) none();
+  else if(b && b.getAttribute('data-do') === 'miss') later(0, true);
+  else if(b && b.getAttribute('data-do') === 'ask' && typeof L.ask === 'object') later(L.ask.d, L.ask.miss);
+  else if(b && b.getAttribute('data-do') === 'ask') act('status', L.ask, true);
   else if(b && b.getAttribute('data-do') === 'back') act(L.flash.read ? 'status' : 'undo', L.flash.status || 'neu');
   else if(b) act(b.getAttribute('data-do')); else if(s && s.getAttribute('aria-checked') !== 'true') act('status', s.getAttribute('data-st'));
 });
 /* Aus der Mail heraus: erst markieren, wenn die Seite wirklich bei jemandem auf dem Bildschirm ist. Mail-Scanner rufen Links vorab auf und sollen nichts auslösen. */
 function auto(){
   /* Nach dem ersten Mal gilt der Link wie der des Admins: Neu laden markiert nicht noch einmal (z. B. nach „Rückgängig“) */
-  var open = AUTO === 'open'; if(!AUTO || AUTO === 'a') return; var want = AUTO === 'ok' || open ? '' : AUTO.slice(2); AUTO = ''; history.replaceState(null, '', location.pathname + '#' + KEY + (open ? '.a' : ''));
+  var open = AUTO === 'open'; if(!AUTO || AUTO === 'a') return; var lat = AUTO === 'r' ? {d:0, miss:true} : AUTO[0] === 'z' ? {d:Math.min(60, Math.max(1, +AUTO.slice(1))), miss:false} : null, nt = AUTO === 'n', want = AUTO === 'ok' || open || lat || nt ? '' : AUTO === 'v' ? 'verloren' : AUTO.slice(2), nn = AUTO === 'v'; AUTO = ''; history.replaceState(null, '', location.pathname + '#' + KEY + (open ? '.a' : ''));
+  /* Der Zeitpunkt des Versands zählt: Bei Nachfass-Mails ist die Anfrage alt, der Link aber neu */
+  var fresh = navigator.webdriver || !DEMO && Date.now() - Math.max(Date.parse(L.created_at), Date.parse(L.sent) || 0) < 18e4;
+  if(nt){ var tx = app.querySelector('#nt'); if(tx){ tx.scrollIntoView({block:'center'}); tx.focus({preventScroll:true}); } return; }
+  if(lat){
+    if(!L.stages || !openSt()) return;
+    if(fresh){ L.ask = lat; paint(); return; }
+    var run = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', run); setTimeout(function(){ later(lat.d, lat.miss); }, 500); };
+    document.addEventListener('visibilitychange', run); run(); return;
+  }
   if(want){
     if(L.status === want || !states().some(function(s){ return s[0] === want; })) return;
     /* Scanner öffnen gleich nach der Zustellung gern alle Links einer Mail. In den ersten Minuten braucht der Status darum einen Tipp auf der Seite. */
-    if(navigator.webdriver || !DEMO && Date.now() - Date.parse(L.created_at) < 18e4){ L.ask = want; paint(); return; }
+    if(fresh){ L.ask = nn ? {none:true} : want; paint(); return; }
   }
   if(!want && L.confirmed_at || navigator.webdriver) return;
-  var go = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', go); setTimeout(function(){ if(busy) return; if(want) act('status', want, true); else if(!L.confirmed_at) act('confirm', null, open ? 'open' : ''); }, want ? 500 : 900); };
+  var go = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', go); setTimeout(function(){ if(busy) return; if(nn) none(); else if(want) act('status', want, true); else if(!L.confirmed_at) act('confirm', null, open ? 'open' : ''); }, want ? 500 : 900); };
   document.addEventListener('visibilitychange', go); go();
 }
 function load(){
   if(!KEY) return note('Dieser Link ist nicht vollständig', 'Öffne ihn am besten noch einmal direkt aus der E-Mail.');
   app.innerHTML = '<div class="card sk" aria-label="Lädt"><i></i><i></i><i></i><i></i></div>';
   call('lead_link_get', {}).then(function(r){
-    if(r.gone) return note('Dieser Link gilt nicht mehr', 'Er ist abgelaufen oder wurde ausgeschaltet. Frag im Betrieb nach einem aktuellen Zugang.');
-    L = r; view(); auto();
+    if(r.gone) return note(GONE[0], GONE[1]);
+    L = r; if(DEMO){ L.note = true; L.follow = !L.feedback; L.stages = {names:{}, reasons:L.kind === 'bewerbung' ? [] : ['Keine Antwort', 'Zu teuer', 'Kein Interesse', 'Anderer Anbieter']}; } view(); auto();
   }).catch(function(){ note('Gerade keine Verbindung', 'Die Daten konnten nicht geladen werden.'); app.querySelector('.card').insertAdjacentHTML('beforeend', '<button class="go" style="margin-top:20px" id="again">Noch einmal versuchen</button>'); document.getElementById('again').onclick = load; });
 }
 function demo(fn, b){
+  if(fn === 'lead_link_note' || fn === 'lead_link_reason') return {ok:true};
+  if(fn === 'lead_link_later'){ var dd = new Date(Date.now() + (b.p_days || 3) * 864e5); return {snooze:dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0')}; }
   if(fn === 'lead_link_get' && KEY === 'demo-b') return {name:'Lena Hoffmann', email:'lena@beispiel.de', phone:'+49 151 2345678', status:'neu', created_at:new Date(Date.now() - 9e5).toISOString(), confirmed_at:null, funnel:'Azubi Tischler', feedback:false, kind:'bewerbung', brand:{name:'Muster GmbH'},
     fields:[{label:'Welche Stelle?', value:'Ausbildung Tischler/in'}, {label:'Ab wann?', value:'August 2027'}, {label:'Führerschein', value:'Klasse B'}, {label:'Telefon', value:'+49 151 2345678', inputType:'tel'}, {label:'E-Mail', value:'lena@beispiel.de', inputType:'email'}, {label:'Über dich', value:'Ich baue in meiner Freizeit gern Möbel und habe ein Praktikum in einer Schreinerei gemacht.'}],
     items:[], details:{origin:'Instagram', ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0', geo:{city:'Bonn', region:'Nordrhein-Westfalen', country:'DE'}, duration:96}};

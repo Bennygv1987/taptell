@@ -17,9 +17,10 @@ function autoSummary(f){
     ['mail', 'E-Mail an Betrieb', a.notify.enabled ? (n ? n + ' Empfänger' : 'aktiv – Empfänger fehlen') : 'aus', a.notify.enabled && n],
     ['send', 'Bestätigung an Interessent', a.confirm.enabled ? (+a.confirm.delay ? 'aktiv · nach '+(+a.confirm.delay >= 60 ? (+a.confirm.delay/60)+' Std.' : (+a.confirm.delay)+' Min.') : 'aktiv') : 'aus', a.confirm.enabled],
     ['branch', 'Regeln', a.rules.length ? a.rules.length + ' aktiv' : 'keine', a.rules.length],
+    fKind(f) === 'feedback' ? null : ['clock', 'Nachfassen'].concat(followState(f)),
     ['zap', 'Webhooks', a.webhooks.filter(function(h){ return h.url && h.active !== false; }).length ? a.webhooks.filter(function(h){ return h.url && h.active !== false; }).length + ' aktiv' : 'keine', a.webhooks.length],
     ['globe', 'Eigene Domain', (f.settings.domain && f.settings.domain.hostname) ? f.settings.domain.hostname : 'keine', f.settings.domain && f.settings.domain.status === 'active']
-  ];
+  ].filter(Boolean);
 }
 /* ================= E-MAIL-EDITOR (formatierbar, Emojis, Platzhalter) =================
    Gespeichert wird bereinigtes HTML mit {{platzhalter}} (Positivliste: p, br, b/strong, i/em, u, a, ul/ol/li, h2/h3, hr).
@@ -128,7 +129,7 @@ function emailPreview(f, kind){
   var c = auto(f)[kind], lead = TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:Object.assign({}, f, {client_stages:clientStages(f)}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -180,7 +181,7 @@ function autoModal(f, tab){
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
   var demoNote = REMOTE ? '' : '<div class="callout" style="margin-bottom:14px">'+I('info')+'<div><b>Demo-Modus:</b> Du kannst alles einrichten und als Vorschau ansehen. Echt versendet wird, sobald TapTell mit Supabase verbunden ist.</div></div>';
   var body = function(){
-    var h = '<div class="tabs2">'+[['notify','E-Mail an Betrieb'],['confirm','Bestätigung'],['rules','Regeln'],['hooks','Webhooks'],['domain','Domain']].map(function(x){ return '<button class="'+(tab===x[0]?'on':'')+'" data-at="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>' + demoNote;
+    var h = '<div class="tabs2">'+[['notify','E-Mail an Betrieb'],['confirm','Bestätigung'],['rules','Regeln']].concat(fKind(f) === 'feedback' ? [] : [['follow','Nachfassen']], [['hooks','Webhooks'],['domain','Domain']]).map(function(x){ return '<button class="'+(tab===x[0]?'on':'')+'" data-at="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>' + demoNote;
     if(tab === 'notify'){
       h += '<div class="au2"><div>' + tgl('notify.enabled', a.notify.enabled, {feedback:'Bei jedem neuen Feedback eine E-Mail senden', bewerbung:'Bei jeder neuen Bewerbung eine E-Mail senden', bericht:'Bei jedem neuen Bericht eine E-Mail senden'}[fKind(f)] || 'Bei jeder neuen Anfrage eine E-Mail senden')
         + critHtml(f, a)
@@ -214,6 +215,8 @@ function autoModal(f, tab){
           + '<div class="rule-r"><span class="rl">dann an</span><input class="inp" data-ar="'+i+'" data-rk="to" value="'+esc(r.to||'')+'" placeholder="chef@firma.de"><select class="inp" data-ar="'+i+'" data-rk="list" style="width:190px"><option value="">+ Liste (optional)</option>'+lists().map(function(l){ return '<option value="'+l.id+'"'+((r.lists||[])[0]===l.id?' selected':'')+'>'+esc(l.name)+'</option>'; }).join('')+'</select></div>'
           + '<div class="rule-r"><span class="rl">Hinweis</span><input class="inp" data-ar="'+i+'" data-rk="label" value="'+esc(r.label||'')+'" placeholder="z. B. Schlechte Bewertung"></div></div>'; }).join('')
         + '<button class="btn sm" data-a="auRuleAdd">'+I('plus',13)+'Regel hinzufügen</button>';
+    } else if(tab === 'follow'){
+      h += followFunnelTab(f);
     } else if(tab === 'hooks'){
       h += '<p class="hint" style="margin:0 0 12px">Jede neue Anfrage wird als JSON an diese Adressen gesendet – z. B. an Make, Zapier, n8n oder dein CRM. Mit Signatur, 3 Zustellversuchen und Protokoll.</p>'
         + (a.webhooks.length ? '' : '<div class="emptyp" style="padding:18px">'+I('zap',18)+'<div>Noch keine Webhooks.</div></div>')
@@ -237,10 +240,12 @@ function autoModal(f, tab){
       var rerender = function(keepFocus){ var act = document.activeElement, sel = act && (act.getAttribute('data-au') || act.getAttribute('data-ar') || act.getAttribute('data-aw')) ? act : null, key = sel ? ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return sel.getAttribute(k); }).join('|') : null, pos = sel && sel.selectionStart;
         el.querySelector('#aub').innerHTML = body(); paint();
         if(key){ var n = Array.prototype.filter.call(el.querySelectorAll('input,textarea,select'), function(x){ return ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return x.getAttribute(k); }).join('|') === key; })[0]; if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } } };
-      var paint = function(){ var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev')).html; } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
+      var paint = function(){ if(tab === 'follow'){ followPaint(el, followFunnel(f)); tabShow(el); return; } var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev')).html; } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
       var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
       var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(); };
       paint();
+      stagesWire(el, function(){ return auto(f); }, function(){ touch(); rerender(); });
+      followWire(el, function(){ return followFunnel(f, true); }, function(){ touch(); if(S.view === 'editor') renderRight(); }, function(){ rerender(); }, {funnel_id:f.id});
       /* Editor: speichern, Werkzeugleiste, Emojis, Platzhalter */
       var rteSave = function(ed){ var k = ed.closest('[data-rte]').getAttribute('data-rte'); a[k].html = mailFromEditor(ed); a[k].body = ed.innerText.trim(); changed(false); };
       var caret = new WeakMap();
@@ -290,6 +295,7 @@ function autoModal(f, tab){
       el.addEventListener('input', function(e){
         var t = e.target;
         if(t.classList && t.classList.contains('rte-ed')){ rteSave(t); return; }
+        if(t.hasAttribute('data-fomode')){ followFunnel(f, true).raw.mode = t.value; changed(true); return; }
         if(t.hasAttribute('data-crit')){ if(!!critRule(f, a) !== t.checked){ critSet(f, a, t.checked); changed(true); } return; }
         if(t.hasAttribute('data-au')){
           var path = t.getAttribute('data-au');

@@ -20,7 +20,7 @@ function hotMark(l){ return isHot(l) ? '<span class="hot" title="Neu, noch nicht
 var STFX = {
   neu:{n:5, cls:'spark'},          /* Funken: frisch */
   kontaktiert:{n:3, cls:'ring'},   /* Wellen wie ein klingelndes Telefon */
-  angebot:{n:1, cls:'paper'},      /* Blatt fliegt los */
+  angebot:{n:1, cls:'paper'},      /* Sprechblase steigt auf */
   gewonnen:{n:12, cls:'conf'},     /* Konfetti */
   erledigt:{n:8, cls:'conf'},
   verloren:{n:1, cls:'puff'}       /* kurzes Wackeln, kleines Wölkchen */
@@ -33,7 +33,7 @@ function stFx(el, st){
   var w = document.createElement('div'); w.className = 'stfx ' + fx.cls + (reduce ? ' rm' : ''); w.setAttribute('data-s', st); w.setAttribute('aria-hidden', 'true');
   w.style.left = (r.left + r.width / 2) + 'px'; w.style.top = (r.top + r.height / 2) + 'px';
   var h = '';
-  if(fx.cls === 'paper') h = '<i class="pp">'+I('file', 14)+'</i>';
+  if(fx.cls === 'paper') h = '<i class="pp">'+I('msg', 14)+'</i>';
   else if(fx.cls === 'puff') h = '<i class="pf"></i><i class="pf p2"></i>';
   else for(var i = 0; i < fx.n; i++){
     var a = (fx.cls === 'conf' ? (-90 + (i / (fx.n - 1) - .5) * 160) : fx.cls === 'spark' ? (-90 + (i - (fx.n - 1) / 2) * 34) : 0) * Math.PI / 180;

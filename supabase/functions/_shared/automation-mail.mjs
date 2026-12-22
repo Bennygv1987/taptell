@@ -71,7 +71,7 @@ export function withLeadLink(vars, config, origin, token, admin = false) {
 }
 /* ---------- Wörter je Funnel-Art (Anfrage, Bewerbung, Feedback, Bericht) ----------
    Gespeicherte Standardtexte für Anfragen gelten bei anderen Arten als nicht geändert und werden ersetzt. */
-export const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
+export const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Im Gespräch'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
 export const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']];
 // gleiche Werte wie Leads, damit Lead-Seite und Dashboard passen (src/lead/lead.js, states)
 export const BEWERBUNG_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']];
@@ -82,6 +82,15 @@ export const MAIL_WORDS = {
   bericht: {open:'Bericht öffnen', subject:'Neuer Bericht: {{funnel}}', body:'Es ist ein neuer Bericht über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deinen Bericht, {{vorname|}}', confirmBody:'Wir haben deinen Bericht erhalten.', status:LEAD_STATUS, anon:'Ohne Namen'},
 };
 export const mailWords = (art) => MAIL_WORDS[art] || MAIL_WORDS.anfrage;
+// Eigene Status-Namen und Gründe: Funnel (settings.automation.stages) vor Kunde (clients.data.stages, nur nicht bei Bewerbungen).
+// Die fünf Stufen selbst sind fest. Gleich halten mit lead_stages in supabase/nachfassen.sql.
+export const LOST_REASONS = ['Keine Antwort', 'Zu teuer', 'Kein Interesse', 'Anderer Anbieter'];
+export function leadStages(art, funnel, clientStages) {
+  const base = mailWords(art).status; if (art === 'feedback') return {status:base, reasons:[]};
+  const f = funnel?.settings?.automation?.stages || {}, c = art === 'bewerbung' ? {} : clientStages || funnel?.client_stages || {};
+  const name = (id, std) => String(f.names?.[id] || c.names?.[id] || std).trim().slice(0, 24) || std;
+  return {status:base.map(([id, std]) => [id, name(id, std)]), reasons:art === 'bewerbung' ? [] : Array.isArray(f.reasons) ? f.reasons : Array.isArray(c.reasons) ? c.reasons : LOST_REASONS};
+}
 // Text aus der Einstellung, leer oder unverändert vom Anfrage-Standard → Standard der Art
 export function kindText(value, key, art) {
   const w = mailWords(art), old = MAIL_WORDS.anfrage[key];
@@ -164,8 +173,8 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
   const dash = renderText(config.buttonText ?? 'Im Dashboard öffnen', {...vars, betreff:subject});
   const pair = leadLinks(config, vars, art), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
   const now = lead.status || 'neu';
-  const pills = vars.status_link ? W.status.map(([id, label]) => {
-    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id === 'erledigt' ? 'gewonnen' : id}${on ? '-an' : ''}`, 16)}&nbsp; ${label}`;
+  const pills = vars.status_link ? leadStages(art, funnel).status.map(([id, label]) => {
+    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id === 'erledigt' ? 'gewonnen' : id}${on ? '-an' : ''}`, 16)}&nbsp; ${esc(label)}`;
     return on ? `<span style="${box}">${body}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${body}</a>`;
   }).join('') : '';
   const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature').map((f, i) => {
@@ -253,4 +262,67 @@ export function automationMessage(options) {
     return {text:renderText(body, options.vars) + links.map((x) => `\n\n${x[1]}:\n${x[0]}`).join('')};
   }
   return {html:config.format === 'card' && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
+}
+
+/* ---------- Nachfassen: „Wie ist der Stand?“ (supabase/nachfassen.sql) ----------
+   Eine Mail mit einer oder mehreren offenen Anfragen; jeder Knopf öffnet die Anfrage-Seite ohne Login (src/lead/lead.js).
+   Zahlen gleich halten mit follow_days / follow_claim in supabase/nachfassen.sql. */
+export const FOLLOW_DEFAULTS = {on:false, from:'', old:false, to:'', days:{neu:1, kontaktiert:3, angebot:7}, max:3, hour:8, weekdays:true, digest:true,
+  subjectOne:'Wie steht es mit {{name}}?', subjectMany:'{{anzahl}} {{art}} warten auf ein Update', body:'Tippe einfach auf den aktuellen Stand. Du brauchst keinen Login.',
+  later:3, contact:true, note:true, miss:true, showLogo:true, footerText:'Gesendet mit TapTell'};
+export function followConfig(c) {
+  const o = {...FOLLOW_DEFAULTS, ...(c || {})}; o.days = {...FOLLOW_DEFAULTS.days, ...((c || {}).days || {})};
+  for (const k of ['subjectOne', 'subjectMany']) if (!String(o[k] ?? '').trim()) o[k] = FOLLOW_DEFAULTS[k];
+  return o;
+}
+const FOLLOW_ART = {anfrage:'Anfragen', bewerbung:'Bewerbungen', bericht:'Berichte'};
+// items: [{lead, funnel, art, days, token}] · client: Name des Kunden · adminCopy: Postfach des Admins, Öffnen markiert dort nicht als gelesen
+export function followMail({config, items, client = '', origin, adminCopy = false}) {
+  const c = followConfig(config), first = items[0], many = items.length > 1, funnel = first.funnel || {}, dz = mailDesign(c, funnel, true);
+  let home = 'https://taptell.de'; try { home = new URL(origin).origin; } catch { /* Standard-Adresse */ }
+  const who = (x) => x.lead.name || x.lead.email || 'Ohne Namen', arts = [...new Set(items.map((x) => x.art))];
+  const vars = Object.assign(Object.create(null), {name:who(first), vorname:String(first.lead.name || '').split(' ')[0], funnel:funnel.name || '', kunde:client, anzahl:String(items.length), art:(arts.length === 1 && FOLLOW_ART[arts[0]]) || 'Eingänge', tage:String(first.days || 0)});
+  const subject = renderText(many ? c.subjectMany : c.subjectOne, vars).replace(/\s+/g, ' ').trim();
+  const icon = (file, w) => `<img src="${esc(home)}/assets/mail/${file}.png" width="${w}" height="${w}" alt="" style="border:0;width:${w}px;height:${w}px;vertical-align:middle">`;
+  const font = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif", r = Math.min(dz.radius, 13), gap = '<td style="width:8px;font-size:0;line-height:0">&nbsp;</td>';
+  const card = (x) => {
+    const W = mailWords(x.art), S = leadStages(x.art, x.funnel), l = x.lead, now = l.status || 'neu', link = `${home}/lead#${x.token}`, cur = (S.status.find((s) => s[0] === now) || S.status[0])[1];
+    const phone = String(l.phone || '').replace(/[^\d+]/g, ''), wa = phone[0] === '+' ? phone.slice(1) : phone.startsWith('00') ? phone.slice(2) : phone[0] === '0' ? '49' + phone.slice(1) : phone;
+    const acts = c.contact === false ? [] : [phone && ['Anrufen', `tel:${phone}`, 'tel'], phone && ['WhatsApp', `https://wa.me/${wa}`, 'wa'], l.email && ['E-Mail', `mailto:${l.email}`, 'mail']].filter(Boolean);
+    const pill = ([id, label]) => {
+      const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${r}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id}${on ? '-an' : ''}`, 16)}&nbsp; ${esc(label)}`;
+      return on ? `<span style="${box}">${body}</span>` : `<a href="${esc(`${link}.s-${id}`)}" style="${box}">${body}</a>`;
+    };
+    const later = Math.min(60, Math.max(1, Math.round(+c.later) || 0)), more = [c.miss !== false && ['Nicht erreicht', '.r'], c.note !== false && ['Notiz hinzufügen', '.n'], +c.later > 0 && [later === 1 ? 'Morgen erinnern' : `In ${later} Tagen erinnern`, `.z${later}`]].filter(Boolean);
+    // Letzte Nachfrage: Wer sich nie gemeldet hat, lässt sich mit einem Tipp abschließen
+    const ending = x.last ? `<div style="padding-top:8px;font-size:13px;line-height:20px;color:#65656e">Das ist die letzte Erinnerung zu dieser ${x.art === 'bewerbung' ? 'Bewerbung' : 'Anfrage'}.${now !== 'neu' && S.reasons.includes('Keine Antwort') ? ` Nichts mehr gehört? <a href="${esc(link + '.v')}" style="color:#16161a;font-weight:500;text-decoration:underline">Als „Keine Antwort“ abschließen</a>` : ''}</div>` : '';
+    const since = x.days > 1 ? `seit ${x.days} Tagen` : x.days === 1 ? 'seit gestern' : 'seit heute', total = +l.total ? money(+l.total, x.funnel?.settings?.currency) : '';
+    const [b, col, br] = dz.solid;
+    return `<tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:22px 20px 18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 36px -18px rgba(20,20,30,.2)">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td><div style="font-size:18px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a;word-break:break-word">${esc(who(x))}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(x.funnel?.name || '')}</div></td>${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap;vertical-align:top">${esc(total)}</td>` : ''}</tr></table>
+${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px;table-layout:fixed"><tr>${acts.map(([label, href, ic]) => `<td align="center" bgcolor="#f5f5f8" style="background:#f5f5f8;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`).join(gap)}</tr></table>` : ''}
+<div style="padding:18px 0 8px;font-size:12.5px;line-height:18px;color:#65656e">Aktuell „${esc(cur)}“, ${now !== 'neu' && !l.stage_at ? 'eingegangen ' + since.replace('seit gestern', 'gestern').replace('seit heute', 'heute').replace('seit', 'vor') : since}. Was ist der Stand?</div>
+<div style="font-size:0;line-height:0">${S.status.map(pill).join('')}</div>
+${ending}${more.length ? `<div style="padding-top:10px;font-size:13px;line-height:26px">${more.map(([label, end]) => `<a href="${esc(link + end)}" style="color:#16161a;font-weight:500;text-decoration:underline;white-space:nowrap">${esc(label)}</a>`).join('<span style="color:#d4d4d8">&nbsp; · &nbsp;</span>')}</div>` : ''}
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px"><tr><td align="center" bgcolor="${b}" style="background:${b};border:1.5px solid ${br};border-radius:${dz.radius}px"><a href="${esc(link + (adminCopy ? '.a' : ''))}" style="display:block;padding:13px 10px;font-size:15px;line-height:20px;font-weight:600;color:${col};text-decoration:none">${esc(W.open)}</a></td></tr></table>
+</td></tr>`;
+  };
+  const logo = c.showLogo !== false ? assetUrl(funnel.theme?.logoImg, origin) : '', brand = client || funnel.theme?.logoText || funnel.name || '';
+  const intro = esc(renderText(c.body, vars)).replace(/\n/g, '<br>'), footer = renderText(c.footerText, vars);
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}</style></head>
+<body style="margin:0;padding:0;background:${dz.bg};color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${dz.bg}" style="background:${dz.bg}"><tr><td align="center" style="padding:24px 12px 32px">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${font}">
+<tr><td style="padding:0 6px 14px;font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td></tr>
+<tr><td style="padding:0 6px 16px"><div style="font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px;color:#16161a">${esc(subject)}</div>${intro ? `<div style="padding-top:6px;font-size:14px;line-height:21px;color:#65656e">${intro}</div>` : ''}</td></tr>
+${items.map(card).join('<tr><td style="height:12px;font-size:0;line-height:0">&nbsp;</td></tr>')}
+${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;line-height:18px;color:#65656e">${esc(footer)}</td></tr>` : ''}
+</table></td></tr></table></body></html>`;
+  return {subject, html};
+}
+// Beispiele für Vorschau und Testmail: gesammelt zwei Anfragen, einzeln eine
+export function followSamples(funnels, kindOf, config) {
+  const f = funnels[0], g = funnels[1] || f, c = followConfig(config), d = (s) => +c.days[s] || 1, a = {...sampleLead(f), status:'kontaktiert', stage_at:'x'};
+  const tok = (x) => (kindOf(x) === 'bewerbung' ? 'demo-b' : 'demo');
+  const one = [{lead:a, funnel:f, art:kindOf(f), days:d('kontaktiert'), token:tok(f)}];
+  return c.digest === false ? one : one.concat([{lead:{...sampleLead(g), name:'Erika Beispiel', email:'erika@beispiel.de', status:'neu'}, funnel:g, art:kindOf(g), days:d('neu'), token:tok(g)}]);
 }

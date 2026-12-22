@@ -1559,7 +1559,7 @@ function withLeadLink(vars, config, origin, token, admin = false) {
 }
 /* ---------- Wörter je Funnel-Art (Anfrage, Bewerbung, Feedback, Bericht) ----------
    Gespeicherte Standardtexte für Anfragen gelten bei anderen Arten als nicht geändert und werden ersetzt. */
-const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
+const LEAD_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Im Gespräch'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
 const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], ['erledigt', 'Erledigt']];
 // gleiche Werte wie Leads, damit Lead-Seite und Dashboard passen (src/lead/lead.js, states)
 const BEWERBUNG_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']];
@@ -1570,6 +1570,15 @@ const MAIL_WORDS = {
   bericht: {open:'Bericht öffnen', subject:'Neuer Bericht: {{funnel}}', body:'Es ist ein neuer Bericht über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deinen Bericht, {{vorname|}}', confirmBody:'Wir haben deinen Bericht erhalten.', status:LEAD_STATUS, anon:'Ohne Namen'},
 };
 const mailWords = (art) => MAIL_WORDS[art] || MAIL_WORDS.anfrage;
+// Eigene Status-Namen und Gründe: Funnel (settings.automation.stages) vor Kunde (clients.data.stages, nur nicht bei Bewerbungen).
+// Die fünf Stufen selbst sind fest. Gleich halten mit lead_stages in supabase/nachfassen.sql.
+const LOST_REASONS = ['Keine Antwort', 'Zu teuer', 'Kein Interesse', 'Anderer Anbieter'];
+function leadStages(art, funnel, clientStages) {
+  const base = mailWords(art).status; if (art === 'feedback') return {status:base, reasons:[]};
+  const f = funnel?.settings?.automation?.stages || {}, c = art === 'bewerbung' ? {} : clientStages || funnel?.client_stages || {};
+  const name = (id, std) => String(f.names?.[id] || c.names?.[id] || std).trim().slice(0, 24) || std;
+  return {status:base.map(([id, std]) => [id, name(id, std)]), reasons:art === 'bewerbung' ? [] : Array.isArray(f.reasons) ? f.reasons : Array.isArray(c.reasons) ? c.reasons : LOST_REASONS};
+}
 // Text aus der Einstellung, leer oder unverändert vom Anfrage-Standard → Standard der Art
 function kindText(value, key, art) {
   const w = mailWords(art), old = MAIL_WORDS.anfrage[key];
@@ -1652,8 +1661,8 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   const dash = renderText(config.buttonText ?? 'Im Dashboard öffnen', {...vars, betreff:subject});
   const pair = leadLinks(config, vars, art), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
   const now = lead.status || 'neu';
-  const pills = vars.status_link ? W.status.map(([id, label]) => {
-    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id === 'erledigt' ? 'gewonnen' : id}${on ? '-an' : ''}`, 16)}&nbsp; ${label}`;
+  const pills = vars.status_link ? leadStages(art, funnel).status.map(([id, label]) => {
+    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id === 'erledigt' ? 'gewonnen' : id}${on ? '-an' : ''}`, 16)}&nbsp; ${esc(label)}`;
     return on ? `<span style="${box}">${body}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${body}</a>`;
   }).join('') : '';
   const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature').map((f, i) => {
@@ -1743,7 +1752,70 @@ function automationMessage(options) {
   return {html:config.format === 'card' && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
 }
 
-return {LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();
+/* ---------- Nachfassen: „Wie ist der Stand?“ (supabase/nachfassen.sql) ----------
+   Eine Mail mit einer oder mehreren offenen Anfragen; jeder Knopf öffnet die Anfrage-Seite ohne Login (src/lead/lead.js).
+   Zahlen gleich halten mit follow_days / follow_claim in supabase/nachfassen.sql. */
+const FOLLOW_DEFAULTS = {on:false, from:'', old:false, to:'', days:{neu:1, kontaktiert:3, angebot:7}, max:3, hour:8, weekdays:true, digest:true,
+  subjectOne:'Wie steht es mit {{name}}?', subjectMany:'{{anzahl}} {{art}} warten auf ein Update', body:'Tippe einfach auf den aktuellen Stand. Du brauchst keinen Login.',
+  later:3, contact:true, note:true, miss:true, showLogo:true, footerText:'Gesendet mit TapTell'};
+function followConfig(c) {
+  const o = {...FOLLOW_DEFAULTS, ...(c || {})}; o.days = {...FOLLOW_DEFAULTS.days, ...((c || {}).days || {})};
+  for (const k of ['subjectOne', 'subjectMany']) if (!String(o[k] ?? '').trim()) o[k] = FOLLOW_DEFAULTS[k];
+  return o;
+}
+const FOLLOW_ART = {anfrage:'Anfragen', bewerbung:'Bewerbungen', bericht:'Berichte'};
+// items: [{lead, funnel, art, days, token}] · client: Name des Kunden · adminCopy: Postfach des Admins, Öffnen markiert dort nicht als gelesen
+function followMail({config, items, client = '', origin, adminCopy = false}) {
+  const c = followConfig(config), first = items[0], many = items.length > 1, funnel = first.funnel || {}, dz = mailDesign(c, funnel, true);
+  let home = 'https://taptell.de'; try { home = new URL(origin).origin; } catch { /* Standard-Adresse */ }
+  const who = (x) => x.lead.name || x.lead.email || 'Ohne Namen', arts = [...new Set(items.map((x) => x.art))];
+  const vars = Object.assign(Object.create(null), {name:who(first), vorname:String(first.lead.name || '').split(' ')[0], funnel:funnel.name || '', kunde:client, anzahl:String(items.length), art:(arts.length === 1 && FOLLOW_ART[arts[0]]) || 'Eingänge', tage:String(first.days || 0)});
+  const subject = renderText(many ? c.subjectMany : c.subjectOne, vars).replace(/\s+/g, ' ').trim();
+  const icon = (file, w) => `<img src="${esc(home)}/assets/mail/${file}.png" width="${w}" height="${w}" alt="" style="border:0;width:${w}px;height:${w}px;vertical-align:middle">`;
+  const font = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif", r = Math.min(dz.radius, 13), gap = '<td style="width:8px;font-size:0;line-height:0">&nbsp;</td>';
+  const card = (x) => {
+    const W = mailWords(x.art), S = leadStages(x.art, x.funnel), l = x.lead, now = l.status || 'neu', link = `${home}/lead#${x.token}`, cur = (S.status.find((s) => s[0] === now) || S.status[0])[1];
+    const phone = String(l.phone || '').replace(/[^\d+]/g, ''), wa = phone[0] === '+' ? phone.slice(1) : phone.startsWith('00') ? phone.slice(2) : phone[0] === '0' ? '49' + phone.slice(1) : phone;
+    const acts = c.contact === false ? [] : [phone && ['Anrufen', `tel:${phone}`, 'tel'], phone && ['WhatsApp', `https://wa.me/${wa}`, 'wa'], l.email && ['E-Mail', `mailto:${l.email}`, 'mail']].filter(Boolean);
+    const pill = ([id, label]) => {
+      const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${r}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id}${on ? '-an' : ''}`, 16)}&nbsp; ${esc(label)}`;
+      return on ? `<span style="${box}">${body}</span>` : `<a href="${esc(`${link}.s-${id}`)}" style="${box}">${body}</a>`;
+    };
+    const later = Math.min(60, Math.max(1, Math.round(+c.later) || 0)), more = [c.miss !== false && ['Nicht erreicht', '.r'], c.note !== false && ['Notiz hinzufügen', '.n'], +c.later > 0 && [later === 1 ? 'Morgen erinnern' : `In ${later} Tagen erinnern`, `.z${later}`]].filter(Boolean);
+    // Letzte Nachfrage: Wer sich nie gemeldet hat, lässt sich mit einem Tipp abschließen
+    const ending = x.last ? `<div style="padding-top:8px;font-size:13px;line-height:20px;color:#65656e">Das ist die letzte Erinnerung zu dieser ${x.art === 'bewerbung' ? 'Bewerbung' : 'Anfrage'}.${now !== 'neu' && S.reasons.includes('Keine Antwort') ? ` Nichts mehr gehört? <a href="${esc(link + '.v')}" style="color:#16161a;font-weight:500;text-decoration:underline">Als „Keine Antwort“ abschließen</a>` : ''}</div>` : '';
+    const since = x.days > 1 ? `seit ${x.days} Tagen` : x.days === 1 ? 'seit gestern' : 'seit heute', total = +l.total ? money(+l.total, x.funnel?.settings?.currency) : '';
+    const [b, col, br] = dz.solid;
+    return `<tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:22px 20px 18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 36px -18px rgba(20,20,30,.2)">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td><div style="font-size:18px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a;word-break:break-word">${esc(who(x))}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(x.funnel?.name || '')}</div></td>${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap;vertical-align:top">${esc(total)}</td>` : ''}</tr></table>
+${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px;table-layout:fixed"><tr>${acts.map(([label, href, ic]) => `<td align="center" bgcolor="#f5f5f8" style="background:#f5f5f8;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`).join(gap)}</tr></table>` : ''}
+<div style="padding:18px 0 8px;font-size:12.5px;line-height:18px;color:#65656e">Aktuell „${esc(cur)}“, ${now !== 'neu' && !l.stage_at ? 'eingegangen ' + since.replace('seit gestern', 'gestern').replace('seit heute', 'heute').replace('seit', 'vor') : since}. Was ist der Stand?</div>
+<div style="font-size:0;line-height:0">${S.status.map(pill).join('')}</div>
+${ending}${more.length ? `<div style="padding-top:10px;font-size:13px;line-height:26px">${more.map(([label, end]) => `<a href="${esc(link + end)}" style="color:#16161a;font-weight:500;text-decoration:underline;white-space:nowrap">${esc(label)}</a>`).join('<span style="color:#d4d4d8">&nbsp; · &nbsp;</span>')}</div>` : ''}
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px"><tr><td align="center" bgcolor="${b}" style="background:${b};border:1.5px solid ${br};border-radius:${dz.radius}px"><a href="${esc(link + (adminCopy ? '.a' : ''))}" style="display:block;padding:13px 10px;font-size:15px;line-height:20px;font-weight:600;color:${col};text-decoration:none">${esc(W.open)}</a></td></tr></table>
+</td></tr>`;
+  };
+  const logo = c.showLogo !== false ? assetUrl(funnel.theme?.logoImg, origin) : '', brand = client || funnel.theme?.logoText || funnel.name || '';
+  const intro = esc(renderText(c.body, vars)).replace(/\n/g, '<br>'), footer = renderText(c.footerText, vars);
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}</style></head>
+<body style="margin:0;padding:0;background:${dz.bg};color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${dz.bg}" style="background:${dz.bg}"><tr><td align="center" style="padding:24px 12px 32px">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${font}">
+<tr><td style="padding:0 6px 14px;font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td></tr>
+<tr><td style="padding:0 6px 16px"><div style="font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.3px;color:#16161a">${esc(subject)}</div>${intro ? `<div style="padding-top:6px;font-size:14px;line-height:21px;color:#65656e">${intro}</div>` : ''}</td></tr>
+${items.map(card).join('<tr><td style="height:12px;font-size:0;line-height:0">&nbsp;</td></tr>')}
+${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;line-height:18px;color:#65656e">${esc(footer)}</td></tr>` : ''}
+</table></td></tr></table></body></html>`;
+  return {subject, html};
+}
+// Beispiele für Vorschau und Testmail: gesammelt zwei Anfragen, einzeln eine
+function followSamples(funnels, kindOf, config) {
+  const f = funnels[0], g = funnels[1] || f, c = followConfig(config), d = (s) => +c.days[s] || 1, a = {...sampleLead(f), status:'kontaktiert', stage_at:'x'};
+  const tok = (x) => (kindOf(x) === 'bewerbung' ? 'demo-b' : 'demo');
+  const one = [{lead:a, funnel:f, art:kindOf(f), days:d('kontaktiert'), token:tok(f)}];
+  return c.digest === false ? one : one.concat([{lead:{...sampleLead(g), name:'Erika Beispiel', email:'erika@beispiel.de', status:'neu'}, funnel:g, art:kindOf(g), days:d('neu'), token:tok(g)}]);
+}
+
+return {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();
 var TTReport = (function(){
 // Monatsbericht für Kunden: Zahlen und E-Mail. Gemeinsam genutzt von lead-notify (Versand) und Dashboard (Vorschau).
 const escR = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1964,7 +2036,7 @@ function savedLabel(s){ return s === null ? 'Speichert …' : s === 'backup' ? '
 function setSaved(s){ savedState = s; var el = $('#svst'); if(el) el.innerHTML = savedLabel(s); }
 
 var NAMES = ['Lena Hoffmann','Jonas Becker','Sophie Wagner','Felix Schulz','Marie Koch','Paul Richter','Anna Klein','Lukas Wolf','Laura Neumann','Tim Schwarz','Julia Zimmermann','David Krüger','Sarah Hartmann','Max Lange','Nina Werner','Jan Schmitt','Hannah Braun','Leon Fischer'];
-var STATUSES = [['neu','Neu'],['kontaktiert','Kontaktiert'],['angebot','Angebot'],['gewonnen','Gewonnen'],['verloren','Verloren']];
+var STATUSES = [['neu','Neu'],['kontaktiert','Kontaktiert'],['angebot','Im Gespräch'],['gewonnen','Gewonnen'],['verloren','Verloren']];
 var dayKey = function(ts){ var d = new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 
 function seed(){
@@ -2892,13 +2964,13 @@ function viewHome(){
   var vP = sumDaily(KF, 'v', from, now), vPP = sumDaily(KF, 'v', pfrom, from - 1), cP = sumDaily(KF, 'l', from, now), cPP = sumDaily(KF, 'l', pfrom, from - 1);
   var conv = vP ? cP / vP * 100 : 0, convP = vPP ? cPP / vPP * 100 : 0;
   var open = LL.filter(function(l){ return l.status !== 'gewonnen' && l.status !== 'verloren'; }), pipe = open.reduce(function(a, l){ return a + (l.total || 0); }, 0);
-  var wait = VL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5 && (!isFb(l) || fbCrit(l)); }); /* Lob muss niemand abarbeiten, Kritik schon */
+  var wait = dueList(VL); /* „Heute dran“: 36-nachfassen.js */
   var name = ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0], hr = new Date().getHours();
   var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
   var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
   var h = '<div class="page home v3">';
-  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? ' – '+wait.length+' davon warten länger als einen Tag.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
+  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m','q'].map(function(k){ return '<button role="tab" class="'+(hp===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   /* Kennzahlen */
   var sv = series14(KF, 'v'), sl = series14(KF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
@@ -2941,9 +3013,7 @@ function viewHome(){
       + '<td class="corg">'+srcChip(l)+'</td><td class="cwhen">'+whenCell(l, late)+'</td><td class="cst" data-stop>'+stPick(l, isFb(l) ? fbSt(l) : null)+'</td></tr>'; }).join('')
     + '</tbody></table></div>'; }
   h += '</div>';
-  h += '<div class="card hneed hrv"><div class="hch"><h2>Braucht dich</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Warten länger als 24 Stunden</p><ul class="htodo">'
-    + wait.slice(0, 3).map(function(l){ return '<li data-id="'+l.id+'"><div><div class="htd">'+leadAv(l)+'<div><b>'+leadNameH(l)+'</b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+'wartet seit '+Math.floor((now - l.createdAt) / 36e5)+' Std.</span></div><div class="hac">'+(l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')+'<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button></div></div></div></li>'; }).join('')
-    + '</ul><div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+doneIcon()+'</span><b>Alles erledigt</b><span>Nichts wartet länger als einen Tag.</span></div></div></section>';
+  h += dueCard(wait) + '</section>';
   /* Verlauf + Herkunft */
   var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = srcOf(l).l; src[s] = (src[s] || 0) + 1; });
   var sk = Object.keys(src).sort(function(a, b){ return src[b] - src[a]; }), tot = sk.reduce(function(a, k){ return a + src[k]; }, 0);
@@ -3286,7 +3356,7 @@ function filteredLeads(){
 function viewContacts(){
   var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length, now = Date.now();
   var VL = scopedLeads().filter(isCt), KL = kindLeads(), kind = S.cf.kind || 'all';
-  var counts = {}; STATUSES.forEach(function(s){ counts[s[0]] = KL.filter(function(l){ return l.status === s[0]; }).length; });
+  var ST = stScope(KL), counts = {}; ST.forEach(function(s){ counts[s[0]] = KL.filter(function(l){ return l.status === s[0]; }).length; });
   var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[leadKind(l)]++; });
   var rates = KL.map(leadRate).filter(Boolean), avg = rates.length ? rates.reduce(function(a, r){ return a + r.v / r.max * 5; }, 0) / rates.length : 0;
   var showRate = ls.some(function(l){ return leadRate(l); }), showSc = ls.some(function(l){ return !isFb(l); }), showVal = ls.some(function(l){ return +l.total > 0; });
@@ -3298,7 +3368,7 @@ function viewContacts(){
   var h = '<div class="page v3 cts"><div class="ph hrv"><div><h1>Anfragen</h1><p>Alles aus deinen Funnels – mit Antworten und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'inbox', 'Neu', '0', 'data-to="'+counts.neu+'"', wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht bearbeitet</span>', null)
-    + card('', 'sky', 'users', 'In Bearbeitung', '0', 'data-to="'+(counts.kontaktiert + counts.angebot)+'"', '<span class="x">kontaktiert oder Angebot</span>', null)
+    + card('', 'sky', 'users', 'In Bearbeitung', '0', 'data-to="'+(counts.kontaktiert + counts.angebot)+'"', '<span class="x">'+esc(ST[1][1]+' oder '+ST[2][1])+'</span>', null)
     + (rates.length
       ? card('', 'apri', 'star', 'Ø Bewertung', '0', 'data-to="'+avg.toFixed(1)+'" data-dec="1"', starsHtml({v:avg, max:5}, 'sm')+'<span class="x">aus '+rates.length+' '+(rates.length === 1 ? 'Bewertung' : 'Bewertungen')+'</span>', null)
       : card('', 'mint', 'check', 'Gewonnen', '0', 'data-to="'+counts.gewonnen+'"', '<span class="x">'+counts.verloren+' verloren</span>', null))
@@ -3306,12 +3376,13 @@ function viewContacts(){
     + '</section>';
   h += spellHtml(VL);
   h += '<div class="card ctl hrv"><div class="htabs" role="tablist" aria-label="Art"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || (t[0] !== 'bewerbung' && kc[t[0]]) || kind === t[0]; }).map(function(t){ return '<button role="tab" aria-selected="'+(kind===t[0])+'" class="'+(kind===t[0]?'on':'')+'" data-a="ckind" data-v="'+t[0]+'">'+t[1]+'<span>'+kc[t[0]]+'</span></button>'; }).join('')+'</div>';
-  h += '<div class="ctb"><div class="seg cseg"><button class="'+(S.cf.status==='all'?'on':'')+'" data-a="cstat" data-v="all">Alle <span>'+KL.length+'</span></button>'+STATUSES.map(function(s){ return '<button class="'+(S.cf.status===s[0]?'on':'')+'" data-a="cstat" data-v="'+s[0]+'">'+s[1]+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
+  h += '<div class="ctb"><div class="seg cseg"><button class="'+(S.cf.status==='all'?'on':'')+'" data-a="cstat" data-v="all">Alle <span>'+KL.length+'</span></button>'+ST.map(function(s){ return '<button class="'+(S.cf.status===s[0]?'on':'')+'" data-a="cstat" data-v="'+s[0]+'">'+esc(s[1])+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
     + (rates.length ? '<button class="chipb'+(S.cf.low?' on':'')+'" data-a="clow" aria-pressed="'+!!S.cf.low+'">'+I('star', 13)+'Nur Kritik</button>' : '')
     + '<select class="inp" id="cfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(function(f){ return isCtF(f) && (kind === 'all' || fKind(f) === kind); }).map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
     + originSelect()
     + '<label class="search">'+I('search')+'<input id="cq" placeholder="Name, E-Mail, Antwort …" value="'+esc(S.cf.q)+'"></label></div>';
-  if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+STATUSES.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+s[1]+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
+  if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+ST.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+esc(s[1])+'</button>'; }).join('')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
+  if(S.cf.status === 'verloren') h += lostSum(ls);
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Anfragen')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
     h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Anfragen-Score</th>':'')+'<th class="corg">Herkunft</th><th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
@@ -3397,7 +3468,8 @@ function openLead(id, swap){
   if(fb) h += fbCard(l, rate, D);
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
-  h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+s[1]+'</span></button>'; }).join('')+'</div></div>';
+  h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
+  if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-stx>'+stxHtml(l)+'</div>';
   if(!fb) h += '<div class="ldsec"'+D()+'><h3>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+'</h3>'+scoreBlock(anyScore(l))+(isBw(l) && !anyScore(l).marks && realAdmin() && !S.as ? '<p class="hint" style="margin:8px 0 0">Tipp: Markiere im Editor bei Auswahlfragen, welche Antworten gut passen. Dann zählt auch die Passung zur Stelle.</p>' : '')+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
@@ -3423,10 +3495,10 @@ function openLead(id, swap){
   if(l.confirmedAt) det.splice(1, 0, ['Als gelesen markiert', fmtDT(l.confirmedAt)]);
   if(l.ab && f) Object.keys(l.ab).forEach(function(id){ var ap = f.pages.filter(function(p){ return p.ab && p.ab.id === id; })[0]; det.push(['A/B-Test', 'Version ' + String(l.ab[id]).toUpperCase() + (ap ? ' · ' + ap.name : '')]); });
   if(leadDev(l)) det.push(['Gerät', leadDev(l)]);
-  var loc = leadLoc(l); if(loc) det.push([loc.kind === 'est' ? 'Standort (ungefähr)' : 'Standort', loc.text, 'geo']);
+  var loc = leadLoc(l); if(loc) det.push([loc.kind === 'est' ? 'Ort (geschätzt)' : 'Standort', loc.text, 'geo']);
   if(l.durationSec) det.push(['Ausfülldauer', l.durationSec < 90 ? l.durationSec + ' Sek.' : Math.round(l.durationSec / 60) + ' Min.']);
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
-  h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span>'+'</button></div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
+  h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo'+(loc.kind === 'est' ? ' est' : '')+'"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span></button>'+(loc.kind === 'est' ? geoInfo() : '')+'</div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
   var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
   h += '<div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
   h += '</div></div>';
@@ -3445,10 +3517,11 @@ function openLead(id, swap){
   scoreRingMount(d);
   sexBind(d, l); nameBind(d, l);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
-    if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else l.status = b.dataset.st;
+    if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else { if(l.status === b.dataset.st) return; stSet(l, b.dataset.st); stxPaint(d, l); }
     save(); S.ldDirty = true; stFx(b, b.dataset.st);
     $$('.ldst button', d).forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
   }; });
+  if(!fb) stxBind(d, l);
   var saved = d.querySelector('.ldsaved'), st0 = null;
   if(fb) d.querySelector('.fbk-nf').onsubmit = function(e){ e.preventDefault(); var inp = d.querySelector('#fbnote'), v = inp.value.trim(); if(!v) return inp.focus(); fbNote(l, v); save(); S.ldDirty = true; inp.value = ''; d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); };
   if(fb) d.querySelector('.fbk-nl').onclick = function(e){ var b = e.target.closest('[data-nx]'); if(!b) return; var pv = l.notes, ns = fbNotes(l.notes); ns.splice(+b.dataset.nx, 1); l.notes = fbNotesJoin(ns); save(); S.ldDirty = true; var paint = function(){ var box = $('.drw.ld[data-id="'+id+'"] .fbk-nl'); if(box) box.innerHTML = fbNotesHtml(l); }; paint(); toast('Notiz gelöscht', 'Rückgängig', function(){ l.notes = pv; save(); paint(); }); };
@@ -3755,31 +3828,35 @@ function stPick(l, now){
 }
 function stMenu(btn){
   var id = btn.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
+  var L = stList(l), now = btn.getAttribute('data-s') || l.status;
+  ddMenu(btn, L.map(function(s){ return '<button role="menuitemradio" aria-checked="'+(s[0] === now)+'" data-s="'+s[0]+'" data-v="'+s[0]+'">'+stIcon(s[0])+esc(s[1])+(s[0] === now ? I('check', 14) : '')+'</button>'; }).join(''), Math.max(0, L.map(function(s){ return s[0]; }).indexOf(now)), function(v){ setLeadSt(l, v, btn); btn.focus({preventScroll:true}); });
+}
+/* Kleines Menü an einem Knopf: Pfeiltasten, Escape, wächst aus dem Knopf. pick(v) nach der Wahl, shut() wenn es ohne Wahl zugeht */
+function ddMenu(btn, html, on, pick, shut){
   if(btn.getAttribute('aria-expanded') === 'true'){ closeDD(); return; }
   closeDD();
-  var L = stList(l), now = btn.getAttribute('data-s') || l.status, d = document.createElement('div'); d.className = 'dd stdd'; d.setAttribute('role', 'menu');
-  d.innerHTML = L.map(function(s){ return '<button role="menuitemradio" aria-checked="'+(s[0] === now)+'" data-s="'+s[0]+'" data-v="'+s[0]+'">'+stIcon(s[0])+esc(s[1])+(s[0] === now ? I('check', 14) : '')+'</button>'; }).join('');
+  var d = document.createElement('div'), picked = false; d.className = 'dd stdd'; d.setAttribute('role', 'menu'); d.innerHTML = html;
   document.body.appendChild(d);
   var r = btn.getBoundingClientRect(), w = Math.max(d.offsetWidth, r.width), h = d.offsetHeight, top = r.bottom + 6;
   if(top + h > innerHeight - 8){ top = r.top - h - 6; d.classList.add('up'); }
   d.style.minWidth = w + 'px'; d.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; d.style.top = top + 'px';
   btn.setAttribute('aria-expanded', 'true');
-  var items = $$('button', d), on = Math.max(0, L.map(function(s){ return s[0]; }).indexOf(now));
+  var items = $$('button', d);
   items[on].focus({preventScroll:true});
-  var done = function(){ btn.setAttribute('aria-expanded', 'false'); };
+  var done = function(){ btn.setAttribute('aria-expanded', 'false'); if(shut && !picked) shut(); };
   new MutationObserver(function(m, o){ if(!d.isConnected){ done(); o.disconnect(); } }).observe(document.body, {childList:true});
   d.addEventListener('keydown', function(e){
     var i = items.indexOf(document.activeElement);
     if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
     else if(e.key === 'Escape' || e.key === 'Tab'){ e.preventDefault(); e.stopPropagation(); closeDD(); btn.focus(); }
   });
-  d.addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if(!b) return; closeDD(); setLeadSt(l, b.getAttribute('data-v'), btn); btn.focus({preventScroll:true}); });
+  d.addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if(!b) return; picked = true; closeDD(); pick(b.getAttribute('data-v')); });
 }
 function setLeadSt(l, v, btn){
   if(isFb(l)){ fbSetSt(l, v); save(); render(); return; }
   if(v === l.status) return;
-  l.status = v; S.ldDirty = true; save();
-  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); stFx(nb, v); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
+  stSet(l, v); S.ldDirty = true; save();
+  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); stFx(nb, v); if(v === 'verloren') setTimeout(function(){ lostMenu(l, nb); }, 0); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
 }
 
 /* Breite Tabellen: E-Mail und Telefon als eigene Spalten, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
@@ -3943,7 +4020,7 @@ function hotMark(l){ return isHot(l) ? '<span class="hot" title="Neu, noch nicht
 var STFX = {
   neu:{n:5, cls:'spark'},          /* Funken: frisch */
   kontaktiert:{n:3, cls:'ring'},   /* Wellen wie ein klingelndes Telefon */
-  angebot:{n:1, cls:'paper'},      /* Blatt fliegt los */
+  angebot:{n:1, cls:'paper'},      /* Sprechblase steigt auf */
   gewonnen:{n:12, cls:'conf'},     /* Konfetti */
   erledigt:{n:8, cls:'conf'},
   verloren:{n:1, cls:'puff'}       /* kurzes Wackeln, kleines Wölkchen */
@@ -3956,7 +4033,7 @@ function stFx(el, st){
   var w = document.createElement('div'); w.className = 'stfx ' + fx.cls + (reduce ? ' rm' : ''); w.setAttribute('data-s', st); w.setAttribute('aria-hidden', 'true');
   w.style.left = (r.left + r.width / 2) + 'px'; w.style.top = (r.top + r.height / 2) + 'px';
   var h = '';
-  if(fx.cls === 'paper') h = '<i class="pp">'+I('file', 14)+'</i>';
+  if(fx.cls === 'paper') h = '<i class="pp">'+I('msg', 14)+'</i>';
   else if(fx.cls === 'puff') h = '<i class="pf"></i><i class="pf p2"></i>';
   else for(var i = 0; i < fx.n; i++){
     var a = (fx.cls === 'conf' ? (-90 + (i / (fx.n - 1) - .5) * 160) : fx.cls === 'spark' ? (-90 + (i - (fx.n - 1) / 2) * 34) : 0) * Math.PI / 180;
@@ -4074,8 +4151,8 @@ function leadsCsv(){
   var ls = S.view === 'feedback' ? filteredFb() : filteredLeads(), keys = [];
   ls.forEach(function(l){ (l.fields||[]).forEach(function(f){ if(f.type !== 'signature' && keys.indexOf(f.label) < 0) keys.push(f.label); }); });
   var q = function(v){ v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
-  var head = ['Eingang','Funnel','Herkunft','Status','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät','Ort (ungefähr)','Dauer (Sek.)']);
-  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), isFb(l) ? stName(l) : l.status, l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l), leadPlace(l), l.durationSec||'']).map(q).join(';'); });
+  var head = ['Eingang','Funnel','Herkunft','Status','Grund','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät','Ort (ungefähr)','Dauer (Sek.)']);
+  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), stName(l), l.lostReason || '', l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l), leadPlace(l), l.durationSec||'']).map(q).join(';'); });
   return [head.map(q).join(';')].concat(rows).join('\n');
 }
 
@@ -4133,7 +4210,7 @@ function clientLoc(l){
 }
 function locCoords(x){ if(!x) return Promise.resolve(null); return geoPlz(x.plz).then(function(p){ return p || (x.ort ? geoOrt(x.ort) : null); }); }
 
-var GEO_HINT = 'Dieser Standort wurde aus den Verbindungsdaten des Besuchers geschätzt und kann abweichen. Entfernung und Karte sind deshalb nur ein Richtwert.';
+var GEO_HINT = 'Der Ort ist nur geschätzt. Er zeigt oft einen Knotenpunkt des Internetanbieters, nicht den Wohnort. Vor allem im Mobilfunk kann er weit daneben liegen. Frag im Gespräch am besten kurz nach der PLZ.';
 function geoInfo(){ return '<span class="gio" tabindex="0" role="note" aria-label="'+esc(GEO_HINT)+'">'+I('info', 13)+'<span class="giot" aria-hidden="true">'+esc(GEO_HINT)+'</span></span>'; }
 
 /* Karte zeichnen: Landkreise im Ausschnitt, Lead, Kunde, Linie mit Entfernung */
@@ -4209,7 +4286,7 @@ function filteredBw(){
 function viewBewerber(){
   if(!S.bw) S.bw = bwNew();
   var ls = filteredBw(), AL = bwAll(), now = Date.now();
-  var counts = {}; BW_ST.forEach(function(s){ counts[s[0]] = AL.filter(function(l){ return l.status === s[0]; }).length; });
+  var ST = stScope(AL, BW_ST), counts = {}; ST.forEach(function(s){ counts[s[0]] = AL.filter(function(l){ return l.status === s[0]; }).length; });
   var wait = AL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = AL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = AL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(AL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
@@ -4221,7 +4298,7 @@ function viewBewerber(){
     + card('', 'mint', 'check', 'Zusagen', counts.gewonnen, '<span class="x">'+counts.verloren+' Absagen</span>')
     + card('', 'rose', 'trendUp', 'Letzte 7 Tage', d7, trendTxt(d7, d14, 'zur Vorwoche'), sp)
     + '</section>';
-  h += '<div class="card ctl hrv"><div class="ctb"><div class="seg cseg" role="group" aria-label="Status"><button class="'+(S.bw.status === 'all' ? 'on' : '')+'" data-a="bwst" data-v="all">Alle <span>'+AL.length+'</span></button>'+BW_ST.map(function(s){ return '<button class="'+(S.bw.status === s[0] ? 'on' : '')+'" data-a="bwst" data-v="'+s[0]+'">'+s[1]+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
+  h += '<div class="card ctl hrv"><div class="ctb"><div class="seg cseg" role="group" aria-label="Status"><button class="'+(S.bw.status === 'all' ? 'on' : '')+'" data-a="bwst" data-v="all">Alle <span>'+AL.length+'</span></button>'+ST.map(function(s){ return '<button class="'+(S.bw.status === s[0] ? 'on' : '')+'" data-a="bwst" data-v="'+s[0]+'">'+esc(s[1])+' <span>'+counts[s[0]]+'</span></button>'; }).join('')+'</div>'
     + '<select class="inp" id="bwfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(isBwF).map(function(f){ return '<option value="'+f.id+'"'+(S.bw.funnel === f.id ? ' selected' : '')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
     + '<label class="search">'+I('search')+'<input id="bwq" placeholder="Name, Telefon, Antwort …" value="'+esc(S.bw.q)+'"></label></div>';
   if(!ls.length) h += '<div class="hempty">'+I('userPlus', 22)+'<b>'+(AL.length ? 'Nichts gefunden' : 'Noch keine Bewerbungen')+'</b><span>'+(AL.length ? 'Für diese Auswahl gibt es keine Bewerbungen. Probier einen anderen Filter.' : 'Stell bei einem Funnel unter „Funnel“ die Art auf „Bewerbungen“. Eingänge landen dann hier.')+'</span></div>';
@@ -4259,7 +4336,7 @@ var FB_T = [['all','Gesamt'],['365','12 Monate'],['90','90 Tage'],['30','30 Tage
 function fbNew(){ return {st:'all', r:'all', funnel:'all', code:'all', th:'', t:(S.fb && S.fb.t) || 'all', q:''}; }
 /* Früher konnten auch Lead-Status gesetzt werden: sinnvoll zuordnen */
 function fbSt(l){ var s = l.status; return s === 'neu' || !s ? 'neu' : s === 'kontaktiert' || s === 'angebot' ? 'kontaktiert' : 'erledigt'; }
-function stList(l){ return isFb(l) ? FB_ST : isBw(l) ? BW_ST : STATUSES; }
+function stList(l){ return isFb(l) ? FB_ST : stagesOf(l).status; } /* eigene Namen je Kunde und Funnel: 36-nachfassen.js */
 function stName(l){ var id = isFb(l) ? fbSt(l) : l.status, x = stList(l).filter(function(s){ return s[0] === id; })[0]; return x ? x[1] : id; }
 /* Bewertung auf 1 bis 5 umgerechnet, 0 = keine */
 function fbStars(l){ var r = leadRate(l); return r && r.max ? Math.max(1, Math.min(5, Math.round(r.v / r.max * 5))) : 0; }
@@ -7957,9 +8034,10 @@ function autoSummary(f){
     ['mail', 'E-Mail an Betrieb', a.notify.enabled ? (n ? n + ' Empfänger' : 'aktiv – Empfänger fehlen') : 'aus', a.notify.enabled && n],
     ['send', 'Bestätigung an Interessent', a.confirm.enabled ? (+a.confirm.delay ? 'aktiv · nach '+(+a.confirm.delay >= 60 ? (+a.confirm.delay/60)+' Std.' : (+a.confirm.delay)+' Min.') : 'aktiv') : 'aus', a.confirm.enabled],
     ['branch', 'Regeln', a.rules.length ? a.rules.length + ' aktiv' : 'keine', a.rules.length],
+    fKind(f) === 'feedback' ? null : ['clock', 'Nachfassen'].concat(followState(f)),
     ['zap', 'Webhooks', a.webhooks.filter(function(h){ return h.url && h.active !== false; }).length ? a.webhooks.filter(function(h){ return h.url && h.active !== false; }).length + ' aktiv' : 'keine', a.webhooks.length],
     ['globe', 'Eigene Domain', (f.settings.domain && f.settings.domain.hostname) ? f.settings.domain.hostname : 'keine', f.settings.domain && f.settings.domain.status === 'active']
-  ];
+  ].filter(Boolean);
 }
 /* ================= E-MAIL-EDITOR (formatierbar, Emojis, Platzhalter) =================
    Gespeichert wird bereinigtes HTML mit {{platzhalter}} (Positivliste: p, br, b/strong, i/em, u, a, ul/ol/li, h2/h3, hr).
@@ -8068,7 +8146,7 @@ function emailPreview(f, kind){
   var c = auto(f)[kind], lead = TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:f, origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:Object.assign({}, f, {client_stages:clientStages(f)}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -8120,7 +8198,7 @@ function autoModal(f, tab){
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
   var demoNote = REMOTE ? '' : '<div class="callout" style="margin-bottom:14px">'+I('info')+'<div><b>Demo-Modus:</b> Du kannst alles einrichten und als Vorschau ansehen. Echt versendet wird, sobald TapTell mit Supabase verbunden ist.</div></div>';
   var body = function(){
-    var h = '<div class="tabs2">'+[['notify','E-Mail an Betrieb'],['confirm','Bestätigung'],['rules','Regeln'],['hooks','Webhooks'],['domain','Domain']].map(function(x){ return '<button class="'+(tab===x[0]?'on':'')+'" data-at="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>' + demoNote;
+    var h = '<div class="tabs2">'+[['notify','E-Mail an Betrieb'],['confirm','Bestätigung'],['rules','Regeln']].concat(fKind(f) === 'feedback' ? [] : [['follow','Nachfassen']], [['hooks','Webhooks'],['domain','Domain']]).map(function(x){ return '<button class="'+(tab===x[0]?'on':'')+'" data-at="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>' + demoNote;
     if(tab === 'notify'){
       h += '<div class="au2"><div>' + tgl('notify.enabled', a.notify.enabled, {feedback:'Bei jedem neuen Feedback eine E-Mail senden', bewerbung:'Bei jeder neuen Bewerbung eine E-Mail senden', bericht:'Bei jedem neuen Bericht eine E-Mail senden'}[fKind(f)] || 'Bei jeder neuen Anfrage eine E-Mail senden')
         + critHtml(f, a)
@@ -8154,6 +8232,8 @@ function autoModal(f, tab){
           + '<div class="rule-r"><span class="rl">dann an</span><input class="inp" data-ar="'+i+'" data-rk="to" value="'+esc(r.to||'')+'" placeholder="chef@firma.de"><select class="inp" data-ar="'+i+'" data-rk="list" style="width:190px"><option value="">+ Liste (optional)</option>'+lists().map(function(l){ return '<option value="'+l.id+'"'+((r.lists||[])[0]===l.id?' selected':'')+'>'+esc(l.name)+'</option>'; }).join('')+'</select></div>'
           + '<div class="rule-r"><span class="rl">Hinweis</span><input class="inp" data-ar="'+i+'" data-rk="label" value="'+esc(r.label||'')+'" placeholder="z. B. Schlechte Bewertung"></div></div>'; }).join('')
         + '<button class="btn sm" data-a="auRuleAdd">'+I('plus',13)+'Regel hinzufügen</button>';
+    } else if(tab === 'follow'){
+      h += followFunnelTab(f);
     } else if(tab === 'hooks'){
       h += '<p class="hint" style="margin:0 0 12px">Jede neue Anfrage wird als JSON an diese Adressen gesendet – z. B. an Make, Zapier, n8n oder dein CRM. Mit Signatur, 3 Zustellversuchen und Protokoll.</p>'
         + (a.webhooks.length ? '' : '<div class="emptyp" style="padding:18px">'+I('zap',18)+'<div>Noch keine Webhooks.</div></div>')
@@ -8177,10 +8257,12 @@ function autoModal(f, tab){
       var rerender = function(keepFocus){ var act = document.activeElement, sel = act && (act.getAttribute('data-au') || act.getAttribute('data-ar') || act.getAttribute('data-aw')) ? act : null, key = sel ? ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return sel.getAttribute(k); }).join('|') : null, pos = sel && sel.selectionStart;
         el.querySelector('#aub').innerHTML = body(); paint();
         if(key){ var n = Array.prototype.filter.call(el.querySelectorAll('input,textarea,select'), function(x){ return ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return x.getAttribute(k); }).join('|') === key; })[0]; if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } } };
-      var paint = function(){ var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev')).html; } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
+      var paint = function(){ if(tab === 'follow'){ followPaint(el, followFunnel(f)); tabShow(el); return; } var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev')).html; } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
       var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
       var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(); };
       paint();
+      stagesWire(el, function(){ return auto(f); }, function(){ touch(); rerender(); });
+      followWire(el, function(){ return followFunnel(f, true); }, function(){ touch(); if(S.view === 'editor') renderRight(); }, function(){ rerender(); }, {funnel_id:f.id});
       /* Editor: speichern, Werkzeugleiste, Emojis, Platzhalter */
       var rteSave = function(ed){ var k = ed.closest('[data-rte]').getAttribute('data-rte'); a[k].html = mailFromEditor(ed); a[k].body = ed.innerText.trim(); changed(false); };
       var caret = new WeakMap();
@@ -8230,6 +8312,7 @@ function autoModal(f, tab){
       el.addEventListener('input', function(e){
         var t = e.target;
         if(t.classList && t.classList.contains('rte-ed')){ rteSave(t); return; }
+        if(t.hasAttribute('data-fomode')){ followFunnel(f, true).raw.mode = t.value; changed(true); return; }
         if(t.hasAttribute('data-crit')){ if(!!critRule(f, a) !== t.checked){ critSet(f, a, t.checked); changed(true); } return; }
         if(t.hasAttribute('data-au')){
           var path = t.getAttribute('data-au');
@@ -8489,8 +8572,9 @@ function clientModal(id, tab){
   var body = function(){
     var fs = db.funnels.filter(function(f){ return f.clientId === c.id; }), free = db.funnels.filter(function(f){ return !f.clientId; });
     var us = (db.users||[]).filter(function(u){ return u.clientId === c.id; });
-    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels & Freigabe</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Logins ('+us.length+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='dash'?'on':'')+'" data-ct="dash">Dashboard</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
+    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels & Freigabe</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Logins ('+us.length+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='dash'?'on':'')+'" data-ct="dash">Dashboard</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button><button class="'+(tab==='follow'?'on':'')+'" data-ct="follow">Nachfassen</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
     if(tab === 'report') return t + reportTab(c);
+    if(tab === 'follow') return t + followTab(c);
     if(tab === 'market') return t + mkTab();
     if(tab === 'dash') return t + dashTab(c);
     if(tab === 'funnels'){
@@ -8518,7 +8602,9 @@ function clientModal(id, tab){
   modal({title:c.name, sub:'Kunde verwalten', size:'mid', body:'<div id="cmb">'+body()+'</div>', foot:'<button class="btn" data-viewas>'+I('eye',14)+'Portal ansehen</button><span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>',
     onClose:function(){ if(S.view === 'customers') render(); },
     onOpen:function(el, close){
-      var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); if(tab === 'market') mkTabMount(el, c); };
+      var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); if(tab === 'follow') followPaint(el, followClient(c)); tabShow(el); if(tab === 'market') mkTabMount(el, c); };
+      stagesWire(el, function(){ return c.data = c.data || {}; }, function(){ save(); re(); });
+      followWire(el, function(){ return followClient(c, true); }, save, re, {client_id:c.id});
       el.addEventListener('click', function(e){
         var x;
         if(e.target.closest('[data-media-pick]')){ mediaModal(function(src){ c.logo=src; save(); re(); }); return; }
@@ -8642,9 +8728,10 @@ function loadScript(src, sri){ return new Promise(function(res, rej){ var s = do
 var SNAP = {funnels:{}, leads:{}, clients:{}, settings:''}, syncing = false, syncAgain = false;
 function funnelToRow(f){ ensureSlug(f); var r = {id:f.id, name:f.name, slug:f.slug, status:f.status, client_id:f.clientId || null, shared:!!f.shared, theme:f.theme, settings:f.settings, pages:f.pages, created_at:new Date(f.createdAt||Date.now()).toISOString(), updated_at:new Date(f.updatedAt||Date.now()).toISOString()}; if(HAS_PUB) r.published = f.published || null; if(HAS_TRASH){ r.deleted_at = f.deletedAt ? new Date(f.deletedAt).toISOString() : null; r.deleted_status = f.deletedStatus || null; } return r; }
 function rowToFunnel(r, st){ return {deletedAt:r.deleted_at ? Date.parse(r.deleted_at) : null, deletedStatus:r.deleted_status || null, id:r.id, name:r.name, slug:r.slug, overviewColor:r.overview_color || '', status:r.status, clientId:r.client_id, shared:r.shared, published:r.published || null, versions:HAS_VT ? [] : (r.versions || []), theme:Object.assign({}, T.THEME_BASE, r.theme||{}), settings:r.settings||{}, pages:r.pages||[], createdAt:Date.parse(r.created_at), updatedAt:Date.parse(r.updated_at), stats:st || {views:0, starts:0, completes:0, pages:{}, daily:{}}}; }
-var LEAD_COLS = ['id','funnelId','funnelName','name','email','phone','total','status','notes','createdAt','confirmedAt'];
-function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEAD_COLS.indexOf(k) < 0) data[k] = l[k]; }); return {id:l.id, funnel_id:l.funnelId || null, funnel_name:l.funnelName || '', name:l.name || null, email:l.email || null, phone:l.phone || null, total:l.total || 0, status:l.status || 'neu', notes:l.notes || '', data:data, created_at:new Date(l.createdAt||Date.now()).toISOString()}; }
-function rowToLead(r){ return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0}); }
+var LEAD_COLS = ['id','funnelId','funnelName','name','email','phone','total','status','notes','createdAt','confirmedAt','stageAt','followOn','lostReason'];
+var HAS_STAGE = false; /* Spalten aus supabase/nachfassen.sql vorhanden? Erst dann mitspeichern */
+function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEAD_COLS.indexOf(k) < 0) data[k] = l[k]; }); var r = {id:l.id, funnel_id:l.funnelId || null, funnel_name:l.funnelName || '', name:l.name || null, email:l.email || null, phone:l.phone || null, total:l.total || 0, status:l.status || 'neu', notes:l.notes || '', data:data, created_at:new Date(l.createdAt||Date.now()).toISOString()}; if(HAS_STAGE){ r.follow_on = l.followOn || null; r.lost_reason = l.lostReason || null; } return r; }
+function rowToLead(r){ if(r.follow_on !== undefined) HAS_STAGE = true; return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0, stageAt:r.stage_at ? Date.parse(r.stage_at) : 0, followOn:r.follow_on || '', lostReason:r.lost_reason || ''}); }
 function clientToRow(c){ return {id:c.id, name:c.name, logo:c.logo || null, contact:c.contact || null, data:c.data || {}, created_at:new Date(c.createdAt||Date.now()).toISOString()}; }
 function rowToClient(r){ return {id:r.id, name:r.name, logo:r.logo || '', contact:r.contact || '', data:r.data || {}, createdAt:Date.parse(r.created_at)}; }
 function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.landingHero) o.landingHero = db.landingHero; if(db.avatar) o.avatar = db.avatar; if(db.avatarAlt) o.avatarAlt = db.avatarAlt; if(db.fx) o.fx = db.fx; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
@@ -8956,7 +9043,7 @@ async function syncRemote(){
       stage = 'Übersichtsfarben'; await syncOverviewColors();
       if(HAS_PUB){ stage = 'Versionsbackup'; await syncVersions(); }
     } else {
-      await syncTable('leads', visibleLeads(), leadToRow, ['status','notes']);
+      await syncTable('leads', visibleLeads(), leadToRow, HAS_STAGE ? ['status','notes','follow_on','lost_reason'] : ['status','notes']);
     }
     if(!syncAgain && !saveT) setSaved(true);
     lastSaveError = ''; clearTimeout(timeoutRetry); timeoutRetry = null; netTries = 0;
@@ -9258,6 +9345,229 @@ async function mkTabMount(el, c){
     if(x.hasAttribute('data-mb-z')){ var z = x.value.split(/[\s,;]+/).filter(Boolean); if(z.some(function(p){ return !/^\d{1,5}$/.test(p); })) return toast('Bitte nur PLZ oder ihren Anfang eingeben, z. B. 90, 9605'); b.zips = z; store(); toast('Gebiet gespeichert'); }
   });
 }
+/* ================= Nachfassen: TapTell fragt per Mail nach dem Stand offener Anfragen =================
+   Je Kunde in clients.data.follow, je Funnel in settings.automation.follow (mode client/off/own). Standardmäßig aus.
+   Was fällig ist, entscheidet supabase/nachfassen.sql, Mail und Vorschau kommen aus TTMail.followMail. */
+var FO_DAYS = [[0,'Nicht nachfragen'],[1,'nach 1 Tag'],[2,'nach 2 Tagen'],[3,'nach 3 Tagen'],[4,'nach 4 Tagen'],[5,'nach 5 Tagen'],[7,'nach 1 Woche'],[10,'nach 10 Tagen'],[14,'nach 2 Wochen'],[21,'nach 3 Wochen'],[30,'nach 30 Tagen']];
+function foSel(path, opts, cur){
+  if(!opts.some(function(o){ return o[0] === cur; })) opts = opts.concat([[cur, String(cur)]]);
+  return '<select class="inp" data-fo="'+path+'" data-num>'+opts.map(function(o){ return '<option value="'+o[0]+'"'+(o[0] === cur ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select>';
+}
+/* x: {raw, fs (Funnels für die Vorschau), client, contact, art} */
+function followPrev(x){
+  var fs = x.fs.filter(function(f){ return fKind(f) !== 'feedback'; }); if(!fs.length) return null;
+  return TTMail.followMail({config:x.raw, items:TTMail.followSamples(fs.map(function(f){ return Object.assign({}, f, {client_stages:clientStages(f)}); }), fKind, x.raw), client:x.client, origin:location.origin});
+}
+function followPanel(x){
+  var c = TTMail.followConfig(x.raw), d = c.design || {}, M = followPrev(x), st = x.status, dz = TTMail.mailDesign(c, x.fs[0] || {}, true);
+  var tg = function(k, on, label){ return '<label class="tgl"><span>'+label+'</span><input type="checkbox" data-fo="'+k+'" data-bool'+(on ? ' checked' : '')+'><span class="sw"></span></label>'; };
+  var fld = function(label, inner, hint){ return '<div class="fld"><label>'+label+'</label>'+inner+(hint ? '<div class="hint">'+hint+'</div>' : '')+'</div>'; };
+  var txt = function(k, ph){ return '<input class="inp" data-fo="'+k+'" value="'+esc(c[k] == null ? '' : c[k])+'" placeholder="'+esc(ph || '')+'">'; };
+  var seg = function(k, opts, cur){ return '<div class="segf">'+opts.map(function(o){ return '<button type="button" data-fod="'+k+'" data-v="'+o[0]+'" class="'+(cur === o[0] ? 'on' : '')+'" aria-pressed="'+(cur === o[0])+'">'+o[1]+'</button>'; }).join('')+'</div>'; };
+  var col = function(k, val, label, def){ return '<div class="mdzc"><input type="color" aria-label="'+label+'" data-fo="design.'+k+'" value="'+esc(val)+'">'+(d[k] ? '<button type="button" class="btn ghost sm" data-fod="'+k+'" data-v="">'+def+'</button>' : '<span class="hint" style="margin:0">'+def+'</span>')+'</div>'; };
+  var left = '<div class="dsec">Nachfass-Mails</div>' + tg('on', c.on, 'Nach dem Stand offener Anfragen fragen')
+    + '<p class="hint" style="margin:0 0 14px">Ändert sich der Status eine Weile nicht, kommt eine Mail mit Knöpfen für den aktuellen Stand, ganz ohne Login. Jede Änderung im Dashboard zählt mit und startet die Frist neu.</p>'
+    + fld('Empfänger', '<input class="inp" data-fo="to" inputmode="email" autocapitalize="none" value="'+esc(c.to || '')+'" placeholder="'+esc(x.contact || 'vertrieb@firma.de')+'">', (x.contact ? 'Leer lassen für '+esc(x.contact)+'. ' : '')+'Mehrere Adressen mit Komma trennen.')
+    + '<div class="dsec">Wann nachfragen</div>'
+    + '<div class="fod">'+st.slice(0, 3).map(function(s){ return '<label><span>'+stIcon(s[0])+'„'+esc(s[1])+'“</span>'+foSel('days.'+s[0], FO_DAYS, +c.days[s[0]] || 0)+'</label>'; }).join('')+'</div>'
+    + '<p class="hint" style="margin:0 0 14px">Diese Fristen gelten auch für „Heute dran“ im Dashboard, selbst wenn die Mails aus sind.</p>'
+    + '<div class="row2">'+fld('Wie oft höchstens', foSel('max', [[1,'1-mal'],[2,'2-mal'],[3,'3-mal'],[5,'5-mal'],[10,'10-mal']], +c.max), 'Je Status, im gleichen Abstand.')+fld('Uhrzeit', foSel('hour', [6,7,8,9,10,11,12,13,14,15,16,17,18].map(function(h){ return [h, 'ab '+h+' Uhr']; }), +c.hour), 'Höchstens eine Runde am Tag.')+'</div>'
+    + tg('weekdays', c.weekdays !== false, 'Nur montags bis freitags')
+    + tg('digest', c.digest !== false, 'Mehrere Anfragen in einer Mail sammeln')
+    + tg('old', c.old === true, 'Auch Anfragen der 30 Tage vor dem Einschalten')
+    + '<div class="dsec">Mail</div>'
+    + fld('Betreff bei einer Anfrage', txt('subjectOne'))
+    + (c.digest !== false ? fld('Betreff bei mehreren', txt('subjectMany')) : '')
+    + fld('Text', '<textarea class="inp" rows="3" data-fo="body">'+esc(c.body || '')+'</textarea>', 'Platzhalter: {{name}}, {{vorname}}, {{anzahl}}, {{art}}, {{tage}}, {{funnel}}, {{kunde}}')
+    + tg('contact', c.contact !== false, 'Knöpfe für Anruf, WhatsApp und E-Mail') + tg('miss', c.miss !== false, 'Link „Nicht erreicht“') + tg('note', c.note !== false, 'Link „Notiz hinzufügen“')
+    + fld('Link „Später erinnern“', foSel('later', [[0,'Nicht zeigen'],[1,'Morgen'],[2,'In 2 Tagen'],[3,'In 3 Tagen'],[5,'In 5 Tagen'],[7,'In 7 Tagen'],[14,'In 14 Tagen']], +c.later || 0))
+    + fld('Fußzeile', txt('footerText'), 'Zum Ausblenden leer lassen.')
+    + tg('showLogo', c.showLogo !== false, 'Logo des Funnels zeigen')
+    + '<div class="fld mdz"><label>Design</label><div class="mdzr"><span>Button-Farbe</span>'+col('color', dz.main, 'Button-Farbe', 'Funnel-Farbe')+'</div><div class="mdzr"><span>Stil</span>'+seg('style', [['voll','Gefüllt'],['weich','Getönt'],['kontur','Kontur']], dz.style)+'</div><div class="mdzr"><span>Form</span>'+seg('shape', [['eckig','Eckig'],['rund','Rund'],['pille','Pille']], d.shape || 'rund')+'</div><div class="mdzr"><span>Hintergrund</span>'+col('bg', dz.bg, 'Hintergrund der Mail', 'Hellgrau')+'</div></div>';
+  var right = M ? '<div class="au-prev"><div class="au-subj">'+I('mail', 13)+'<span>'+esc(M.subject)+'</span></div><iframe sandbox="" title="Vorschau der Nachfass-Mail" data-fprev></iframe></div>' + (REMOTE ? '<button class="btn sm" data-fotest style="margin-top:10px">'+I('send', 13)+'Testmail an mich</button>' : '')
+    : '<div class="emptyp" style="padding:18px">'+I('mail', 18)+'<div>Für eine Vorschau fehlt ein freigeschalteter Funnel für Anfragen oder Bewerbungen.</div></div>';
+  return {left:left, right:right};
+}
+function followPaint(el, x){
+  var M = followPrev(x), fr = el.querySelector('iframe[data-fprev]'); if(!M || !fr) return;
+  fr.srcdoc = M.html; el.querySelector('.au-subj span').textContent = M.subject;
+}
+/* Beim ersten Einschalten alle Werte festschreiben, dazu das Datum: Ältere Anfragen bleiben außen vor */
+function followPut(raw, path, v){
+  if(path === 'on' && v){ var n = TTMail.followConfig(raw); Object.keys(n).forEach(function(k){ raw[k] = n[k]; }); raw.from = dayKey(Date.now()); }
+  var p = path.split('.'), o = raw; for(var i = 0; i < p.length - 1; i++) o = o[p[i]] = Object.assign({}, o[p[i]] || {});
+  if(v === undefined) delete o[p[p.length - 1]]; else o[p[p.length - 1]] = v;
+}
+/* get: liefert x mit der echten Einstellung · done: speichern · re: neu zeichnen */
+function followWire(el, get, done, re, test){
+  el.addEventListener('input', function(e){
+    var t = e.target; if(!t.hasAttribute('data-fo')) return;
+    var k = t.getAttribute('data-fo'), v = t.hasAttribute('data-bool') ? t.checked : t.hasAttribute('data-num') ? +t.value : t.value, x = get(), p = k.split('.'), old = p[1] ? (x.raw[p[0]] || {})[p[1]] : x.raw[k];
+    if(old === v) return; /* Automationen melden Auswahl und Schalter doppelt */
+    followPut(x.raw, k, v); done();
+    if(k === 'on'){ var c = TTMail.followConfig(x.raw); toast(!v ? 'Nachfassen aus' : splitMails(c.to || x.contact).length ? 'Nachfassen an, für Anfragen ab heute' : 'Bitte noch einen Empfänger eintragen'); }
+    if(k === 'digest') re(); else followPaint(el, x);
+  });
+  el.addEventListener('click', function(e){
+    var b = e.target.closest('[data-fod]'), s = e.target.closest('[data-fotest]'), x;
+    if(b){ x = get(); followPut(x.raw, 'design.' + b.getAttribute('data-fod'), b.getAttribute('data-v') || undefined); done(); re(); }
+    else if(s){ x = get(); s.disabled = true; sb.functions.invoke('lead-notify', {body:Object.assign({action:'follow-test', config:x.raw}, test)}).then(function(r){ var err = r.error || (r.data && r.data.error); toast(err ? 'Testmail nicht gesendet: ' + (err.message || err) : 'Testmail ist unterwegs'); }).catch(function(){ toast('Testmail nicht gesendet'); }).then(function(){ s.disabled = false; }); }
+  });
+}
+/* Reiter „Nachfassen“ im Kundenfenster */
+function followClient(c, make){
+  var raw = (c.data || {}).follow; if(!raw && make){ c.data = c.data || {}; raw = c.data.follow = {}; }
+  return {raw:raw || {}, fs:db.funnels.filter(function(f){ return f.clientId === c.id && f.shared; }), client:c.name, contact:c.contact || '', art:'anfrage', status:TTMail.leadStages('anfrage', null, (c.data || {}).stages).status};
+}
+function followTab(c){
+  var p = followPanel(followClient(c)), own = db.funnels.filter(function(f){ var o = ((f.settings || {}).automation || {}).follow || {}; return f.clientId === c.id && (o.mode === 'own' || o.mode === 'off'); });
+  return stagesPanel((c.data || {}).stages, TTMail.leadStages('anfrage')) + p.left + '<p class="hint">Gilt für alle freigeschalteten Funnels mit Anfragen oder Bewerbungen. Feedback ist nie dabei.'+(own.length ? ' Eigene Einstellung: '+own.map(function(f){ return esc(f.name); }).join(', ')+'.' : ' Einzelne Funnels lassen sich im Editor unter Automationen abweichend einstellen.')+'</p><div class="dsec">Vorschau</div>' + p.right;
+}
+/* Reiter „Nachfassen“ in den Automationen eines Funnels */
+function followFunnel(f, make){
+  var a = auto(f), c = f.clientId ? clientById(f.clientId) : null; if(!a.follow && make) a.follow = {};
+  return {raw:a.follow || {}, fs:[f], client:c ? c.name : '', contact:(c && c.contact) || '', art:fKind(f), status:TTMail.leadStages(fKind(f), f, clientStages(f)).status};
+}
+function followState(f){
+  var o = auto(f).follow || {}, c = f.clientId ? clientById(f.clientId) : null;
+  if(o.mode === 'off') return ['aus', false]; if(o.mode === 'own') return [o.on ? 'eigene Einstellung' : 'aus', !!o.on];
+  var on = !!(c && f.shared && ((c.data || {}).follow || {}).on); return [on ? 'wie beim Kunden' : 'aus', on];
+}
+function followFunnelTab(f){
+  var x = followFunnel(f), m = x.raw.mode || 'client', c = f.clientId ? clientById(f.clientId) : null, on = !!(c && ((c.data || {}).follow || {}).on), p = m === 'own' ? followPanel(x) : null;
+  var head = '<div class="fld"><label>Einstellung für diesen Funnel</label><select class="inp" data-fomode>'+[['client','Wie beim Kunden'],['own','Eigene Einstellung'],['off','Immer aus']].map(function(o){ return '<option value="'+o[0]+'"'+(m === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select><div class="hint">'
+    + (m === 'client' ? (!c ? 'Der Funnel gehört zu keinem Kunden, es wird also nicht nachgefragt.' : !on ? 'Bei '+esc(c.name)+' ist Nachfassen aus.' : !f.shared ? 'Bei '+esc(c.name)+' ist Nachfassen an, dieser Funnel ist aber nicht freigeschaltet.' : 'Bei '+esc(c.name)+' ist Nachfassen an.')+' Ändern unter Kunden → Nachfassen.' : m === 'off' ? 'Für diesen Funnel wird nie nachgefragt.' : 'Gilt nur für diesen Funnel, unabhängig vom Kunden.')+'</div></div>';
+  head = stagesPanel(auto(f).stages, TTMail.leadStages(fKind(f), null, clientStages(f)), fKind(f) === 'bewerbung') + head;
+  return p ? '<div class="au2"><div>'+head+p.left+'</div><div>'+p.right+'</div></div>' : head;
+}
+/* Am Handy scrollen die Reiter seitlich: den aktiven in den sichtbaren Bereich holen */
+function tabShow(el){ var t = el.querySelector('.tabs2'), b = t && t.querySelector('.on'); if(b && t.scrollWidth > t.clientWidth) t.scrollLeft = b.offsetLeft - t.offsetLeft - (t.clientWidth - b.offsetWidth) / 2; }
+
+/* ---------- Status, Wiedervorlage, Grund ----------
+   Drei getrennte Fragen: Wo steht die Anfrage (fünf feste Stufen, Namen einstellbar), wann muss jemand wieder ran
+   (l.followOn, sonst automatisch nach den Tagen aus dem Nachfassen), warum hat es nicht geklappt (l.lostReason, nur bei „Verloren“).
+   l.stageAt setzt der Server bei jedem Statuswechsel. Bewerbungen haben keine Gründe. */
+function clientStages(f){ var c = f && f.clientId ? clientById(f.clientId) : null; return ((c && c.data) || {}).stages; }
+function stagesOf(l){ var f = getF(l.funnelId); return TTMail.leadStages(leadKind(l), f, clientStages(f)); }
+/* Namen über einer gemischten Liste: nur eigene zeigen, wenn alle Einträge denselben haben */
+function stScope(ls, std){
+  var by = {}, seen = {};
+  ls.forEach(function(l){ if(isFb(l) || seen[l.funnelId]) return; seen[l.funnelId] = 1; stagesOf(l).status.forEach(function(s){ (by[s[0]] = by[s[0]] || {})[s[1]] = 1; }); });
+  return (std || STATUSES).map(function(s){ var n = Object.keys(by[s[0]] || {}); return [s[0], n.length === 1 ? n[0] : s[1]]; });
+}
+function stageOn(){ return !REMOTE || HAS_STAGE; }
+function isOpenSt(l){ return ['neu', 'kontaktiert', 'angebot'].indexOf(l.status || 'neu') >= 0; }
+function stSet(l, v){ if(l.status === v) return; l.status = v; l.stageAt = Date.now(); l.followOn = ''; if(v !== 'verloren') l.lostReason = ''; }
+function followOf(l){
+  var f = getF(l.funnelId), o = ((f && f.settings.automation) || {}).follow || {}, c = f && f.clientId ? clientById(f.clientId) : null;
+  return TTMail.followConfig(o.mode === 'own' ? o : ((c && c.data) || {}).follow);
+}
+function dayDiff(a, b){ return Math.round((new Date(b).setHours(12, 0, 0, 0) - new Date(a).setHours(12, 0, 0, 0)) / 864e5); }
+/* Fällig? {l, at, txt, last} oder null. Ohne Wiedervorlage zählt der letzte Statuswechsel; nach 60 Tagen drängt nichts mehr von selbst */
+function dueOf(l){
+  var now = Date.now(), age = now - l.createdAt, hrs = 'wartet seit ' + (age < 1728e5 ? Math.floor(age / 36e5) + ' Std.' : Math.floor(age / 864e5) + ' Tagen');
+  if(isFb(l)) return l.status === 'neu' && age > 864e5 && fbCrit(l) ? {l:l, at:l.createdAt, txt:hrs} : null; /* Lob muss niemand abarbeiten, Kritik schon */
+  if(!isOpenSt(l)) return null;
+  if(l.followOn){ var fd = new Date(l.followOn + 'T12:00:00').getTime(), late = dayDiff(fd, now); return late < 0 ? null : {l:l, at:fd, txt:late ? 'Erinnerung seit ' + (late === 1 ? 'gestern' : late + ' Tagen') + ' fällig' : 'Erinnerung für heute'}; }
+  var c = followOf(l), st = l.status || 'neu', days = +c.days[st] || 0;
+  if(st === 'neu') return age > Math.max(1, days) * 864e5 ? {l:l, at:l.createdAt, txt:hrs, neu:true} : null;
+  var from = l.stageAt || l.createdAt, n = dayDiff(from, now);
+  if(!days || n < days || n > 60) return null;
+  return {l:l, at:from + days * 864e5, txt:l.stageAt ? '„' + stName(l) + '“ seit ' + (n === 1 ? 'gestern' : n + ' Tagen') : '„' + stName(l) + '“, eingegangen vor ' + n + (n === 1 ? ' Tag' : ' Tagen'), last:n >= days * (+c.max || 3)};
+}
+/* Neue zuerst, danach was am längsten überfällig ist */
+function dueList(ls){ return ls.map(dueOf).filter(Boolean).sort(function(a, b){ return (b.neu ? 1 : 0) - (a.neu ? 1 : 0) || a.at - b.at; }); }
+
+var FO_LATER = [[1, 'Morgen'], [3, 'In 3 Tagen'], [7, 'In 1 Woche'], [14, 'In 2 Wochen']];
+function dayTxt(iso){ return new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'}); }
+/* Gleiche Rechnung wie lead_link_later: Wochenende rückt auf Montag */
+function laterSet(l, days, miss){
+  var c = followOf(l), d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + (days || +c.days[l.status || 'neu'] || 3));
+  if(c.weekdays !== false && (d.getDay() === 6 || d.getDay() === 0)) d.setDate(d.getDate() + (d.getDay() === 6 ? 2 : 1));
+  l.followOn = dayKey(d); if(miss) fbNote(l, 'Nicht erreicht'); save();
+}
+/* Menü „Status“ in „Heute dran“ */
+function dueMenu(btn){
+  var id = btn.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
+  var due = dueOf(l) || {}, R = stagesOf(l).reasons, now = l.status || 'neu', it = function(v, ic, t){ return '<button role="menuitem" data-v="'+esc(v)+'">'+ic+esc(t)+'</button>'; };
+  var h = stList(l).filter(function(s){ return s[0] !== now; }).map(function(s){ return '<button role="menuitem" data-s="'+s[0]+'" data-v="s:'+s[0]+'">'+stIcon(s[0])+esc(s[1])+'</button>'; }).join('')
+    + (due.last && R.indexOf('Keine Antwort') >= 0 ? it('none', stIcon('verloren'), 'Keine Antwort, abschließen') : '')
+    + (stageOn() ? '<hr>'+it('miss', I('tel', 14), 'Nicht erreicht')+FO_LATER.map(function(x){ return it('d:' + x[0], I('clock', 14), x[1] + ' erinnern'); }).join('') : '');
+  ddMenu(btn, h, 0, function(v){
+    var o = {status:l.status, stageAt:l.stageAt, followOn:l.followOn, lostReason:l.lostReason, notes:l.notes}, li = btn.closest('li'), box = btn.closest('.hneed');
+    var fin = function(msg){
+      S.ldDirty = true; if(li) li.classList.add('out');
+      var n = dueList(scopedLeads()).length, c = box && box.querySelector('[data-hcnt]'); if(c) c.textContent = n ? n + ' offen' : 'erledigt';
+      setTimeout(function(){ if(S.view === 'home' && !$('.drw,.mbg,.dd')) dueRepaint(); }, 340);
+      toast(msg, 'Rückgängig', function(){ Object.assign(l, o); save(); if(S.view === 'home') dueRepaint(); });
+    };
+    if(v === 'miss'){ laterSet(l, 0, true); return fin('Notiert, Erinnerung am ' + dayTxt(l.followOn)); }
+    if(v.slice(0, 2) === 'd:'){ laterSet(l, +v.slice(2)); return fin('Erinnerung am ' + dayTxt(l.followOn)); }
+    var none = v === 'none', to = none ? 'verloren' : v.slice(2); stSet(l, to); if(none) l.lostReason = 'Keine Antwort'; save(); stFx(btn, to);
+    var msg = '„' + leadName(l) + '“: ' + stName(l);
+    if(to === 'verloren' && !none && R.length) setTimeout(function(){ lostMenu(l, btn, function(){ fin(msg + (l.lostReason ? ', ' + l.lostReason : '')); }); }, 0); else fin(msg);
+  });
+}
+/* Nur die Karte neu zeichnen, damit die Startseite nicht noch einmal einläuft */
+function dueRepaint(){
+  var box = $('.hneed'); if(!box) return;
+  var w = dueList(scopedLeads()), t = document.createElement('div'); t.innerHTML = dueCard(w); var nb = t.firstElementChild; nb.classList.remove('hrv'); box.replaceWith(nb);
+}
+function dueCard(wait){
+  return '<div class="card hneed hrv"><div class="hch"><h2>Heute dran</h2><span class="hcnt" data-hcnt>'+(wait.length ? wait.length + ' offen' : 'erledigt')+'</span></div><p class="hsub">Wartet auf dich oder auf eine Erinnerung</p><ul class="htodo">'
+    + wait.slice(0, S.hdue ? 50 : 4).map(function(x){ var l = x.l; return '<li data-id="'+l.id+'"><div><div class="htd">'+leadAv(l)+'<div><b><button type="button" class="hnm" data-a="lead" data-id="'+l.id+'">'+leadNameH(l)+'</button></b><p>'+esc(l.funnelName || '')+'</p><span class="hwt">'+I('clock', 13)+esc(x.txt)+'</span></div><div class="hac">'
+      + (l.phone ? '<a class="btn sm pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel', 13)+'Anrufen</a>' : '<button class="btn sm pri" data-a="lead" data-id="'+l.id+'">Öffnen</button>')
+      + (isFb(l) ? '<button class="btn sm" data-a="homeDone" data-id="'+l.id+'">Erledigt</button>' : '<button class="btn sm" data-a="homeStand" data-id="'+l.id+'" aria-haspopup="menu" aria-expanded="false">Status'+I('chevDown', 12)+'</button>')+'</div></div></div></li>'; }).join('')
+    + '</ul>'+(wait.length > 4 ? '<button class="btn ghost sm hmore" data-a="homeMore">'+(S.hdue ? 'Weniger zeigen' : 'Alle '+wait.length+' zeigen')+'</button>' : '')
+    + '<div class="hdone"'+(wait.length ? ' hidden' : '')+'><span class="ok">'+doneIcon()+'</span><b>Alles erledigt</b><span>Heute wartet keine Anfrage auf dich.</span></div></div>';
+}
+/* Grund wählen, direkt nach „Verloren“; Schließen ohne Wahl ist erlaubt */
+function lostMenu(l, btn, done){
+  var R = stagesOf(l).reasons; if(!stageOn() || !R.length || !btn.isConnected){ if(done) done(); return; }
+  ddMenu(btn, '<div class="ddh">Woran lag es?</div>'+R.map(function(r){ return '<button role="menuitem" data-v="'+esc(r)+'">'+esc(r)+'</button>'; }).join(''), 0, function(v){ l.lostReason = v; S.ldDirty = true; save(); if(done) done(); else if(btn.isConnected) btn.focus({preventScroll:true}); }, done);
+}
+/* Gründe zusammengezählt, über der Liste im Filter „Verloren“ */
+function lostSum(ls){
+  var n = {}, k = 0; ls.forEach(function(l){ if(l.lostReason){ n[l.lostReason] = (n[l.lostReason] || 0) + 1; k++; } });
+  return k ? '<div class="lsum"><b>Woran es lag</b>'+Object.keys(n).sort(function(a, b){ return n[b] - n[a]; }).map(function(r){ return '<span>'+esc(r)+' <b>'+n[r]+'</b></span>'; }).join('')+(ls.length > k ? '<span class="dim">ohne Angabe '+(ls.length - k)+'</span>' : '')+'</div>' : '';
+}
+/* Im Anfrage-Fenster unter dem Status */
+function stxHtml(l){
+  if(!stageOn()) return '';
+  if(l.status === 'verloren'){ var R = stagesOf(l).reasons; if(l.lostReason && R.indexOf(l.lostReason) < 0) R = R.concat([l.lostReason]); return R.length ? '<h3>Woran lag es?</h3><div class="chips-l">'+R.map(function(r){ return '<button type="button" class="chip'+(l.lostReason === r ? ' on' : '')+'" aria-pressed="'+(l.lostReason === r)+'" data-why="'+esc(r)+'">'+esc(r)+'</button>'; }).join('')+'</div>' : ''; }
+  if(!isOpenSt(l)) return '';
+  var due = dueOf(l), days = +followOf(l).days[l.status || 'neu'] || 0;
+  return '<h3>Nachfassen</h3><p class="stxp">'+(due ? I('clock', 13)+'Heute dran: '+esc(due.txt) : l.followOn ? 'Erinnerung am '+dayTxt(l.followOn) : days ? 'Kommt von selbst unter „Heute dran“, wenn sich '+(days === 1 ? 'einen Tag' : days + ' Tage')+' nichts ändert.' : 'Keine automatische Erinnerung für diesen Status.')+'</p>'
+    + '<div class="chips-l"><button type="button" class="chip" data-lat="0">Nicht erreicht</button>'+FO_LATER.map(function(x){ return '<button type="button" class="chip" data-lat="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'<input type="date" class="inp stxd" aria-label="Datum der Erinnerung" min="'+dayKey(Date.now() + 864e5)+'" value="'+esc(l.followOn || '')+'"></div>';
+}
+function stxPaint(d, l){ var b = d.querySelector('[data-stx]'); if(b) b.innerHTML = stxHtml(l); }
+function stxBind(d, l){
+  var b = d.querySelector('[data-stx]'); if(!b) return;
+  b.onclick = function(e){
+    var w = e.target.closest('[data-why]'), t = e.target.closest('[data-lat]'), n = d.querySelector('#dnote');
+    if(w){ var r = w.getAttribute('data-why'); l.lostReason = l.lostReason === r ? '' : r; save(); }
+    else if(t){ laterSet(l, +t.getAttribute('data-lat'), t.getAttribute('data-lat') === '0'); if(n) n.value = l.notes; }
+    else return;
+    S.ldDirty = true; stxPaint(d, l);
+  };
+  b.onchange = function(e){ if(!e.target.classList.contains('stxd')) return; l.followOn = e.target.value && e.target.value > dayKey(Date.now()) ? e.target.value : ''; save(); S.ldDirty = true; stxPaint(d, l); };
+}
+/* Einstellung der Namen und Gründe; inh: Namen und Gründe, die ohne eigene Eingabe gelten */
+function stagesPanel(raw, inh, bw){
+  var n = (raw && raw.names) || {};
+  return '<div class="dsec">Status</div><div class="fod">'+inh.status.map(function(s){ return '<label><span>'+stIcon(s[0])+esc(s[1])+'</span><input class="inp" maxlength="24" data-sg="'+s[0]+'" value="'+esc(n[s[0]] || '')+'" placeholder="'+esc(s[1])+'" aria-label="Eigener Name für '+esc(s[1])+'"></label>'; }).join('')+'</div><p class="hint" style="margin:0 0 14px">Leer lassen für den Standard. Die Namen gelten im Dashboard, auf der Anfrage-Seite und in Mails.</p>'
+    + (bw ? '' : '<div class="fld"><label>Gründe bei „'+esc(n.verloren || inh.status[4][1])+'“</label><input class="inp" data-sgr value="'+esc(raw && raw.reasons ? raw.reasons.join(', ') : '')+'" placeholder="'+esc(inh.reasons.join(', '))+'"><div class="hint">Mit Komma trennen, höchstens 8.</div></div>');
+}
+/* get(): Objekt, in dem .stages liegt */
+function stagesWire(el, get, done){
+  el.addEventListener('change', function(e){
+    var t = e.target, k = t.getAttribute('data-sg'), r = t.hasAttribute('data-sgr'); if(!k && !r) return;
+    var o = get(), s = Object.assign({}, o.stages || {}), v = t.value.trim();
+    if(k){ s.names = Object.assign({}, s.names || {}); if(v) s.names[k] = v.slice(0, 24); else delete s.names[k]; }
+    else { var L = v.split(',').map(function(x){ return x.trim().slice(0, 60); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; }).slice(0, 8); if(L.length) s.reasons = L; else delete s.reasons; }
+    o.stages = s; done();
+  });
+}
 /* ---------- Handy: nach unten ziehen lädt die Seite neu ----------
    Am Handy scrollt .main, nicht die Seite; als Web-App vom Homebildschirm gibt es kein eigenes Neuladen.
    Nur bei Touch, nur oben am Anfang, nicht im Editor und nicht in Fenstern. */
@@ -9391,13 +9701,15 @@ var ACT = {
   homeT:function(el){ S.htab = el.getAttribute('data-v'); render(); },
   homeCal:function(el){ var b = S.hcal ? new Date(S.hcal) : new Date(); b.setDate(1); b.setMonth(b.getMonth() + (+el.getAttribute('data-v'))); S.hcal = b.getTime(); render(); },
   homeDay:function(el){ S.hsel = el.getAttribute('data-v'); var box = el.closest('.hcal'); if(!box) return render(); var tmp = document.createElement('div'); tmp.innerHTML = homeCal(scopedLeads()); var nb = tmp.firstElementChild; nb.classList.add('hrv'); box.replaceWith(nb); nb.style.opacity = 1; },
+  homeStand:function(el){ dueMenu(el); },
+  homeMore:function(){ S.hdue = !S.hdue; render(); },
   homeDone:function(el){ var id = el.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return; var prev = l.status, li = el.closest('li'), box = el.closest('.hneed');
-    var fbk = isFb(l), pn = l.notes; if(fbk) fbSetSt(l, 'erledigt'); else l.status = 'kontaktiert'; save(); if(li) li.classList.add('out');
+    var fbk = isFb(l), pn = l.notes; if(fbk) fbSetSt(l, 'erledigt'); else stSet(l, 'kontaktiert'); save(); if(li) li.classList.add('out');
     var upd = function(){ var n = box ? box.querySelectorAll('.htodo li:not(.out)').length : 0; var c = box && box.querySelector('[data-hcnt]'); if(c) c.textContent = n ? n + ' offen' : 'erledigt'; var dn = box && box.querySelector('.hdone'); if(dn) dn.hidden = !!n; };
     upd(); toast('„'+(l.name || l.email || 'Eingang')+'“ als '+(fbk ? 'erledigt' : 'kontaktiert')+' markiert', 'Rückgängig', function(){ l.status = prev; l.notes = pn; save(); if(li) li.classList.remove('out'); upd(); }); },
   geoText:function(){ copyText('Wenn du unser Formular ausfüllst, ermitteln wir aus deiner IP-Adresse deinen ungefähren Standort (Stadt und Region) und speichern ihn zusammen mit deiner Anfrage. Die IP-Adresse selbst speichern wir dabei nicht. Außerdem speichern wir Gerätetyp, Browser und die Bearbeitungsdauer je Seite. Wir nutzen diese Angaben, um Anfragen besser einzuordnen und das Formular zu verbessern. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).', 'Mustertext kopiert. Bitte vor der Nutzung prüfen lassen.'); },
   csv:function(){ copyText(leadsCsv(), 'CSV kopiert – in Excel/Numbers einfügen'); },
-  bulk:function(el){ var v = el.getAttribute('data-v'); db.leads.forEach(function(l){ if(S.csel[l.id]) l.status = v; }); S.csel = {}; save(); render(); toast('Status aktualisiert'); },
+  bulk:function(el){ var v = el.getAttribute('data-v'); db.leads.forEach(function(l){ if(S.csel[l.id] && l.status !== v) stSet(l, v); }); S.csel = {}; save(); render(); toast('Status aktualisiert'); },
   bulkdel:function(){ var n = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length; confirmBox(n+' Anfragen löschen?','Die ausgewählten Anfragen werden dauerhaft entfernt.','Löschen',function(){ db.leads = db.leads.filter(function(l){ return !S.csel[l.id]; }); S.csel = {}; save(); render(); }, true); },
   brandApply:function(){ confirmBox('Brand-Kit anwenden?','Farben, Schriften, Radius und Logo-Text werden auf alle Funnels übertragen.','Anwenden',function(){ db.funnels.forEach(function(f){ ['primary','bg','font','headingFont','logoText','radius'].forEach(function(k){ f.theme[k] = db.brand[k]; }); }); save(); toast('Brand-Kit angewendet'); }); },
   exportAll:function(){ copyText(JSON.stringify(db), 'Backup kopiert'); },

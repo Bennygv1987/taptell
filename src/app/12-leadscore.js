@@ -213,31 +213,35 @@ function stPick(l, now){
 }
 function stMenu(btn){
   var id = btn.getAttribute('data-id'), l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
+  var L = stList(l), now = btn.getAttribute('data-s') || l.status;
+  ddMenu(btn, L.map(function(s){ return '<button role="menuitemradio" aria-checked="'+(s[0] === now)+'" data-s="'+s[0]+'" data-v="'+s[0]+'">'+stIcon(s[0])+esc(s[1])+(s[0] === now ? I('check', 14) : '')+'</button>'; }).join(''), Math.max(0, L.map(function(s){ return s[0]; }).indexOf(now)), function(v){ setLeadSt(l, v, btn); btn.focus({preventScroll:true}); });
+}
+/* Kleines Menü an einem Knopf: Pfeiltasten, Escape, wächst aus dem Knopf. pick(v) nach der Wahl, shut() wenn es ohne Wahl zugeht */
+function ddMenu(btn, html, on, pick, shut){
   if(btn.getAttribute('aria-expanded') === 'true'){ closeDD(); return; }
   closeDD();
-  var L = stList(l), now = btn.getAttribute('data-s') || l.status, d = document.createElement('div'); d.className = 'dd stdd'; d.setAttribute('role', 'menu');
-  d.innerHTML = L.map(function(s){ return '<button role="menuitemradio" aria-checked="'+(s[0] === now)+'" data-s="'+s[0]+'" data-v="'+s[0]+'">'+stIcon(s[0])+esc(s[1])+(s[0] === now ? I('check', 14) : '')+'</button>'; }).join('');
+  var d = document.createElement('div'), picked = false; d.className = 'dd stdd'; d.setAttribute('role', 'menu'); d.innerHTML = html;
   document.body.appendChild(d);
   var r = btn.getBoundingClientRect(), w = Math.max(d.offsetWidth, r.width), h = d.offsetHeight, top = r.bottom + 6;
   if(top + h > innerHeight - 8){ top = r.top - h - 6; d.classList.add('up'); }
   d.style.minWidth = w + 'px'; d.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; d.style.top = top + 'px';
   btn.setAttribute('aria-expanded', 'true');
-  var items = $$('button', d), on = Math.max(0, L.map(function(s){ return s[0]; }).indexOf(now));
+  var items = $$('button', d);
   items[on].focus({preventScroll:true});
-  var done = function(){ btn.setAttribute('aria-expanded', 'false'); };
+  var done = function(){ btn.setAttribute('aria-expanded', 'false'); if(shut && !picked) shut(); };
   new MutationObserver(function(m, o){ if(!d.isConnected){ done(); o.disconnect(); } }).observe(document.body, {childList:true});
   d.addEventListener('keydown', function(e){
     var i = items.indexOf(document.activeElement);
     if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
     else if(e.key === 'Escape' || e.key === 'Tab'){ e.preventDefault(); e.stopPropagation(); closeDD(); btn.focus(); }
   });
-  d.addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if(!b) return; closeDD(); setLeadSt(l, b.getAttribute('data-v'), btn); btn.focus({preventScroll:true}); });
+  d.addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if(!b) return; picked = true; closeDD(); pick(b.getAttribute('data-v')); });
 }
 function setLeadSt(l, v, btn){
   if(isFb(l)){ fbSetSt(l, v); save(); render(); return; }
   if(v === l.status) return;
-  l.status = v; S.ldDirty = true; save();
-  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); stFx(nb, v); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
+  stSet(l, v); S.ldDirty = true; save();
+  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); stFx(nb, v); if(v === 'verloren') setTimeout(function(){ lostMenu(l, nb); }, 0); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
 }
 
 /* Breite Tabellen: E-Mail und Telefon als eigene Spalten, schmal wieder unter dem Namen (Container-Abfrage in app.css) */

@@ -1,5 +1,6 @@
 -- Lead ohne Login: Link aus der Benachrichtigungs-Mail (taptell.de/lead#…). Mehrfach ausführbar.
 -- Der Schlüssel steht nur in der Mail, hier liegt seine Prüfsumme. Er öffnet genau einen Eingang und gilt 90 Tage.
+-- Davor supabase/nachfassen.sql ausführen (lead_link_get nutzt follow_cfg und lead_stages).
 -- Schaltet man „Lead öffnen“, „Als gelesen markieren“ und die Status-Buttons im Funnel aus, sind alle seine Links sofort gesperrt.
 alter table public.leads add column if not exists confirmed_at timestamptz;
 
@@ -99,6 +100,9 @@ begin
   select * into f from funnels where id = l.funnel_id;
   return jsonb_build_object(
     'name', l.name, 'email', l.email, 'phone', l.phone, 'total', l.total, 'status', l.status, 'created_at', l.created_at, 'confirmed_at', l.confirmed_at, 'details', lead_link_details(l, f),
+    -- sent: wann der Link rausging (Schutz vor Mail-Scannern) · note: Notizen lassen sich anhängen, aber nie lesen · follow: Nachfassen ist an, snooze = nächste Erinnerung
+    'sent', (select k.created_at from lead_links k where k.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')), 'note', true,
+    'follow', follow_cfg(f) is not null, 'snooze', l.follow_on, 'reason', l.lost_reason, 'stages', lead_stages(f),
     'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f), 'kind', lead_link_kind(f),
     'avatar', coalesce((select c.data->>'avatar' from clients c where c.id = f.client_id), (select data->>'avatar' from app_settings where id = 1)), 'currency', coalesce(f.settings->>'currency', 'EUR'),
     'brand', jsonb_build_object('name', f.theme->>'logoText', 'logo', f.theme->>'logoImg', 'color', coalesce(nullif(f.settings#>>'{automation,notify,design,color}', ''), f.theme->>'primary'), 'shape', f.settings#>>'{automation,notify,design,shape}', 'custom', nullif(f.settings#>>'{automation,notify,design,color}', '') is not null),
@@ -108,7 +112,7 @@ begin
       from jsonb_array_elements(case when jsonb_typeof(l.data->'items') = 'array' then l.data->'items' else '[]'::jsonb end) with ordinality t(x, n)), '[]'::jsonb));
 end $$;
 
--- confirm: als gelesen markieren, „neu“ wird „kontaktiert“ · undo: zurücknehmen · status: Status setzen (zählt als gelesen)
+-- confirm: nur als gelesen markieren, der Status bleibt (den setzt der Betrieb selbst) · undo: zurücknehmen · status: Status setzen (zählt als gelesen)
 create or replace function public.lead_link_set(p_token text, p_action text, p_status text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare l leads; f funnels; ok text[];
@@ -119,13 +123,13 @@ begin
   ok := case when lead_link_feedback(f) then array['neu','kontaktiert','erledigt'] else array['neu','kontaktiert','angebot','gewonnen','verloren'] end;
   if p_status is not null and not (p_status = any(ok)) then raise exception 'Status unbekannt'; end if;
   if p_action = 'confirm' then
-    update leads set confirmed_at = coalesce(confirmed_at, now()), status = case when coalesce(status, 'neu') = 'neu' then 'kontaktiert' else status end where id = l.id returning * into l;
+    update leads set confirmed_at = coalesce(confirmed_at, now()) where id = l.id returning * into l;
   elsif p_action = 'undo' then
     update leads set confirmed_at = null, status = coalesce(p_status, status) where id = l.id returning * into l;
   elsif p_action = 'status' and p_status is not null then
     update leads set status = p_status, confirmed_at = case when p_status = 'neu' then confirmed_at else coalesce(confirmed_at, now()) end where id = l.id returning * into l;
   else raise exception 'Aktion unbekannt'; end if;
-  return jsonb_build_object('status', l.status, 'confirmed_at', l.confirmed_at);
+  return jsonb_build_object('status', l.status, 'confirmed_at', l.confirmed_at, 'reason', l.lost_reason, 'snooze', l.follow_on);
 end $$;
 
 revoke all on function public.lead_link_new(text) from public, anon;

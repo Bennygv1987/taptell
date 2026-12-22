@@ -6,7 +6,7 @@ var FB_T = [['all','Gesamt'],['365','12 Monate'],['90','90 Tage'],['30','30 Tage
 function fbNew(){ return {st:'all', r:'all', funnel:'all', code:'all', th:'', t:(S.fb && S.fb.t) || 'all', q:''}; }
 /* Früher konnten auch Lead-Status gesetzt werden: sinnvoll zuordnen */
 function fbSt(l){ var s = l.status; return s === 'neu' || !s ? 'neu' : s === 'kontaktiert' || s === 'angebot' ? 'kontaktiert' : 'erledigt'; }
-function stList(l){ return isFb(l) ? FB_ST : isBw(l) ? BW_ST : STATUSES; }
+function stList(l){ return isFb(l) ? FB_ST : stagesOf(l).status; } /* eigene Namen je Kunde und Funnel: 36-nachfassen.js */
 function stName(l){ var id = isFb(l) ? fbSt(l) : l.status, x = stList(l).filter(function(s){ return s[0] === id; })[0]; return x ? x[1] : id; }
 /* Bewertung auf 1 bis 5 umgerechnet, 0 = keine */
 function fbStars(l){ var r = leadRate(l); return r && r.max ? Math.max(1, Math.min(5, Math.round(r.v / r.max * 5))) : 0; }

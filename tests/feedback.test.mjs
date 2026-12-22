@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const src = appSrc;
 const pick = (n) => { const i = src.indexOf(`function ${n}(`); assert.ok(i >= 0, n); return src.slice(i).match(/^[^\n]*\}\n|^[\s\S]*?\}\n(?=\/\*|function|var)/)[0]; };
 const line = (s) => { const i = src.indexOf(s); assert.ok(i >= 0, s); return src.slice(i, src.indexOf('\n', i)); };
-const ctx = { FP: { allBlocks: (f) => f.pages.flatMap((p) => p.blocks) }, getF: (id) => ctx.F[id], F: {} };
+const ctx = { stagesOf: () => ({ status: ctx.STATUSES }), FP: { allBlocks: (f) => f.pages.flatMap((p) => p.blocks) }, getF: (id) => ctx.F[id], F: {} };
 vm.createContext(ctx);
 vm.runInContext([line('var STATUSES ='), line('var HK ='), line('var FB_ST ='), line('var FB_NR =')].join('\n') + '\n' + ['fKind', 'isFbF', 'leadKind', 'isFb', 'fbSt', 'stList', 'stName', 'fbNotes', 'fbNotesJoin', 'fbNote', 'fbSetSt'].map(pick).join('\n'), ctx);
 const f = (name, type, kind) => ({ name, settings: { kind }, pages: [{ blocks: [{ type }] }] });

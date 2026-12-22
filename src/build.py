@@ -14,7 +14,7 @@ _m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", APP
 SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
 app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark)
 mail_module = (d.parent/'supabase/functions/_shared/automation-mail.mjs').read_text()
-mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();'
+mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();'
 report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()
 mail_script += '\nvar TTReport = (function(){\n' + report_module.replace('export function ', 'function ') + '\nreturn {reportData, reportMail, monthKey, monthBefore, monthName, funnelKind};})();'
 def page(config_tag):
@@ -203,7 +203,7 @@ _sti = (d/'app/12-leadscore.js').read_text(); _sti = _sti[_sti.index('function s
 <main id="app"></main>
 <script>window.FS_CONFIG={FCFG};</script>
 <script>(function(){{
-{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%STICON%%*/', _sti).replace('/*%%UA%%*/', 'var uaInfo = ' + _re.search(r'FP\.uaInfo = (function\(ua\)\{.*?\n\});', (d/'player.js').read_text(), _re.S).group(1) + ';')}}})();</script>
+{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%STICON%%*/', _sti).replace('/*%%GEOHINT%%*/', _re.search(r"^var GEO_HINT = .*$", (d/'app/14-standort.js').read_text(), _re.M).group(0)).replace('/*%%UA%%*/', 'var uaInfo = ' + _re.search(r'FP\.uaInfo = (function\(ua\)\{.*?\n\});', (d/'player.js').read_text(), _re.S).group(1) + ';')}}})();</script>
 </body>
 </html>
 """)

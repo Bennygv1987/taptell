@@ -3,7 +3,8 @@
 // und vom Dashboard für Testversand (nur Admins).
 //
 // Aufgaben: E-Mail an den Betrieb (inkl. Empfängerlisten & Regeln), Bestätigung an den
-// Interessenten, Webhooks mit HMAC-Signatur und Wiederholung, Protokoll in „deliveries“.
+// Interessenten, Webhooks mit HMAC-Signatur und Wiederholung, Protokoll in „deliveries“,
+// Nachfass-Mails zu offenen Anfragen (supabase/nachfassen.sql).
 //
 // Secrets (supabase secrets set …):
 //   RESEND_API_KEY        – API-Key von resend.com (ohne: E-Mails werden als „skipped“ protokolliert)
@@ -16,7 +17,7 @@
 // Meta Conversions API braucht keine Secrets hier: Pixel-ID und Zugriffsschlüssel stehen pro Funnel
 // in settings.pixel bzw. settings.automation.meta (siehe _shared/meta-capi.mjs).
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
-import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText } from '../_shared/automation-mail.mjs';
+import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText, followMail, followConfig, followSamples } from '../_shared/automation-mail.mjs';
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
@@ -267,12 +268,65 @@ async function avatarStyle(admin: any, funnel: any) {
 async function leadToken(admin: any, config: any, lead: any, test: boolean) {
   if (!wantsLeadLink(config)) return '';
   if (test) return 'demo';
+  return newToken(admin, { lead_id: lead.id });
+}
+async function newToken(admin: any, row: Record<string, unknown>) {
   const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const token_hash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))));
-  const { error } = await admin.from('lead_links').insert({ token_hash, lead_id: lead.id });
+  const { error } = await admin.from('lead_links').insert({ token_hash, ...row });
   if (error) { console.error('Lead-Link nicht angelegt:', error.message); return ''; }
   return token;
+}
+
+// Admin = Login mit Rolle admin oder eine seiner weiteren Adressen (Meine Daten → profiles.extra_mails)
+async function adminMails(admin: any): Promise<Set<string>> {
+  let { data: ads, error } = await admin.from('profiles').select('email, extra_mails').eq('role', 'admin');
+  if (error) ({ data: ads } = await admin.from('profiles').select('email').eq('role', 'admin'));
+  return new Set((ads ?? []).flatMap((p: any) => [p.email, ...splitMails(p.extra_mails)]).map((x: any) => String(x || '').toLowerCase()).filter(Boolean));
+}
+
+// Nachfassen: offene Anfragen, deren Stand sich länger nicht geändert hat (supabase/nachfassen.sql).
+// Was fällig ist, entscheidet die Datenbank mit dem aktuellen Status. Scheitert der Versand, gibt follow_release die Anfragen wieder frei.
+async function sendFollow(admin: any) {
+  const { data: groups, error } = await admin.rpc('follow_claim');
+  if (error) throw new Error(error.message);
+  const out: any[] = [], adm = (groups ?? []).length ? await adminMails(admin) : new Set<string>();
+  for (const g of groups ?? []) {
+    const c = followConfig(g.cfg), failed: string[] = [];
+    let problem = '';
+    try {
+      const { data: client } = g.client_id ? await admin.from('clients').select('name, contact, stages:data->stages').eq('id', g.client_id).maybeSingle() : { data: null };
+      const to = [...new Set(splitMails(c.to || client?.contact))];
+      if (!to.length) throw new Error('kein Empfänger');
+      const { data: leads, error: e1 } = await admin.from('leads').select('*').in('id', g.leads.map((x: any) => x.id));
+      if (e1) throw new Error(e1.message);
+      const { data: funnels, error: e2 } = await admin.from('funnels').select('id, name, theme, settings, pages').in('id', [...new Set((leads ?? []).map((l: any) => l.funnel_id))]);
+      if (e2) throw new Error(e2.message);
+      const items: any[] = [];
+      for (const x of g.leads) {
+        const lead = (leads ?? []).find((l: any) => l.id === x.id), funnel = lead && (funnels ?? []).find((f: any) => f.id === lead.funnel_id);
+        if (!funnel) continue;
+        funnel.client_stages = client?.stages;
+        const token = await newToken(admin, { lead_id: lead.id, manual: true, expires_at: new Date(Date.now() + 30 * 864e5).toISOString() });
+        if (token) items.push({ lead, funnel, art: funnelKind(funnel), days: x.days, last: x.last, token }); else failed.push(lead.id);
+      }
+      for (const part of c.digest === false ? items.map((x) => [x]) : items.length ? [items] : []) {
+        let sent = 0;
+        for (const group of [to.filter((x) => !adm.has(x)), to.filter((x) => adm.has(x))]) {
+          if (!group.length) continue;
+          const m = followMail({ config: c, items: part, client: client?.name ?? '', origin: env('APP_URL'), adminCopy: adm.has(group[0]) });
+          const r: any = await sendMail(group, m.subject, { html: m.html });
+          if (r.status === 'ok') sent++;
+          await admin.from('deliveries').insert({ lead_id: part.length === 1 ? part[0].lead.id : null, funnel_id: part[0].funnel.id, kind: 'email', target: 'Nachfassen: ' + group.join(', '), status: r.status, http_status: r.http ?? null, error: r.error ?? null, attempts: 1 });
+        }
+        if (!sent) failed.push(...part.map((x: any) => x.lead.id));
+      }
+    } catch (e) { problem = String((e as Error)?.message ?? e); failed.splice(0, failed.length, ...g.leads.map((x: any) => x.id)); }
+    if (failed.length) await admin.rpc('follow_release', { p_key: g.key, p_leads: failed });
+    out.push({ key: g.key, leads: g.leads.length, failed: failed.length, ...(problem ? { error: problem } : {}) });
+  }
+  return out;
 }
 
 async function processLead(admin: any, lead: any, funnel: any, only?: { kind: string; hookId?: string; to?: string[] }) {
@@ -298,13 +352,11 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     to = [...new Set(to.map((x) => x.toLowerCase()))];
     if (to.length) {
       const art = funnelKind(funnel), subject = renderText(kindText(a.notify?.subject, 'subject', art), vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
+      if (a.notify?.statusBtns && funnel.client_id) funnel.client_stages = (await admin.from('clients').select('stages:data->stages').eq('id', funnel.client_id).maybeSingle()).data?.stages;
       if (a.notify?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
       // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
       const token = await leadToken(admin, a.notify, lead, !!only);
-      // Admin = Login mit Rolle admin oder eine seiner weiteren Adressen (Meine Daten → profiles.extra_mails)
-      let { data: ads, error: adErr } = await admin.from('profiles').select('email, extra_mails').eq('role', 'admin');
-      if (adErr) ({ data: ads } = await admin.from('profiles').select('email').eq('role', 'admin'));
-      const adm = new Set((ads ?? []).flatMap((p: any) => [p.email, ...splitMails(p.extra_mails)]).map((x: any) => String(x || '').toLowerCase()).filter(Boolean));
+      const adm = await adminMails(admin);
       for (const group of [to.filter((x) => !adm.has(x)), to.filter((x) => adm.has(x))]) {
         if (!group.length) continue;
         const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), token, adm.has(group[0])), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, art });
@@ -375,6 +427,7 @@ Deno.serve(async (req) => {
       if (!env('LEAD_NOTIFY_SECRET') || secret !== env('LEAD_NOTIFY_SECRET')) return json({ error: 'Ungültig' }, 401);
       if (body.action === 'due') return json({ ok: true, sent: await sendDue(admin) });
       if (body.action === 'monthly') return json({ ok: true, reports: await sendMonthly(admin) });
+      if (body.action === 'follow') return json({ ok: true, follow: await sendFollow(admin) });
       if (body.action === 'market') return json({ ok: true, ...(await pushMarket(admin, String(body.offer_id || ''))) });
       if (body.action === 'market-ticket') return json({ ok: true, ...(await sendTicket(admin, String(body.sale_id || ''))) });
       const { data: lead } = await admin.from('leads').select('*').eq('id', body.lead_id).single();
@@ -408,6 +461,17 @@ Deno.serve(async (req) => {
       const { data: c } = await admin.from('clients').select('id, name').eq('id', body.client_id).maybeSingle();
       if (!c) return json({ error: 'Kunde nicht gefunden' }, 404);
       const m = await reportFor(admin, c, /^\d{4}-(0[1-9]|1[0-2])$/.test(body.month) ? body.month : monthBefore(monthKey(Date.now())));
+      const r: any = await sendMail([me.email], 'Test: ' + m.subject, { html: m.html });
+      return r.status === 'ok' ? json({ ok: true }) : json({ error: r.error || 'Versand fehlgeschlagen' }, 502);
+    }
+    // Nachfassen als Testmail an die eigene Adresse, Beispieldaten und Testansicht statt echter Anfragen
+    if (body.action === 'follow-test') {
+      const { data: c } = body.client_id ? await admin.from('clients').select('id, name, stages:data->stages').eq('id', body.client_id).maybeSingle() : { data: null };
+      const q = admin.from('funnels').select('id, name, theme, settings, pages'), { data: fs } = body.funnel_id ? await q.eq('id', body.funnel_id) : await q.eq('client_id', body.client_id).eq('shared', true).is('deleted_at', null);
+      const list = (fs ?? []).filter((f: any) => funnelKind(f) !== 'feedback');
+      if (c) for (const f of list as any[]) f.client_stages = c.stages;
+      if (!list.length) return json({ error: 'Kein passender Funnel gefunden' }, 404);
+      const m = followMail({ config: body.config ?? {}, items: followSamples(list, funnelKind, body.config), client: c?.name ?? '', origin: env('APP_URL'), adminCopy: true });
       const r: any = await sendMail([me.email], 'Test: ' + m.subject, { html: m.html });
       return r.status === 'ok' ? json({ ok: true }) : json({ error: r.error || 'Versand fehlgeschlagen' }, 502);
     }
