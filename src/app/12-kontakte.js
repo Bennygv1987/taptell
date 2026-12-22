@@ -1,12 +1,10 @@
 /* ---------- views: contacts ---------- */
 function leadRate(l){ var r = null; (l.fields || []).some(function(x){ r = rateOf(x); return !!r; }); return r; }
-/* Kurzfassung der Antworten (ohne Kontaktfelder und Bewertung) für die Liste */
-function leadSum(l){ return (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.type !== 'rating' && x.type !== 'image' && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || '') && x.value; }).slice(0, 2).map(function(x){ return String(x.value); }).join(' · '); }
 function kindLeads(){ var k = S.cf.kind || 'all'; return scopedLeads().filter(function(l){ var lk = leadKind(l); return isCt(l) && (k === 'all' || lk === k); }); }
 function filteredLeads(){
   var q = S.cf.q.toLowerCase();
   var code = S.cf.code || 'all';
-  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadSum(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewContacts(){
   var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length, now = Date.now();
@@ -15,7 +13,7 @@ function viewContacts(){
   var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[leadKind(l)]++; });
   var rates = KL.map(leadRate).filter(Boolean), avg = rates.length ? rates.reduce(function(a, r){ return a + r.v / r.max * 5; }, 0) / rates.length : 0;
   var showRate = ls.some(function(l){ return leadRate(l); }), showSc = ls.some(function(l){ return !isFb(l); }), showVal = ls.some(function(l){ return +l.total > 0; });
-  LS_CACHE = {}; var showWho = hasTeam(ls);
+  LS_CACHE = {}; var showWho = hasTeam(ls), multi = inMulti(ls);
   var wait = KL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
@@ -40,15 +38,15 @@ function viewContacts(){
   if(S.cf.status === 'verloren') h += lostSum(ls);
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Anfragen')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Anfragen-Score</th>':'')+''+(showWho ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Name</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Interesse</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Anfragen-Score</th>':'')+''+(showWho ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
-      var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
+      var r = leadRate(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       var lv = fxOn('live') && LIVE_NEW[l.id] && Date.now() - LIVE_NEW[l.id] < 12000;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r||lv?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr ':'')+(lv?'lvin':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
         + '<td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(leadSub(l))+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
         + ctCellsWide(l)
-        + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
+        + inCell(l, esc(leadInterest(l).join(' · ')), multi)
         + (showVal ? '<td class="cval r">'+(+l.total > 0 ? FP.money(l.total) : '<span class="dim">–</span>')+'</td>' : '')
         + (showSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
         + (showWho ? '<td class="cwho">'+asPick(l)+'</td>' : '')

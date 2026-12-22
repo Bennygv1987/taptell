@@ -2182,8 +2182,6 @@ button.chava{cursor:pointer;transition:transform var(--dur-fast) var(--ease-out)
 @media (max-width:1100px){.wstart{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.wstart{grid-template-columns:1fr}.wsv.chat{padding:0 14px;gap:7px}.wsv.chat i,.wsv.chat i:nth-child(2){height:20px}}
 /* Bewerber: Kurzprofil als Chips, Lebenslauf als Datei-Chip */
-.bwtags{display:flex;flex-wrap:wrap;gap:4px}
-.bwtags span{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--r-pill);background:var(--n100);color:var(--ink2);font-size:var(--fs-12);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .bwcv{display:inline-flex;align-items:center;gap:4px;max-width:180px;height:24px;padding:0 8px 0 4px;border-radius:var(--r-pill);background:var(--brandS);color:var(--brandT);font-size:var(--fs-12);font-weight:600}
 .bwcv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bwcv i{flex:none;width:18px;height:18px;border-radius:50%;background:center/cover no-repeat}
@@ -2301,13 +2299,14 @@ button.bwcv:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.stb.chg .stg{animation:none}.dd.stdd{animation:fade var(--dur-pop) ease}}
 .ldans + .bwst,.fbk-e .stb{min-width:0}
 
-/* E-Mail und Telefon: eigene Spalten, wenn die Tabelle breit genug ist; sonst steht die E-Mail unter dem Namen */
+/* E-Mail und Telefon: eigene Spalte „Kontakt“, wenn die Tabelle breit genug ist; sonst steht die E-Mail unter dem Namen */
 .ccq{container-type:inline-size}
-.ctab .cmail,.ctab .ctel{display:none}
-.ctab .cmail a,.ctab .ctel a{color:var(--ink2);text-decoration:none;font-size:var(--fs-13);display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;border-radius:var(--r-xs);transition:color var(--dur-fast) ease}
-.ctab .ctel a{font-variant-numeric:tabular-nums}
-@media (hover:hover) and (pointer:fine){.ctab .cmail a:hover,.ctab .ctel a:hover{color:var(--brandT);text-decoration:underline;text-underline-offset:3px}}
-.ctab .cmail a:focus-visible,.ctab .ctel a:focus-visible{outline:none;box-shadow:var(--ring)}
+.ctab .cct{display:none}
+.ctab .cct a{color:var(--ink2);text-decoration:none;font-size:var(--fs-13);display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;border-radius:var(--r-xs);transition:color var(--dur-fast) ease}
+.ctab .cct a{font-variant-numeric:tabular-nums;width:fit-content}
+.ctab .cct .mcp+a{margin-top:1px;color:var(--mut);font-size:var(--fs-12)}
+@media (hover:hover) and (pointer:fine){.ctab .cct a:hover{color:var(--brandT);text-decoration:underline;text-underline-offset:3px}}
+.ctab .cct a:focus-visible{outline:none;box-shadow:var(--ring)}
 /* E-Mail mit Kopieren-Knopf (mailCopy) */
 .mcp{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0}
 .mct{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;user-select:text}
@@ -2318,19 +2317,35 @@ button.bwcv:active{transform:scale(.97)}
 .mcb.ok{color:var(--okT)}
 .mcb svg{animation:fade var(--dur-fast) var(--ease-out)}
 @media (hover:hover) and (pointer:fine){.mcb:hover{color:var(--ink);background:var(--n100)}}
-@container (min-width:1240px){
-  .ctab .cmail,.ctab .ctel{display:table-cell}
+@container (min-width:1180px){
+  .ctab .cct{display:table-cell}
   .ctab .hwho small.em{display:none}
 }
+/* Mit „Zuständig“ und „Wert“ wird es enger: Kontakt erst später, Score kompakt */
+@container (max-width:1249px){
+  .ctab:has(.cval) .cct{display:none}
+  .ctab:has(.cval) .hwho small.em{display:block}
+}
+@container (max-width:1320px){
+  .ctab:has(.cwho):has(.cval) .cct{display:none}
+  .ctab:has(.cwho):has(.cval) .hwho small.em{display:block}
+  .ctab:has(.cwho) .csc .lsh{display:none}.ctab:has(.cwho) th.csc,.ctab:has(.cwho) td.csc{width:120px;min-width:110px}
+}
+@container (max-width:1130px){.ctab:has(.cwho):has(.cval) .cval{display:none}}
+@container (max-width:1050px){.ctab:has(.cwho) .cans,.ctab:has(.cval) .cans{display:none}}
+@container (max-width:910px){.ctab .cval{display:none}}
 .ctab.hom .cfn{max-width:240px}
 /* Spalten nach verfügbarem Platz der Tabelle, nicht nach Fenstergröße */
-/* Antworten nehmen nur den Restplatz der Tabelle und kürzen mit „…“, die Tabelle wird dadurch nie breiter als ihr Platz */
+/* „Interesse“ nimmt nur den Restplatz der Tabelle und kürzen mit „…“, die Tabelle wird dadurch nie breiter als ihr Platz */
 .ctab td.cans{max-width:0;min-width:140px}
+.ctab th.cans{width:28%}
+.ctab td.cct{max-width:0;min-width:180px}
+.ctab th.cct{width:18%}
+.ctab .cct .mct{max-width:none}
 .ctab td.cans .csum,.ctab td.cans .cfn{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctab td.cans .bwtags{flex-wrap:nowrap;overflow:hidden}
 @container (max-width:1000px){.ctab .cans{display:none}}
 @container (max-width:760px){.ctab .csc .lsh,.ctab .csc .lsw{display:none}.ctab th.csc,.ctab td.csc{width:110px;min-width:100px}.ctab .lsc{min-width:90px}}
-@container (max-width:620px){.ctab .cval,.ctab .cwhen{display:none}}
+@container (max-width:720px){.ctab .cwhen{display:none}}
 
 /* Standort: Zeile in Details und Karten-Popup (Karte bleibt auch im dunklen Modus hell) */
 .lddet>.ldgeo{padding:0;background:none;border:0}

@@ -11,17 +11,15 @@ function isCtF(f){ var k = fKind(f); return k !== 'feedback' && k !== 'bewerbung
 function bwNew(){ return {status:'all', funnel:'all', q:''}; }
 /* Lebenslauf und andere Dateien: Upload-Felder mit Inhalt */
 function bwFiles(l){ return (l.fields || []).filter(function(x){ return x.type === 'upload' && x.value; }); }
-/* Kurzprofil: bis zu drei Antworten ohne Kontaktfelder und Dateien */
-function bwTags(l){ return (l.fields || []).filter(function(x){ return ['signature','checkbox','rating','image','upload'].indexOf(x.type) < 0 && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || '') && x.value; }).slice(0, 3).map(function(x){ return String(x.value); }); }
 function bwAll(){ return scopedLeads().filter(isBw); }
 function filteredBw(){
   if(!S.bw) S.bw = bwNew();
   var q = S.bw.q.toLowerCase();
-  return bwAll().filter(function(l){ return (S.bw.funnel === 'all' || l.funnelId === S.bw.funnel) && (S.bw.status === 'all' || l.status === S.bw.status) && (!q || [l.name, l.email, l.phone, l.funnelName, bwTags(l).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return bwAll().filter(function(l){ return (S.bw.funnel === 'all' || l.funnelId === S.bw.funnel) && (S.bw.status === 'all' || l.status === S.bw.status) && (!q || [l.name, l.email, l.phone, l.funnelName, leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewBewerber(){
   if(!S.bw) S.bw = bwNew();
-  var ls = filteredBw(), AL = bwAll(), now = Date.now();
+  var ls = filteredBw(), multi = inMulti(ls), AL = bwAll(), now = Date.now();
   var ST = stScope(AL, BW_ST), counts = {}; ST.forEach(function(s){ counts[s[0]] = AL.filter(function(l){ return l.status === s[0]; }).length; });
   var wait = AL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = AL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = AL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
@@ -39,15 +37,15 @@ function viewBewerber(){
     + '<label class="search">'+I('search')+'<input id="bwq" placeholder="Name, Telefon, Antwort …" value="'+esc(S.bw.q)+'"></label></div>';
   if(!ls.length) h += '<div class="hempty">'+I('userPlus', 22)+'<b>'+(AL.length ? 'Nichts gefunden' : 'Noch keine Bewerbungen')+'</b><span>'+(AL.length ? 'Für diese Auswahl gibt es keine Bewerbungen. Probier einen anderen Filter.' : 'Stell bei einem Funnel unter „Funnel“ die Art auf „Bewerbungen“. Eingänge landen dann hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th>Bewerber</th><th class="hm cans">Kurzprofil</th><th class="hm">Lebenslauf</th><th class="csc">Bewerber-Score</th><th class="corg">Herkunft</th>'+(hasTeam(ls) ? '<th class="cwho">Zuständig</th>' : '')+'<th>Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll ccq"><table class="htable ctab bwt"><thead><tr><th>Name</th>'+ctHeadWide()+'<th class="hm cans">Kurzprofil</th><th class="hm">Lebenslauf</th><th class="csc">Bewerber-Score</th><th class="corg">Herkunft</th>'+(hasTeam(ls) ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
-      var tags = bwTags(l), fl = bwFiles(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
-      h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(leadSub(l, true))+'</small></div></div></td>'
-        + '<td class="hm cans">'+(tags.length ? '<span class="bwtags">'+tags.map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>' : '<span class="dim">–</span>')+'</td>'
+      var tags = leadInterest(l), fl = bwFiles(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
+      h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(leadSub(l, true))+'</small></div></div></td>'+ctCellsWide(l)
+        + inCell(l, esc(tags.join(' · ')), multi)
         + '<td class="hm">'+(fl.length ? (fl[0].file ? '<button type="button" class="bwcv" data-a="lfile" data-p="'+esc(fl[0].file)+'" title="'+esc(fl[0].value)+' öffnen">' : '<span class="bwcv" title="'+esc(fl[0].value)+'">')+(fl[0].image ? '<i style="background-image:url(&quot;'+fl[0].image+'&quot;)"></i>' : I('clip', 13))+'<span>'+esc(fl[0].value)+'</span>'+(fl[0].file ? '</button>' : '</span>') : '<span class="dim">–</span>')+'</td>'
         + '<td class="csc">'+scoreBar(bwScore(l))+'</td>'
         + '<td class="corg">'+srcChip(l)+'</td>'+(hasTeam(ls) ? '<td class="cwho">'+asPick(l)+'</td>' : '')
-        + '<td>'+stPick(l)+'<small class="hwhen'+(late ? ' late' : '')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
+        + '<td class="cwhen">'+whenCell(l, late)+'</td><td class="cst">'+stPick(l)+'</td></tr>';
     });
     h += '</tbody></table></div>';
   }

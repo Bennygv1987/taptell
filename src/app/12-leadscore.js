@@ -245,15 +245,14 @@ function setLeadSt(l, v, btn){
   if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); stFx(nb, v); if(v === 'verloren') setTimeout(function(){ lostMenu(l, nb); }, 0); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
 }
 
-/* Breite Tabellen: E-Mail und Telefon als eigene Spalten, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
+/* Breite Tabellen: E-Mail und darunter Telefon in der Spalte „Kontakt“, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
 /* E-Mail als Text mit Kopieren-Knopf statt mailto-Link: ein Klick daneben soll kein Mailprogramm öffnen */
 function mailCopy(m){ return '<span class="mcp"><span class="mct" title="'+esc(m)+'">'+esc(m)+'</span><button type="button" class="mcb" data-cpy="'+esc(m)+'" title="E-Mail kopieren" aria-label="E-Mail kopieren">'+I('copy', 13)+'</button></span>'; }
 function mailCopied(b){ var h = b.innerHTML; b.classList.add('ok'); b.innerHTML = I('check', 13); b.setAttribute('aria-label', 'Kopiert'); clearTimeout(b._t); b._t = setTimeout(function(){ b.classList.remove('ok'); b.innerHTML = h; b.setAttribute('aria-label', 'E-Mail kopieren'); }, 1400); }
-function ctHeadWide(){ return '<th class="cmail">E-Mail</th><th class="ctel">Telefon</th>'; }
+function ctHeadWide(){ return '<th class="cct">Kontakt</th>'; }
 function ctCellsWide(l){
   var m = String(l.email || '').trim(), t = String(l.phone || '').trim();
-  return '<td class="cmail">'+(m ? mailCopy(m) : '<span class="dim">–</span>')+'</td>'
-    + '<td class="ctel">'+(t ? '<a href="tel:'+esc(t.replace(/[^\d+]/g, ''))+'" data-stop>'+esc(t)+'</a>' : '<span class="dim">–</span>')+'</td>';
+  return '<td class="cct">'+(m ? mailCopy(m) : '')+(t ? '<a href="tel:'+esc(t.replace(/[^\d+]/g, ''))+'" data-stop>'+esc(t)+'</a>' : '')+(m || t ? '' : '<span class="dim">–</span>')+'</td>';
 }
 function whenCell(l, late){
   var age = Date.now() - l.createdAt;

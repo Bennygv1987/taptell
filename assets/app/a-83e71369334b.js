@@ -3010,16 +3010,16 @@ function viewHome(){
   rows.forEach(function(l){ var k = fKind(getF(l.funnelId)); cnt.all++; cnt[k]++; });
   var tab = S.htab || 'all';
   var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l))) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var sid = isFb(l) ? fbSt(l) : l.status, s = stList(l).filter(function(x){ return x[0] === sid; })[0]; return '<span class="hst s-'+esc(sid)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
-  var sub = function(l){ var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && x.type !== 'upload' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ var r = rateOf(x); return r ? starsHtml(r, 'sm') : esc(x.value); }).join(' · '); return f; };
+  var sub = function(l){ if(!isFb(l)) return esc(leadInterest(l).join(' · ')); var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && x.type !== 'upload' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ var r = rateOf(x); return r ? starsHtml(r, 'sm') : esc(x.value); }).join(' · '); return f; };
   h += '<section class="hrow'+(hasDue ? '' : ' one')+'"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Anfragen')+'</button></div>'
     + '<div class="htabs" role="tablist"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || cnt[t[0]]; }).map(function(t){ return '<button role="tab" class="'+(tab===t[0]?'on':'')+'" data-a="homeT" data-v="'+t[0]+'">'+t[1]+'<span>'+cnt[t[0]]+'</span></button>'; }).join('')+'</div>';
   var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier.</span></div>';
-  else { LS_CACHE = {}; var hSc = shown.some(function(l){ return !isFb(l); }), hBw = shown.some(isBw), hLd = shown.some(function(l){ return !isFb(l) && !isBw(l); }), hVal = shown.some(function(l){ return +l.total > 0; }), hWho = hasTeam(shown);
-    h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">'+(hBw && hLd ? 'Scoring' : hBw ? 'Bewerber-Score' : 'Anfragen-Score')+'</th>' : '')+(hWho ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
+  else { LS_CACHE = {}; var hSc = shown.some(function(l){ return !isFb(l); }), hBw = shown.some(isBw), hLd = shown.some(function(l){ return !isFb(l) && !isBw(l); }), hVal = shown.some(function(l){ return +l.total > 0; }), hWho = hasTeam(shown), hMulti = inMulti(shown);
+    h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Name</th>'+ctHeadWide()+'<th class="hm cans">Interesse</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">'+(hBw && hLd ? 'Scoring' : hBw ? 'Bewerber-Score' : 'Anfragen-Score')+'</th>' : '')+(hWho ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
     + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); var lv = fxOn('live') && LIVE_NEW[l.id] && now - LIVE_NEW[l.id] < 12000; return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since || lv ? ' class="'+(l.createdAt > since ? 'nw' : '')+(lv ? ' lvin' : '')+'"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(leadSub(l))+'</small></div></div></td>'
       + ctCellsWide(l)
-      + '<td class="hm cans"><span class="csum">'+(sub(l) || '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName || '')+'</small></td>'
+      + inCell(l, sub(l), hMulti)
       + (hVal ? '<td class="cval r">'+(+l.total > 0 ? fmtMoney(l.total) : '<span class="dim">–</span>')+'</td>' : '')
       + (hSc ? '<td class="csc">'+scoreBar(anyScore(l))+'</td>' : '')
       + (hWho ? '<td class="cwho">'+asPick(l)+'</td>' : '')+'<td class="cwhen">'+whenCell(l, late)+'</td><td class="cst">'+stPick(l, isFb(l) ? fbSt(l) : null)+'</td></tr>'; }).join('')
@@ -3355,15 +3355,47 @@ function duplicateFunnel(f){
   db.funnels.unshift(c); save(); render(); toast('Funnel dupliziert');
 }
 
+/* ================= Interesse =================
+   Listen zeigen statt der ersten Antworten die ein bis zwei, die vor dem Anruf zählen („Eiche massiv · 6 Personen“).
+   Im Editor markierbar: props.inList je Frage. Ohne Markierung ordnet TapTell die Antworten nach Thema (Reihenfolge = Rang). */
+var IN_MAX = 2;
+var IN_NO = /plz|postleit|\b(ort|stadt|wohnort|adresse|stra(ss|ß)e)\b|kommentar|nachricht|kontaktwunsch|aufmerksam|erfahren über|erreich/i;
+var IN_TOP = {
+  anfrage:[/termin/i, /produkt|modell|leistung|material|interess|thema|projekt|anliegen|wunsch|ziel|erreichen|form|geb(ä|ae)ude|haus|raum|angebot|behandlung/i, /gr(ö|oe)(ß|ss)e|fl(ä|ae)che|menge|anzahl|personen|verbrauch|budget|wie viele|l(ä|ae)nge|breite/i, /wann|zeitraum|start|beginn|losgehen/i],
+  bewerbung:[/stelle|position|t(ä|ae)tigkeit|beruf|bereich|job/i, /ausbildung|qualifikation|abschluss|gelernt/i, /erfahrung/i, /wann|start|beginn|eintritt/i, /f(ü|ue)hrerschein/i]
+};
+/* Fragen, die sich in der Liste zeigen lassen; Kontaktdaten stehen in einer eigenen Spalte */
+function inCan(type, p, key){ return ['choice', 'slider', 'calendar', 'input'].indexOf(type) >= 0 && !(type === 'input' && (p.inputType === 'email' || p.inputType === 'tel' || /name/i.test(key || ''))); }
+function inMarked(f){ var m = {}; ((f && f.pages) || []).forEach(function(pg){ (pg.blocks || []).forEach(function(b){ if((b.props || {}).inList) m[FP.keyOf(b)] = 1; }); }); return m; }
+/* Zahl, Ja oder Nein sagt ohne die Frage nichts */
+function inTxt(x){
+  var v = String(x.value).trim(), l = String(x.label || '').replace(/[?:*]+\s*$/, '').trim();
+  return /^([\d.,]+|ja|nein|vielleicht|egal)$/i.test(v) && l && l !== v ? l + ': ' + v : v;
+}
+function leadInterest(l){
+  var fs = (l.fields || []).filter(function(x){ return x.value && inCan(x.type, x, x.key); }), mk = inMarked(getF(l.funnelId)), pick = fs.filter(function(x){ return mk[x.key]; });
+  if(!pick.length){
+    var top = IN_TOP[leadKind(l) === 'bewerbung' ? 'bewerbung' : 'anfrage'], used = {};
+    fs = fs.filter(function(x){ return !IN_NO.test(x.key + ' ' + x.label) && x.inputType !== 'textarea'; });
+    top.forEach(function(re, i){ var hit = fs.filter(function(x){ return used[x.key] == null && (re.test(x.key + ' ' + x.label) || (!i && x.type === 'calendar')); })[0]; if(hit) used[hit.key] = i; });
+    /* danach übrige Auswahlfragen in der Reihenfolge des Funnels */
+    var rank = function(x){ return used[x.key] != null ? used[x.key] : (/^(ja|nein)$/i.test(x.value) ? 40 : x.type === 'choice' ? 20 : 30); };
+    pick = fs.map(function(x, i){ return [rank(x), i, x]; }).sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; }).map(function(x){ return x[2]; });
+  }
+  return pick.slice(0, IN_MAX).map(inTxt);
+}
+/* Suche geht weiter über alle Antworten, nicht nur über die gezeigten */
+function leadAll(l){ return (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'image'; }).map(function(x){ return x.value; }).join(' '); }
+/* Funnel-Name nur, wenn er etwas unterscheidet */
+function inMulti(ls){ var a = ls[0] && ls[0].funnelId; return ls.some(function(l){ return l.funnelId !== a; }); }
+function inCell(l, html, multi){ return '<td class="hm cans"><span class="csum">'+(html || '<span class="dim">–</span>')+'</span>'+(multi ? '<small class="cfn">'+esc(l.funnelName || '')+'</small>' : '')+'</td>'; }
 /* ---------- views: contacts ---------- */
 function leadRate(l){ var r = null; (l.fields || []).some(function(x){ r = rateOf(x); return !!r; }); return r; }
-/* Kurzfassung der Antworten (ohne Kontaktfelder und Bewertung) für die Liste */
-function leadSum(l){ return (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.type !== 'rating' && x.type !== 'image' && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || '') && x.value; }).slice(0, 2).map(function(x){ return String(x.value); }).join(' · '); }
 function kindLeads(){ var k = S.cf.kind || 'all'; return scopedLeads().filter(function(l){ var lk = leadKind(l); return isCt(l) && (k === 'all' || lk === k); }); }
 function filteredLeads(){
   var q = S.cf.q.toLowerCase();
   var code = S.cf.code || 'all';
-  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadSum(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewContacts(){
   var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length, now = Date.now();
@@ -3372,7 +3404,7 @@ function viewContacts(){
   var kc = {all:VL.length, anfrage:0, feedback:0, bericht:0, bewerbung:0}; VL.forEach(function(l){ kc[leadKind(l)]++; });
   var rates = KL.map(leadRate).filter(Boolean), avg = rates.length ? rates.reduce(function(a, r){ return a + r.v / r.max * 5; }, 0) / rates.length : 0;
   var showRate = ls.some(function(l){ return leadRate(l); }), showSc = ls.some(function(l){ return !isFb(l); }), showVal = ls.some(function(l){ return +l.total > 0; });
-  LS_CACHE = {}; var showWho = hasTeam(ls);
+  LS_CACHE = {}; var showWho = hasTeam(ls), multi = inMulti(ls);
   var wait = KL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
@@ -3397,15 +3429,15 @@ function viewContacts(){
   if(S.cf.status === 'verloren') h += lostSum(ls);
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Anfragen')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Kontakt</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Anfragen-Score</th>':'')+''+(showWho ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll ccq"><table class="htable ctab"><thead><tr><th class="cb"><input type="checkbox" class="cbx" data-a="callsel" aria-label="Alle auswählen"'+(nSel && nSel===ls.length?' checked':'')+'></th><th>Name</th>'+(showRate?'<th class="crate">Bewertung</th>':'')+ctHeadWide()+'<th class="hm cans">Interesse</th>'+(showVal?'<th class="cval r">Wert</th>':'')+(showSc?'<th class="csc">Anfragen-Score</th>':'')+''+(showWho ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
-      var r = leadRate(l), sum = leadSum(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
+      var r = leadRate(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
       var lv = fxOn('live') && LIVE_NEW[l.id] && Date.now() - LIVE_NEW[l.id] < 12000;
       h += '<tr data-a="lead" data-id="'+l.id+'"'+(S.csel[l.id]||r||lv?' class="'+(S.csel[l.id]?'sel ':'')+(r?'hr ':'')+(lv?'lvin':'')+'"':'')+'><td class="cb" data-stop><input type="checkbox" class="cbx" data-a="csel" data-id="'+l.id+'" aria-label="Auswählen"'+(S.csel[l.id]?' checked':'')+'></td>'
         + '<td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+(l.demo?' <span class="tag">Demo</span>':'')+(l.test?' <span class="tag a">Test</span>':'')+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(leadSub(l))+'</small>'+(r ? '<small class="mr">'+starsHtml(r, 'sm')+'</small>' : '')+'</div></div></td>'
         + (showRate ? '<td class="crate">'+(r ? starsHtml(r, 'sm')+(r.txt ? '<small class="rtx">'+esc(r.txt)+'</small>' : '') : '<span class="dim">–</span>')+'</td>' : '')
         + ctCellsWide(l)
-        + '<td class="hm cans"><span class="csum">'+(sum ? esc(sum) : '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName||'')+'</small></td>'
+        + inCell(l, esc(leadInterest(l).join(' · ')), multi)
         + (showVal ? '<td class="cval r">'+(+l.total > 0 ? FP.money(l.total) : '<span class="dim">–</span>')+'</td>' : '')
         + (showSc ? '<td class="csc">'+scoreBar(leadScore(l))+'</td>' : '')
         + (showWho ? '<td class="cwho">'+asPick(l)+'</td>' : '')
@@ -3874,15 +3906,14 @@ function setLeadSt(l, v, btn){
   if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); stFx(nb, v); if(v === 'verloren') setTimeout(function(){ lostMenu(l, nb); }, 0); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
 }
 
-/* Breite Tabellen: E-Mail und Telefon als eigene Spalten, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
+/* Breite Tabellen: E-Mail und darunter Telefon in der Spalte „Kontakt“, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
 /* E-Mail als Text mit Kopieren-Knopf statt mailto-Link: ein Klick daneben soll kein Mailprogramm öffnen */
 function mailCopy(m){ return '<span class="mcp"><span class="mct" title="'+esc(m)+'">'+esc(m)+'</span><button type="button" class="mcb" data-cpy="'+esc(m)+'" title="E-Mail kopieren" aria-label="E-Mail kopieren">'+I('copy', 13)+'</button></span>'; }
 function mailCopied(b){ var h = b.innerHTML; b.classList.add('ok'); b.innerHTML = I('check', 13); b.setAttribute('aria-label', 'Kopiert'); clearTimeout(b._t); b._t = setTimeout(function(){ b.classList.remove('ok'); b.innerHTML = h; b.setAttribute('aria-label', 'E-Mail kopieren'); }, 1400); }
-function ctHeadWide(){ return '<th class="cmail">E-Mail</th><th class="ctel">Telefon</th>'; }
+function ctHeadWide(){ return '<th class="cct">Kontakt</th>'; }
 function ctCellsWide(l){
   var m = String(l.email || '').trim(), t = String(l.phone || '').trim();
-  return '<td class="cmail">'+(m ? mailCopy(m) : '<span class="dim">–</span>')+'</td>'
-    + '<td class="ctel">'+(t ? '<a href="tel:'+esc(t.replace(/[^\d+]/g, ''))+'" data-stop>'+esc(t)+'</a>' : '<span class="dim">–</span>')+'</td>';
+  return '<td class="cct">'+(m ? mailCopy(m) : '')+(t ? '<a href="tel:'+esc(t.replace(/[^\d+]/g, ''))+'" data-stop>'+esc(t)+'</a>' : '')+(m || t ? '' : '<span class="dim">–</span>')+'</td>';
 }
 function whenCell(l, late){
   var age = Date.now() - l.createdAt;
@@ -4290,17 +4321,15 @@ function isCtF(f){ var k = fKind(f); return k !== 'feedback' && k !== 'bewerbung
 function bwNew(){ return {status:'all', funnel:'all', q:''}; }
 /* Lebenslauf und andere Dateien: Upload-Felder mit Inhalt */
 function bwFiles(l){ return (l.fields || []).filter(function(x){ return x.type === 'upload' && x.value; }); }
-/* Kurzprofil: bis zu drei Antworten ohne Kontaktfelder und Dateien */
-function bwTags(l){ return (l.fields || []).filter(function(x){ return ['signature','checkbox','rating','image','upload'].indexOf(x.type) < 0 && x.inputType !== 'email' && x.inputType !== 'tel' && !/name/i.test(x.key || '') && x.value; }).slice(0, 3).map(function(x){ return String(x.value); }); }
 function bwAll(){ return scopedLeads().filter(isBw); }
 function filteredBw(){
   if(!S.bw) S.bw = bwNew();
   var q = S.bw.q.toLowerCase();
-  return bwAll().filter(function(l){ return (S.bw.funnel === 'all' || l.funnelId === S.bw.funnel) && (S.bw.status === 'all' || l.status === S.bw.status) && (!q || [l.name, l.email, l.phone, l.funnelName, bwTags(l).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return bwAll().filter(function(l){ return (S.bw.funnel === 'all' || l.funnelId === S.bw.funnel) && (S.bw.status === 'all' || l.status === S.bw.status) && (!q || [l.name, l.email, l.phone, l.funnelName, leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewBewerber(){
   if(!S.bw) S.bw = bwNew();
-  var ls = filteredBw(), AL = bwAll(), now = Date.now();
+  var ls = filteredBw(), multi = inMulti(ls), AL = bwAll(), now = Date.now();
   var ST = stScope(AL, BW_ST), counts = {}; ST.forEach(function(s){ counts[s[0]] = AL.filter(function(l){ return l.status === s[0]; }).length; });
   var wait = AL.filter(function(l){ return l.status === 'neu' && now - l.createdAt > 864e5; }).length;
   var d7 = AL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = AL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
@@ -4318,15 +4347,15 @@ function viewBewerber(){
     + '<label class="search">'+I('search')+'<input id="bwq" placeholder="Name, Telefon, Antwort …" value="'+esc(S.bw.q)+'"></label></div>';
   if(!ls.length) h += '<div class="hempty">'+I('userPlus', 22)+'<b>'+(AL.length ? 'Nichts gefunden' : 'Noch keine Bewerbungen')+'</b><span>'+(AL.length ? 'Für diese Auswahl gibt es keine Bewerbungen. Probier einen anderen Filter.' : 'Stell bei einem Funnel unter „Funnel“ die Art auf „Bewerbungen“. Eingänge landen dann hier.')+'</span></div>';
   else {
-    h += '<div class="hscroll"><table class="htable ctab"><thead><tr><th>Bewerber</th><th class="hm cans">Kurzprofil</th><th class="hm">Lebenslauf</th><th class="csc">Bewerber-Score</th><th class="corg">Herkunft</th>'+(hasTeam(ls) ? '<th class="cwho">Zuständig</th>' : '')+'<th>Status</th></tr></thead><tbody>';
+    h += '<div class="hscroll ccq"><table class="htable ctab bwt"><thead><tr><th>Name</th>'+ctHeadWide()+'<th class="hm cans">Kurzprofil</th><th class="hm">Lebenslauf</th><th class="csc">Bewerber-Score</th><th class="corg">Herkunft</th>'+(hasTeam(ls) ? '<th class="cwho">Zuständig</th>' : '')+'<th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>';
     ls.forEach(function(l){
-      var tags = bwTags(l), fl = bwFiles(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
-      h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(leadSub(l, true))+'</small></div></div></td>'
-        + '<td class="hm cans">'+(tags.length ? '<span class="bwtags">'+tags.map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('')+'</span>' : '<span class="dim">–</span>')+'</td>'
+      var tags = leadInterest(l), fl = bwFiles(l), age = now - l.createdAt, late = l.status === 'neu' && age > 864e5;
+      h += '<tr data-a="lead" data-id="'+l.id+'"><td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+(l.demo ? ' <span class="tag">Demo</span>' : '')+(l.test ? ' <span class="tag a">Test</span>' : '')+readMark(l)+'</b><small class="em">'+esc(leadSub(l, true))+'</small></div></div></td>'+ctCellsWide(l)
+        + inCell(l, esc(tags.join(' · ')), multi)
         + '<td class="hm">'+(fl.length ? (fl[0].file ? '<button type="button" class="bwcv" data-a="lfile" data-p="'+esc(fl[0].file)+'" title="'+esc(fl[0].value)+' öffnen">' : '<span class="bwcv" title="'+esc(fl[0].value)+'">')+(fl[0].image ? '<i style="background-image:url(&quot;'+fl[0].image+'&quot;)"></i>' : I('clip', 13))+'<span>'+esc(fl[0].value)+'</span>'+(fl[0].file ? '</button>' : '</span>') : '<span class="dim">–</span>')+'</td>'
         + '<td class="csc">'+scoreBar(bwScore(l))+'</td>'
         + '<td class="corg">'+srcChip(l)+'</td>'+(hasTeam(ls) ? '<td class="cwho">'+asPick(l)+'</td>' : '')
-        + '<td>'+stPick(l)+'<small class="hwhen'+(late ? ' late' : '')+'">'+(late ? 'wartet '+Math.floor(age / 36e5)+' Std.' : fmtRel(l.createdAt))+'</small></td></tr>';
+        + '<td class="cwhen">'+whenCell(l, late)+'</td><td class="cst">'+stPick(l)+'</td></tr>';
     });
     h += '</tbody></table></div>';
   }
@@ -5550,6 +5579,8 @@ function rgDays(daily){
 var AR_TX = function(p){ return p.textSide !== 'none'; };
 var TL_ICONS = [['check','Haken'],['shield','Schild'],['star','Stern'],['heart','Herz'],['thumb','Daumen'],['user','Person'],['users','Team'],['clock','Uhr'],['calendar','Kalender'],['euro','Euro'],['truck','Lieferung'],['hammer','Handwerk'],['wrench','Werkzeug'],['tree','Baum'],['leaf','Blatt'],['home','Haus'],['map','Standort'],['phone','Telefon'],['key','Schlüssel'],['gift','Geschenk']];
 var TL_NOW = [['','Schritt 2'],['none','Ohne Status (reiner Ablauf)'],['1','Schritt 1'],['3','Schritt 3'],['4','Schritt 4'],['5','Schritt 5'],['6','Schritt 6'],['all','Alles erledigt']];
+/* Antwort in den Listen unter „Interesse“ bzw. „Kurzprofil“ zeigen (12-interesse.js) */
+function IN_ON(p){ var b = selBlock(); return fKind(F()) !== 'feedback' && !!b && inCan(b.type, p, FP.keyOf(b)); }
 function FOLD_ON(p){ return !!p.fold && !p.required; }
 var FIELDS = {
   heading:[['text','textarea','Text','Für einzelne Textfarben: Text im Handy doppelklicken, Wörter markieren und die Schriftfarbe wählen. **fett** · *kursiv* · ++unterstrichen++ · __Hervorhebung__ · ==Akzentfarbe== · [[Marker]] · {{name}}'],['hl','select','Stil der Hervorhebung',[['','Wie im Design-Tab']].concat(FP.HL_STYLES)],['hlColor','color','Farbe der Hervorhebung'],['level','seg','Größe',[[1,'H1'],[2,'H2'],[3,'H3']]],['row2','row',[['size','num','Schriftgröße (px)'],['lh','lh','Zeilenhöhe']]]],
@@ -5621,16 +5652,16 @@ var FIELDS = {
     ['chipIcon','toggle','Icons zeigen',null,function(p){ return p.layout==='chips'; },true],
     ['chipGrad','toggle','Leichter Verlauf',null,function(p){ return p.layout==='chips'; }],
     ['chipSize','range','Größe',[11,24,1,'px',15],function(p){ return p.layout==='chips'; }],['chipRad','range','Rundung',[0,30,1,'px',30],function(p){ return p.layout==='chips'; }],
-    ['_cn','note','Farben pro Chip: bei der Antwort auf das Zahnrad klicken. Icons ebenfalls dort.',null,function(p){ return p.layout==='chips'; }],['cols','seg','Spalten',[[2,'2'],[3,'3']],function(p){ return p.layout==='grid'; }],['ratio','select','Bildformat',[['','4:3 (Standard)'],['1:1','1:1 Quadrat'],['16:9','16:9 Breit'],['3:4','3:4 Hochformat']],function(p){ return p.layout==='image'; }],['colsD','seg','Pro Reihe auf Desktop',[[0,'Wie mobil'],[3,'3'],[4,'4']],function(p){ return p.layout==='image' || p.layout==='grid'; }],['colsD','seg','Spalten auf Desktop',[[0,'1'],[2,'2']],function(p){ return p.layout==='checklist'; }],['faceEnds','toggle','Text nur links und rechts zeigen',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat' && p.faceNoText; }],['row2','row',[['minLabel','text','Label links'],['maxLabel','text','Label rechts']],null,function(p){ return p.layout==='scale' && (p.faceStyle!=='flat' || (p.faceNoText && p.faceEnds)); }],['options','options','Antworten'],['optAlign','seg','Text der Antworten',[['','Standard'],['left','Links'],['center','Mitte']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0; }],['optFw','seg','Titel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700'],[800,'800']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0; }],['optSubFw','seg','Untertitel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0 && (p.options||[]).some(function(o){ return o.sub; }); }],['multi','toggle','Mehrfachauswahl'],['maxSelect','num','Max. Auswahl (optional)',null,function(p){ return p.multi; }],['autoNext','toggle','Automatisch weiter bei Auswahl',null,function(p){ return !p.multi; }],['required','toggle','Pflichtfeld'],['showPrices','toggle','Preise bei den Antworten zeigen','Aus: Preise zählen trotzdem für Endpreis, Angebot und Anfrage – sie sind nur für den Besucher unsichtbar.'],['key','key','Feld-Schlüssel']],
+    ['_cn','note','Farben pro Chip: bei der Antwort auf das Zahnrad klicken. Icons ebenfalls dort.',null,function(p){ return p.layout==='chips'; }],['cols','seg','Spalten',[[2,'2'],[3,'3']],function(p){ return p.layout==='grid'; }],['ratio','select','Bildformat',[['','4:3 (Standard)'],['1:1','1:1 Quadrat'],['16:9','16:9 Breit'],['3:4','3:4 Hochformat']],function(p){ return p.layout==='image'; }],['colsD','seg','Pro Reihe auf Desktop',[[0,'Wie mobil'],[3,'3'],[4,'4']],function(p){ return p.layout==='image' || p.layout==='grid'; }],['colsD','seg','Spalten auf Desktop',[[0,'1'],[2,'2']],function(p){ return p.layout==='checklist'; }],['faceEnds','toggle','Text nur links und rechts zeigen',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat' && p.faceNoText; }],['row2','row',[['minLabel','text','Label links'],['maxLabel','text','Label rechts']],null,function(p){ return p.layout==='scale' && (p.faceStyle!=='flat' || (p.faceNoText && p.faceEnds)); }],['options','options','Antworten'],['optAlign','seg','Text der Antworten',[['','Standard'],['left','Links'],['center','Mitte']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0; }],['optFw','seg','Titel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700'],[800,'800']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0; }],['optSubFw','seg','Untertitel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0 && (p.options||[]).some(function(o){ return o.sub; }); }],['multi','toggle','Mehrfachauswahl'],['maxSelect','num','Max. Auswahl (optional)',null,function(p){ return p.multi; }],['autoNext','toggle','Automatisch weiter bei Auswahl',null,function(p){ return !p.multi; }],['required','toggle','Pflichtfeld'],['showPrices','toggle','Preise bei den Antworten zeigen','Aus: Preise zählen trotzdem für Endpreis, Angebot und Anfrage – sie sind nur für den Besucher unsichtbar.'],['inList','toggle','In der Liste zeigen','Steht bei Anfragen unter „Interesse“, bei Bewerbern im Kurzprofil. Höchstens zwei Fragen, ohne Markierung wählt TapTell selbst.',IN_ON],['key','key','Feld-Schlüssel']],
   input:[['label','text','Label'],['placeholder','text','Platzhalter'],['emoji','text','Emoji im Feld (optional)','z. B. ✉️ oder 📞 – ersetzt das Standard-Icon.'],['inputType','select','Feldtyp',[['text','Text'],['email','E-Mail'],['tel','Telefon'],['number','Zahl'],['date','Datum'],['textarea','Mehrzeilig']]],['isQuantity','toggle','Als Menge für Preisberechnung','Preise „pro Einheit“ werden mit diesem Wert multipliziert. Mehrere Mengenfelder werden miteinander multipliziert (z. B. Länge × Breite).',function(p){ return p.inputType==='number'; }],['row3','row',[['qtyFactor','num','Umrechnung ×'],['def','num','Wert, falls leer'],['unit','text','Einheit']],null,function(p){ return p.inputType==='number' && p.isQuantity; }],['rows','num','Zeilen (Höhe)',null,function(p){ return p.inputType==='textarea'; }],['required','toggle','Pflichtfeld'],
     ['fold','toggle','Zugeklappt starten','Zeigt erst nur eine kleine Zeile. Beim Antippen klappt das Feld auf.',function(p){ return !p.required; }],
     ['foldText','text','Text der Zeile','Leer = „… hinzufügen“',FOLD_ON],['foldHint','text','Zusatz dahinter (optional)',null,FOLD_ON],
     ['foldStyle','seg','Darstellung',[['','Schlicht'],['pill','Pille'],['row','Rahmen'],['dash','Gestrichelt']],FOLD_ON],['foldIcon','seg','Plus-Zeichen',[['','Im Kreis'],['plain','Schlicht'],['none','Ohne']],FOLD_ON],
     ['foldSize','range','Schriftgröße der Zeile',[11,20,1,'px',14],FOLD_ON],['foldRad','range','Abrundung der Zeile',[0,40,1,'px',function(){ var b = selBlock(); return b && b.props.foldStyle === 'pill' ? 40 : 14; }],function(p){ return FOLD_ON(p) && !!p.foldStyle; }],['foldColor','color','Farbe der Zeile (leer = Akzentfarbe)',null,FOLD_ON],
-    ['key','key','Feld-Schlüssel']],
-  slider:[['label','text','Label'],['row3','row',[['min','num','Min'],['max','num','Max'],['step','num','Schritt']]],['row2','row',[['def','num','Startwert'],['unit','text','Einheit']]],['isQuantity','toggle','Als Menge für Preisberechnung','Preise „pro Einheit“ (z. B. €/m²) werden mit diesem Wert multipliziert.'],['key','key','Feld-Schlüssel']],
+    ['inList','toggle','In der Liste zeigen','Steht bei Anfragen unter „Interesse“, bei Bewerbern im Kurzprofil. Höchstens zwei Fragen, ohne Markierung wählt TapTell selbst.',IN_ON],['key','key','Feld-Schlüssel']],
+  slider:[['label','text','Label'],['row3','row',[['min','num','Min'],['max','num','Max'],['step','num','Schritt']]],['row2','row',[['def','num','Startwert'],['unit','text','Einheit']]],['isQuantity','toggle','Als Menge für Preisberechnung','Preise „pro Einheit“ (z. B. €/m²) werden mit diesem Wert multipliziert.'],['inList','toggle','In der Liste zeigen','Steht bei Anfragen unter „Interesse“, bei Bewerbern im Kurzprofil. Höchstens zwei Fragen, ohne Markierung wählt TapTell selbst.',IN_ON],['key','key','Feld-Schlüssel']],
   rating:[['label','text','Frage'],['style','select','Darstellung',[['stars','Sterne'],['faces','Smileys flach mit Text'],['emoji','Emoji-Skala (Kacheln)'],['slider','Slider mit wechselndem Emoji'],['pill','Smiley-Pille zum Ziehen'],['nps','NPS 0–10']]],['max','range','Anzahl Sterne',[3,10,1],function(p){ return !p.style || p.style==='stars'; }],['max','range','Stufen',[2,7,1],function(p){ return p.style==='emoji' && !String(p.emojis||'').trim(); }],['max','range','Stufen',[2,7,1],function(p){ return p.style==='faces' || p.style==='pill'; }],['faceNoText','toggle','Text ausblenden (nur Smileys)',null,function(p){ return p.style==='faces'; }],['pillText','seg','Text unter der Pille',[['','Wechselnd'],['ends','Nur links/rechts'],['none','Keiner']],function(p){ return p.style==='pill'; }],['note','note','Wechselnd: Unter dem Smiley steht passend zur Stufe z. B. „Okay“ oder „Super“. Keiner: Unter der Pille steht gar nichts.',null,function(p){ return p.style==='pill'; }],['faceBare','toggle','Ohne Hintergrund',null,function(p){ return p.style==='faces'; }],['faceLabels','strings','Texte unter den Smileys','Leer lassen für: Sehr schlecht, Schlecht, Okay, Gut, Super.',function(p){ return p.style==='faces' && !p.faceNoText; }],['faceLabels','strings','Eigene Texte unter dem Smiley','Leer lassen für: Sehr schlecht, Schlecht, Okay, Gut, Super.',function(p){ return p.style==='pill' && pillMode(p)===''; }],['max','range','Skala bis',[3,10,1],function(p){ return p.style==='slider'; }],['emojis','emojis','Eigene Emojis',null,function(p){ return p.style==='emoji' || p.style==='slider'; }],['showValue','toggle','Zahl anzeigen',null,function(p){ return p.style==='slider'; }],['faceEnds','toggle','Text nur links und rechts zeigen',null,function(p){ return p.style==='faces' && p.faceNoText; }],['row2','row',[['minLabel','text','Label links'],['maxLabel','text','Label rechts']],null,function(p){ return p.style==='pill' ? pillMode(p)!=='none' : (p.style!=='faces' || (p.faceNoText && p.faceEnds)); }],['autoNext','toggle','Automatisch weiter'],['routes','routes','Weiterleitung nach Bewertung'],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel']],
-  calendar:[['label','text','Label'],['calStyle','seg','Ansicht',[['','Monatskalender'],['strip','Tagesleiste']]],['row2','row',[['dur','text','Dauer (optional)'],['where','text','Ort (optional)']]],['row2','row',[['days','num','Buchbare Tage'],['offset','num','Frühestens in … Tagen']]],['excludeDays','days','Geschlossen an'],['slots','strings','Uhrzeiten'],['noHolidays','toggle','Feiertage ausschließen','Bundesweite Feiertage wie Ostern oder Weihnachten sind nicht buchbar.',null,true],['blocked','strings','Gesperrte Tage (z. B. 2026-12-24)'],['required','toggle','Pflichtfeld'],['key','key','Feld-Schlüssel'],
+  calendar:[['label','text','Label'],['calStyle','seg','Ansicht',[['','Monatskalender'],['strip','Tagesleiste']]],['row2','row',[['dur','text','Dauer (optional)'],['where','text','Ort (optional)']]],['row2','row',[['days','num','Buchbare Tage'],['offset','num','Frühestens in … Tagen']]],['excludeDays','days','Geschlossen an'],['slots','strings','Uhrzeiten'],['noHolidays','toggle','Feiertage ausschließen','Bundesweite Feiertage wie Ostern oder Weihnachten sind nicht buchbar.',null,true],['blocked','strings','Gesperrte Tage (z. B. 2026-12-24)'],['required','toggle','Pflichtfeld'],['inList','toggle','In der Liste zeigen','Steht bei Anfragen unter „Interesse“, bei Bewerbern im Kurzprofil. Höchstens zwei Fragen, ohne Markierung wählt TapTell selbst.',IN_ON],['key','key','Feld-Schlüssel'],
     ['_g','sec','Gestaltung',null,function(p){ return p.calStyle !== 'strip'; }],
     ['row2','row',[['calAcc','color','Farbe der Kreise'],['calAccText','color','Text auf Farbe']],null,function(p){ return p.calStyle !== 'strip'; }],
     ['calShape','seg','Form',[['','Kreis'],['rounded','Abgerundet'],['square','Eckig'],['pill','Pillen']],function(p){ return p.calStyle !== 'strip'; }],
