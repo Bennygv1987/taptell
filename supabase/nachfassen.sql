@@ -41,12 +41,17 @@ language sql immutable set search_path = public as $$
 $$;
 
 -- Gültige Einstellung eines Funnels, null = aus. Feedback wird nie nachgefasst, über die Kundeneinstellung nur freigeschaltete Funnels.
+-- Hauptschalter je Kunde (clients.data.followUse, Standard aus): ohne ihn keine Mails und keine Erinnerungen, auch bei eigener Einstellung im Funnel
+create or replace function public.follow_ui(f public.funnels) returns boolean
+language sql stable security definer set search_path = public as $$
+  select f.client_id is null or exists (select 1 from clients c where c.id = f.client_id and c.data->>'followUse' = 'true')
+$$;
 create or replace function public.follow_cfg(f public.funnels) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare o jsonb := f.settings#>'{automation,follow}'; c jsonb;
 begin
   if f.id is null or f.deleted_at is not null or lead_link_feedback(f) then return null; end if;
-  if o->>'mode' = 'off' then return null; end if;
+  if o->>'mode' = 'off' or not follow_ui(f) then return null; end if;
   if o->>'mode' = 'own' then
     return case when o->>'on' = 'true' then o || jsonb_build_object('key', 'f:' || f.id) end;
   end if;
@@ -198,6 +203,7 @@ begin
   if not found then return jsonb_build_object('gone', true); end if;
   select * into f from funnels where id = l.funnel_id;
   if lead_link_feedback(f) then raise exception 'Nicht für Feedback'; end if;
+  if not follow_ui(f) then raise exception 'Nachfassen ist aus'; end if;
   cfg := coalesce(follow_cfg(f), '{}'::jsonb);
   if coalesce(nullif(l.status, ''), 'neu') not in ('neu', 'kontaktiert', 'angebot') then raise exception 'Schon abgeschlossen'; end if;
   d := (now() at time zone 'Europe/Berlin')::date + least(60, greatest(1, coalesce(p_days, nullif(follow_days(cfg, l.status), 0), 3)));
@@ -237,7 +243,7 @@ begin
   );
 end $$;
 
-revoke all on function public.follow_num(text, int, int, int), public.follow_cfg(public.funnels), public.follow_days(jsonb, text), public.lead_stage(), public.lead_stages(public.funnels),
+revoke all on function public.follow_num(text, int, int, int), public.follow_cfg(public.funnels), public.follow_ui(public.funnels), public.follow_days(jsonb, text), public.lead_stage(), public.lead_stages(public.funnels),
   public.follow_claim(timestamptz), public.follow_release(text, text[], timestamptz), public.lead_note_add(text, text), public.kick_follow() from public, anon, authenticated;
 grant execute on function public.follow_claim(timestamptz), public.follow_release(text, text[], timestamptz) to service_role;
 revoke all on function public.lead_link_note(text, text), public.lead_link_later(text, int, boolean), public.lead_link_reason(text, text) from public;

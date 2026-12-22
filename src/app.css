@@ -1445,6 +1445,7 @@ html.fdragging,html.fdragging *{cursor:grabbing!important;-webkit-user-select:no
 .hanim.hin .hk .kpr i{transition:transform 700ms var(--ease-out) calc(var(--d,0ms) + 120ms)}
 .v3.set{max-width:980px}
 .hrow{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;margin-bottom:16px}
+.hrow.one{grid-template-columns:minmax(0,1fr)}
 .v3 .card{border-radius:var(--r-xl)}
 .hch{display:flex;align-items:center;gap:10px;padding:18px 20px 0}
 .hch h2{margin:0;font-size:var(--fs-16);font-weight:650;letter-spacing:-.01em}

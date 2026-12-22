@@ -1,6 +1,10 @@
 /* ================= Nachfassen: TapTell fragt per Mail nach dem Stand offener Anfragen =================
    Je Kunde in clients.data.follow, je Funnel in settings.automation.follow (mode client/off/own). Standardmäßig aus.
    Was fällig ist, entscheidet supabase/nachfassen.sql, Mail und Vorschau kommen aus TTMail.followMail. */
+/* Hauptschalter je Kunde (c.data.followUse, Standard aus): ohne ihn keine Mails, kein „Heute dran“, keine Erinnerungen. Eigene Funnels ohne Kunden haben es immer.
+   Gleiche Regel wie follow_ui in supabase/nachfassen.sql. Status, Grund und Verlauf hängen nicht daran. */
+function fuClient(c){ return !c || !!(c.data || {}).followUse; }
+function fuOn(l){ return fuClient(leadClient(l)); }
 var FO_DAYS = [[0,'Nicht nachfragen'],[1,'nach 1 Tag'],[2,'nach 2 Tagen'],[3,'nach 3 Tagen'],[4,'nach 4 Tagen'],[5,'nach 5 Tagen'],[7,'nach 1 Woche'],[10,'nach 10 Tagen'],[14,'nach 2 Wochen'],[21,'nach 3 Wochen'],[30,'nach 30 Tagen']];
 function foSel(path, opts, cur){
   if(!opts.some(function(o){ return o[0] === cur; })) opts = opts.concat([[cur, String(cur)]]);
@@ -74,7 +78,9 @@ function followClient(c, make){
 }
 function followTab(c){
   var p = followPanel(followClient(c)), own = db.funnels.filter(function(f){ var o = ((f.settings || {}).automation || {}).follow || {}; return f.clientId === c.id && (o.mode === 'own' || o.mode === 'off'); });
-  return stagesPanel((c.data || {}).stages, TTMail.leadStages('anfrage')) + p.left + '<p class="hint">Gilt für alle freigeschalteten Funnels mit Anfragen oder Bewerbungen. Feedback ist nie dabei.'+(own.length ? ' Eigene Einstellung: '+own.map(function(f){ return esc(f.name); }).join(', ')+'.' : ' Einzelne Funnels lassen sich im Editor unter Automationen abweichend einstellen.')+'</p><div class="dsec">Vorschau</div>' + p.right;
+  var on = fuClient(c), main = '<div class="dsec">Nachfassen</div><label class="tgl"><span>Nachfassen für '+esc(c.name)+' nutzen</span><input type="checkbox" data-fouse'+(on ? ' checked' : '')+'><span class="sw"></span></label><p class="hint" style="margin:0 0 14px">'+(on ? 'Der Kunde sieht „Heute dran“ und kann sich an Anfragen erinnern lassen. Mails schaltest du darunter extra ein.' : 'Aus: keine Mails, kein „Heute dran“, keine Erinnerungen. Status, Gründe und Verlauf bleiben.')+'</p>';
+  if(!on) return stagesPanel((c.data || {}).stages, TTMail.leadStages('anfrage')) + main;
+  return stagesPanel((c.data || {}).stages, TTMail.leadStages('anfrage')) + main + p.left + '<p class="hint">Gilt für alle freigeschalteten Funnels mit Anfragen oder Bewerbungen. Feedback ist nie dabei.'+(own.length ? ' Eigene Einstellung: '+own.map(function(f){ return esc(f.name); }).join(', ')+'.' : ' Einzelne Funnels lassen sich im Editor unter Automationen abweichend einstellen.')+'</p><div class="dsec">Vorschau</div>' + p.right;
 }
 /* Reiter „Nachfassen“ in den Automationen eines Funnels */
 function followFunnel(f, make){
@@ -83,13 +89,14 @@ function followFunnel(f, make){
 }
 function followState(f){
   var o = auto(f).follow || {}, c = f.clientId ? clientById(f.clientId) : null;
-  if(o.mode === 'off') return ['aus', false]; if(o.mode === 'own') return [o.on ? 'eigene Einstellung' : 'aus', !!o.on];
+  if(o.mode === 'off' || !fuClient(c)) return ['aus', false]; if(o.mode === 'own') return [o.on ? 'eigene Einstellung' : 'aus', !!o.on];
   var on = !!(c && f.shared && ((c.data || {}).follow || {}).on); return [on ? 'wie beim Kunden' : 'aus', on];
 }
 function followFunnelTab(f){
   var x = followFunnel(f), m = x.raw.mode || 'client', c = f.clientId ? clientById(f.clientId) : null, on = !!(c && ((c.data || {}).follow || {}).on), p = m === 'own' ? followPanel(x) : null;
   var head = '<div class="fld"><label>Einstellung für diesen Funnel</label><select class="inp" data-fomode>'+[['client','Wie beim Kunden'],['own','Eigene Einstellung'],['off','Immer aus']].map(function(o){ return '<option value="'+o[0]+'"'+(m === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select><div class="hint">'
     + (m === 'client' ? (!c ? 'Der Funnel gehört zu keinem Kunden, es wird also nicht nachgefragt.' : !on ? 'Bei '+esc(c.name)+' ist Nachfassen aus.' : !f.shared ? 'Bei '+esc(c.name)+' ist Nachfassen an, dieser Funnel ist aber nicht freigeschaltet.' : 'Bei '+esc(c.name)+' ist Nachfassen an.')+' Ändern unter Kunden → Nachfassen.' : m === 'off' ? 'Für diesen Funnel wird nie nachgefragt.' : 'Gilt nur für diesen Funnel, unabhängig vom Kunden.')+'</div></div>';
+  if(!fuClient(c)){ p = null; head = '<div class="dsec">Nachfassen</div><p class="hint" style="margin:0">Bei '+esc(c.name)+' ausgeschaltet. Ändern unter Kunden → Nachfassen.</p>'; }
   head = stagesPanel(auto(f).stages, TTMail.leadStages(fKind(f), null, clientStages(f)), fKind(f) === 'bewerbung') + head;
   return p ? '<div class="au2"><div>'+head+p.left+'</div><div>'+p.right+'</div></div>' : head;
 }
@@ -143,6 +150,7 @@ function followOf(l){
 function dayDiff(a, b){ return Math.round((new Date(b).setHours(12, 0, 0, 0) - new Date(a).setHours(12, 0, 0, 0)) / 864e5); }
 /* Fällig? {l, at, txt, last} oder null. Ohne Wiedervorlage zählt der letzte Statuswechsel; nach 60 Tagen drängt nichts mehr von selbst */
 function dueOf(l){
+  if(!fuOn(l)) return null;
   var now = Date.now(), age = now - l.createdAt, hrs = 'wartet seit ' + (age < 1728e5 ? Math.floor(age / 36e5) + ' Std.' : Math.floor(age / 864e5) + ' Tagen');
   if(isFb(l)) return l.status === 'neu' && age > 864e5 && fbCrit(l) ? {l:l, at:l.createdAt, txt:hrs} : null; /* Lob muss niemand abarbeiten, Kritik schon */
   if(!isOpenSt(l)) return null;
@@ -216,7 +224,7 @@ function lostSum(ls){
 function stxHtml(l){
   if(!stageOn()) return '';
   if(l.status === 'verloren'){ var R = stagesOf(l).reasons; if(l.lostReason && R.indexOf(l.lostReason) < 0) R = R.concat([l.lostReason]); return R.length ? '<h3>Woran lag es?</h3><div class="chips-l">'+R.map(function(r){ return '<button type="button" class="chip'+(l.lostReason === r ? ' on' : '')+'" aria-pressed="'+(l.lostReason === r)+'" data-why="'+esc(r)+'">'+esc(r)+'</button>'; }).join('')+'</div>'+ownWhy() : ''; }
-  if(!isOpenSt(l)) return '';
+  if(!isOpenSt(l) || !fuOn(l)) return '';
   var due = dueOf(l), days = +followOf(l).days[l.status || 'neu'] || 0;
   return '<h3>Nachfassen</h3><p class="stxp">'+(due ? I('clock', 13)+'Heute dran: '+esc(due.txt) : l.followOn ? 'Erinnerung am '+dayTxt(l.followOn) : days ? 'Kommt von selbst unter „Heute dran“, wenn sich '+(days === 1 ? 'einen Tag' : days + ' Tage')+' nichts ändert.' : 'Keine automatische Erinnerung für diesen Status.')+'</p>'
     + '<div class="chips-l"><button type="button" class="chip" data-lat="0">Nicht erreicht</button>'+FO_LATER.map(function(x){ return '<button type="button" class="chip" data-lat="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'<input type="date" class="inp stxd" aria-label="Datum der Erinnerung" min="'+dayKey(Date.now() + 864e5)+'" value="'+esc(l.followOn || '')+'"></div>';

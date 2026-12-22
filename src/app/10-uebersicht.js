@@ -157,7 +157,7 @@ function viewHome(){
   var vP = sumDaily(KF, 'v', from, now), vPP = sumDaily(KF, 'v', pfrom, from - 1), cP = sumDaily(KF, 'l', from, now), cPP = sumDaily(KF, 'l', pfrom, from - 1);
   var conv = vP ? cP / vP * 100 : 0, convP = vPP ? cPP / vPP * 100 : 0;
   var open = LL.filter(function(l){ return l.status !== 'gewonnen' && l.status !== 'verloren'; }), pipe = open.reduce(function(a, l){ return a + (l.total || 0); }, 0);
-  var wait = dueList(VL); /* „Heute dran“: 36-nachfassen.js */
+  var wait = dueList(VL), hasDue = wait.length > 0 || VL.some(function(l){ return leadClient(l) && fuOn(l); }); /* „Heute dran“: 36-nachfassen.js */
   var name = ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0], hr = new Date().getHours();
   var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
@@ -192,7 +192,7 @@ function viewHome(){
   var tab = S.htab || 'all';
   var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l))) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var sid = isFb(l) ? fbSt(l) : l.status, s = stList(l).filter(function(x){ return x[0] === sid; })[0]; return '<span class="hst s-'+esc(sid)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
   var sub = function(l){ var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && x.type !== 'upload' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ var r = rateOf(x); return r ? starsHtml(r, 'sm') : esc(x.value); }).join(' · '); return f; };
-  h += '<section class="hrow"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Anfragen')+'</button></div>'
+  h += '<section class="hrow'+(hasDue ? '' : ' one')+'"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Anfragen')+'</button></div>'
     + '<div class="htabs" role="tablist"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || cnt[t[0]]; }).map(function(t){ return '<button role="tab" class="'+(tab===t[0]?'on':'')+'" data-a="homeT" data-v="'+t[0]+'">'+t[1]+'<span>'+cnt[t[0]]+'</span></button>'; }).join('')+'</div>';
   var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier.</span></div>';
@@ -206,7 +206,7 @@ function viewHome(){
       + (hWho ? '<td class="cwho">'+asPick(l)+'</td>' : '')+'<td class="cwhen">'+whenCell(l, late)+'</td><td class="cst">'+stPick(l, isFb(l) ? fbSt(l) : null)+'</td></tr>'; }).join('')
     + '</tbody></table></div>'; }
   h += '</div>';
-  h += dueCard(wait) + '</section>';
+  h += (hasDue ? dueCard(wait) : '') + '</section>';
   /* Verlauf + Herkunft */
   var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = srcOf(l).l; src[s] = (src[s] || 0) + 1; });
   var sk = Object.keys(src).sort(function(a, b){ return src[b] - src[a]; }), tot = sk.reduce(function(a, k){ return a + src[k]; }, 0);

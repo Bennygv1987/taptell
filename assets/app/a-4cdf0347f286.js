@@ -2966,7 +2966,7 @@ function viewHome(){
   var vP = sumDaily(KF, 'v', from, now), vPP = sumDaily(KF, 'v', pfrom, from - 1), cP = sumDaily(KF, 'l', from, now), cPP = sumDaily(KF, 'l', pfrom, from - 1);
   var conv = vP ? cP / vP * 100 : 0, convP = vPP ? cPP / vPP * 100 : 0;
   var open = LL.filter(function(l){ return l.status !== 'gewonnen' && l.status !== 'verloren'; }), pipe = open.reduce(function(a, l){ return a + (l.total || 0); }, 0);
-  var wait = dueList(VL); /* „Heute dran“: 36-nachfassen.js */
+  var wait = dueList(VL), hasDue = wait.length > 0 || VL.some(function(l){ return leadClient(l) && fuOn(l); }); /* „Heute dran“: 36-nachfassen.js */
   var name = ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0], hr = new Date().getHours();
   var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
@@ -3001,7 +3001,7 @@ function viewHome(){
   var tab = S.htab || 'all';
   var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l))) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var sid = isFb(l) ? fbSt(l) : l.status, s = stList(l).filter(function(x){ return x[0] === sid; })[0]; return '<span class="hst s-'+esc(sid)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
   var sub = function(l){ var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && x.type !== 'upload' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ var r = rateOf(x); return r ? starsHtml(r, 'sm') : esc(x.value); }).join(' · '); return f; };
-  h += '<section class="hrow"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Anfragen')+'</button></div>'
+  h += '<section class="hrow'+(hasDue ? '' : ' one')+'"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Anfragen')+'</button></div>'
     + '<div class="htabs" role="tablist"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || cnt[t[0]]; }).map(function(t){ return '<button role="tab" class="'+(tab===t[0]?'on':'')+'" data-a="homeT" data-v="'+t[0]+'">'+t[1]+'<span>'+cnt[t[0]]+'</span></button>'; }).join('')+'</div>';
   var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier.</span></div>';
@@ -3015,7 +3015,7 @@ function viewHome(){
       + (hWho ? '<td class="cwho">'+asPick(l)+'</td>' : '')+'<td class="cwhen">'+whenCell(l, late)+'</td><td class="cst">'+stPick(l, isFb(l) ? fbSt(l) : null)+'</td></tr>'; }).join('')
     + '</tbody></table></div>'; }
   h += '</div>';
-  h += dueCard(wait) + '</section>';
+  h += (hasDue ? dueCard(wait) : '') + '</section>';
   /* Verlauf + Herkunft */
   var src = {}; VL.filter(function(l){ return now - l.createdAt < 30 * 864e5; }).forEach(function(l){ var s = srcOf(l).l; src[s] = (src[s] || 0) + 1; });
   var sk = Object.keys(src).sort(function(a, b){ return src[b] - src[a]; }), tot = sk.reduce(function(a, k){ return a + src[k]; }, 0);
@@ -8635,6 +8635,7 @@ function clientModal(id, tab){
       });
       el.addEventListener('change', function(e){
         var x = e.target;
+        if(x.hasAttribute('data-fouse')){ c.data = c.data || {}; if(x.checked) c.data.followUse = true; else delete c.data.followUse; save(); re(); toast(x.checked ? 'Nachfassen an' : 'Nachfassen aus'); }
         if(x.hasAttribute('data-dk')){ c.data = c.data || {}; var dk = x.getAttribute('data-dk'); if(dk === 'flame') c.data.noFlame = !x.checked; else c.data.showCost = x.checked; save(); toast(dk === 'flame' ? (x.checked ? 'Flamme an' : 'Flamme aus') : (x.checked ? 'Kunde sieht die Kosten' : 'Kosten nur für dich')); }
         if(x.hasAttribute('data-drad')){ c.data = c.data || {}; var rv = +x.value || 0; if(rv) c.data.radius = rv; else delete c.data.radius; save(); LS_CACHE = {}; toast(rv ? 'Einzugsgebiet: bis ' + rv + ' km' : 'Entfernung zählt nicht'); }
         if(x.hasAttribute('data-sp')) dashSpend(c, x);
@@ -9354,6 +9355,10 @@ async function mkTabMount(el, c){
 /* ================= Nachfassen: TapTell fragt per Mail nach dem Stand offener Anfragen =================
    Je Kunde in clients.data.follow, je Funnel in settings.automation.follow (mode client/off/own). Standardmäßig aus.
    Was fällig ist, entscheidet supabase/nachfassen.sql, Mail und Vorschau kommen aus TTMail.followMail. */
+/* Hauptschalter je Kunde (c.data.followUse, Standard aus): ohne ihn keine Mails, kein „Heute dran“, keine Erinnerungen. Eigene Funnels ohne Kunden haben es immer.
+   Gleiche Regel wie follow_ui in supabase/nachfassen.sql. Status, Grund und Verlauf hängen nicht daran. */
+function fuClient(c){ return !c || !!(c.data || {}).followUse; }
+function fuOn(l){ return fuClient(leadClient(l)); }
 var FO_DAYS = [[0,'Nicht nachfragen'],[1,'nach 1 Tag'],[2,'nach 2 Tagen'],[3,'nach 3 Tagen'],[4,'nach 4 Tagen'],[5,'nach 5 Tagen'],[7,'nach 1 Woche'],[10,'nach 10 Tagen'],[14,'nach 2 Wochen'],[21,'nach 3 Wochen'],[30,'nach 30 Tagen']];
 function foSel(path, opts, cur){
   if(!opts.some(function(o){ return o[0] === cur; })) opts = opts.concat([[cur, String(cur)]]);
@@ -9427,7 +9432,9 @@ function followClient(c, make){
 }
 function followTab(c){
   var p = followPanel(followClient(c)), own = db.funnels.filter(function(f){ var o = ((f.settings || {}).automation || {}).follow || {}; return f.clientId === c.id && (o.mode === 'own' || o.mode === 'off'); });
-  return stagesPanel((c.data || {}).stages, TTMail.leadStages('anfrage')) + p.left + '<p class="hint">Gilt für alle freigeschalteten Funnels mit Anfragen oder Bewerbungen. Feedback ist nie dabei.'+(own.length ? ' Eigene Einstellung: '+own.map(function(f){ return esc(f.name); }).join(', ')+'.' : ' Einzelne Funnels lassen sich im Editor unter Automationen abweichend einstellen.')+'</p><div class="dsec">Vorschau</div>' + p.right;
+  var on = fuClient(c), main = '<div class="dsec">Nachfassen</div><label class="tgl"><span>Nachfassen für '+esc(c.name)+' nutzen</span><input type="checkbox" data-fouse'+(on ? ' checked' : '')+'><span class="sw"></span></label><p class="hint" style="margin:0 0 14px">'+(on ? 'Der Kunde sieht „Heute dran“ und kann sich an Anfragen erinnern lassen. Mails schaltest du darunter extra ein.' : 'Aus: keine Mails, kein „Heute dran“, keine Erinnerungen. Status, Gründe und Verlauf bleiben.')+'</p>';
+  if(!on) return stagesPanel((c.data || {}).stages, TTMail.leadStages('anfrage')) + main;
+  return stagesPanel((c.data || {}).stages, TTMail.leadStages('anfrage')) + main + p.left + '<p class="hint">Gilt für alle freigeschalteten Funnels mit Anfragen oder Bewerbungen. Feedback ist nie dabei.'+(own.length ? ' Eigene Einstellung: '+own.map(function(f){ return esc(f.name); }).join(', ')+'.' : ' Einzelne Funnels lassen sich im Editor unter Automationen abweichend einstellen.')+'</p><div class="dsec">Vorschau</div>' + p.right;
 }
 /* Reiter „Nachfassen“ in den Automationen eines Funnels */
 function followFunnel(f, make){
@@ -9436,13 +9443,14 @@ function followFunnel(f, make){
 }
 function followState(f){
   var o = auto(f).follow || {}, c = f.clientId ? clientById(f.clientId) : null;
-  if(o.mode === 'off') return ['aus', false]; if(o.mode === 'own') return [o.on ? 'eigene Einstellung' : 'aus', !!o.on];
+  if(o.mode === 'off' || !fuClient(c)) return ['aus', false]; if(o.mode === 'own') return [o.on ? 'eigene Einstellung' : 'aus', !!o.on];
   var on = !!(c && f.shared && ((c.data || {}).follow || {}).on); return [on ? 'wie beim Kunden' : 'aus', on];
 }
 function followFunnelTab(f){
   var x = followFunnel(f), m = x.raw.mode || 'client', c = f.clientId ? clientById(f.clientId) : null, on = !!(c && ((c.data || {}).follow || {}).on), p = m === 'own' ? followPanel(x) : null;
   var head = '<div class="fld"><label>Einstellung für diesen Funnel</label><select class="inp" data-fomode>'+[['client','Wie beim Kunden'],['own','Eigene Einstellung'],['off','Immer aus']].map(function(o){ return '<option value="'+o[0]+'"'+(m === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select><div class="hint">'
     + (m === 'client' ? (!c ? 'Der Funnel gehört zu keinem Kunden, es wird also nicht nachgefragt.' : !on ? 'Bei '+esc(c.name)+' ist Nachfassen aus.' : !f.shared ? 'Bei '+esc(c.name)+' ist Nachfassen an, dieser Funnel ist aber nicht freigeschaltet.' : 'Bei '+esc(c.name)+' ist Nachfassen an.')+' Ändern unter Kunden → Nachfassen.' : m === 'off' ? 'Für diesen Funnel wird nie nachgefragt.' : 'Gilt nur für diesen Funnel, unabhängig vom Kunden.')+'</div></div>';
+  if(!fuClient(c)){ p = null; head = '<div class="dsec">Nachfassen</div><p class="hint" style="margin:0">Bei '+esc(c.name)+' ausgeschaltet. Ändern unter Kunden → Nachfassen.</p>'; }
   head = stagesPanel(auto(f).stages, TTMail.leadStages(fKind(f), null, clientStages(f)), fKind(f) === 'bewerbung') + head;
   return p ? '<div class="au2"><div>'+head+p.left+'</div><div>'+p.right+'</div></div>' : head;
 }
@@ -9496,6 +9504,7 @@ function followOf(l){
 function dayDiff(a, b){ return Math.round((new Date(b).setHours(12, 0, 0, 0) - new Date(a).setHours(12, 0, 0, 0)) / 864e5); }
 /* Fällig? {l, at, txt, last} oder null. Ohne Wiedervorlage zählt der letzte Statuswechsel; nach 60 Tagen drängt nichts mehr von selbst */
 function dueOf(l){
+  if(!fuOn(l)) return null;
   var now = Date.now(), age = now - l.createdAt, hrs = 'wartet seit ' + (age < 1728e5 ? Math.floor(age / 36e5) + ' Std.' : Math.floor(age / 864e5) + ' Tagen');
   if(isFb(l)) return l.status === 'neu' && age > 864e5 && fbCrit(l) ? {l:l, at:l.createdAt, txt:hrs} : null; /* Lob muss niemand abarbeiten, Kritik schon */
   if(!isOpenSt(l)) return null;
@@ -9569,7 +9578,7 @@ function lostSum(ls){
 function stxHtml(l){
   if(!stageOn()) return '';
   if(l.status === 'verloren'){ var R = stagesOf(l).reasons; if(l.lostReason && R.indexOf(l.lostReason) < 0) R = R.concat([l.lostReason]); return R.length ? '<h3>Woran lag es?</h3><div class="chips-l">'+R.map(function(r){ return '<button type="button" class="chip'+(l.lostReason === r ? ' on' : '')+'" aria-pressed="'+(l.lostReason === r)+'" data-why="'+esc(r)+'">'+esc(r)+'</button>'; }).join('')+'</div>'+ownWhy() : ''; }
-  if(!isOpenSt(l)) return '';
+  if(!isOpenSt(l) || !fuOn(l)) return '';
   var due = dueOf(l), days = +followOf(l).days[l.status || 'neu'] || 0;
   return '<h3>Nachfassen</h3><p class="stxp">'+(due ? I('clock', 13)+'Heute dran: '+esc(due.txt) : l.followOn ? 'Erinnerung am '+dayTxt(l.followOn) : days ? 'Kommt von selbst unter „Heute dran“, wenn sich '+(days === 1 ? 'einen Tag' : days + ' Tage')+' nichts ändert.' : 'Keine automatische Erinnerung für diesen Status.')+'</p>'
     + '<div class="chips-l"><button type="button" class="chip" data-lat="0">Nicht erreicht</button>'+FO_LATER.map(function(x){ return '<button type="button" class="chip" data-lat="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'<input type="date" class="inp stxd" aria-label="Datum der Erinnerung" min="'+dayKey(Date.now() + 864e5)+'" value="'+esc(l.followOn || '')+'"></div>';

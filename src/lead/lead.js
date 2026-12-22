@@ -69,7 +69,7 @@ function laterHtml(){
   var R = L.status === 'verloren' ? L.stages.reasons || [] : [];
   if(L.reason && R.indexOf(L.reason) < 0) R = R.concat([L.reason]);
   if(R.length) return '<section><h2>Woran lag es?</h2><div class="lt">' + R.map(function(r){ return '<button aria-pressed="' + (L.reason === r) + '" data-why="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div><form class="wf"><input maxlength="60" placeholder="Eigener Grund" aria-label="Eigener Grund" enterkeyhint="done" autocomplete="off"><button type="submit">Speichern</button></form></section>';
-  if(!openSt()) return '';
+  if(!openSt() || L.later === false) return '';
   var day = L.snooze ? new Date(L.snooze + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'}) : '';
   return '<section><h2>Später nachfassen</h2><div class="lt"><button data-do="miss">Nicht erreicht</button>' + LATER.map(function(d){ return '<button data-later="' + d + '">' + laterTxt(d) + '</button>'; }).join('') + '</div>'
     + '<p class="ltx" role="status">' + (L.missed ? '„Nicht erreicht“ ist notiert. ' : '') + (day ? 'Nächste Erinnerung: ' + day + '.' : L.follow ? 'Du bekommst dann noch einmal eine Mail.' : 'Steht dann im Dashboard unter „Heute dran“.') + '</p></section>';
@@ -161,7 +161,7 @@ function auto(){
   var fresh = navigator.webdriver || !DEMO && Date.now() - Math.max(Date.parse(L.created_at), Date.parse(L.sent) || 0) < 18e4;
   if(nt){ var tx = app.querySelector('#nt'); if(tx){ tx.scrollIntoView({block:'center'}); tx.focus({preventScroll:true}); } return; }
   if(lat){
-    if(!L.stages || !openSt()) return;
+    if(!L.stages || !openSt() || L.later === false) return;
     if(fresh){ L.ask = lat; paint(); return; }
     var run = function(){ if(document.hidden) return; document.removeEventListener('visibilitychange', run); setTimeout(function(){ later(lat.d, lat.miss); }, 500); };
     document.addEventListener('visibilitychange', run); run(); return;

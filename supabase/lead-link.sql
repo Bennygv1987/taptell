@@ -102,7 +102,7 @@ begin
     'name', l.name, 'email', l.email, 'phone', l.phone, 'total', l.total, 'status', l.status, 'created_at', l.created_at, 'confirmed_at', l.confirmed_at, 'details', lead_link_details(l, f),
     -- sent: wann der Link rausging (Schutz vor Mail-Scannern) · note: Notizen lassen sich anhängen, aber nie lesen · follow: Nachfassen ist an, snooze = nächste Erinnerung
     'sent', (select k.created_at from lead_links k where k.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')), 'note', true,
-    'follow', follow_cfg(f) is not null, 'snooze', l.follow_on, 'reason', l.lost_reason, 'stages', lead_stages(f),
+    'follow', follow_cfg(f) is not null, 'later', follow_ui(f), 'snooze', l.follow_on, 'reason', l.lost_reason, 'stages', lead_stages(f),
     'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f), 'kind', lead_link_kind(f),
     'avatar', coalesce((select c.data->>'avatar' from clients c where c.id = f.client_id), (select data->>'avatar' from app_settings where id = 1)), 'currency', coalesce(f.settings->>'currency', 'EUR'),
     'brand', jsonb_build_object('name', f.theme->>'logoText', 'logo', f.theme->>'logoImg', 'color', coalesce(nullif(f.settings#>>'{automation,notify,design,color}', ''), f.theme->>'primary'), 'shape', f.settings#>>'{automation,notify,design,shape}', 'custom', nullif(f.settings#>>'{automation,notify,design,color}', '') is not null),
