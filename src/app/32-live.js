@@ -27,7 +27,7 @@ function livePaint(){
 function liveTitle(){ if(!LIVE.title) LIVE.title = document.title; document.title = (LIVE.unseen ? '(' + LIVE.unseen + ') ' : '') + LIVE.title; }
 async function liveTick(full){
   if(!REMOTE || !sb || !S.user || STALE || LIVE.busy || syncing || saveT || lastSaveError || document.hidden || navigator.onLine === false) return;
-  LIVE.busy = true; LIVE.at = Date.now();
+  LIVE.busy = true; LIVE.at = Date.now(); if(Date.now() - BTR.at > 3e5) betriebLoad();
   var owner = S.user, db0 = db, had = Object.assign({}, SNAP.leads), newest = db.leads.reduce(function(m, l){ return Math.max(m, l.createdAt || 0); }, 0);
   try{
     full = full || !newest || ++LIVE.n % 5 === 0; /* jedes fünfte Mal auch Status und Notizen der letzten 200 Einträge */

@@ -57,12 +57,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function sendMail(to: string[], subject: string, message: { text: string } | { html: string }, replyTo?: string) {
   const key = env('RESEND_API_KEY');
   if (!key) return { status: 'skipped' as const, error: 'RESEND_API_KEY fehlt' };
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>', to, subject, ...message, ...(replyTo ? { reply_to: replyTo } : {}) }),
-  });
-  return r.ok ? { status: 'ok' as const, http: r.status } : { status: 'failed' as const, http: r.status, error: (await r.text()).slice(0, 500) };
+  // Netzfehler wie eine Absage behandeln: protokollieren (löst die Meldung an den Admin aus) statt den Rest abzubrechen
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>', to, subject, ...message, ...(replyTo ? { reply_to: replyTo } : {}) }),
+      signal: AbortSignal.timeout(20000),
+    });
+    return r.ok ? { status: 'ok' as const, http: r.status } : { status: 'failed' as const, http: r.status, error: (await r.text()).slice(0, 500) };
+  } catch (e) { return { status: 'failed' as const, error: 'Mailversand nicht erreichbar: ' + String((e as Error)?.message ?? e).slice(0, 200) }; }
 }
 
 // ---------- Regeln ----------
@@ -134,9 +138,9 @@ async function pushTo(admin: any, userIds: string[], payload: (uid: string) => u
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload(s.user_id)), { TTL: 86400, urgency: 'high' });
       sent++; await admin.from('push_subscriptions').update({ last_ok: new Date().toISOString() }).eq('id', s.id);
     } catch (e) {
-      failed++;
       const code = (e as any)?.statusCode;
-      if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('id', s.id); // Gerät abgemeldet
+      if (code !== 404 && code !== 410) failed++; // abgemeldete Geräte sind keine Störung
+      else await admin.from('push_subscriptions').delete().eq('id', s.id); // Gerät abgemeldet
     }
   }));
   return { sent, failed, devices: (subs ?? []).length };
@@ -248,8 +252,11 @@ async function sendMonthly(admin: any) {
     try {
       const m = await reportFor(admin, c, month);
       if (m.empty) status = 'empty';
-      else { const r: any = await sendMail(to, m.subject, { html: m.html }); if (r.status === 'ok') status = 'ok'; else out.push({ client: c.id, status: r.error }); }
-    } catch (e) { out.push({ client: c.id, status: String((e as Error)?.message ?? e) }); }
+      else { const r: any = await sendMail(to, m.subject, { html: m.html }); if (r.status === 'ok') status = 'ok'; else throw new Error(r.error || 'Versand fehlgeschlagen'); }
+    } catch (e) {
+      const why = String((e as Error)?.message ?? e); out.push({ client: c.id, status: why });
+      await admin.rpc('raise_alert', { p_key: 'bericht:' + c.id, p_title: 'Monatsbericht nicht zugestellt', p_body: `Kunde: ${c.name}\nZiel: ${to.join(', ')}\nGrund: ${why}` });
+    }
     if (status) { await admin.from('report_log').update({ status }).eq('client_id', c.id).eq('month', month); out.push({ client: c.id, status }); }
     else await admin.from('report_log').delete().eq('client_id', c.id).eq('month', month);
   }
@@ -337,7 +344,7 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
   const log = async (kind: 'email' | 'webhook' | 'push', target: string, r: any) => {
     const status = only ? 'test' : r.status;
     results.push({ kind, target, ...r });
-    await admin.from('deliveries').insert({ lead_id: lead.id && !only ? lead.id : null, funnel_id: funnel.id, kind, target, status: r.status === 'ok' ? status : r.status, http_status: r.http ?? null, error: r.error ?? null, attempts: r.attempts ?? 1 });
+    await admin.from('deliveries').insert({ lead_id: lead.id && !only ? lead.id : null, funnel_id: funnel.id, kind, target: only ? 'Test: ' + target : target, status: r.status === 'ok' ? status : r.status, http_status: r.http ?? null, error: r.error ?? null, attempts: r.attempts ?? 1 });
   };
 
   // 1) Betrieb benachrichtigen (+ Regeln)
@@ -435,10 +442,15 @@ Deno.serve(async (req) => {
       if (body.action === 'market-ticket') return json({ ok: true, ...(await sendTicket(admin, String(body.sale_id || ''))) });
       const { data: lead } = await admin.from('leads').select('*').eq('id', body.lead_id).single();
       if (!lead) return json({ error: 'Lead nicht gefunden' }, 404);
-      if (lead.data?.test) return json({ ok: true, skipped: 'Testlead' });
+      // Haken für den Wächter (supabase/sicherheit.sql): fehlt er nach 10 Minuten, bekommt der Admin eine Meldung
+      const done = () => admin.from('lead_jobs').update({ done_at: new Date().toISOString() }).eq('lead_id', lead.id);
+      // quiet: vom Admin von Hand eingetragen, ausdrücklich ohne Mails und Webhook
+      if (lead.data?.test || lead.data?.quiet) { await done(); return json({ ok: true, skipped: lead.data.test ? 'Testlead' : 'ohne Versand eingetragen' }); }
       const { data: funnel } = await admin.from('funnels').select('*').eq('id', lead.funnel_id).single();
       if (!funnel) return json({ error: 'Funnel nicht gefunden' }, 404);
-      return json({ ok: true, results: await processLead(admin, lead, funnel) });
+      const results = await processLead(admin, lead, funnel);
+      await done();
+      return json({ ok: true, results });
     }
 
     // Öffentlicher Push-Schlüssel für das Dashboard (darf jeder kennen)

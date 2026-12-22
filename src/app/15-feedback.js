@@ -101,7 +101,7 @@ function viewFeedback(){
   var card = function(cls, tone, ic, lb, attrs, tr){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>–</span><span class="tr">'+tr+'</span></div>'; };
   var h = '<div class="page v3 cts fbk"><div class="ph hrv"><div><h1>Feedback</h1><p>Was deine Kunden sagen – Bewertungen und Kommentare an einem Ort.</p></div><div class="sp"></div>'
     + '<div class="seg" role="group" aria-label="Zeitraum">'+FB_T.map(function(t){ return '<button class="'+(F0.t === t[0] ? 'on' : '')+'" aria-pressed="'+(F0.t === t[0])+'" data-a="fbT" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>'
-    + '<button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
+    + '<button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button>'+leadTrashBtn()+manBtn('feedback')+'</div>';
   if(!all.length) return h + '<div class="card"><div class="hempty">'+I('msg', 22)+'<b>Noch kein Feedback</b><span>'+(FF.length ? 'Sobald jemand eine Bewertung abgibt, erscheint sie hier.' : 'Lege einen Feedback-Funnel an oder stelle im Editor unter „Funnel“ die Art auf „Feedback“.')+'</span></div></div></div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'star', 'Ø Bewertung', rated ? 'data-to="'+avg.toFixed(2)+'" data-dec="'+(rated < 100 ? 1 : 2)+'"' : '', rated && pr ? vs(avg, pa, 1, '') : rated ? starsHtml({v:avg, max:5}, 'sm')+'<span class="x">aus '+rated+' '+(rated === 1 ? 'Bewertung' : 'Bewertungen')+'</span>' : '<span class="x">keine Bewertung</span>')

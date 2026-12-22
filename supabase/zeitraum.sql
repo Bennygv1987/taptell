@@ -3,6 +3,8 @@
 -- Ersetzt funnel_insights und funnel_flow: ohne p_from/p_to liefern sie dasselbe wie bisher (letzte p_days Tage).
 -- Mit p_from/p_to (Tage, beide eingeschlossen, deutsche Zeit) zählt ein Besuch zu dem Tag, an dem er begonnen hat.
 -- Läuft mit den Rechten des Angemeldeten: Kunden sehen nur ihre Funnels, ausgeblendete eigene Besuche zählen nicht.
+-- Von Hand eingetragene Eingänge haben alle Seiten zur selben Zeit (sicherheit.sql, lead_manual_count): Sie zählen als Besuch,
+-- aber nicht für Verweildauer und Seitenwechsel (nxt > created_at).
 begin;
 drop function if exists public.funnel_insights(text, int, text);
 create or replace function public.funnel_insights(p_funnel text, p_days int default 90, p_source text default null, p_from date default null, p_to date default null)
@@ -41,7 +43,7 @@ select jsonb_build_object(
   'leads', (select count(*) from done),
   'reach',  coalesce((select jsonb_object_agg(page_id, c) from (select page_id, count(distinct sid) c from pg group by page_id) x), '{}'::jsonb),
   'exits',  coalesce((select jsonb_object_agg(page_id, c) from (select page_id, count(*) c from pg where rn = 1 and sid not in (select sid from done) group by page_id) x), '{}'::jsonb),
-  'secs',   coalesce((select jsonb_object_agg(page_id, s) from (select page_id, round(avg(extract(epoch from (nxt - created_at))))::int s from pg where nxt is not null and nxt - created_at < interval '10 minutes' group by page_id) x), '{}'::jsonb),
+  'secs',   coalesce((select jsonb_object_agg(page_id, s) from (select page_id, round(avg(extract(epoch from (nxt - created_at))))::int s from pg where nxt > created_at and nxt - created_at < interval '10 minutes' group by page_id) x), '{}'::jsonb),
   'clicks', coalesce((select jsonb_agg(jsonb_build_object('page', page_id, 'meta', meta, 'n', n) order by n desc) from (select page_id, meta, count(*) n from ev where type = 'click' group by page_id, meta order by count(*) desc limit 50) x), '[]'::jsonb),
   'devices', coalesce((select jsonb_object_agg(d, c) from (select split_part(meta, '|', 1) d, count(*) c from ev where type = 'view' and meta like '%|%' group by 1) x), '{}'::jsonb),
   'sources', coalesce((select jsonb_object_agg(s, c) from (select coalesce(nullif(split_part(meta, '|', 2), ''), 'direkt') s, count(*) c from ev where type = 'view' and meta like '%|%' group by 1 order by count(*) desc limit 12) x), '{}'::jsonb),
@@ -116,10 +118,10 @@ select jsonb_build_object(
   'exits', coalesce((select jsonb_object_agg(page_id, c) from (select page_id, count(*) c from lastpg group by page_id) x), '{}'::jsonb),
   'secs',  coalesce((select jsonb_object_agg(page_id, s) from (
              select page_id, round(percentile_cont(0.5) within group (order by extract(epoch from (nxt - created_at))))::int s
-             from pg where nxt is not null and nxt - created_at < interval '10 minutes' group by page_id) x), '{}'::jsonb),
+             from pg where nxt > created_at and nxt - created_at < interval '10 minutes' group by page_id) x), '{}'::jsonb),
   'trans', coalesce((select jsonb_agg(jsonb_build_object('f', page_id, 't', nxt_page, 'n', n)) from (
              select page_id, nxt_page, count(distinct sid) n from pg
-             where nxt_page is not null and nxt_page <> page_id group by 1, 2) x), '[]'::jsonb),
+             where nxt_page is not null and nxt_page <> page_id and nxt > created_at group by 1, 2) x), '[]'::jsonb),
   'focus', coalesce((select jsonb_object_agg(b, c) from (select substr(m, 3) b, count(distinct sid) c from ux where m like 'f:%' group by 1) x), '{}'::jsonb),
   'errors', coalesce((select jsonb_object_agg(b, c) from (select substr(m, 3) b, count(distinct sid) c from ux where m like 'e:%' group by 1) x), '{}'::jsonb),
   'quit',  coalesce((select jsonb_object_agg(b, c) from (select b, count(*) c from lastf group by 1) x), '{}'::jsonb),

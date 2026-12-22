@@ -276,7 +276,7 @@ function insightsHtml(f){
       : '<p class="sub" style="margin:0;padding:18px">Noch keine Klicks gezählt. Gezählt wird im Live-Funnel'+(REMOTE ? ' (nach supabase/tracking.sql)' : ' und in der Vorschau')+'.</p>')
     + '</div></div>';
   /* Geräte, Quellen, Tageszeit */
-  var list = function(obj){ var ks = Object.keys(obj).sort(function(a, b){ return obj[b] - obj[a]; }), tot = ks.reduce(function(a, k){ return a + obj[k]; }, 0); return ks.slice(0, 6).map(function(k){ var pc = tot ? Math.round(obj[k] / tot * 100) : 0; return '<div class="mrow"><span>'+esc(k)+'</span><div class="mbar"><i style="width:'+pc+'%"></i></div><b>'+pc+' %</b></div>'; }).join(''); };
+  var list = function(obj){ var ks = Object.keys(obj).filter(Boolean).sort(function(a, b){ return obj[b] - obj[a]; }), tot = ks.reduce(function(a, k){ return a + obj[k]; }, 0); return ks.slice(0, 6).map(function(k){ var pc = tot ? Math.round(obj[k] / tot * 100) : 0; return '<div class="mrow"><span>'+esc(k)+'</span><div class="mbar"><i style="width:'+pc+'%"></i></div><b>'+pc+' %</b></div>'; }).join(''); };
   if(Object.keys(ins.devices).length || Object.keys(ins.sources).length || Object.keys(ins.hours).length){
     var hmax = 0; for(var hh = 0; hh < 24; hh++) hmax = Math.max(hmax, +ins.hours[hh] || 0);
     var hrs = ''; for(var hk = 0; hk < 24; hk++){ var hv = +ins.hours[hk] || 0; hrs += '<i title="'+hk+' Uhr: '+hv+' Aufrufe" style="height:'+(hmax ? Math.max(3, Math.round(hv / hmax * 100)) : 3)+'%"></i>'; }

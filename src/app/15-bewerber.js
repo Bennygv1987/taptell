@@ -27,7 +27,7 @@ function viewBewerber(){
   var d7 = AL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = AL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(AL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
   var card = function(cls, tone, ic, lb, val, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" data-to="'+val+'">0</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
-  var h = '<div class="page v3 cts bws"><div class="ph hrv"><div><h1>Bewerber</h1><p>Alle Bewerbungen aus deinen Recruiting-Funnels.</p></div></div>';
+  var h = '<div class="page v3 cts bws"><div class="ph hrv"><div><h1>Bewerber</h1><p>Alle Bewerbungen aus deinen Recruiting-Funnels.</p></div><div class="sp"></div>'+leadTrashBtn()+manBtn('bewerbung')+'</div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'userPlus', 'Neu', counts.neu, wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht angerufen</span>')
     + card('', 'sky', 'tel', 'Im Gespräch', counts.kontaktiert + counts.angebot, '<span class="x">Telefonat oder Probearbeit</span>')

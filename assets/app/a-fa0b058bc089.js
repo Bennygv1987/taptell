@@ -2664,13 +2664,13 @@ function render(){
     : '<div class="brand tt"><div class="ttrow">'+'<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+'<span class="ttwm"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true"><small>'+(REMOTE?'Admin':'Admin · Demo-Modus')+'</small></span></div></div>';
   var html = '<div class="shell"><aside class="side">' + brand
     + (isAdmin() ? (function(){ var s = scopeId(), c = s && s !== '-' ? clientById(s) : null; return '<button class="scope" data-a="scope" title="Arbeitsbereich wechseln"><span class="sav">'+(c && c.logo ? '<i style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)"></i>' : I(!s?'grid':s==='-'?'layers':'folder',14))+'</span><span class="stx"><small>Arbeitsbereich'+(!s && hiddenCount() ? ' · '+hiddenCount()+' ausgeblendet' : '')+'</small><b>'+esc(scopeLabel())+'</b></span>'+I('chevDown',14)+'</button>'; })() : '')
-    + '<button class="nav sfind" data-a="find" aria-keyshortcuts="Meta+K Control+K">'+I('search')+'Suchen<kbd>'+MOD_KEY+'K</kbd></button>'
+    /* Suche bewusst ohne Knopf (Wunsch des Betreibers), erreichbar über Cmd/Strg+K */
     + nav.map(function(n){ if(n[0] === '§') return '<div class="sec">'+n[1]+'</div>'; return '<button class="nav'+(S.view===n[0]?' on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2])+n[1]+(n[3]?'<span class="ct">'+n[3]+'</span>':'')+'</button>'; }).join('')
     + '<div class="foot"><button class="fwho" data-a="profile" title="Meine Daten bearbeiten">'+(S.user.avatar ? '<div class="av pic" style="background-image:url(&quot;'+esc(S.user.avatar)+'&quot;)"></div>' : '<div class="av">'+esc((S.user.name||S.user.email||'?')[0].toUpperCase())+'</div>')+'<div style="flex:1;min-width:0"><div style="color:var(--ink);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(S.user.name||S.user.email)+'</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(S.user.role==='admin'?'Administrator':'Kunde')+'</div></div></button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy">'+I('bell',15)+'</button><button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',15)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden">'+I('ext',15)+'</button></div></aside>'
     /* Handy: Kopfzeile + Tab-Leiste unten (die Seitenleiste ist dort ausgeblendet) */
     + '<header class="mtop">'+(cl ? '<b>'+esc(cl.name)+'</b>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+(isAdmin() ? '' : '<img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">'))
       + (isAdmin() ? (function(){ var s = scopeId(), c = s && s !== '-' ? clientById(s) : null; return '<button class="mscope" data-a="scope" aria-label="Arbeitsbereich wechseln: '+esc(scopeLabel())+'">'+(c && c.logo ? '<i style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)"></i>' : I(!s?'grid':s==='-'?'layers':'folder',14))+'<b>'+esc(scopeLabel())+'</b>'+(!s && hiddenCount() ? '<small>'+hiddenCount()+' aus</small>' : '')+I('chevDown',13)+'</button>'; })() : '<span style="flex:1"></span>')
-      + '<button class="btn ghost sm ic" data-a="find" title="Suchen" aria-label="Suchen">'+I('search',16)+'</button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy" aria-label="Mitteilungen aufs Handy">'+I('bell',16)+'</button><button class="btn ghost sm ic" data-a="profile" title="Meine Daten" aria-label="Meine Daten">'+I('user',16)+'</button>'
+      + '<button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy" aria-label="Mitteilungen aufs Handy">'+I('bell',16)+'</button><button class="btn ghost sm ic" data-a="profile" title="Meine Daten" aria-label="Meine Daten">'+I('user',16)+'</button>'
       + (mOver ? '' : '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel" aria-label="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',16)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden" aria-label="Abmelden">'+I('ext',16)+'</button>')+'</header>'
     + '<main class="main" id="main"></main>'
     + '<nav class="tabbar" aria-label="Navigation">' + mTabs.map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+'>'+I(n[2],20)+(mNew(n)?'<em>'+n[3]+'</em>':'')+'<span>'+n[1]+'</span></button>'; }).join('')
@@ -2983,6 +2983,7 @@ function viewHome(){
   var h = '<div class="page home v3">';
   h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m','q'].map(function(k){ return '<button role="tab" class="'+(hp===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
+  h += alertsHtml();
   /* Kennzahlen */
   var sv = series14(KF, 'v'), sl = series14(KF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
   var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" pathLength="1" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
@@ -3200,8 +3201,8 @@ function resetData(fids, label){
   var ls = db.leads.filter(function(l){ return fids.indexOf(l.funnelId) >= 0; }), views = 0;
   db.funnels.forEach(function(f){ if(fids.indexOf(f.id) >= 0) views += (f.stats && f.stats.views) || 0; });
   if(!fids.length){ toast('Keine Funnels zum Zurücksetzen'); return; }
-  confirmBox('Daten zurücksetzen?', 'Für ' + label + ' werden ' + ls.length + (ls.length === 1 ? ' Eintrag' : ' Einträge') + ' und ' + fmtNum(views) + ' Aufrufe samt Statistik dauerhaft gelöscht. Funnels, Design, Codes und Einstellungen bleiben erhalten.', 'Zurücksetzen', function(){
-    db.leads = db.leads.filter(function(l){ return fids.indexOf(l.funnelId) < 0; });
+  confirmBox('Daten zurücksetzen?', 'Für ' + label + ' werden ' + ls.length + (ls.length === 1 ? ' Eintrag' : ' Einträge') + ' und ' + fmtNum(views) + ' Aufrufe samt Statistik gelöscht. Die Einträge liegen danach 30 Tage im Papierkorb, die Statistik ist endgültig weg. Funnels, Design, Codes und Einstellungen bleiben erhalten.', 'Zurücksetzen', function(){
+    toTrash(ls);
     db.funnels.forEach(function(f){ if(fids.indexOf(f.id) < 0) return; f.stats = {views:0, starts:0, completes:0, pages:{}, daily:{}, clicks:{}}; rgClear(f); delete f._insL; }); RG_ALL = {};
     save(true);
     if(REMOTE && sb) sb.from('events').delete().in('funnel_id', fids).then(function(r){ if(r.error) toast('Aufrufe konnten nicht gelöscht werden: ' + r.error.message); });
@@ -3376,7 +3377,7 @@ function viewContacts(){
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
   var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
-  var h = '<div class="page v3 cts"><div class="ph hrv"><div><h1>Anfragen</h1><p>Alles aus deinen Funnels – mit Antworten und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
+  var h = '<div class="page v3 cts"><div class="ph hrv"><div><h1>Anfragen</h1><p>Alles aus deinen Funnels – mit Antworten und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button>'+leadTrashBtn()+manBtn('anfrage')+'</div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'inbox', 'Neu', '0', 'data-to="'+counts.neu+'"', wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht bearbeitet</span>', null)
     + card('', 'sky', 'users', 'In Bearbeitung', '0', 'data-to="'+(counts.kontaktiert + counts.angebot)+'"', '<span class="x">'+esc(ST[1][1]+' oder '+ST[2][1])+'</span>', null)
@@ -3503,6 +3504,7 @@ function openLead(id, swap){
   else h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
   /* Details */
   var det = [['Eingang', fmtDT(l.createdAt)], ['Herkunft', srcOf(l).l, 'src']];
+  if(l.manual && realAdmin() && !S.as) det.splice(1, 0, ['Eingetragen', 'Von Hand' + (l.quiet ? ', ohne Mails' : '')]);
   if(l.confirmedAt) det.splice(1, 0, ['Als gelesen markiert', fmtDT(l.confirmedAt)]);
   if(l.ab && f) Object.keys(l.ab).forEach(function(id){ var ap = f.pages.filter(function(p){ return p.ab && p.ab.id === id; })[0]; det.push(['A/B-Test', 'Version ' + String(l.ab[id]).toUpperCase() + (ap ? ' · ' + ap.name : '')]); });
   if(leadDev(l)) det.push(['Gerät', leadDev(l)]);
@@ -3540,7 +3542,7 @@ function openLead(id, swap){
   else d.querySelector('#dnote').oninput = function(e){ l.notes = e.target.value; save(); clearTimeout(st0); saved.hidden = true; st0 = setTimeout(function(){ saved.hidden = false; }, 600); };
   $$('[data-file]', d).forEach(function(b){ b.onclick = function(){ openLeadFile(b.dataset.file); }; });
   d.querySelector('[data-copyj]').onclick = function(){ copyText(JSON.stringify(l, null, 2), 'Eingang als JSON kopiert'); };
-  if(d.querySelector('[data-del]')) d.querySelector('[data-del]').onclick = function(){ confirmBox(fb ? 'Feedback löschen?' : kind === 'bewerbung' ? 'Bewerbung löschen?' : 'Anfrage löschen?', (fb ? 'Dieses Feedback' : kind === 'bewerbung' ? 'Diese Bewerbung' : 'Diese Anfrage')+' wird dauerhaft entfernt.','Löschen',function(){ db.leads = db.leads.filter(function(x){ return x.id !== id; }); save(); S.ldDirty = true; closeLead(); toast(fb ? 'Feedback gelöscht' : kind === 'bewerbung' ? 'Bewerbung gelöscht' : 'Anfrage gelöscht'); }, true); };
+  if(d.querySelector('[data-del]')) d.querySelector('[data-del]').onclick = function(){ S.ldDirty = true; trashLeads([l]); closeLead(); };
   if(!window._ldKey){
     window._ldKey = function(e){
       var dd = $('.drw.ld:not(.out)'); if(!dd || $('.modal,.fnd')) return;
@@ -4304,7 +4306,7 @@ function viewBewerber(){
   var d7 = AL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = AL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(AL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
   var card = function(cls, tone, ic, lb, val, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" data-to="'+val+'">0</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
-  var h = '<div class="page v3 cts bws"><div class="ph hrv"><div><h1>Bewerber</h1><p>Alle Bewerbungen aus deinen Recruiting-Funnels.</p></div></div>';
+  var h = '<div class="page v3 cts bws"><div class="ph hrv"><div><h1>Bewerber</h1><p>Alle Bewerbungen aus deinen Recruiting-Funnels.</p></div><div class="sp"></div>'+leadTrashBtn()+manBtn('bewerbung')+'</div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'userPlus', 'Neu', counts.neu, wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht angerufen</span>')
     + card('', 'sky', 'tel', 'Im Gespräch', counts.kontaktiert + counts.angebot, '<span class="x">Telefonat oder Probearbeit</span>')
@@ -4444,7 +4446,7 @@ function viewFeedback(){
   var card = function(cls, tone, ic, lb, attrs, tr){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>–</span><span class="tr">'+tr+'</span></div>'; };
   var h = '<div class="page v3 cts fbk"><div class="ph hrv"><div><h1>Feedback</h1><p>Was deine Kunden sagen – Bewertungen und Kommentare an einem Ort.</p></div><div class="sp"></div>'
     + '<div class="seg" role="group" aria-label="Zeitraum">'+FB_T.map(function(t){ return '<button class="'+(F0.t === t[0] ? 'on' : '')+'" aria-pressed="'+(F0.t === t[0])+'" data-a="fbT" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>'
-    + '<button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button></div>';
+    + '<button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button>'+leadTrashBtn()+manBtn('feedback')+'</div>';
   if(!all.length) return h + '<div class="card"><div class="hempty">'+I('msg', 22)+'<b>Noch kein Feedback</b><span>'+(FF.length ? 'Sobald jemand eine Bewertung abgibt, erscheint sie hier.' : 'Lege einen Feedback-Funnel an oder stelle im Editor unter „Funnel“ die Art auf „Feedback“.')+'</span></div></div></div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'star', 'Ø Bewertung', rated ? 'data-to="'+avg.toFixed(2)+'" data-dec="'+(rated < 100 ? 1 : 2)+'"' : '', rated && pr ? vs(avg, pa, 1, '') : rated ? starsHtml({v:avg, max:5}, 'sm')+'<span class="x">aus '+rated+' '+(rated === 1 ? 'Bewertung' : 'Bewertungen')+'</span>' : '<span class="x">keine Bewertung</span>')
@@ -4755,7 +4757,7 @@ function insightsHtml(f){
       : '<p class="sub" style="margin:0;padding:18px">Noch keine Klicks gezählt. Gezählt wird im Live-Funnel'+(REMOTE ? ' (nach supabase/tracking.sql)' : ' und in der Vorschau')+'.</p>')
     + '</div></div>';
   /* Geräte, Quellen, Tageszeit */
-  var list = function(obj){ var ks = Object.keys(obj).sort(function(a, b){ return obj[b] - obj[a]; }), tot = ks.reduce(function(a, k){ return a + obj[k]; }, 0); return ks.slice(0, 6).map(function(k){ var pc = tot ? Math.round(obj[k] / tot * 100) : 0; return '<div class="mrow"><span>'+esc(k)+'</span><div class="mbar"><i style="width:'+pc+'%"></i></div><b>'+pc+' %</b></div>'; }).join(''); };
+  var list = function(obj){ var ks = Object.keys(obj).filter(Boolean).sort(function(a, b){ return obj[b] - obj[a]; }), tot = ks.reduce(function(a, k){ return a + obj[k]; }, 0); return ks.slice(0, 6).map(function(k){ var pc = tot ? Math.round(obj[k] / tot * 100) : 0; return '<div class="mrow"><span>'+esc(k)+'</span><div class="mbar"><i style="width:'+pc+'%"></i></div><b>'+pc+' %</b></div>'; }).join(''); };
   if(Object.keys(ins.devices).length || Object.keys(ins.sources).length || Object.keys(ins.hours).length){
     var hmax = 0; for(var hh = 0; hh < 24; hh++) hmax = Math.max(hmax, +ins.hours[hh] || 0);
     var hrs = ''; for(var hk = 0; hk < 24; hk++){ var hv = +ins.hours[hk] || 0; hrs += '<i title="'+hk+' Uhr: '+hv+' Aufrufe" style="height:'+(hmax ? Math.max(3, Math.round(hv / hmax * 100)) : 3)+'%"></i>'; }
@@ -5176,15 +5178,15 @@ function viewSettings(){
     + '<button class="btn" data-a="brandApply">'+I('refresh')+'Auf alle Funnels anwenden</button></div></div>';
   h += '<div class="card"><div class="ch">'+I('zap')+'<h3>Integrationen</h3></div><div class="cb">'
     + '<div class="fld"><label>Standard-Webhook für neue Funnels</label><input class="inp" data-def="webhook" value="'+esc(db.defaults.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"></div>'
-    + '<p class="hint" style="margin-top:-6px">Jeder exportierte Funnel sendet Anfragen als JSON per POST an diese URL – z. B. an Make, Zapier, n8n oder eine Supabase Edge Function.</p>'
-    + '<div class="callout" style="margin-top:14px">'+I('info')+'<div>Anfragen aus dem Live-Funnel kommen über den Webhook in dein System. In diesem Dashboard landen Anfragen aus der Vorschau sowie importierte Daten.</div></div></div></div>';
+    + '<p class="hint" style="margin-top:-6px">Neue Funnels senden jede Anfrage zusätzlich als JSON per POST an diese Adresse, z. B. an Make, Zapier oder n8n.</p>'
+    + '<p class="hint" style="margin:0">Anfragen aus veröffentlichten Funnels landen immer auch hier im Dashboard. Der Webhook kommt dazu, falls du sie woanders weiterverarbeitest. Für bestehende Funnels stellst du ihn unter Automationen ein.</p></div></div>';
   if(isAdmin()) h += accentCard();
   if(isAdmin()) h += landingCard();
-  if(isAdmin()) h += errCard();
+  if(isAdmin()) h += backupCard() + errCard();
   h += '<div class="card"><div class="ch">'+I('images')+'<h3>Mediathek</h3></div><div class="cb"><button class="btn" data-a="manageMedia">Bilder verwalten</button></div></div>';
   h += listsCard();
-  h += '<div class="card"><div class="ch">'+I('file')+'<h3>Daten exportieren</h3></div><div class="cb"><p class="hint" style="margin:0 0 12px">Komplettes Backup (Funnels, Anfragen, Brand-Kit) als JSON.</p><button class="btn" data-a="exportAll">'+I('copy')+'Backup kopieren</button></div></div>';
-  h += '<div class="card"><div class="ch">'+I('upload')+'<h3>Daten importieren</h3></div><div class="cb"><textarea class="inp" id="impj" placeholder="Backup- oder Funnel-JSON hier einfügen …" style="min-height:80px;font-family:ui-monospace,monospace;font-size:var(--fs-12)"></textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-a="importJ">Importieren</button><span style="flex:1"></span><button class="btn danger" data-a="resetAll">'+I('refresh',14)+'Zurücksetzen</button></div></div></div>';
+  if(!REMOTE) h += '<div class="card"><div class="ch">'+I('file')+'<h3>Daten exportieren</h3></div><div class="cb"><p class="hint" style="margin:0 0 12px">Alle Daten aus diesem Browser (Funnels, Anfragen, Brand-Kit) als JSON.</p><button class="btn" data-a="exportAll">'+I('copy')+'Daten kopieren</button></div></div>';
+  h += '<div class="card"><div class="ch">'+I('upload')+'<h3>'+(REMOTE ? 'Funnel importieren' : 'Daten importieren')+'</h3></div><div class="cb"><textarea class="inp" id="impj" aria-label="JSON" placeholder="'+(REMOTE ? 'Funnel-JSON' : 'Backup- oder Funnel-JSON')+' hier einfügen …" style="min-height:80px;font-family:ui-monospace,monospace;font-size:var(--fs-12)"></textarea><div style="margin-top:10px"><button class="btn" data-a="importJ">Importieren</button></div></div></div>';
   return h + '</div></div>';
 }
 /* Schnellfarben: jede gewählte Farbe landet in der Palette des Kunden (ohne Kunde: im Funnel) und steht in allen Farbfeldern bereit */
@@ -8844,7 +8846,7 @@ async function finishFresh(u, C){
   var animLeft = S.view === 'home' && C ? (S.homeAnimUntil || 0) - Date.now() : 0;
   if(keepEd) pubUi(); else if(animLeft > 0) setTimeout(function(){ if(S.user && S.user.id === u.id){ LIVE.dirty = true; livePaint(); } }, animLeft); else render();
   if(STALE_SAVE){ STALE_SAVE = false; save(true); }
-  loadPublished(); liveStart(); errLoad();
+  loadPublished(); liveStart(); errLoad(); betriebLoad();
 }
 function notesJoin(rows, priv){ var by = {}; priv.forEach(function(p){ by[p.client_id] = p.notes; }); rows.forEach(function(r){ if(by[r.id]) r.data = Object.assign({}, r.data, {notes:by[r.id]}); }); return rows; }
 async function fetchRemote(){
@@ -9137,7 +9139,7 @@ function livePaint(){
 function liveTitle(){ if(!LIVE.title) LIVE.title = document.title; document.title = (LIVE.unseen ? '(' + LIVE.unseen + ') ' : '') + LIVE.title; }
 async function liveTick(full){
   if(!REMOTE || !sb || !S.user || STALE || LIVE.busy || syncing || saveT || lastSaveError || document.hidden || navigator.onLine === false) return;
-  LIVE.busy = true; LIVE.at = Date.now();
+  LIVE.busy = true; LIVE.at = Date.now(); if(Date.now() - BTR.at > 3e5) betriebLoad();
   var owner = S.user, db0 = db, had = Object.assign({}, SNAP.leads), newest = db.leads.reduce(function(m, l){ return Math.max(m, l.createdAt || 0); }, 0);
   try{
     full = full || !newest || ++LIVE.n % 5 === 0; /* jedes fünfte Mal auch Status und Notizen der letzten 200 Einträge */
@@ -9767,6 +9769,292 @@ function teamModal(c, after){
   document.addEventListener('touchend', end, {passive:true});
   document.addEventListener('touchcancel', function(){ if(ptr){ ptr = null; set(0, true); } }, {passive:true});
 })();
+/* ================= Betrieb (supabase/sicherheit.sql) =================
+   Papierkorb für Eingänge (30 Tage), Störungsmeldungen und tägliches Backup. Alles nur für den Admin. */
+
+/* ---- Papierkorb ----
+   Gelöscht wird wie bisher über die Liste (syncTable löscht die Zeile). Die Datenbank legt den Eingang dabei selbst in den
+   Papierkorb. Zurück geht es nur über lead_restore: Ein einfaches Wiedereinfügen wäre für sie ein neuer Eingang mit allen Mails. */
+var TRASH_DAYS = 30;
+function toTrash(ls){
+  var ids = {}; ls.forEach(function(l){ ids[l.id] = 1; delete S.csel[l.id]; });
+  db.leads = db.leads.filter(function(x){ return !ids[x.id]; });
+  if(!REMOTE) db.leadTrash = ls.map(function(l){ return {at:Date.now(), l:l}; }).concat(leadTrashLocal());
+}
+function leadTrashLocal(){ return (db.leadTrash || []).filter(function(x){ return Date.now() - x.at < TRASH_DAYS * 864e5; }); }
+function trashLeads(ls){
+  if(!ls.length) return;
+  if(STALE) return toast('Einen Moment, die Daten werden gerade aktualisiert');
+  toTrash(ls); save();
+  toast(ls.length === 1 ? kindWord(ls[0]) + ' ist im Papierkorb' : ls.length + ' Einträge sind im Papierkorb', 'Rückgängig', function(){ untrash(ls.map(function(l){ return l.id; }), ls); });
+}
+function kindWord(l){ return {feedback:'Feedback', bewerbung:'Bewerbung', bericht:'Bericht'}[leadKind(l)] || 'Anfrage'; }
+function syncIdle(){ return new Promise(function(res){ var n = 0, t = setInterval(function(){ if(!syncing || ++n > 150){ clearInterval(t); res(); } }, 100); }); }
+/* known: noch vorhandene Einträge (Rückgängig direkt nach dem Löschen) */
+async function untrash(ids, known){
+  var back = [];
+  if(!REMOTE){
+    back = leadTrashLocal().filter(function(x){ return ids.indexOf(x.l.id) >= 0; }).map(function(x){ return x.l; });
+    db.leadTrash = leadTrashLocal().filter(function(x){ return ids.indexOf(x.l.id) < 0; });
+  } else {
+    if(syncing) await syncIdle();
+    /* Löschung noch nicht gespeichert: einfach wieder aufnehmen */
+    var open = (known || []).filter(function(l){ return SNAP.leads[l.id]; }), rest = ids.filter(function(id){ return !open.some(function(l){ return l.id === id; }); });
+    back = open;
+    if(rest.length){
+      var r = await sb.rpc('lead_restore', {p_ids:rest});
+      if(r.error){ toast('Nicht wiederhergestellt: ' + r.error.message); return false; }
+      (r.data || []).forEach(function(x){ var l = rowToLead(x); SNAP.leads[l.id] = JSON.stringify(leadToRow(l)); back.push(l); });
+    }
+  }
+  back = back.filter(function(l){ return !db.leads.some(function(x){ return x.id === l.id; }); });
+  if(!back.length){ toast('Nichts gefunden, vielleicht schon wiederhergestellt'); return false; }
+  db.leads = back.concat(db.leads).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  save(); if(!$('.drw')) render(); else S.ldDirty = true;
+  toast(back.length === 1 ? kindWord(back[0]) + ' ist wiederhergestellt' : back.length + ' Einträge sind wiederhergestellt');
+  return true;
+}
+function leadTrashBtn(){ return isAdmin() ? '<button class="btn ic" data-a="leadTrash" title="Papierkorb" aria-label="Papierkorb">'+I('trash')+'</button>' : ''; }
+function leadTrashModal(){
+  if(!isAdmin()) return;
+  var rows = null, err = '';
+  var body = function(){
+    if(err) return '<div class="empty trash-empty">'+I('trash', 20)+'<b>Papierkorb nicht erreichbar</b><span>'+esc(err)+'</span></div>';
+    if(!rows) return '<div class="empty trash-empty">Lädt …</div>';
+    if(!rows.length) return '<div class="empty trash-empty">'+I('trash', 20)+'<b>Der Papierkorb ist leer</b><span>Gelöschte Anfragen, Bewerbungen und Feedbacks bleiben hier '+TRASH_DAYS+' Tage.</span></div>';
+    return '<p class="hint" style="margin:0 0 12px">Nach '+TRASH_DAYS+' Tagen werden Einträge von selbst endgültig gelöscht. Beim Wiederherstellen gehen keine Mails raus. Kunden sehen den Papierkorb nicht.</p><div class="trash-list">'
+      + rows.map(function(x){ var left = Math.max(0, Math.ceil(TRASH_DAYS - (Date.now() - x.at) / 864e5)); return '<div class="trash-row"><div class="tr-nm"><b>'+leadNameH(x.l)+'</b><span>'+esc([kindWord(x.l), x.l.funnelName].filter(Boolean).join(' · '))+' · gelöscht '+fmtRel(x.at)+' · noch '+left+(left === 1 ? ' Tag' : ' Tage')+'</span></div><button class="btn sm" data-restore="'+esc(x.l.id)+'">'+I('undo', 13)+'Wiederherstellen</button><button class="btn sm ghost danger ic" data-purge="'+esc(x.l.id)+'" title="Endgültig löschen" aria-label="Endgültig löschen">'+I('trash', 13)+'</button></div>'; }).join('')+'</div>';
+  };
+  modal({title:'Papierkorb', sub:'Gelöschte Anfragen, Bewerbungen und Feedbacks', size:'mid', body:body(),
+    foot:'<button class="btn danger" data-empty disabled>'+I('trash', 14)+'Papierkorb leeren</button><span style="flex:1"></span><button class="btn" data-close>Schließen</button>',
+    onOpen:function(el){
+      var draw = function(){ el.querySelector('.mb').innerHTML = body(); el.querySelector('[data-empty]').disabled = !(rows && rows.length); };
+      var purge = async function(list){
+        if(REMOTE){
+          var files = []; list.forEach(function(x){ (x.l.fields || []).forEach(function(f){ if(f.file) files.push(f.file); }); });
+          if(files.length){ var s = await sb.storage.from('lead-files').remove(files); if(s.error) return toast('Dateien nicht gelöscht: ' + s.error.message); }
+          var r = await sb.from('lead_trash').delete().in('id', list.map(function(x){ return x.l.id; })); if(r.error) return toast('Nicht gelöscht: ' + r.error.message);
+        } else { db.leadTrash = leadTrashLocal().filter(function(x){ return !list.some(function(y){ return y.l.id === x.l.id; }); }); save(); }
+        rows = rows.filter(function(x){ return list.indexOf(x) < 0; }); draw(); toast('Endgültig gelöscht');
+      };
+      el.addEventListener('click', async function(e){
+        var r = e.target.closest('[data-restore]'), p = e.target.closest('[data-purge]'), em = e.target.closest('[data-empty]');
+        if(r){ r.disabled = true; var id = r.getAttribute('data-restore'); if(await untrash([id])){ rows = rows.filter(function(x){ return x.l.id !== id; }); draw(); } else r.disabled = false; }
+        else if(p || (em && !em.disabled)){ var list = p ? rows.filter(function(x){ return x.l.id === p.getAttribute('data-purge'); }) : rows.slice();
+          confirmBox(p ? 'Endgültig löschen?' : 'Papierkorb leeren?', (list.length === 1 ? 'Der Eintrag wird' : list.length + ' Einträge werden') + ' samt Dateien gelöscht. Das lässt sich nicht rückgängig machen.', 'Endgültig löschen', function(){ purge(list); }, true); }
+      });
+      (async function(){
+        if(!REMOTE){ rows = leadTrashLocal(); return draw(); }
+        if(saveT) save(true); if(syncing) await syncIdle(); /* gerade Gelöschtes soll schon drin sein */
+        var r = await sb.from('lead_trash').select('id,lead,deleted_at').order('deleted_at', {ascending:false}).limit(500);
+        if(r.error) err = r.error.message; else rows = r.data.map(function(x){ return {at:Date.parse(x.deleted_at), l:rowToLead(x.lead)}; });
+        if(el.isConnected) draw();
+      })();
+    }});
+}
+
+/* ---- Störungen und Backup ---- */
+var BTR = {alerts:[], runs:null, at:0, busy:false};
+async function betriebLoad(){
+  if(!REMOTE || !sb || !realAdmin()) return;
+  BTR.at = Date.now();
+  var q = await Promise.all([sb.from('admin_alerts').select('*').is('resolved_at', null).order('last_at', {ascending:false}).limit(20), sb.from('backup_runs').select('*').order('started_at', {ascending:false}).limit(20)]);
+  var old = BTR.alerts.map(function(a){ return a.id + ':' + a.count; }).join();
+  BTR.alerts = q[0].error ? [] : q[0].data || []; BTR.runs = q[1].error ? null : q[1].data || [];
+  if(BTR.alerts.map(function(a){ return a.id + ':' + a.count; }).join() !== old){ LIVE.dirty = true; livePaint(); }
+  if($('#bkc')) $('#bkc').innerHTML = backupBody();
+}
+function alertsHtml(){
+  if(!isAdmin() || !BTR.alerts.length) return '';
+  return '<section class="alrt card" aria-label="Störungen">' + BTR.alerts.slice(0, 3).map(function(a){
+    var why = String(a.body || '').split('\n').filter(function(x){ return !/^Eingang: /.test(x) || !a.lead_id; });
+    var l = a.lead_id && db.leads.filter(function(x){ return x.id === a.lead_id; })[0];
+    return '<div class="alri"><span class="hic">'+I('info', 18)+'</span><div><b>'+esc(a.title)+(l ? ' · '+leadNameH(l) : '')+'</b><small>'+esc(why.join(' · '))+'</small><small>'+(a.count > 1 ? a.count + '-mal, zuletzt ' : '')+fmtRel(Date.parse(a.last_at))+'</small></div><span class="alrb">'+(l ? '<button class="btn sm" data-a="lead" data-id="'+esc(l.id)+'">Öffnen</button>' : '')+'<button class="btn sm" data-a="alertDone" data-id="'+a.id+'">'+I('check', 13)+'Erledigt</button></span></div>'; }).join('')
+    + (BTR.alerts.length > 3 ? '<p class="hint">und '+(BTR.alerts.length - 3)+' weitere</p>' : '') + '</section>';
+}
+async function alertDone(id){
+  var r = await sb.from('admin_alerts').update({resolved_at:new Date().toISOString()}).eq('id', id); if(r.error) return toast('Nicht gespeichert: ' + r.error.message);
+  BTR.alerts = BTR.alerts.filter(function(a){ return String(a.id) !== String(id); }); render();
+}
+function backupBody(){
+  var rs = BTR.runs || [], ok = rs.filter(function(r){ return r.ok; }), last = ok[0], run = rs[0] && rs[0].ok === null, bad = rs[0] && rs[0].ok === false;
+  var h = '<p class="hint" style="margin:0 0 12px">Jede Nacht sichert TapTell Funnels, Kunden, Anfragen und Einstellungen, 14 Tage lang. Klappt es nicht, bekommst du eine Mitteilung. Lade ab und zu einen Stand herunter: Die Sicherungen liegen beim selben Anbieter wie die Datenbank. Bilder, Lebensläufe und Logins sind nicht enthalten.</p>';
+  h += '<div class="bkst"><span class="hic t-'+(bad || !last ? 'apri' : 'mint')+'">'+I(bad || !last ? 'info' : 'check', 18)+'</span><div><b>'+(run ? 'Backup läuft …' : last ? 'Letztes Backup '+fmtRel(Date.parse(last.finished_at)) : 'Noch kein Backup')+'</b><small>'+(last ? fmtDT(Date.parse(last.finished_at))+' · '+fmtNum(+last.n_rows)+' Datensätze · '+fmtSize(+last.bytes) : 'Das erste läuft heute Nacht.')+(bad ? ' · Letzter Versuch: '+esc(rs[0].error || 'fehlgeschlagen') : '')+'</small></div></div>';
+  return h + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-a="backupNow"'+(run || BTR.busy ? ' disabled' : '')+'>'+I('refresh')+'Jetzt sichern</button><button class="btn" data-a="backupGet"'+(last && !BTR.busy ? '' : ' disabled')+'>'+I('down')+'Herunterladen</button></div>';
+}
+function backupCard(){ return BTR.runs ? '<div class="card"><div class="ch">'+I('shield')+'<h3>Backup</h3></div><div class="cb" id="bkc">'+backupBody()+'</div></div>' : ''; }
+async function backupNow(){
+  var r = await sb.rpc('backup_now'); if(r.error) return toast('Nicht gestartet: ' + r.error.message);
+  var id = r.data, n = 0; await betriebLoad();
+  var t = setInterval(async function(){
+    if(!S.user || ++n > 60) return clearInterval(t);
+    await betriebLoad(); var x = (BTR.runs || []).filter(function(y){ return !id || y.id === id; })[0];
+    if(x && x.ok !== null){ clearInterval(t); toast(x.ok ? 'Backup ist fertig' : 'Backup fehlgeschlagen: ' + (x.error || '')); }
+  }, 4000);
+}
+/* Eine Datei je Tabelle; hintereinandergehängte .gz-Dateien sind zusammen wieder eine gültige .gz-Datei */
+async function backupGet(){
+  var last = (BTR.runs || []).filter(function(r){ return r.ok; })[0]; if(!last || BTR.busy) return;
+  BTR.busy = true; if($('#bkc')) $('#bkc').innerHTML = backupBody();
+  try{
+    var ls = await sb.storage.from('backups').list(last.folder, {limit:1000}); if(ls.error) throw ls.error;
+    if(!(ls.data || []).length) throw new Error('Keine Dateien gefunden');
+    var parts = await Promise.all(ls.data.map(async function(f){ var r = await sb.storage.from('backups').download(last.folder + '/' + f.name); if(r.error) throw r.error; return r.data; }));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, {type:'application/gzip'})); a.download = 'taptell-backup-' + last.folder.slice(0, 10) + '.jsonl.gz';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
+    toast('Backup geladen. Es enthält Kontaktdaten, also sicher aufbewahren.');
+  }catch(e){ toast('Nicht geladen: ' + (e.message || e)); }
+  BTR.busy = false; if($('#bkc')) $('#bkc').innerHTML = backupBody();
+}
+/* ================= Eingang von Hand eintragen =================
+   Für Anfragen, Feedback und Bewerbungen, die der Admin am Telefon, per Mail oder Nachricht bekommt. Das Formular entsteht aus den
+   echten Fragen des Funnels und baut denselben Datensatz wie der Player beim Absenden (submit in src/player.js). Beim Speichern
+   greifen dieselben Auslöser in der Datenbank: Mails, Webhook, Mitteilung, Nachfassen, Score.
+   In der Auswertung zählt der Eintrag als ein Besuch mit Abschluss (Trigger leads_manual_count in supabase/sicherheit.sql).
+   Unterschiede, bewusst: keine erfundene Ausfülldauer, kein Gerät, keine Meldung an Meta
+   (dafür fehlt die Einwilligung). data.manual merkt sich die Herkunft, angezeigt nur beim Admin. */
+var MAN_SRC = [['', 'Direkt'], ['telefon', 'Telefon'], ['empfehlung', 'Empfehlung'], ['messe', 'Messe'], ['mail', 'E-Mail'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['meta', 'Meta-Anzeige'], ['google', 'Google']];
+var MAN_T = {anfrage:['Anfrage eintragen', isCtF], feedback:['Feedback eintragen', function(f){ return fKind(f) === 'feedback'; }], bewerbung:['Bewerbung eintragen', isBwF]};
+function manFunnels(kind){ return scopedFunnels().filter(function(f){ return f.id !== 'taptell-manuell' && MAN_T[kind][1](f); }); }
+function manBtn(kind){ return isAdmin() && manFunnels(kind).length ? '<button class="btn pri" data-a="manual" data-v="'+kind+'">'+I('plus')+'Eintragen</button>' : ''; }
+/* Der veröffentlichte Stand zählt, wie bei echten Besuchern */
+function manSrc(f){ var p = f.published; return p && p.pages ? Object.assign({}, f, {pages:p.pages, settings:Object.assign({}, p.settings || {}, {automation:(f.settings || {}).automation, webhookFormat:(f.settings || {}).webhookFormat})}) : f; }
+function manRole(b){ var p = b.props || {}, k = FP.keyOf(b); if(b.type !== 'input') return ''; return p.inputType === 'email' ? 'email' : p.inputType === 'tel' ? 'phone' : /name/i.test(k) ? 'name' : ''; }
+/* Alle Fragen des Funnels: Kontaktfelder zuerst. Steht dasselbe Feld in mehreren Zweigen, erscheint es einmal; Auswahlen mit eigenen Antworten bleiben getrennt */
+function manBlocks(f){
+  var seen = {}, out = [];
+  (f.pages || []).forEach(function(pg){ (pg.blocks || []).forEach(function(b){
+    if(['input','choice','slider','rating','calendar','checkbox','upload'].indexOf(b.type) < 0) return;
+    var k = FP.keyOf(b) + (b.type === 'choice' ? '|' + ((b.props || {}).options || []).map(function(o){ return o.id; }).join() : ''); if(seen[k]) return; seen[k] = 1;
+    out.push({b:b, pg:pg, role:manRole(b)});
+  }); });
+  return out;
+}
+/* vals: Block-ID → Antwort im Format des Players. ex: Kontaktdaten, nach denen der Funnel nicht fragt */
+function manLead(f0, vals, ex, o){
+  var f = manSrc(f0), ans = {}, used = {}; o = o || {};
+  manBlocks(f).forEach(function(x){ var v = vals[x.b.id]; if(v == null || v === '' || v === false || (Array.isArray(v) && !v.length)) return; ans[FP.keyOf(x.b)] = v; used[x.pg.id] = 1; });
+  var path = (f.pages || []).filter(function(p){ return used[p.id]; }).map(function(p){ return p.id; }), fp = FP.onPath(f, path), r = FP.readable(fp, ans), tot = FP.computeTotal(f, ans), values = FP.values(fp, ans);
+  var l = {id:hexId(), funnelId:f0.id, funnelName:f0.name, createdAt:o.at || Date.now(), name:'', email:'', phone:'', status:'neu', notes:'', answers:JSON.parse(JSON.stringify(ans)), values:values, path:path, fields:r, total:tot.total, items:tot.items, score:tot.score, manual:true};
+  [['name', 'Name', 'text'], ['email', 'E-Mail', 'email'], ['phone', 'Telefon', 'tel']].forEach(function(c){ var v = String((ex || {})[c[0]] || '').trim(); if(!v) return; r.push({key:c[0], label:c[1], value:v, type:'input', inputType:c[2]}); if(values[c[0]] == null) values[c[0]] = v; });
+  r.forEach(function(x){
+    if(x.inputType === 'email' && !l.email) l.email = x.value;
+    else if(x.inputType === 'tel' && !l.phone) l.phone = x.value;
+    else if(/name/i.test(x.key) && x.type === 'input' && x.inputType !== 'email') l.name = l.name ? l.name + ' ' + x.value : x.value;
+  });
+  if((f.settings || {}).webhookFormat === 'onepage') l.onepage = FP.onepagePayload(f, ans, path, {id:hexId().slice(0, 24), slug:f0.slug, userAgent:''});
+  if(o.src) l.utm = o.src === 'meta' ? {utm_source:'facebook', utm_medium:'paid'} : {utm_source:o.src};
+  l.src = l.utm ? l.utm.utm_source : 'direkt';
+  if(o.quiet) l.quiet = true;
+  return l;
+}
+/* Zahlen sofort nachziehen; live kommt danach der Stand aus der Datenbank */
+function manCount(f, l){
+  var st = f.stats = f.stats || {}, k = dayKey(l.createdAt); st.daily = st.daily || {}; st.pages = st.pages || {};
+  ['views', 'starts', 'completes'].forEach(function(x){ st[x] = (+st[x] || 0) + 1; });
+  st.daily[k] = st.daily[k] || {v:0, l:0}; st.daily[k].v++; st.daily[k].l++;
+  var p0 = ((manSrc(f).pages || [])[0] || {}).id; [p0].concat(l.path || []).filter(function(p, i, a){ return p && a.indexOf(p) === i; }).forEach(function(p){ st.pages[p] = (+st.pages[p] || 0) + 1; });
+  rgClear(f); RG_ALL = {last:RG_ALL.last};
+}
+function hexId(){ var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a).map(function(x){ return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }
+/* Wer bekommt was? Gleiche Regeln wie processLead in lead-notify */
+function manOut(f, l){
+  if(l.quiet) return [['x', 'Keine Mails, kein Webhook, keine Mitteilung']];
+  /* nicht über auto(f): das ergänzt Standardtexte und würde den Funnel beim nächsten Speichern ändern */
+  var a = (f.settings || {}).automation || {}, nt = a.notify || {}, cf = a.confirm || {}, out = [], to = splitMails(nt.to); (nt.lists || []).forEach(function(id){ lists().forEach(function(x){ if(x.id === id) to = to.concat(x.emails || []); }); });
+  to = to.filter(function(x, i){ return to.indexOf(x) === i; });
+  if(nt.enabled && to.length) out.push(['mail', 'Benachrichtigung an ' + to.join(', ')]);
+  if((a.rules || []).length) out.push(['mail', 'Zusätzliche Empfänger aus deinen Regeln, falls sie zutreffen']);
+  if(cf.enabled) out.push(l.email ? ['mail', 'Bestätigung an ' + l.email + (+cf.delay ? ' nach ' + cf.delay + ' Minuten' : '')] : ['x', 'Keine Bestätigung, die E-Mail-Adresse fehlt']);
+  var hk = (a.webhooks || []).filter(function(h){ return h.url && h.active !== false; }).length; if(hk) out.push(['zap', hk === 1 ? 'Webhook' : hk + ' Webhooks']);
+  out.push(['bell', 'Mitteilung aufs Handy, wenn eingeschaltet']);
+  if(f.clientId) out.push(f.shared ? ['eye', 'Der Kunde sieht den Eintrag in seinem Login'] : ['x', 'Der Kunde sieht ihn nicht, der Funnel ist nicht für ihn freigegeben']);
+  return out;
+}
+function manField(x){
+  var b = x.b, p = b.props || {}, id = 'mf_' + b.id, lab = String(p.question || p.label || (b.type === 'input' && p.placeholder) || x.pg.name || '').replace(/\*\*|==|__|\[\[|\]\]/g, ''), at = ' id="'+id+'" data-mb="'+esc(b.id)+'"';
+  var L = '<label for="'+id+'">'+esc(lab)+'</label>', G = '<span class="flab" id="'+id+'_l">'+esc(lab)+'</span>';
+  var chips = function(list, multi){ return '<div class="mchips" role="'+(multi ? 'group' : 'radiogroup')+'" aria-labelledby="'+id+'_l" data-mb="'+esc(b.id)+'" data-multi="'+(multi ? 1 : '')+'">'+list.map(function(o){ return '<button type="button" class="mchip" role="'+(multi ? 'checkbox' : 'radio')+'" aria-checked="false" data-o="'+esc(o[0])+'">'+esc(o[1])+'</button>'; }).join('')+'</div>'; };
+  if(b.type === 'choice') return '<div class="fld">'+G+chips((p.options || []).map(function(o){ return [o.id, o.label || o.value || 'Ohne Text']; }), p.multi)+'</div>';
+  if(b.type === 'rating'){ var mx = FP.rateMax(p), ns = []; for(var i = p.style === 'nps' ? 0 : 1; i <= mx; i++) ns.push([i, p.style === 'stars' || !p.style ? i + ' ★' : i]); return '<div class="fld">'+G+chips(ns)+'</div>'; }
+  if(b.type === 'slider') return '<div class="fld">'+L+'<input class="inp" type="number" inputmode="decimal" min="'+(+p.min || 0)+'" max="'+(+p.max || 100)+'" step="'+(p.step || 1)+'" placeholder="'+esc((+p.min || 0)+' bis '+(+p.max || 100)+(p.unit ? ' '+p.unit : ''))+'"'+at+'></div>';
+  if(b.type === 'calendar') return '<div class="fld">'+L+'<div class="row2"><input class="inp" type="date"'+at+'><input class="inp" type="time" aria-label="Uhrzeit" data-mt="'+esc(b.id)+'"></div></div>';
+  if(b.type === 'checkbox') return '<label class="mchk"><input type="checkbox" class="cbx"'+at+'><span>'+esc(String(p.text || 'Einwilligung').replace(/\*\*|==|__|\[\[|\]\]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))+'<small>Nur anhaken, wenn die Person wirklich zugestimmt hat.</small></span></label>';
+  if(b.type === 'upload') return '<div class="fld">'+L+'<input class="inp" type="file" accept=".pdf,.doc,.docx,image/*"'+at+'></div>';
+  var t = p.inputType || 'text';
+  return '<div class="fld">'+L+(t === 'textarea' ? '<textarea class="inp" rows="3"'+at+'></textarea>' : '<input class="inp" autocomplete="off" type="'+({email:'email', tel:'tel', number:'number', date:'date'}[t] || 'text')+'"'+at+'>')+'</div>';
+}
+function manualModal(kind, fid){
+  var F0 = manFunnels(kind); if(!F0.length) return toast('Dafür gibt es noch keinen Funnel');
+  if(STALE) return toast('Einen Moment, die Daten werden gerade aktualisiert');
+  var pick = {anfrage:S.cf.funnel, feedback:(S.fb || {}).funnel, bewerbung:(S.bw || {}).funnel}[kind];
+  var cur = getF(fid) || F0.filter(function(f){ return f.id === pick; })[0] || F0.slice().sort(function(a, b){ return (b.status === 'live') - (a.status === 'live') || last(b) - last(a); })[0];
+  function last(f){ return db.leads.reduce(function(m, l){ return l.funnelId === f.id ? Math.max(m, l.createdAt) : m; }, 0); }
+  var loc = function(ts){ var d = new Date(ts); return new Date(ts - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }, t0 = loc(Date.now());
+  var groups = {}; F0.forEach(function(f){ var c = f.clientId && clientById(f.clientId), k = c ? c.name : 'Intern'; (groups[k] = groups[k] || []).push(f); });
+  var form = function(){
+    var bl = manBlocks(manSrc(cur)), con = bl.filter(function(x){ return x.role; }), rest = bl.filter(function(x){ return !x.role; }), has = function(r){ return con.some(function(x){ return x.role === r; }); };
+    var ex = [['name', 'Name', 'text'], ['email', 'E-Mail', 'email'], ['phone', 'Telefon', 'tel']].filter(function(c){ return !has(c[0]); }).map(function(c){ return '<div class="fld"><label for="mx_'+c[0]+'">'+c[1]+'</label><input class="inp" autocomplete="off" type="'+c[2]+'" id="mx_'+c[0]+'" data-mx="'+c[0]+'"></div>'; }).join('');
+    return '<h3 class="mfh">Kontakt</h3><div class="mfg">'+con.map(manField).join('')+ex+'</div>'+(rest.length ? '<h3 class="mfh">Antworten<small>Leer lassen, was du nicht weißt</small></h3>'+rest.map(manField).join('') : '');
+  };
+  modal({title:MAN_T[kind][0], sub:'Verhält sich wie ein normal reingekommener Eintrag.', size:'mid manm',
+    body:'<div class="mfg"><div class="fld"><label for="mfun">Funnel</label><select class="inp" id="mfun">'+Object.keys(groups).sort().map(function(k){ return '<optgroup label="'+esc(k)+'">'+groups[k].map(function(f){ return '<option value="'+esc(f.id)+'"'+(f === cur ? ' selected' : '')+'>'+esc(f.name)+(f.status === 'live' ? '' : ' (Entwurf)')+'</option>'; }).join('')+'</optgroup>'; }).join('')+'</select></div>'
+      + '<div class="fld"><label for="mat">Eingegangen am</label><input class="inp" type="datetime-local" id="mat" value="'+t0+'" max="'+t0+'"></div><div class="fld"><label for="msrc">Herkunft</label><select class="inp" id="msrc">'+MAN_SRC.map(function(s){ return '<option value="'+s[0]+'">'+s[1]+'</option>'; }).join('')+'</select></div></div>'
+      + '<div id="mform">'+form()+'</div><label class="tgl"><span>Mails und Webhook auslösen</span><input type="checkbox" id="msend" checked><span class="sw"></span></label><div class="mout" id="mout" aria-live="polite"></div>',
+    foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Eintragen</button>',
+    onOpen:function(el, close){
+      var $q = function(s){ return el.querySelector(s); }, id = null;
+      var read = function(){
+        var vals = {}, ex = {};
+        manBlocks(manSrc(cur)).forEach(function(x){
+          var b = x.b, n = $q('[data-mb="'+CSS.escape(b.id)+'"]'); if(!n) return;
+          if(b.type === 'choice'){ var on = $$('[aria-checked="true"]', n).map(function(c){ return c.dataset.o; }); if(on.length) vals[b.id] = b.props.multi ? on : on[0]; }
+          else if(b.type === 'rating'){ var r = n.querySelector('[aria-checked="true"]'); if(r) vals[b.id] = +r.dataset.o; }
+          else if(b.type === 'slider'){ if(n.value !== '') vals[b.id] = +n.value; }
+          else if(b.type === 'calendar'){ var t = $q('[data-mt="'+CSS.escape(b.id)+'"]').value; if(n.value) vals[b.id] = t ? {date:n.value, time:t} : {date:n.value}; }
+          else if(b.type === 'checkbox'){ if(n.checked) vals[b.id] = true; }
+          else if(b.type === 'upload'){ if(n.files[0]) vals[b.id] = {name:n.files[0].name, size:n.files[0].size, type:n.files[0].type}; }
+          else if(n.value.trim()) vals[b.id] = n.value.trim();
+        });
+        $$('[data-mx]', el).forEach(function(n){ ex[n.dataset.mx] = n.value; });
+        var at = Date.parse($q('#mat').value); if($q('#mat').value === t0 || !(at < Date.now())) at = Date.now();
+        return {vals:vals, ex:ex, o:{at:at, src:$q('#msrc').value, quiet:!$q('#msend').checked}};
+      };
+      var show = function(){ var x = read(), l = manLead(cur, x.vals, x.ex, x.o); $q('#mout').innerHTML = '<b>Das passiert beim Eintragen</b>'+manOut(cur, l).map(function(r){ return '<span>'+I(r[0], 14)+esc(r[1])+'</span>'; }).join(''); };
+      el.addEventListener('click', function(e){
+        var c = e.target.closest('.mchip'); if(!c) return;
+        var g = c.parentNode, on = c.getAttribute('aria-checked') === 'true';
+        if(!g.dataset.multi) $$('.mchip', g).forEach(function(x){ x.setAttribute('aria-checked', 'false'); });
+        c.setAttribute('aria-checked', String(!on));
+      });
+      el.addEventListener('input', show);
+      $q('#mfun').addEventListener('change', function(e){ cur = getF(e.target.value); $q('#mform').innerHTML = form(); id = null; show(); });
+      show();
+      $q('[data-ok]').onclick = async function(){
+        var ok = this, x = read(), bad = $$('#mform input', el).filter(function(n){ return n.value && !n.checkValidity(); })[0];
+        if(bad){ bad.reportValidity(); return; }
+        var l = manLead(cur, x.vals, x.ex, x.o);
+        if(kind === 'feedback' ? !l.fields.length : !(l.name || l.email || l.phone)){ toast(kind === 'feedback' ? 'Trag mindestens eine Antwort ein' : 'Trag mindestens Name, E-Mail oder Telefon ein'); return; }
+        l.id = id = id || l.id; /* gleiche Kennung beim zweiten Versuch: nie doppelt */
+        ok.disabled = true; ok.textContent = 'Trägt ein …';
+        var fail = function(m){ ok.disabled = false; ok.textContent = 'Eintragen'; toast(m); };
+        if(REMOTE){
+          for(var bx of manBlocks(manSrc(cur)).filter(function(y){ return y.b.type === 'upload' && x.vals[y.b.id]; })){
+            var file = $q('[data-mb="'+CSS.escape(bx.b.id)+'"]').files[0], up = cur.status === 'live' ? await FP.fileUp(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, cur.slug)(file) : {error:'entwurf'};
+            if(!up || !up.path) return fail({gross:'Die Datei ist größer als 10 MB', typ:'Nur PDF, Bilder und Word', entwurf:'Dateien gehen erst, wenn der Funnel live ist'}[up && up.error] || 'Die Datei wurde nicht hochgeladen');
+            l.fields.forEach(function(y){ if(y.type === 'upload' && y.key === FP.keyOf(bx.b)) y.file = up.path; }); l.answers[FP.keyOf(bx.b)].path = up.path;
+          }
+          var r; try{ r = await sb.from('leads').insert(leadToRow(l)); }catch(e){ r = {error:e}; }
+          if(r.error && r.error.code !== '23505') return fail('Nicht eingetragen: ' + (r.error.message || r.error));
+          SNAP.leads[l.id] = JSON.stringify(leadToRow(l));
+        }
+        if(!db.leads.some(function(y){ return y.id === l.id; })){ db.leads.push(l); manCount(cur, l); }
+        db.leads.sort(function(a, b){ return b.createdAt - a.createdAt; });
+        if(!REMOTE) save(); else cacheSoon();
+        close(); render(); toast(MAN_T[kind][0].split(' ')[0] + ' eingetragen', 'Ansehen', function(){ openLead(l.id); });
+      };
+    }});
+}
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },
@@ -9856,15 +10144,21 @@ var ACT = {
   geoText:function(){ copyText('Wenn du unser Formular ausfüllst, ermitteln wir aus deiner IP-Adresse deinen ungefähren Standort (Stadt und Region) und speichern ihn zusammen mit deiner Anfrage. Die IP-Adresse selbst speichern wir dabei nicht. Außerdem speichern wir Gerätetyp, Browser und die Bearbeitungsdauer je Seite. Wir nutzen diese Angaben, um Anfragen besser einzuordnen und das Formular zu verbessern. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).', 'Mustertext kopiert. Bitte vor der Nutzung prüfen lassen.'); },
   csv:function(){ copyText(leadsCsv(), 'CSV kopiert – in Excel/Numbers einfügen'); },
   bulk:function(el){ var v = el.getAttribute('data-v'); db.leads.forEach(function(l){ if(S.csel[l.id] && l.status !== v) stSet(l, v); }); S.csel = {}; save(); render(); toast('Status aktualisiert'); },
-  bulkdel:function(){ var n = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length; confirmBox(n+' Anfragen löschen?','Die ausgewählten Anfragen werden dauerhaft entfernt.','Löschen',function(){ db.leads = db.leads.filter(function(l){ return !S.csel[l.id]; }); S.csel = {}; save(); render(); }, true); },
+  bulkdel:function(){ trashLeads(db.leads.filter(function(l){ return S.csel[l.id]; })); S.csel = {}; render(); },
+  leadTrash:function(){ leadTrashModal(); },
+  manual:function(el){ manualModal(el.getAttribute('data-v')); },
+  alertDone:function(el){ alertDone(el.getAttribute('data-id')); },
+  backupNow:function(){ backupNow(); },
+  backupGet:function(){ backupGet(); },
   brandApply:function(){ confirmBox('Brand-Kit anwenden?','Farben, Schriften, Radius und Logo-Text werden auf alle Funnels übertragen.','Anwenden',function(){ db.funnels.forEach(function(f){ ['primary','bg','font','headingFont','logoText','radius'].forEach(function(k){ f.theme[k] = db.brand[k]; }); }); save(); toast('Brand-Kit angewendet'); }); },
   exportAll:function(){ copyText(JSON.stringify(db), 'Backup kopiert'); },
   importJ:function(){ var v = ($('#impj')||{}).value; if(!v) return; try{ var o = JSON.parse(v);
-      if(o.funnels && o.leads){ confirmBox('Backup importieren?','Alle aktuellen Daten werden durch das Backup ersetzt.','Importieren',function(){ db = o; save(true); render(); toast('Backup importiert'); }); }
+      /* Live würde das alles löschen, was nicht in der Datei steht. Echte Backups spielt supabase/backup-einspielen.mjs ein. */
+      if(o.funnels && o.leads && REMOTE) toast('Komplette Backups lassen sich hier nicht einspielen, nur einzelne Funnels');
+      else if(o.funnels && o.leads){ confirmBox('Backup importieren?','Alle aktuellen Daten werden durch das Backup ersetzt.','Importieren',function(){ db = o; save(true); render(); toast('Backup importiert'); }); }
       else if(o.pages && o.theme){ o.id = uid()+uid().slice(0,4); o.status = 'draft'; o.createdAt = o.updatedAt = Date.now(); o.stats = {views:0,starts:0,completes:0,pages:{},daily:{}}; o.settings = o.settings || {currency:'EUR'}; db.funnels.unshift(o); save(); toast('Funnel importiert'); go('funnels'); }
       else toast('Unbekanntes Format');
     }catch(e){ toast('Ungültiges JSON'); } },
-  resetAll:function(){ confirmBox('Alles zurücksetzen?','Alle Funnels und Kontakte werden gelöscht und durch Demo-Daten ersetzt.','Zurücksetzen',function(){ db = seed(); save(true); render(); }, true); },
   // editor
   ltab:function(el){ S.ltab = el.getAttribute('data-v'); renderLeft(); },
   rtab:function(el){ var v = el.getAttribute('data-v'); if(v === 'el' && !selBlock()) return; S.rtab = v; renderRight(); },

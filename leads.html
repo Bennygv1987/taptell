@@ -2033,9 +2033,7 @@ label.owr{cursor:pointer}
 .owm span{color:var(--mut)}
 .owr.off .owm b,.owr.off .owt{color:var(--mut);text-decoration:line-through}
 /* ---------- Schnellsuche (⌘K) ---------- */
-.sfind{margin:0 0 6px;color:var(--mut)}
-.sfind kbd,.fndf kbd{font:600 var(--fs-11) var(--ui);color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:var(--r-xs);padding:1px 5px}
-.sfind kbd{margin-left:auto}
+.fndf kbd{font:600 var(--fs-11) var(--ui);color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:var(--r-xs);padding:1px 5px}
 .fnd{position:fixed;inset:0;z-index:180;display:flex;justify-content:center;align-items:flex-start;padding:min(16vh,140px) 16px 16px;background:rgba(15,17,23,.42)}
 .fndb{width:min(620px,100%);max-height:min(560px,100%);display:flex;flex-direction:column;background:var(--card);border-radius:var(--r-xl);box-shadow:var(--sh2);overflow:hidden}
 .fndi{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 18px;border-bottom:1px solid var(--line);color:var(--mut);cursor:text}
@@ -2300,7 +2298,6 @@ button.bwcv:active{transform:scale(.97)}
 .stg{width:15px;height:15px;flex:none;display:block;color:var(--c);border-radius:50%}
 .stg .rg{fill:none;stroke:currentColor;stroke-width:1.5}.stg .ck{fill:none;stroke:var(--card);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .stb .t{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}
-.ctab td.cst .stb{max-width:124px}
 .stb .i{width:12px;height:12px;opacity:.55;transition:transform var(--dur-pop) var(--ease-out),opacity var(--dur-fast) ease}
 .stb[aria-expanded="true"] .i{transform:rotate(180deg);opacity:1}
 .stb[aria-expanded="true"]{box-shadow:var(--ring)}
@@ -2706,6 +2703,54 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .ldnf .inp{flex:1;min-width:0;font-weight:600}
 @media (hover:hover) and (pointer:fine){.ldpen:hover{color:var(--ink)}.ldorig button:hover{text-decoration:underline}}
 @media (max-width:900px){.ldnf .inp{font-size:max(16px,1rem)}}
+
+/* ---- Betrieb: Störungen, Backup ---- */
+.alrt{margin-bottom:16px;padding:4px 18px;background:var(--apriS);border-color:transparent}
+.alri{display:flex;align-items:center;gap:14px;padding:14px 0}
+.alri+.alri{border-top:1px solid color-mix(in srgb,var(--apri) 25%,transparent)}
+.alri .hic{background:var(--card);color:var(--apriT);flex:none}
+.alri>div{flex:1;min-width:0}
+.alri b,.alri small{display:block;overflow-wrap:anywhere}
+.alri small{color:var(--ink2);font-size:var(--fs-12);margin-top:2px}
+.alrb{display:flex;gap:8px;flex:none}
+.alrt .hint{margin:0 0 12px}
+.bkst{display:flex;align-items:center;gap:12px}
+.bkst .hic{flex:none}
+.bkst b,.bkst small{display:block}
+.bkst small{color:var(--mut);font-size:var(--fs-12);margin-top:2px;overflow-wrap:anywhere}
+
+/* ---- Eingang von Hand eintragen ---- */
+.mfh{display:flex;align-items:baseline;gap:8px;margin:10px 0 12px;padding-top:16px;border-top:1px solid var(--line2);font-size:var(--fs-14);font-weight:600}
+.mfh small{color:var(--mut);font-size:var(--fs-12);font-weight:400}
+.mfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mchip{min-height:34px;padding:6px 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink2);font:inherit;font-size:var(--fs-13);text-align:left;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-fast) ease,border-color var(--dur-fast) ease,color var(--dur-fast) ease}
+.mchip:active{transform:scale(.97)}
+.mchip:focus-visible{outline:none;box-shadow:var(--ring)}
+.mchip[aria-checked="true"]{background:var(--brandS);border-color:var(--brand);color:var(--brandT);font-weight:550}
+@media (hover:hover) and (pointer:fine){.mchip[aria-checked="false"]:hover{background:var(--hover);color:var(--ink)}}
+.mchk{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;font-size:var(--fs-13);cursor:pointer}
+.mchk .cbx{flex:none;margin-top:2px}
+.mchk small{display:block;color:var(--mut);font-size:var(--fs-12);margin-top:2px}
+.manm .tgl{margin:6px 0 12px;padding-top:16px;border-top:1px solid var(--line2);font-weight:550}
+.mout{display:grid;gap:6px;padding:12px 14px;border-radius:var(--r-md);background:var(--n50);font-size:var(--fs-13);color:var(--ink2)}
+.mout b{color:var(--ink);font-weight:600}
+.mout span{display:flex;gap:8px;overflow-wrap:anywhere;min-width:0}
+.mout svg{flex:none;margin-top:2px;color:var(--mut)}
+
+/* Handy: Kennzahlen über den Listen als schmale Reihe, damit die Liste früher kommt */
+@media (max-width:760px){
+  .cts>.hks{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+  .cts>.hks .hk{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:10px 8px;border-radius:var(--r-lg)}
+  .cts>.hks .hk .hic,.cts>.hks .hk .tr{display:none}
+  .cts>.hks .hk .lb{font-size:var(--fs-11);line-height:1.25}
+  .cts>.hks .hk .v{font-size:var(--fs-18)}
+  .cts .ph{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+  .cts .ph>div:first-child{flex:1 0 100%}.cts .ph p{display:none}
+  .cts .ph>.btn.pri{flex:1;width:auto}
+  .cts .seg button{white-space:nowrap;flex:none}
+  .alri{flex-wrap:wrap}.alri>div{flex:1 0 60%}.alrb{width:100%}
+}
 
 /* ===================== TapTell Leads =====================
    Oberfläche kommt aus src/app.css (Seitenleiste, Karten, Tabelle, Detailansicht). Hier nur, was es im Dashboard nicht gibt. */
