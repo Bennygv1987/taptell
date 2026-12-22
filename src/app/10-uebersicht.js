@@ -125,7 +125,7 @@ function notFb(l){ return !isFb(l); }
 function leadName(l){ return l.name || l.email || (isFb(l) ? 'Anonym' : 'Ohne Namen'); }
 function leadNameH(l){ return l.name || !l.email ? esc(leadName(l)) : '<span class="nmail">'+esc(l.email)+'</span>'; }
 function leadSub(l, telFirst){ return l.name || !l.email ? (telFirst && l.phone) || l.email || l.phone || '–' : l.phone || (isFb(l) ? 'Anonym' : 'Ohne Namen'); }
-var HK = {anfrage:'Leads', feedback:'Feedback', bericht:'Berichte', bewerbung:'Bewerbungen'};
+var HK = {anfrage:'Anfragen', feedback:'Feedback', bericht:'Berichte', bewerbung:'Bewerbungen'};
 function leadSrc(l){ var u = l.utm || {}, s = String(u.utm_source || '').toLowerCase();
   if(u.ref) return 'QR-Codes & NFC';
   if(u.fbclid || /insta|facebook|meta|fb/.test(s)) return 'Social Media';
@@ -173,13 +173,13 @@ function viewHome(){
     var lt = from, sl0 = spendIn(cs, 'lead', lt, now), sj = spendIn(cs, 'job', lt, now);
     var nL = VL.filter(function(l){ var k = leadKind(l); return (k === 'anfrage' || k === 'bericht') && inP(l, lt, now + 1); }).length, nJ = VL.filter(function(l){ return leadKind(l) === 'bewerbung' && inP(l, lt, now + 1); }).length;
     var cpl = sl0 && nL ? sl0 / nL : 0, cpa = sj && nJ ? sj / nJ : 0, main = cpl || !cpa;
-    var v = main ? cpl : cpa, lb = main ? 'Kosten pro Lead' : 'Kosten pro Bewerbung';
-    var sub = (main && cpa ? '<b class="cpa">'+fmtEur(cpa)+'</b><span class="x">pro Bewerbung</span>' : '<span class="x">'+(v ? 'aus '+fmtEur(main ? sl0 : sj)+' Werbung' : (main ? sl0 : sj) ? 'noch keine '+(main ? 'Leads' : 'Bewerbungen') : 'keine Ausgaben im Zeitraum')+'</span>')
+    var v = main ? cpl : cpa, lb = main ? 'Kosten pro Anfrage' : 'Kosten pro Bewerbung';
+    var sub = (main && cpa ? '<b class="cpa">'+fmtEur(cpa)+'</b><span class="x">pro Bewerbung</span>' : '<span class="x">'+(v ? 'aus '+fmtEur(main ? sl0 : sj)+' Werbung' : (main ? sl0 : sj) ? 'noch keine '+(main ? 'Anfragen' : 'Bewerbungen') : 'keine Ausgaben im Zeitraum')+'</span>')
       + (isAdmin() && !S.as && !cs.every(function(c){ return (c.data || {}).showCost; }) ? '<span class="cvis" title="Der Kunde sieht diese Karte nicht">'+I('eyeOff', 12)+'nur du</span>' : '');
     return card('cost', 'apri', 'euro', lb, v ? '0' : '–', v ? 'data-to="'+v.toFixed(2)+'" data-dec="2" data-suf=" €"' : '', sub, null);
   };
   h += '<section class="hks">'
-    + card('', 'brand', onlyFb ? 'msg' : 'inbox', onlyFb ? 'Neues Feedback' : both ? 'Neue Leads' : 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trendTxt(leadsP, leadsPP, unit), sl)
+    + card('', 'brand', onlyFb ? 'msg' : 'inbox', onlyFb ? 'Neues Feedback' : both ? 'Neue Anfragen' : 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trendTxt(leadsP, leadsPP, unit), sl)
     + (both ? (function(){ var n = FL.filter(function(l){ return inP(l, from, now + 1); }), a = fbAvg(n); return card('', 'rose', 'msg', 'Neues Feedback', '0', 'data-to="'+n.length+'"', a ? starsHtml({v:a, max:5}, 'sm')+'<span class="x">Ø '+a.toFixed(1).replace('.', ',')+'</span>' : '<span class="x">'+(today ? 'heute bisher' : 'keine Bewertung')+'</span>', null); })() : '')
     + (both ? '' : card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : longP ? '<span class="x">letzte 90 Tage</span>' : trendTxt(vP, vPP, unit), sv))
     + card('', 'mint', 'percent', onlyFb ? 'Abschlussquote' : 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : longP ? '<span class="x">letzte 90 Tage</span>' : trendTxt(conv, convP, unit), sc)
@@ -192,12 +192,12 @@ function viewHome(){
   var tab = S.htab || 'all';
   var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l))) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var sid = isFb(l) ? fbSt(l) : l.status, s = stList(l).filter(function(x){ return x[0] === sid; })[0]; return '<span class="hst s-'+esc(sid)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
   var sub = function(l){ var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && x.type !== 'upload' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ var r = rateOf(x); return r ? starsHtml(r, 'sm') : esc(x.value); }).join(' · '); return f; };
-  h += '<section class="hrow"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Leads')+'</button></div>'
+  h += '<section class="hrow"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Anfragen')+'</button></div>'
     + '<div class="htabs" role="tablist"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || cnt[t[0]]; }).map(function(t){ return '<button role="tab" class="'+(tab===t[0]?'on':'')+'" data-a="homeT" data-v="'+t[0]+'">'+t[1]+'<span>'+cnt[t[0]]+'</span></button>'; }).join('')+'</div>';
   var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier – mit Herkunft und Status.</span></div>';
   else { LS_CACHE = {}; var hSc = shown.some(function(l){ return !isFb(l); }), hBw = shown.some(isBw), hLd = shown.some(function(l){ return !isFb(l) && !isBw(l); }), hVal = shown.some(function(l){ return +l.total > 0; });
-    h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">'+(hBw && hLd ? 'Scoring' : hBw ? 'Bewerber-Score' : 'Lead-Score')+'</th>' : '')+'<th class="corg">Herkunft</th><th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
+    h += '<div class="hscroll ccq"><table class="htable ctab hom"><thead><tr><th>Kontakt</th>'+ctHeadWide()+'<th class="hm cans">Antworten</th>'+(hVal ? '<th class="cval r">Wert</th>' : '')+(hSc ? '<th class="csc">'+(hBw && hLd ? 'Scoring' : hBw ? 'Bewerber-Score' : 'Anfragen-Score')+'</th>' : '')+'<th class="corg">Herkunft</th><th class="cwhen">Eingang</th><th class="cst">Status</th></tr></thead><tbody>'
     + shown.map(function(l){ var age = now - l.createdAt, late = l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l)); var lv = fxOn('live') && LIVE_NEW[l.id] && now - LIVE_NEW[l.id] < 12000; return '<tr data-a="lead" data-id="'+l.id+'"'+(l.createdAt > since || lv ? ' class="'+(l.createdAt > since ? 'nw' : '')+(lv ? ' lvin' : '')+'"' : '')+'><td><div class="hwho">'+leadAv(l)+'<div><b>'+leadNameH(l)+readMark(l)+hotMark(l)+'</b><small class="em">'+esc(leadSub(l))+'</small></div></div></td>'
       + ctCellsWide(l)
       + '<td class="hm cans"><span class="csum">'+(sub(l) || '<span class="dim">–</span>')+'</span><small class="cfn">'+esc(l.funnelName || '')+'</small></td>'

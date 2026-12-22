@@ -18,7 +18,7 @@ function findGroups(q){
     if(hit.length) G.push({n:name, items:hit});
   };
   var fs = visibleFunnels(), ls = visibleLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; });
-  var fbF = fs.some(isFbF), ldF = fs.some(notFbF), views = [['home','Übersicht','grid','start'],['funnels','Funnels','funnel',''],['analytics','Analytics','chart','auswertung statistik zahlen']].concat(adm || ldF || !fbF ? [['contacts','Leads','users','leads anfragen']] : [], fs.some(isBwF) ? [['bewerber','Bewerber','userPlus','bewerbungen recruiting lebenslauf']] : [], adm || fbF ? [['feedback','Feedback','msg','bewertungen sterne']] : [], adm ? [['customers','Kunden','folder',''],['settings','Einstellungen','settings','brand farbe mediathek export empfängerlisten']] : []);
+  var fbF = fs.some(isFbF), ldF = fs.some(notFbF), views = [['home','Übersicht','grid','start'],['funnels','Funnels','funnel',''],['analytics','Analytics','chart','auswertung statistik zahlen']].concat(adm || ldF || !fbF ? [['contacts','Anfragen','users','leads anfragen']] : [], fs.some(isBwF) ? [['bewerber','Bewerber','userPlus','bewerbungen recruiting lebenslauf']] : [], adm || fbF ? [['feedback','Feedback','msg','bewertungen sterne']] : [], adm ? [['customers','Kunden','folder',''],['settings','Einstellungen','settings','brand farbe mediathek export empfängerlisten']] : []);
   var goTo = views.map(function(v){ return {t:v[1], ic:v[2], k:v[3], fn:function(){ go(v[0]); }}; });
   var acts = (adm ? [{t:'Neuer Funnel', ic:'plus', k:'erstellen anlegen vorlage ki leer', fn:function(){ newFunnelModal(); }},{t:'Neuer Kunde', ic:'userPlus', k:'anlegen', fn:function(){ go('customers'); newClient(); }},{t:'Papierkorb', ic:'trash', k:'gelöscht wiederherstellen', fn:function(){ ACT.trash(); }},{t:'Bilder verwalten', ic:'images', k:'mediathek fotos', fn:function(){ ACT.manageMedia(); }}] : [])
     .concat([{t:document.documentElement.getAttribute('data-theme') === 'dark' ? 'Helle Ansicht' : 'Dunkle Ansicht', ic:document.documentElement.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon', k:'hell dunkel dark mode', fn:function(){ ACT.theme(); }},{t:'Mitteilungen', ic:'bell', k:'push handy', fn:function(){ openPush(); }},{t:'Meine Daten', ic:'user', k:'profil passwort', fn:function(){ ACT.profile(); }}]);
@@ -26,7 +26,7 @@ function findGroups(q){
   var lead = function(l){ var fb = isFb(l), st = fb ? fbStars(l) : 0, cm = fb ? fbCmts(l)[0] || '' : ''; return {t:leadName(l), s:[st ? st + (st === 1 ? ' Stern' : ' Sterne') : '', cm || (l.name && l.email) || l.phone || '', l.funnelName, fmtRel(l.createdAt)].filter(Boolean).join(' · '), k:[l.email, l.phone].join(' '), av:l, fn:function(){ go(fb ? 'feedback' : 'contacts'); openLead(l.id); }}; };
   if(!q.trim()){ add('Bereiche', goTo, 9); add('Aktionen', acts, 4); add('Funnels', fun, 4); return G; }
   add('Bereiche', goTo, 4); add('Funnels', fun, 6);
-  add('Leads', ls.filter(notFb).map(lead), 6); add('Feedback', ls.filter(isFb).map(lead), 6);
+  add('Anfragen', ls.filter(notFb).map(lead), 6); add('Feedback', ls.filter(isFb).map(lead), 6);
   if(adm) add('Kunden', (db.clients || []).map(function(c){ return {t:c.name, s:(c.data && c.data.person) || c.contact || '', ic:'folder', fn:function(){ go('customers'); clientModal(c.id); }}; }), 5);
   add('Aktionen', acts, 4);
   return G;

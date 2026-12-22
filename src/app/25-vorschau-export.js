@@ -34,14 +34,14 @@ function openPreview(f, startIdx){
   var build = function(){
     w.innerHTML = '<div class="pbar"><b style="margin-right:8px">'+esc(f.name)+'</b><div class="seg"><button class="'+(dev==='mobile'?'on':'')+'" data-pd="mobile">'+I('mobile',14)+'</button><button class="'+(dev==='desk'?'on':'')+'" data-pd="desk">'+I('monitor',14)+'</button></div><button class="btn sm" data-prs>'+I('refresh',14)+'Neu starten</button><button class="btn sm" data-pcl>'+I('x',14)+'Schließen</button></div>'
       + '<div '+phoneAttrs(dev==='desk')+'><div class="notch"></div><div class="scr" data-fp-scroll style="background:'+esc(FP.baseBg(f))+'"><div class="sbar" style="color:'+esc(FP.isDlg(f) ? '#1d1729' : f.theme.text)+';background:'+esc(FP.baseBg(f))+'"><span>9:41</span><i></i></div><div class="fp-host" id="pvhost"></div></div></div>'
-      + '<div class="note">Testmodus · Eingaben landen als „Test“ in deinen Leads · Videos werden nur im veröffentlichten Funnel abgespielt</div>';
+      + '<div class="note">Testmodus · Eingaben landen als „Test“ in deinen Anfragen · Videos werden nur im veröffentlichten Funnel abgespielt</div>';
     var host = w.querySelector('#pvhost');
     /* Vorschau einer ausgeblendeten Seite: nur hier einblenden, sonst ließe sie sich nicht ansehen */
     var sp = startIdx ? f.pages[startIdx] : null, pf = sp && sp.hidden ? Object.assign({}, f, {pages:f.pages.map(function(p){ return p === sp ? Object.assign({}, p, {hidden:false}) : p; })}) : f;
     if(pf !== f) toast('„'+sp.name+'“ ist ausgeblendet – Besucher sehen diese Seite nicht');
     /* Ab einer späteren Seite getestet: für die übersprungenen Seiten Beispielantworten einsetzen */
     var inst = FP.mount(host, pf, {answers:sp ? FP.sampleAnswers(f, null, startIdx) : null, scrollEl: w.querySelector('.scr'), consentPreview:FP.consentOn(f), ccContainer:w.querySelector('.phone'), onEvent:function(t, d){ if(isAdmin()) trackEvent(f, t, d); },
-      onSubmit:function(lead){ if(!isAdmin()){ toast('Vorschau – es wurde nichts gespeichert'); return; } db.leads.unshift(Object.assign({id:uid(), funnelId:f.id, funnelName:f.name, createdAt:Date.now(), status:'neu', notes:'', test:true}, lead)); save(); toast('Test-Lead gespeichert'); },
+      onSubmit:function(lead){ if(!isAdmin()){ toast('Vorschau – es wurde nichts gespeichert'); return; } db.leads.unshift(Object.assign({id:uid(), funnelId:f.id, funnelName:f.name, createdAt:Date.now(), status:'neu', notes:'', test:true}, lead)); save(); toast('Testanfrage gespeichert'); },
       onUrl:function(u){ toast('Link: ' + u); }});
     if(sp) inst.goTo(sp.id);
     w.querySelector('[data-prs]').onclick = function(){ startIdx = 0; build(); };

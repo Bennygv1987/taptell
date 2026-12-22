@@ -76,7 +76,7 @@ export const FEEDBACK_STATUS = [['neu', 'Offen'], ['kontaktiert', 'In Arbeit'], 
 // gleiche Werte wie Leads, damit Lead-Seite und Dashboard passen (src/lead/lead.js, states)
 export const BEWERBUNG_STATUS = [['neu', 'Neu'], ['kontaktiert', 'Telefonat'], ['angebot', 'Probearbeit'], ['gewonnen', 'Zusage'], ['verloren', 'Absage']];
 export const MAIL_WORDS = {
-  anfrage: {open:'Lead öffnen', subject:'Neue Anfrage: {{funnel}}', body:'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Anfrage, {{vorname|}}', confirmBody:'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.', status:LEAD_STATUS, anon:'Ohne Namen'},
+  anfrage: {open:'Anfrage öffnen', subject:'Neue Anfrage: {{funnel}}', body:'Es ist eine neue Anfrage über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Anfrage, {{vorname|}}', confirmBody:'Wir haben deine Anfrage erhalten und melden uns in Kürze bei dir.', status:LEAD_STATUS, anon:'Ohne Namen'},
   bewerbung: {open:'Bewerbung öffnen', subject:'Neue Bewerbung: {{funnel}}', body:'Es ist eine neue Bewerbung über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deine Bewerbung, {{vorname|}}', confirmBody:'Wir haben deine Bewerbung erhalten und melden uns in Kürze bei dir.', status:BEWERBUNG_STATUS, anon:'Ohne Namen'},
   feedback: {open:'Feedback öffnen', subject:'Neues Feedback: {{funnel}}', body:'Es ist neues Feedback über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für dein Feedback', confirmBody:'Danke, dass du dir die Zeit genommen hast. Wir lesen jede Rückmeldung.', status:FEEDBACK_STATUS, anon:'Anonym'},
   bericht: {open:'Bericht öffnen', subject:'Neuer Bericht: {{funnel}}', body:'Es ist ein neuer Bericht über „{{funnel}}“ eingegangen.', confirmSubject:'Danke für deinen Bericht, {{vorname|}}', confirmBody:'Wir haben deinen Bericht erhalten.', status:LEAD_STATUS, anon:'Ohne Namen'},
@@ -86,9 +86,10 @@ export const mailWords = (art) => MAIL_WORDS[art] || MAIL_WORDS.anfrage;
 export function kindText(value, key, art) {
   const w = mailWords(art), old = MAIL_WORDS.anfrage[key];
   if (value == null) return w[key];
+  if (key === 'open' && String(value).trim() === 'Lead öffnen') return w.open; // früherer Standardtext
   return w === MAIL_WORDS.anfrage || !old ? value : String(value).split(old).join(w[key]);
 }
-const leadLinks = (config, vars, art) => [[vars.lead_link, kindText(config.leadText, 'open', art) || 'Lead öffnen'], [vars.gelesen_link, config.confirmText || 'Als gelesen markieren']].filter((x) => x[0]);
+const leadLinks = (config, vars, art) => [[vars.lead_link, kindText(config.leadText, 'open', art) || 'Anfrage öffnen'], [vars.gelesen_link, config.confirmText || 'Als gelesen markieren']].filter((x) => x[0]);
 /* ---------- Design der Mail (Button-Farbe, Form, Stil, Hintergrund), im Dashboard unter Automationen einstellbar ---------- */
 const HEX = /^#[0-9a-f]{6}$/i;
 const mix = (h, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, '0')).join('');

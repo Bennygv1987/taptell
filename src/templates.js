@@ -143,7 +143,7 @@ var SECTIONS = [
 ];
 
 /* ---------- templates ---------- */
-var CATS = ['Alle','Konfigurator','Leads','Termine','Recruiting','Feedback','Verkauf','Handwerk','Dienstleistung','Gesundheit','Gastro & Events'];
+var CATS = ['Alle','Konfigurator','Anfragen','Termine','Recruiting','Feedback','Verkauf','Handwerk','Dienstleistung','Gesundheit','Gastro & Events'];
 
 /* ---------- Moderne Vorlagen ----------
    Clean wie die Onepage-Importe: Inter, kleinere Schrift (scale 92 %), ruhige Neutraltöne,
@@ -175,7 +175,7 @@ function tTerrasse(){
   var extras = B('choice',{question:'Welche Extras sollen dazu?', desc:'Mehrfachauswahl möglich', key:'extras', layout:'checklist', multi:true, autoNext:false, required:false, showPrices:true, options:[
     O('Alu-Unterkonstruktion','',{unitPrice:25, unitLabel:'m²'}), O('LED-Beleuchtung','',{price:890}), O('Treppe / Stufen','',{price:650}), O('Sichtschutz','',{price:1200}), O('Montage durch Fachbetrieb','',{unitPrice:35, unitLabel:'m²'})]});
   var when = B('choice',{question:'Wann soll es losgehen?', key:'zeitraum', options:[O('So schnell wie möglich'),O('In 1–3 Monaten'),O('In 3–6 Monaten'),O('Ich informiere mich nur')]});
-  return {name:'Terrassen-Konfigurator', desc:'Material, Fläche & Extras wählen – mit Live-Preis und Angebotsanfrage.', cats:['Konfigurator','Leads','Handwerk'],
+  return {name:'Terrassen-Konfigurator', desc:'Material, Fläche & Extras wählen – mit Live-Preis und Angebotsanfrage.', cats:['Konfigurator','Anfragen','Handwerk'],
     theme:modern({primary:'#2f5d46', logoText:'Terrassenbau Muster'}), settings:{currency:'EUR', basePrice:0},
     pages:[
       P('Start',[hero('1787491581115-1d9a0e9f11ec'), B('badge',{text:'Preis in 60 Sekunden', align:'left'}), B('heading',{text:'Konfiguriere deine ==Traumterrasse==', level:1}), B('text',{text:'Wähle Material, Größe und Extras – und erhalte sofort eine unverbindliche Preisschätzung.', mb:22}), B('button',{label:'Jetzt konfigurieren', sub:'Kostenlos & unverbindlich'}), B('reviews',{score:4.9, count:127, source:'Google', align:'center'})]),
@@ -191,7 +191,7 @@ function tTerrasse(){
 }
 
 function tSolar(){
-  return {name:'Solar-Angebot', desc:'Hausart, Dach & Verbrauch abfragen – qualifizierte Solar-Leads.', cats:['Leads','Termine','Handwerk'],
+  return {name:'Solar-Angebot', desc:'Hausart, Dach & Verbrauch abfragen – qualifizierte Solar-Anfragen.', cats:['Anfragen','Termine','Handwerk'],
     theme:modern({primary:'#0f6fd6', logoText:'SonnenPlus'}), settings:{currency:'EUR'},
     pages:[
       P('Start',[hero('1655300256486-4ec7251bf84e'), B('badge',{text:'Kostenloser Solar-Check', align:'left'}), B('heading',{text:'Wie viel kannst du mit Solar ==sparen==?'}), B('text',{text:'In 4 kurzen Schritten prüfen, ob sich eine Photovoltaik-Anlage für dein Haus lohnt.', mb:22}), B('button',{label:'Ersparnis berechnen', sub:'Dauert nur 60 Sekunden'})]),
@@ -206,7 +206,7 @@ function tSolar(){
 }
 
 function tImmo(){
-  return {name:'Immobilienbewertung', desc:'Kostenlose Werteinschätzung als Lead-Magnet für Makler.', cats:['Leads'],
+  return {name:'Immobilienbewertung', desc:'Kostenlose Werteinschätzung als Lead-Magnet für Makler.', cats:['Anfragen'],
     theme:modern({primary:'#1d3a5f', logoText:'Immo Rheinland'}), settings:{currency:'EUR'},
     pages:[
       P('Start',[hero('1771366260867-7e07094579d7'), B('badge',{text:'Kostenlos in 2 Minuten', align:'left'}), B('heading',{text:'Was ist deine Immobilie ==wirklich wert==?'}), B('text',{text:'Kostenlose Wertermittlung auf Basis aktueller Marktdaten – unverbindlich und diskret.', mb:22}), B('button',{label:'Jetzt Wert ermitteln'}), B('testimonial',{quote:'„Schnell, transparent und am Ende sogar über dem erwarteten Preis verkauft.“', name:'Familie Becker', role:'Verkauf in Neuss', stars:5})]),
@@ -253,7 +253,7 @@ function tQuiz(){
   var r3 = res('Ergebnis: Barista', 'Die Siebträger-Maschine', '1776548736734-0654a4d8b7ec', 'Für echte Genießer, die volle Kontrolle über jede Tasse wollen.');
   var mail = P('E-Mail',[B('heading',{text:'Dein Ergebnis ist fertig', level:2, align:'center'}), B('text',{text:'Wohin dürfen wir dir deine Empfehlung und 10 % Gutschein senden?', align:'center', mb:18}), B('input',{label:'', placeholder:'Deine E-Mail-Adresse', inputType:'email', key:'email'}), B('checkbox',{text:'Ich möchte den Newsletter erhalten und stimme der **Datenschutzerklärung** zu.', key:'einwilligung'}), B('button',{label:'Ergebnis anzeigen'})]);
   mail.scoreRoutes = [{min:0, max:4, goto:r1.id},{min:5, max:7, goto:r2.id},{min:8, max:99, goto:r3.id}];
-  return {name:'Produktfinder-Quiz', desc:'Punktebasiertes Quiz mit individuellen Ergebnisseiten.', cats:['Leads','Verkauf'],
+  return {name:'Produktfinder-Quiz', desc:'Punktebasiertes Quiz mit individuellen Ergebnisseiten.', cats:['Anfragen','Verkauf'],
     theme:modern({primary:'#6b3f24', logoText:'brewly'}), settings:{currency:'EUR'},
     pages:[
       P('Start',[hero('1760175445000-0e01e193d1cd'), B('heading',{text:'Welche Kaffeemaschine ==passt zu dir==?', align:'center'}), B('text',{text:'3 Fragen – 30 Sekunden – deine perfekte Empfehlung.', align:'center', mb:22}), B('button',{label:'Quiz starten'})]),
@@ -288,7 +288,7 @@ function tAbnahme(){
 }
 
 function tFreebie(){
-  return {name:'Lead-Magnet', desc:'Freebie / Checkliste gegen E-Mail – einfach & schnell.', cats:['Leads'],
+  return {name:'Lead-Magnet', desc:'Freebie / Checkliste gegen E-Mail – einfach & schnell.', cats:['Anfragen'],
     theme:modern({primary:'#8a6a3d', logoText:'Atelier Nord'}), settings:{currency:'EUR'},
     pages:[
       P('Freebie',[hero('1672627170267-fca17bb54156'), B('badge',{text:'Kostenlose PDF-Checkliste', align:'left'}), B('heading',{text:'Die 7 größten Fehler beim Hausbau'}), B('text',{text:'Was Bauherren am meisten Geld kostet – und wie du es vermeidest.', mb:16}), B('list',{items:['Versteckte Kosten erkennen','Den richtigen Partner finden','Zeitplan realistisch planen']}), B('input',{label:'', placeholder:'Deine E-Mail-Adresse', inputType:'email', key:'email'}), B('checkbox',{text:'Ich stimme der **Datenschutzerklärung** zu.', key:'einwilligung'}), B('button',{label:'Checkliste kostenlos erhalten', action:'submit'})]),
@@ -453,7 +453,7 @@ function tGehlen(){
     '@container (min-width:640px){.fp-body{max-width:599px}.fp .fp-top,.fp.wide .fp-body{max-width:1198px}.fp.prog-top .fp-top{padding-top:114px}.fp.prog-top .fp-prog{margin-bottom:34px}.fp-logo img{max-height:51px!important;max-width:none!important}}'
   ].join('\n');
 
-  return {name:'Massivholztisch-Konfigurator', desc:'Tischform, Kante, Ölung & Gestell wählen – mit Verzweigung und Angebotsanfrage (Holz Gehlen).', cats:['Konfigurator','Leads'],
+  return {name:'Massivholztisch-Konfigurator', desc:'Tischform, Kante, Ölung & Gestell wählen – mit Verzweigung und Angebotsanfrage (Holz Gehlen).', cats:['Konfigurator','Anfragen'],
     theme:theme('clean',{primary:'#aac520', primaryText:'#ffffff', bg:'#ffffff', surface:'#f4f4f4', text:'#2b2a2b', muted:'#6f6e6f', font:'Inter Tight', headingFont:'Onest', radius:6, btnRadius:4,
       headingWeight:500, headingLs:0, lineHeight:1.5, logoImg:A+'logo.png', logoH:46, progress:'bar', progressTop:true, backButton:false, animation:'slide', pad:24, btnPad:7, btnWeight:600, customCss:css}),
     settings:{currency:'EUR', basePrice:0},
@@ -1031,7 +1031,7 @@ function fromSpec(s){
   more.push(B('steps', {items:(th.steps && th.steps.length) ? th.steps : D.steps}));
   pages.push(P('Danke', done(th.title || D.thanks, th.text || D.thx, more), {hideProgress:true, allowBack:false}));
   var brand = s.brand || '#2563eb';
-  return {name:s.name || 'KI-Funnel', desc:s.desc || '', cats:s.cats || ['Leads'],
+  return {name:s.name || 'KI-Funnel', desc:s.desc || '', cats:s.cats || ['Anfragen'],
     theme:modern({primary:brand, primaryText:inkOn(brand), logoText:s.logo || '', optStyle:s.style || 'shadow', progFill:'solid', progAnim:'smooth'}),
     settings:Object.assign({currency:'EUR', basePrice:0, address:sie ? 'sie' : 'du'}, pr ? {basePrice:+pr.base || 0, priceMode:pr.mode || 'range'} : {}),
     pages:pages};
@@ -1049,7 +1049,7 @@ var SPECS = {
     pricing:{show:false, mode:'range', title:'Deine Preisspanne', cta:'Beratung anfragen'},
     contact:{title:'Wohin dürfen wir dein Angebot senden?', zip:true},
     thanks:{steps:['Anfrage eingegangen | Gerade eben','Rückruf vom Bad-Experten | Innerhalb von 24 Stunden','Kostenloser Termin vor Ort | Aufmaß & Beratung','Dein Festpreis-Angebot | Ohne versteckte Kosten']}},
-  dach:{name:'Dachsanierung-Check', desc:'Dachform, Zustand und Fläche – qualifizierte Anfragen für Dachdecker.', cats:['Leads','Handwerk'], brand:'#9a3412', logo:'Dach Meister',
+  dach:{name:'Dachsanierung-Check', desc:'Dachform, Zustand und Fläche – qualifizierte Anfragen für Dachdecker.', cats:['Anfragen','Handwerk'], brand:'#9a3412', logo:'Dach Meister',
     start:{badge:'Kostenloser Dach-Check', title:'Ist dein Dach __fit für die Zukunft__?', text:'In 60 Sekunden zur Einschätzung – inklusive Hinweis auf mögliche Förderung.', image:'roofHouse', cta:'Dach-Check starten'},
     steps:[{type:'icons', name:'Dachform', title:'Welche Dachform hat dein Haus?', layout:'grid', options:[{label:'Satteldach', icon:'home'},{label:'Flachdach', icon:'building'},{label:'Walmdach', icon:'home'},{label:'Pultdach', icon:'factory'}]},
       {type:'icons', name:'Anliegen', title:'Was ist dein Anliegen?', options:[{label:'Komplette Neueindeckung', icon:'hammer'},{label:'Dämmung verbessern', icon:'flame'},{label:'Undichte Stelle / Reparatur', icon:'drop'},{label:'Dachfenster einbauen', icon:'sun'}]},
@@ -1057,7 +1057,7 @@ var SPECS = {
       {type:'icons', name:'Baujahr', title:'Wann wurde das Haus gebaut?', options:[{label:'Vor 1970', icon:'clock'},{label:'1970 – 1995', icon:'clock'},{label:'1995 – 2010', icon:'clock'},{label:'Nach 2010', icon:'clock'}]}],
     loader:{anim:'stack', title:'Wir werten deinen Dach-Check aus …', lines:['Dachform und Fläche prüfen …','Fördermöglichkeiten prüfen …']},
     contact:{title:'Wohin dürfen wir deine Einschätzung senden?', zip:true}},
-  waermepumpe:{name:'Wärmepumpen-Check', desc:'Prüft in 5 Fragen, ob sich eine Wärmepumpe lohnt – mit Förderhinweis.', cats:['Leads','Handwerk'], brand:'#059669', logo:'Wärme Plus',
+  waermepumpe:{name:'Wärmepumpen-Check', desc:'Prüft in 5 Fragen, ob sich eine Wärmepumpe lohnt – mit Förderhinweis.', cats:['Anfragen','Handwerk'], brand:'#059669', logo:'Wärme Plus',
     start:{badge:'Bis zu 70 % Förderung', title:'Lohnt sich eine __Wärmepumpe__ für dein Haus?', text:'Finde in 60 Sekunden heraus, wie viel du sparen kannst und welche Förderung du bekommst.', image:'heatPump', cta:'Jetzt prüfen'},
     steps:[{type:'cards', name:'Gebäude', title:'Welche Art von Gebäude?', options:[{label:'Einfamilienhaus', image:'houseModern'},{label:'Doppel-/Reihenhaus', image:'houseClassic'},{label:'Mehrfamilienhaus', image:'houseGlass'},{label:'Altbau / Bestand', image:'houseWood'}]},
       {type:'icons', name:'Heizung', title:'Wie heizt du aktuell?', options:[{label:'Gas', icon:'flame'},{label:'Öl', icon:'drop'},{label:'Strom / Nachtspeicher', icon:'bolt'},{label:'Anderes', icon:'question'}]},
@@ -1066,7 +1066,7 @@ var SPECS = {
     loader:{anim:'orbit', title:'Wir berechnen dein Sparpotenzial …', lines:['Heizbedarf schätzen …','Förderung prüfen …','Ergebnis vorbereiten …']},
     contact:{title:'Wohin dürfen wir deine Auswertung senden?', zip:true},
     thanks:{steps:['Check eingegangen | Gerade eben','Persönliche Auswertung | Innerhalb von 24 Stunden','Vor-Ort-Termin | Heizlast & Standort prüfen','Angebot inkl. Förderantrag | Wir kümmern uns']}},
-  fenster:{name:'Fenster & Türen', desc:'Anzahl, Material und Zeitraum – Angebotsanfrage für Fensterbauer.', cats:['Leads','Handwerk'], brand:'#1d4ed8', logo:'Fensterwerk',
+  fenster:{name:'Fenster & Türen', desc:'Anzahl, Material und Zeitraum – Angebotsanfrage für Fensterbauer.', cats:['Anfragen','Handwerk'], brand:'#1d4ed8', logo:'Fensterwerk',
     start:{badge:'Angebot in 24 Stunden', title:'Neue Fenster – __besser dämmen__, Heizkosten senken', text:'Sag uns kurz, was du brauchst. Wir melden uns mit einem passenden Angebot.', image:'houseModern', cta:'Angebot anfordern'},
     steps:[{type:'icons', name:'Produkt', title:'Was suchst du?', layout:'grid', multi:true, options:[{label:'Fenster', icon:'sun'},{label:'Haustür', icon:'key'},{label:'Terrassentür', icon:'home'},{label:'Rollläden', icon:'shield'}]},
       {type:'icons', name:'Material', title:'Welches Material bevorzugst du?', options:[{label:'Kunststoff', sub:'Günstig & pflegeleicht', icon:'shield'},{label:'Holz', sub:'Natürlich & warm', icon:'tree'},{label:'Aluminium', sub:'Schlank & modern', icon:'sparkle'},{label:'Weiß ich noch nicht', icon:'question'}]},
@@ -1081,7 +1081,7 @@ var SPECS = {
       {type:'calendar', name:'Termin', title:'Wann passt dir die Beratung?'}],
     contact:{title:'Fast geschafft! Wie erreichen wir dich?', button:'Termin anfragen'},
     thanks:{title:'Dein Termin ist angefragt!', text:'Wir bestätigen dir den Termin innerhalb von 24 Stunden.', steps:['Anfrage eingegangen | Gerade eben','Terminbestätigung | Per E-Mail','Beratung & 3D-Planung | Im Studio oder online']}},
-  garten:{name:'Garten- & Landschaftsbau', desc:'Projekt, Fläche und Budget – Anfragen für GaLaBau-Betriebe.', cats:['Leads','Handwerk'], brand:'#3f6212', logo:'Grünwerk',
+  garten:{name:'Garten- & Landschaftsbau', desc:'Projekt, Fläche und Budget – Anfragen für GaLaBau-Betriebe.', cats:['Anfragen','Handwerk'], brand:'#3f6212', logo:'Grünwerk',
     start:{badge:'Planung kostenlos', title:'Mach aus deinem Garten deine __Lieblingsoase__', text:'Wähle dein Projekt und wir melden uns mit einem ersten Konzept.', image:'garden', cta:'Projekt starten'},
     steps:[{type:'cards', name:'Projekt', title:'Was möchtest du umsetzen?', multi:true, options:[{label:'Neuanlage', image:'gardenLawn'},{label:'Wege & Pflaster', image:'gardenPath'},{label:'Bepflanzung', image:'garden'},{label:'Pflege & Rückschnitt', image:'gardenWork'}]},
       {type:'slider', name:'Fläche', title:'Wie groß ist die Fläche?', min:20, max:2000, step:10, def:250, unit:'m²'},
@@ -1103,7 +1103,7 @@ var SPECS = {
     loader:{anim:'flip', title:'Wir berechnen deinen Festpreis …', lines:['Volumen schätzen …','Strecke berechnen …','Preis vorbereiten …']},
     pricing:{mode:'from', prefix:'ab', title:'Dein Umzug', cta:'Festpreis sichern'},
     contact:{title:'Wohin dürfen wir dein Angebot senden?'}},
-  reinigung:{name:'Gebäudereinigung', desc:'Objektart, Fläche und Turnus – Angebotsanfrage für Reinigungsfirmen.', cats:['Leads','Dienstleistung'], brand:'#0284c7', logo:'Klar & Rein',
+  reinigung:{name:'Gebäudereinigung', desc:'Objektart, Fläche und Turnus – Angebotsanfrage für Reinigungsfirmen.', cats:['Anfragen','Dienstleistung'], brand:'#0284c7', logo:'Klar & Rein',
     start:{badge:'Angebot in 24 Stunden', title:'Saubere Räume, __ohne Aufwand__', text:'Professionelle Reinigung für Büro, Praxis und Treppenhaus – planbar und zuverlässig.', image:'cleaningOffice', cta:'Angebot anfordern'},
     steps:[{type:'icons', name:'Objekt', title:'Was sollen wir reinigen?', layout:'grid', options:[{label:'Büro', icon:'building'},{label:'Praxis', icon:'heart'},{label:'Treppenhaus', icon:'home'},{label:'Gewerbe / Halle', icon:'factory'}]},
       {type:'slider', name:'Fläche', title:'Wie groß ist die Fläche?', min:50, max:5000, step:50, def:400, unit:'m²'},
@@ -1123,21 +1123,21 @@ var SPECS = {
       {type:'calendar', name:'Termin', title:'Wann passt es dir?'}],
     contact:{title:'Auf welchen Namen dürfen wir buchen?', button:'Termin anfragen'},
     thanks:{title:'Danke, {{vorname|dir}}!', text:'Wir bestätigen deinen Termin in Kürze per E-Mail.', steps:['Anfrage eingegangen | Gerade eben','Terminbestätigung | Per E-Mail','Deine Behandlung | Wir freuen uns auf dich']}},
-  hochzeit:{name:'Hochzeitsfotograf', desc:'Datum, Paket und Location – Anfragen für Hochzeitsfotografen.', cats:['Leads','Gastro & Events'], brand:'#a16207', logo:'Lichtmomente',
+  hochzeit:{name:'Hochzeitsfotograf', desc:'Datum, Paket und Location – Anfragen für Hochzeitsfotografen.', cats:['Anfragen','Gastro & Events'], brand:'#a16207', logo:'Lichtmomente',
     start:{badge:'Termine 2027 noch frei', title:'Eure Hochzeit, __für immer festgehalten__', text:'Erzählt uns kurz von eurem Tag – wir melden uns mit einem persönlichen Angebot.', image:'wedding', cta:'Verfügbarkeit prüfen'},
     steps:[{type:'cards', name:'Paket', title:'Wie viel soll begleitet werden?', options:[{label:'Trauung', sub:'ca. 2 Stunden', image:'weddingHands'},{label:'Halber Tag', sub:'Trauung bis Feier', image:'weddingWalk'},{label:'Ganzer Tag', sub:'Vom Getting Ready bis zur Party', image:'wedding'}]},
       {type:'text', name:'Datum', title:'Wann ist euer großer Tag?', placeholder:'z. B. 12. Juni 2027', required:false},
       {type:'text', name:'Location', title:'Wo feiert ihr?', placeholder:'Ort oder Location', required:false},
       {type:'icons', name:'Budget', title:'Welches Budget habt ihr eingeplant?', options:[{label:'Bis 1.500 €', icon:'euro'},{label:'1.500 – 2.500 €', icon:'euro'},{label:'Über 2.500 €', icon:'euro'}]}],
     contact:{title:'Wie erreichen wir euch?', message:true}},
-  catering:{name:'Catering-Anfrage', desc:'Anlass, Gäste und Budget – Angebotsanfragen für Caterer und Eventlocations.', cats:['Leads','Gastro & Events'], brand:'#b45309', logo:'Tafelwerk',
+  catering:{name:'Catering-Anfrage', desc:'Anlass, Gäste und Budget – Angebotsanfragen für Caterer und Eventlocations.', cats:['Anfragen','Gastro & Events'], brand:'#b45309', logo:'Tafelwerk',
     start:{badge:'Angebot in 24 Stunden', title:'Genuss für dein __Event__', text:'Vom Firmenevent bis zur Hochzeit – erzähl uns kurz, was du planst.', image:'catering', cta:'Angebot anfragen'},
     steps:[{type:'icons', name:'Anlass', title:'Was ist der Anlass?', layout:'grid', options:[{label:'Firmenevent', icon:'building'},{label:'Hochzeit', icon:'heart'},{label:'Geburtstag', icon:'gift'},{label:'Sonstiges', icon:'sparkle'}]},
       {type:'slider', name:'Gäste', title:'Mit wie vielen Gästen rechnest du?', min:10, max:500, step:5, def:60, unit:'Gäste'},
       {type:'icons', name:'Stil', title:'Welcher Stil passt?', options:[{label:'Fingerfood', icon:'star'},{label:'Buffet', icon:'users'},{label:'Gesetztes Menü', icon:'sparkle'},{label:'BBQ', icon:'flame'}]},
       {type:'calendar', name:'Datum', title:'Wann findet dein Event statt?'}],
     contact:{message:true}},
-  autoankauf:{name:'Auto verkaufen', desc:'Marke, Kilometer und Zustand – Ankaufsanfragen für Autohäuser.', cats:['Leads','Verkauf'], brand:'#0f172a', logo:'Autohaus Nord',
+  autoankauf:{name:'Auto verkaufen', desc:'Marke, Kilometer und Zustand – Ankaufsanfragen für Autohäuser.', cats:['Anfragen','Verkauf'], brand:'#0f172a', logo:'Autohaus Nord',
     start:{badge:'Angebot in 24 Stunden', title:'Verkauf dein Auto __zum Bestpreis__', text:'Kostenlose Bewertung, faire Preise und sofortige Auszahlung.', image:'cars', cta:'Auto bewerten'},
     steps:[{type:'text', name:'Fahrzeug', title:'Welches Auto möchtest du verkaufen?', placeholder:'z. B. VW Golf 1.5 TSI', required:true},
       {type:'slider', name:'Baujahr', title:'Aus welchem Jahr ist es?', min:2000, max:2026, step:1, def:2018, unit:''},
@@ -1146,7 +1146,7 @@ var SPECS = {
     loader:{anim:'globe', title:'Wir prüfen den Marktwert …', lines:['Vergleichsfahrzeuge suchen …','Marktpreise prüfen …','Bewertung vorbereiten …']},
     contact:{title:'Wohin dürfen wir dein Angebot senden?'},
     thanks:{steps:['Bewertung eingegangen | Gerade eben','Dein Ankaufsangebot | Innerhalb von 24 Stunden','Besichtigung & Auszahlung | Am selben Tag']}},
-  webdesign:{name:'Website-Projektanfrage', desc:'Projektart, Umfang, Budget – qualifizierte Anfragen für Agenturen.', cats:['Leads','Verkauf'], brand:'#7c3aed', logo:'Studio Pixel',
+  webdesign:{name:'Website-Projektanfrage', desc:'Projektart, Umfang, Budget – qualifizierte Anfragen für Agenturen.', cats:['Anfragen','Verkauf'], brand:'#7c3aed', logo:'Studio Pixel',
     start:{badge:'Antwort in 24 Stunden', title:'Deine neue Website, die __Kunden gewinnt__', text:'Beantworte 4 Fragen und erhalte eine erste Einschätzung zu Umfang, Zeit und Budget.', image:'laptop', cta:'Projekt anfragen', proof:{type:'reviews', score:5, count:64, source:'Google'}},
     steps:[{type:'icons', name:'Projekt', title:'Was dürfen wir für dich bauen?', layout:'grid', options:[{label:'Neue Website', icon:'rocket'},{label:'Relaunch', icon:'sparkle'},{label:'Online-Shop', icon:'box'},{label:'Landingpage', icon:'chart'}]},
       {type:'icons', name:'Umfang', title:'Wie umfangreich ist das Projekt?', options:[{label:'Bis 5 Seiten', icon:'check'},{label:'5 – 15 Seiten', icon:'check'},{label:'Mehr als 15 Seiten', icon:'check'}]},
@@ -1181,7 +1181,7 @@ var SPECS = {
       {type:'icons', name:'Bereich', title:'In welchem Bereich möchtest du arbeiten?', options:[{label:'Ambulant', icon:'car'},{label:'Stationär', icon:'building'},{label:'Egal', icon:'thumb'}]}],
     contact:{title:'Wie erreichen wir dich?', button:'Bewerbung absenden'},
     thanks:{title:'Danke, {{vorname|dir}}!', text:'Wir melden uns innerhalb von 48 Stunden bei dir.', recap:false, steps:['Bewerbung eingegangen | Gerade eben','Kurzes Telefonat | Innerhalb von 48 Stunden','Kennenlernen & Hospitation | Ganz entspannt']}},
-  ferienhaus:{name:'Ferienhaus-Anfrage', desc:'Zeitraum, Gäste und Wünsche – Buchungsanfragen für Ferienhäuser und Hotels.', cats:['Leads','Gastro & Events'], brand:'#166534', logo:'Waldhaus am See',
+  ferienhaus:{name:'Ferienhaus-Anfrage', desc:'Zeitraum, Gäste und Wünsche – Buchungsanfragen für Ferienhäuser und Hotels.', cats:['Anfragen','Gastro & Events'], brand:'#166534', logo:'Waldhaus am See',
     start:{badge:'Direkt buchen & sparen', title:'Deine __Auszeit__ im Grünen', text:'Frag jetzt deinen Wunschzeitraum an – ohne Buchungsgebühr.', image:'cabin', cta:'Verfügbarkeit prüfen'},
     steps:[{type:'text', name:'Zeitraum', title:'Wann möchtest du anreisen?', placeholder:'z. B. 14.–21. August', required:true},
       {type:'slider', name:'Gäste', title:'Wie viele Personen reisen?', min:1, max:10, step:1, def:2, unit:'Personen'},
@@ -1226,7 +1226,7 @@ function tTapTellSales(){
     O('Selbst mit TapTell','',{sub:'Wir möchten die Funnels selbst bauen und pflegen.', score:1}),
     O('Erst mal schauen','',{sub:'Wir wollen TapTell zuerst kennenlernen.', score:0})]})]);
   last.scoreRoutes = [{min:7, max:99, goto:gp.id}, {min:0, max:6, goto:dp.id}];
-  return {name:'TapTell Strategiegespräch', desc:'Vertriebs-Funnel mit Qualifizierung: Strategiegespräch oder Live-Demo.', cats:['Leads','Verkauf'],
+  return {name:'TapTell Strategiegespräch', desc:'Vertriebs-Funnel mit Qualifizierung: Strategiegespräch oder Live-Demo.', cats:['Anfragen','Verkauf'],
     theme:modern({primary:'#5b3df5', logoImg:'/assets/brand/taptell-logo.png', logoText:'TapTell', logoH:30}), settings:{currency:'EUR'},
     pages:[
       P('Start',[
@@ -1247,7 +1247,7 @@ function tTapTellSales(){
         B('button',{label:'Jetzt Termin sichern'})
       ], {hideProgress:true}),
       P('Ziel',[B('choice',{question:'Was möchtest du mit TapTell erreichen?', key:'ziel', layout:'grid', options:[
-        O('Mehr Anfragen & Kunden','',{sub:'Konfiguratoren, Lead-Funnels', score:1}),
+        O('Mehr Anfragen & Kunden','',{sub:'Konfiguratoren, Anfrage-Funnels', score:1}),
         O('Feedback & Bewertungen','',{sub:'QR-Codes, Google-Bewertungen', score:1}),
         O('Mitarbeiter gewinnen','',{sub:'Bewerbungen ohne Lebenslauf', score:1}),
         O('Abläufe digitalisieren','',{sub:'Montageberichte, Checklisten', score:1}),
@@ -1287,7 +1287,7 @@ function tGlueckslos(){
     B('text',{text:'Ein Tipp genügt – mit etwas Glück gehört ein **15 % Gutschein** dir.', align:'center', mb:6}),
     B('lottery',{count:3, winRate:25, winPage:win.id, losePage:lose.id, prefix:'GLUECK', codeKey:'gutscheincode', key:'gewinnspiel', label:'Gewinnspiel', once:true, hint:'Ein Los pro Person und Tag. Teilnahme kostenlos.'})
   ], {hideProgress:true});
-  return {name:'Glückslos-Gewinnspiel', desc:'Los ziehen per NFC oder QR: Zufall entscheidet über Gutschein oder Niete.', cats:['Leads','Verkauf'],
+  return {name:'Glückslos-Gewinnspiel', desc:'Los ziehen per NFC oder QR: Zufall entscheidet über Gutschein oder Niete.', cats:['Anfragen','Verkauf'],
     theme:modern({primary:'#7c3aed', logoText:'Dein Logo', backButton:false}), settings:{currency:'EUR'},
     pages:[start, win, lose]};
 }
@@ -1306,7 +1306,7 @@ var chatContact = function(cta, first, phoneQ){ return P('Kontakt', [
 ]); };
 function tChatAngebot(){
   var done = chatDone('Geschafft, {{vorname}}! Deine Anfrage ist da. Wir schauen sie uns persönlich an und melden uns innerhalb von 24 Stunden bei dir.');
-  return {name:'Chat: Beratung und Angebot', desc:'Führt wie ein Berater durch drei Fragen und holt am Ende die Kontaktdaten.', cats:['Leads'], chat:true,
+  return {name:'Chat: Beratung und Angebot', desc:'Führt wie ein Berater durch drei Fragen und holt am Ende die Kontaktdaten.', cats:['Anfragen'], chat:true,
     theme:chatTheme('aurora', {chatAvatar2:'@2'}), settings:{currency:'EUR', dialog:true},
     pages:[
       P('Begrüßung', [B('text', {text:'Hi, schön, dass du da bist!'}), B('text', {text:'Ich stelle dir drei kurze Fragen. Danach bekommst du ein Angebot, das wirklich zu dir passt.'}),

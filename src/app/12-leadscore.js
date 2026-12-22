@@ -9,7 +9,7 @@ var LS_JUNK = /^(test|asdf|qwert[zy]?|xxx+|abc|aaa+|keine?|nix|nein|na|n\/a|-+|\
 var LS_TRASH = /@(mailinator|trashmail|wegwerfmail|10minutemail|guerrillamail|yopmail|temp-?mail|sharklasers|spam4|dispostable|fakeinbox|throwawaymail|maildrop|getnada|mohmal|emailondeck|mintemail|mytemp|tempinbox|spambox|einrot|muell|byom|discard|mailnesia|mailcatch|33mail|anonaddy|burnermail|jetable|moakt|tempr|mvrht|grr\.la|emailfake|fake-?mail|crazymailing|tmpmail|tmail|minuteinbox|emltmp|dropmail|inboxkitten|throwaway|trash-?mail|spamgourmet|spamex|mailexpire|filzmail|sofort-mail|wegwerf|kurzepost|objectmail|proxymail|rcpt\.at|trbvm|my10minutemail)\./i;
 var LS_Q = {choice:1, slider:1, rating:1, calendar:1, input:1, textarea:1, upload:1};
 var LS_TONE = [[92, 'top', 'Ausgezeichnet'], [80, 'gut', 'Sehr gut'], [65, 'mid', 'Gut'], [0, 'low', 'Solide']];
-var LS_INFO = 'Der Lead-Score ist ein interner, logarithmisch gewichteter Algorithmus. Er bewertet jede Anfrage anhand mehrerer Datenpunkte, etwa Erreichbarkeit, Stimmigkeit der Angaben und Sorgfalt. Er sagt nichts über die Person aus: Auch Anfragen mit niedrigerem Score werden oft zu Aufträgen.';
+var LS_INFO = 'Der Anfragen-Score ist ein interner, logarithmisch gewichteter Algorithmus. Er bewertet jede Anfrage anhand mehrerer Datenpunkte, etwa Erreichbarkeit, Stimmigkeit der Angaben und Sorgfalt. Er sagt nichts über die Person aus: Auch Anfragen mit niedrigerem Score werden oft zu Aufträgen.';
 
 /* 3 Handy · 2 Festnetz · 1.5 Ausland · 1 wirkt ungültig · 0 fehlt */
 function lsPhone(p){
@@ -183,7 +183,7 @@ function leadScore(l){
 function lsStar(){ return '<span class="lstar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg></span>'; }
 function scoreBar(s){
   if(!s) return '<span class="dim">–</span>';
-  return '<div class="lsc t-'+s.tone+(s.bw ? ' bw' : '')+'" style="--v:'+s.v+'" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.v+'" aria-label="'+(s.bw ? 'Bewerber-Score ' : 'Lead-Score ')+s.v+' von 100, '+s.label+'" title="'+(s.bw ? 'Bewerber-Score' : 'Lead-Score')+'">'
+  return '<div class="lsc t-'+s.tone+(s.bw ? ' bw' : '')+'" style="--v:'+s.v+'" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.v+'" aria-label="'+(s.bw ? 'Bewerber-Score ' : 'Anfragen-Score ')+s.v+' von 100, '+s.label+'" title="'+(s.bw ? 'Bewerber-Score' : 'Anfragen-Score')+'">'
     + '<div class="lsr">'+(s.bw ? '<i class="lsk" aria-hidden="true">'+I('user', 11)+'</i>' : '')+'<b>'+s.v+'</b><span class="lsl">'+s.label+(s.tone === 'top' ? lsStar() : '')+'</span>'
     + '<span class="lsw" aria-hidden="true">'+(s.tel >= 2 ? '<i class="on" title="Telefon">'+I('tel', 11)+'</i>' : '<i title="'+(s.tel ? 'Nummer prüfen' : 'Kein Telefon')+'">'+I('tel', 11)+'</i>')+(s.mail === 2 ? '<i class="on" title="E-Mail">'+I('mail', 11)+'</i>' : '<i title="'+(s.mail ? 'E-Mail prüfen' : 'Keine E-Mail')+'">'+I('mail', 11)+'</i>')+'</span></div>'
     + '<div class="lst"><span class="lsf"></span></div>'

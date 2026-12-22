@@ -63,7 +63,7 @@ test('Buttons ohne Login: nur eingeschaltet, nur in der Mail an den Betrieb', ()
   const own = mail({leadLink:true, customLayout:true, layoutHtml:'<body><p>x</p></body>'}).html;
   assert.ok(own.indexOf(url) > 0 && own.indexOf(url) < own.indexOf('</body>'));
   assert.equal(mail({leadLink:true, customLayout:true, layoutHtml:'<a href="{{lead_link}}">x</a>'}).html, `<a href="${url}">x</a>`);
-  assert.ok(mail({leadLink:true, format:'plain', plainBody:'Hallo'}).text.endsWith('Lead öffnen:\n' + url));
+  assert.ok(mail({leadLink:true, format:'plain', plainBody:'Hallo'}).text.endsWith('Anfrage öffnen:\n' + url));
 });
 
 test('Kartenansicht: Status-Links nur mit Schlüssel, keine Bilder, Inhalte maskiert', () => {

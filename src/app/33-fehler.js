@@ -25,7 +25,7 @@ async function errLoad(){
 function errCount(){ return ERR.list ? ERR.list.length : 0; }
 function errBrowser(ua){ ua = ua || ''; return (/Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser') + (/iPhone|iPad/.test(ua) ? ' · iPhone/iPad' : /Android/.test(ua) ? ' · Android' : /Mac/.test(ua) ? ' · Mac' : /Windows/.test(ua) ? ' · Windows' : ''); }
 function errBody(){
-  var VN = {home:'Übersicht', funnels:'Funnels', contacts:'Leads', feedback:'Feedback', analytics:'Analytics', customers:'Kunden', settings:'Einstellungen', editor:'Editor'};
+  var VN = {home:'Übersicht', funnels:'Funnels', contacts:'Anfragen', feedback:'Feedback', analytics:'Analytics', customers:'Kunden', settings:'Einstellungen', editor:'Editor'};
   if(!errCount()) return '<p class="hint" style="margin:0">Keine offenen Fehler. Stürzt bei dir oder einem Kunden etwas ab, steht es hier.</p>';
   return ERR.list.map(function(x){ return '<details class="erri"><summary><b>'+esc(x.message)+'</b><small>'+esc([VN[x.view] || x.view, x.role === 'admin' ? 'Admin' : 'Kunde', errBrowser(x.browser), x.count > 1 ? x.count + '-mal' : '', fmtRel(Date.parse(x.last_at))].filter(Boolean).join(' · '))+'</small></summary><pre>'+esc(x.stack || '')+'\nVersion '+esc(x.version || '')+'</pre><div><button class="btn sm" data-a="errCopy" data-id="'+x.id+'">'+I('copy', 13)+'Kopieren</button><button class="btn sm" data-a="errDone" data-id="'+x.id+'">'+I('check', 13)+'Erledigt</button></div></details>'; }).join('');
 }

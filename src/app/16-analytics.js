@@ -86,7 +86,7 @@ function spellHtml(ls){
 }
 /* Gesamtansicht: alle Funnels des Arbeitsbereichs bzw. des Kunden zusammen */
 function analyticsAll(VF, h, fb){
-  var LN = fb ? 'Feedbacks' : 'Leads', st1 = function(v){ return v ? v.toFixed(1).replace('.', ',') : '–'; };
+  var LN = fb ? 'Feedbacks' : 'Anfragen', st1 = function(v){ return v ? v.toFixed(1).replace('.', ',') : '–'; };
   var R = rgAll(VF), D = R.data;
   if(R.err) return h + rgErr(R.err) + '</div>';
   if(!D) return h + '<div class="sa-skel"><i></i><i></i><i></i><i></i></div></div>';
@@ -109,14 +109,14 @@ function viewAnalytics(){
   var AF = scopedFunnels(), nF = AF.filter(isFbF).length, pick = S.afid && S.afid !== 'all' && AF.filter(function(x){ return x.id === S.afid; })[0];
   if(pick) S.akind = isFbF(pick) ? 'feedback' : 'lead';
   if(S.akind !== 'feedback' || !nF) S.akind = nF && nF === AF.length ? 'feedback' : 'lead';
-  var fb = S.akind === 'feedback', LN = fb ? 'Feedbacks' : 'Leads';
+  var fb = S.akind === 'feedback', LN = fb ? 'Feedbacks' : 'Anfragen';
   var VF = AF.filter(function(x){ return isFbF(x) === fb; }), multi = VF.length > 1;
   if(S.afid === 'all' && !multi) S.afid = null;
   if(S.afid !== 'all' && (!S.afid || VF.map(function(x){ return x.id; }).indexOf(S.afid) < 0)) S.afid = multi ? 'all' : (VF[0] || {}).id;
   var f = S.afid === 'all' ? null : getF(S.afid);
   var who = isAdmin() && scopeId() ? scopeLabel() : '';
   var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div>'+'<button class="btn ic rfb noprint" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button>'+(f && isAdmin() ? '<button class="btn sm noprint" data-a="ownVisits" title="Eigene Besuche aus der Auswertung nehmen">'+I('eyeOff',13)+'Eigene Besuche</button>' : '')+'</div>';
-  if(nF && nF < AF.length) h += '<div class="seg amode akind noprint" role="group" aria-label="Bereich">'+[['lead','Leads','users'],['feedback','Feedback','msg']].map(function(k){ return '<button class="'+(S.akind === k[0] ? 'on' : '')+'" aria-pressed="'+(S.akind === k[0])+'" data-a="akind" data-v="'+k[0]+'">'+I(k[2], 14)+k[1]+'</button>'; }).join('')+'</div>';
+  if(nF && nF < AF.length) h += '<div class="seg amode akind noprint" role="group" aria-label="Bereich">'+[['lead','Anfragen','users'],['feedback','Feedback','msg']].map(function(k){ return '<button class="'+(S.akind === k[0] ? 'on' : '')+'" aria-pressed="'+(S.akind === k[0])+'" data-a="akind" data-v="'+k[0]+'">'+I(k[2], 14)+k[1]+'</button>'; }).join('')+'</div>';
   if(!VF.length) return h + '<div class="empty">Noch keine Funnels vorhanden.</div></div>';
   if(S.afid === 'all') return analyticsAll(VF, h + rgBar(), fb);
   h += '<div class="seg amode" role="tablist"><button role="tab" class="'+(S.amode === 'smart' || S.amode === 'cmp' ? '' : 'on')+'" data-a="amode" data-v="" aria-selected="'+(S.amode !== 'smart' && S.amode !== 'cmp')+'">'+I('chart', 14)+'Übersicht</button><button role="tab" class="'+(S.amode === 'smart' ? 'on' : '')+'" data-a="amode" data-v="smart" aria-selected="'+(S.amode === 'smart')+'">'+I('sparkles', 14)+'Smart Analytics</button><button role="tab" class="'+(S.amode === 'cmp' ? 'on' : '')+'" data-a="amode" data-v="cmp" aria-selected="'+(S.amode === 'cmp')+'">'+I('split', 14)+'Vergleich</button></div>';
@@ -131,7 +131,7 @@ function viewAnalytics(){
   var lsR = cur.local ? leadsOf(f.id) : rgLeads(leadsOf(f.id)), ls = S.asrc ? lsR.filter(function(l){ return leadSrcG(l) === S.asrc; }) : lsR, st = f.stats;
   var avg = ls.length ? ls.reduce(function(a,l){ return a + (l.total||0); }, 0) / ls.length : 0;
   if(f.demo) h += '<div style="margin:-8px 0 16px"><span class="demo-note">'+I('info',13)+'Dieser Funnel enthält Demo-Daten zur Veranschaulichung.</span></div>';
-  var lastK = fb ? kpi('Ø Bewertung', fbAvg(ls) ? fbAvg(ls).toFixed(1).replace('.', ',') : '–', ls.length+' '+(ls.length === 1 ? 'Feedback' : 'Feedbacks'), 'star') : kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Leads', 'euro');
+  var lastK = fb ? kpi('Ø Bewertung', fbAvg(ls) ? fbAvg(ls).toFixed(1).replace('.', ',') : '–', ls.length+' '+(ls.length === 1 ? 'Feedback' : 'Feedbacks'), 'star') : kpi('Ø Anfragewert', avg?FP.money(avg):'–', ls.length+' Anfragen', 'euro');
   if(S.asrc) h += '<div class="callout srcf">'+I('sliders',15)+'<div><b>Nur '+esc(srcName(S.asrc))+'.</b> Alle Zahlen zählen Besuche aus dieser Quelle.</div><button class="btn sm" data-a="asrc" data-v="">Alle Quellen</button></div>';
   if(cur.err) return h + rgErr(cur.err) + '</div>';
   if(!fd && cur.loading) return h + '<div class="sa-skel"><i></i><i></i><i></i><i></i></div></div>';

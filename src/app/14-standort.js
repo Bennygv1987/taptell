@@ -91,7 +91,7 @@ function openGeo(l){
   var row = function(cls, ic, lb, val, tag){ return '<div class="gr '+cls+'"><span class="gri">'+ic+'</span><div><small>'+lb+'</small><b>'+esc(val)+'</b></div>'+(tag || '')+'</div>'; };
   var body = '<div class="gwrap"><div class="gcard is-load"><div class="gload"><span></span>Karte wird geladen …</div></div>'
     + '<div class="ginfo">'
-    + row('l', '<i class="gdot"></i>', est ? 'Standort des Leads, geschätzt' : 'Standort des Leads, angegeben', L.text, est ? geoInfo() : '<span class="gtag">Angegeben</span>')
+    + row('l', '<i class="gdot"></i>', est ? 'Standort der Anfrage, geschätzt' : 'Standort der Anfrage, angegeben', L.text, est ? geoInfo() : '<span class="gtag">Angegeben</span>')
     + (C ? row('c', I('folder', 14), C.name, C.text) : '<p class="gnoc">'+(isAdmin() ? 'Trag beim Kunden eine Anschrift ein, dann siehst du hier die Entfernung.' : 'Mit einer Anschrift im Konto siehst du hier die Entfernung.')+'</p>')
     + '<div class="gdist" hidden><span class="gkm"></span><small>Luftlinie'+(est ? ', geschätzt' : '')+'</small></div>'
     + '</div></div>';

@@ -344,7 +344,7 @@ async function syncRemote(){
   if(STALE){ STALE_SAVE = true; return; } /* frischer Stand lädt noch – danach wird gespeichert */
   if(syncing){ syncAgain = true; return; }
   syncing = true; setSaved(null);
-  var stage = 'Leads';
+  var stage = 'Anfragen';
   try{
     if(realAdmin()){
       await syncTable('clients', db.clients || [], clientToRow);
@@ -352,7 +352,7 @@ async function syncRemote(){
       stage = 'Funnel-Entwurf'; await syncFunnels();
       stage = 'App-Einstellungen';
       var sp = JSON.stringify(settingsPayload()); if(sp !== SNAP.settings){ var r = await sb.from('app_settings').upsert({id:1, data:settingsPayload()}); if(r.error) throw r.error; SNAP.settings = sp; }
-      stage = 'Leads'; await syncTable('leads', db.leads, leadToRow);
+      stage = 'Anfragen'; await syncTable('leads', db.leads, leadToRow);
       try{ await syncTable('recipient_lists', lists(), listToRow); }catch(e){ console.warn('recipient_lists:', e.message || e); }
       stage = 'Übersichtsfarben'; await syncOverviewColors();
       if(HAS_PUB){ stage = 'Versionsbackup'; await syncVersions(); }
