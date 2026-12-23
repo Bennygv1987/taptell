@@ -21,6 +21,7 @@ import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, with
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
+import { stageEvent, statusPush } from '../_shared/status-push.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -155,6 +156,23 @@ async function pushLead(admin: any, lead: any, funnel: any) {
   if (cid) { const { data: c } = await admin.from('clients').select('name').eq('id', cid).maybeSingle(); clientName = c?.name ?? ''; }
   const forAdmin = pushPayload(lead, funnel, clientName), forClient = pushPayload(lead, funnel, '');
   return pushTo(admin, [...admins, ...clients], (uid) => (admins.includes(uid) ? forAdmin : forClient));
+}
+
+// ---------- Statusänderungen durch Kunden an die Admins (supabase/status-push.sql) ----------
+async function sendStage(admin: any) {
+  const { data, error } = await admin.rpc('lead_watch_claim');
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as any[]; let sent = 0; if (!rows.length) return { sent };
+  const { data: admins, error: e1 } = await admin.from('profiles').select('id, push_prefs').eq('role', 'admin');
+  if (e1) throw new Error(e1.message);
+  for (const x of rows) {
+    const ev = new Map((admins ?? []).map((p: any) => [p.id, stageEvent(x, p.push_prefs)]).filter(([, e]: any) => e) as [string, string][]);
+    const r = await pushTo(admin, [...ev.keys()], (uid) => statusPush(x, ev.get(uid)));
+    sent += r.sent;
+    if (r.failed && !r.sent) continue; // nichts angekommen: in 10 Minuten noch einmal
+    await admin.rpc('lead_watch_done', { p_lead: x.lead, p_claimed: x.claimed_at });
+  }
+  return { sent };
 }
 
 // ---------- TapTell Leads: neues Angebot an passende Käufer ----------
@@ -438,6 +456,7 @@ Deno.serve(async (req) => {
       if (body.action === 'due') return json({ ok: true, sent: await sendDue(admin) });
       if (body.action === 'monthly') return json({ ok: true, reports: await sendMonthly(admin) });
       if (body.action === 'follow') return json({ ok: true, follow: await sendFollow(admin) });
+      if (body.action === 'stage') return json({ ok: true, ...(await sendStage(admin)) });
       if (body.action === 'market') return json({ ok: true, ...(await pushMarket(admin, String(body.offer_id || ''))) });
       if (body.action === 'market-ticket') return json({ ok: true, ...(await sendTicket(admin, String(body.sale_id || ''))) });
       const { data: lead } = await admin.from('leads').select('*').eq('id', body.lead_id).single();

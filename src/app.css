@@ -1735,6 +1735,15 @@ button.hd.tdy .dt i{background:#fff}
 .pcll .tgl:first-child{border-top:0}
 .pcll .tgl>span:first-child{display:flex;align-items:center;gap:10px;min-width:0}
 .pcll .avc{width:24px;height:24px}
+.pst>.tgl{margin:0 0 10px;align-items:flex-start}
+.pst>.tgl b{display:block;font-size:var(--fs-14);font-weight:650}
+.pst>.tgl small{display:block;margin-top:3px;font-size:var(--fs-12);line-height:1.5;color:var(--mut)}
+.pcr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line2);font-size:var(--fs-13)}
+.pcr>span{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.pcr em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcr>i{width:44px;text-align:center;font-style:normal}
+.pcrh{position:sticky;top:0;z-index:1;padding:8px 12px;border-top:0;background:var(--card);font-size:var(--fs-11);font-weight:600;color:var(--mut)}
+.pcll .pcr .tgl{width:44px;margin:0;padding:0;border:0;justify-content:center}
 .pcn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--n100);color:var(--mut);flex:none}
 .phint{display:flex;align-items:center;gap:12px;margin:-6px 0 18px;padding:12px 14px;border-radius:var(--r-xl);background:var(--card);border:1px solid var(--line2);box-shadow:var(--sh);animation:ldIn 360ms var(--ease-out) both}
 .phint .pic{flex:none;width:36px;height:36px;border-radius:var(--r-lg);display:grid;place-items:center;background:var(--brandS);color:var(--brandT)}

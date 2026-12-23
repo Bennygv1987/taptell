@@ -5,7 +5,12 @@ function meId(){ return (S.user && (S.user.id || S.user.email)) || 'me'; }
 function leadClient(l){ var f = getF(l.funnelId); return f && f.clientId ? clientById(f.clientId) : null; }
 function flameOn(l){ var c = leadClient(l); return !(c && c.data && c.data.noFlame); }
 /* In der Kundenansicht des Admins (S.as) zählt nur, ob ein Login des Kunden den Lead schon geöffnet hat, nicht das eigene Öffnen */
-function seenHere(l){ var s = l.seen || {}, me = meId(); return S.as ? Object.keys(s).some(function(k){ return k !== me; }) : !!s[me]; }
+function seenHere(l){ var s = l.seen || {}, me = meId(), k = S.user && S.user.role !== 'admin'; if((k || S.as) && l.confirmedAt) return true; return S.as ? Object.keys(s).some(function(x){ return x !== me; }) : !!s[me]; }
+/* Kunden dürfen l.seen nicht speichern (leads_guard): Ihr Öffnen setzt auf dem Server „gelesen“, wie beim Öffnen aus der Mail (supabase/status-push.sql) */
+function openedByClient(l){
+  if(!l || l.confirmedAt || !S.user || S.user.role === 'admin') return;
+  l.confirmedAt = Date.now(); if(REMOTE && sb) sb.rpc('lead_opened', {p_lead:l.id}).then(function(){}, function(){});
+}
 function isHot(l){ return !isFb(l) && l.status === 'neu' && Date.now() - l.createdAt < 7 * 864e5 && !seenHere(l) && flameOn(l); }
 function markSeen(l){ if(!l || S.as || !isHot(l)) return; l.seen = Object.assign({}, l.seen || {}); l.seen[meId()] = Date.now(); save(); }
 var FLAME_SVG = '<svg viewBox="0 0 24 30" aria-hidden="true"><defs>'

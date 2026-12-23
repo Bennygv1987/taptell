@@ -98,6 +98,7 @@ function leadNavList(){
 function openLead(id, swap){
   var l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
   if(isHot(l)){ markSeen(l); $$('tr[data-id="'+id+'"] .hot').forEach(function(x){ x.classList.add('out'); setTimeout(function(){ x.remove(); }, 260); }); }
+  openedByClient(l);
   var old = $('.drw.ld');
   if(!swap || !old){ $$('.drw,.drwbg').forEach(function(x){ x.remove(); }); old = null; }
   var f = getF(l.funnelId), kind = fKind(f), tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'}[kind], kic = {anfrage:'inbox', feedback:'msg', bericht:'clip', bewerbung:'userPlus'}[kind];

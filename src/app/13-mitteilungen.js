@@ -1,7 +1,8 @@
 /* ================= App-Installation und Push-Mitteilungen =================
    Service Worker (sw.js) zeigt die Mitteilungen. Abos liegen in push_subscriptions (supabase/push.sql),
    verschickt wird aus der Edge Function lead-notify bei jedem neuen Eingang.
-   Admins können pro Kunde stumm schalten (profiles.push_prefs.mute). */
+   Admins können pro Kunde stumm schalten (profiles.push_prefs.mute). Ändert ein Kunde den Stand, geht das nur an Admins
+   (supabase/status-push.sql); aus schalten sie es in push_prefs.stage: {off, ev:{…}, cl:{…}}, gleiche Regeln wie stageEvent in _shared/status-push.mjs. */
 var PUSH = {key:null, bip:null, reg:null};
 function pushOk(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
 function isIOS(){ return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
@@ -67,13 +68,16 @@ function pushText(l){
   return {title:T0 + (cl ? ' · ' + cl.name : '') + (stars ? ' ' + stars : ''), body:[leadName(l), l.funnelName, l.total ? FP.money(l.total) : ''].filter(Boolean).join(' · ')};
 }
 function pushPrefs(){ var p = (S.user && S.user.pushPrefs) || {}; p.mute = p.mute || {}; return p; }
+var STAGE_EV = [['gelesen','Gelesen'],['kontaktiert','Kontaktiert'],['angebot','Im Gespräch'],['gewonnen','Gewonnen'],['verloren','Verloren']];
+/* Ohne eigene Auswahl gelten dieselben Kunden wie bei neuen Eingängen */
+function stagePrefs(p){ var s = p.stage || {}; return {off:s.off ? 1 : 0, ev:Object.assign({}, s.ev || {}), cl:Object.assign({}, s.cl || p.mute || {})}; }
 async function savePushPrefs(p){
   S.user.pushPrefs = p;
   if(!REMOTE){ var u = db.users.filter(function(x){ return x.id === S.user.id; })[0]; if(u){ u.pushPrefs = p; save(); } return; }
   var r = await sb.rpc('set_push_prefs', {p_prefs:p}); if(r.error) toast('Konnte nicht gespeichert werden: ' + r.error.message);
 }
 function openPush(){
-  modal({title:'Mitteilungen aufs Handy', sub:'Neue Eingänge sofort sehen, auch wenn das Dashboard zu ist.', size:'pushm', body:'<div class="pshb"></div>',
+  modal({title:'Mitteilungen aufs Handy', sub:isAdmin() ? 'Neue Eingänge und Statusänderungen sofort sehen, auch wenn das Dashboard zu ist.' : 'Neue Eingänge sofort sehen, auch wenn das Dashboard zu ist.', size:'pushm', body:'<div class="pshb"></div>',
     onOpen:function(el){ var box = el.querySelector('.pshb'); pushPaint(box); box.addEventListener('click', function(e){ pushClick(e, box); }); box.addEventListener('change', function(e){ pushChange(e, box); }); }});
 }
 async function pushPaint(box){
@@ -88,10 +92,12 @@ async function pushPaint(box){
   h += step(2, st === 'on', 'Mitteilungen', t2, b2);
   if(admin){
     var cls = (db.clients || []).slice().sort(function(x, y){ return x.name.localeCompare(y.name); }).concat([{id:'_none', name:'Funnels ohne Kunde'}]);
-    var on = cls.filter(function(c){ return !prefs.mute[c.id]; }).length;
-    h += '<div class="pcl"><div class="pclh"><b>Für welche Kunden?</b><span>'+on+' von '+cls.length+'</span><span style="flex:1"></span><button class="btn ghost sm" data-p="all">Alle an</button><button class="btn ghost sm" data-p="none">Alle aus</button></div>'
-      + '<p>Gilt für alle deine Geräte. Kunden bekommen ihre eigenen Mitteilungen unabhängig davon.</p><div class="pcll">'
-      + cls.map(function(c){ return '<label class="tgl"><span>'+(c.id === '_none' ? '<i class="pcn">'+I('funnel', 13)+'</i>' : avatar(c.name, c.logo))+esc(c.name)+'</span><input type="checkbox" data-cl="'+esc(c.id)+'"'+(prefs.mute[c.id] ? '' : ' checked')+'><span class="sw"></span></label>'; }).join('')
+    var sp = stagePrefs(prefs), sw = function(key, id, on, label){ return '<label class="tgl" title="'+label+'"><input type="checkbox" '+key+'="'+esc(id)+'" aria-label="'+label+'"'+(on ? ' checked' : '')+'><span class="sw"></span></label>'; };
+    h += '<div class="pcl pst"><label class="tgl"><span><b>Statusänderungen</b><small>Wenn ein Kunde eine Anfrage oder Bewerbung öffnet oder den Status ändert. Kommt nach etwa zwei Minuten, deine eigenen Änderungen zählen nicht.</small></span><input type="checkbox" data-stoff'+(sp.off ? '' : ' checked')+'><span class="sw"></span></label>'
+      + (sp.off ? '' : '<div class="pcll">'+STAGE_EV.map(function(x){ return '<label class="tgl"><span>'+x[1]+'</span><input type="checkbox" data-ev="'+x[0]+'"'+(sp.ev[x[0]] ? '' : ' checked')+'><span class="sw"></span></label>'; }).join('')+'</div>')+'</div>';
+    h += '<div class="pcl"><div class="pclh"><b>Für welche Kunden?</b><span style="flex:1"></span><button class="btn ghost sm" data-p="all">Alle an</button><button class="btn ghost sm" data-p="none">Alle aus</button></div>'
+      + '<p>Gilt für alle deine Geräte. Kunden bekommen ihre eigenen Mitteilungen unabhängig davon.</p><div class="pcll"><div class="pcr pcrh"><span></span><i>Neue</i>'+(sp.off ? '' : '<i>Status</i>')+'</div>'
+      + cls.map(function(c){ return '<div class="pcr"><span>'+(c.id === '_none' ? '<i class="pcn">'+I('funnel', 13)+'</i>' : avatar(c.name, c.logo))+'<em>'+esc(c.name)+'</em></span>'+sw('data-cl', c.id, !prefs.mute[c.id], 'Neue Eingänge: '+esc(c.name))+(sp.off ? '' : sw('data-st', c.id, !sp.cl[c.id], 'Statusänderungen: '+esc(c.name)))+'</div>'; }).join('')
       + '</div></div>';
   }
   box.innerHTML = h;
@@ -105,14 +111,16 @@ async function pushClick(e, box){
     else if(p === 'on'){ await pushEnable(); toast('Mitteilungen sind an'); }
     else if(p === 'off'){ await pushDisable(); toast('Mitteilungen auf diesem Gerät aus'); }
     else if(p === 'test'){ await pushTest(); toast('Test-Mitteilung ist unterwegs'); }
-    else if(p === 'all' || p === 'none'){ prefs.mute = {}; if(p === 'none') (db.clients || []).concat([{id:'_none'}]).forEach(function(c){ prefs.mute[c.id] = 1; }); await savePushPrefs(prefs); }
+    else if(p === 'all' || p === 'none'){ prefs.mute = {}; if(p === 'none') (db.clients || []).concat([{id:'_none'}]).forEach(function(c){ prefs.mute[c.id] = 1; }); if(prefs.stage) delete prefs.stage.cl; await savePushPrefs(prefs); }
   }catch(err){ toast(err.message || String(err)); }
   pushPaint(box);
 }
 function pushChange(e, box){
-  var c = e.target.closest('[data-cl]'); if(!c) return;
-  var prefs = pushPrefs(); if(c.checked) delete prefs.mute[c.dataset.cl]; else prefs.mute[c.dataset.cl] = 1;
-  savePushPrefs(prefs); var on = box.querySelectorAll('[data-cl]:checked').length, t = box.querySelector('.pclh span'); if(t) t.textContent = on + ' von ' + box.querySelectorAll('[data-cl]').length;
+  var c = e.target, d = c.dataset || {}, prefs = pushPrefs(), sp = stagePrefs(prefs), put = function(o, k){ if(c.checked) delete o[k]; else o[k] = 1; };
+  if(d.stoff !== undefined){ sp.off = c.checked ? 0 : 1; prefs.stage = sp; savePushPrefs(prefs); setTimeout(function(){ pushPaint(box); }, 180); return; } /* erst den Schalter zu Ende laufen lassen */
+  if(d.ev) put(sp.ev, d.ev); else if(d.st) put(sp.cl, d.st); else if(!d.cl) return;
+  prefs.stage = sp; if(d.cl) put(prefs.mute, d.cl); /* ab jetzt eigene Auswahl, damit „Neue“ den Status nicht mitschaltet */
+  savePushPrefs(prefs);
 }
 /* Einmaliger Hinweis auf der Übersicht, solange Mitteilungen auf diesem Gerät aus sind */
 async function pushHint(home){
