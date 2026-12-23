@@ -83,6 +83,9 @@ function preloads(F, origin, io) {
   /* Selbst ausgelieferte Schrift sofort anfordern (Inter ist der Standard, wenn keine Schrift gewählt ist) */
   if ([t.font || 'Inter', t.headingFont || t.font || 'Inter'].indexOf('Inter') >= 0) out.push('<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-var.woff2" crossorigin>');
   if (t.logoImg) out.push(preloadOne(t.logoImg, Math.round(lgH * 5) + 'px', 640, origin, io));
+  /* Lebendige Szene: Standbild der ersten Seite (Namen wie in FP.scHtml) */
+  const sc = (F.settings || {}).scene, k = ((F.pages || []).filter(p => !p.hidden)[0] || {}).sc;
+  if (sc && k && /^[a-z]+$/.test(sc.id + k)) out.push('<link rel="preload" as="image" href="' + (OWN_HOST.test(new URL(origin).hostname) && !/\.vercel\.app$/.test(origin) ? '' : 'https://taptell.de') + '/assets/scenes/' + sc.id + '/s-' + (k === 'end' ? 'start' : k) + '.webp" fetchpriority="high">');
   const imgs = (((F.pages || []).filter(p => !p.hidden)[0] || {}).blocks || []).filter(b => b.type === 'image' && b.props && b.props.src).slice(0, 2);
   imgs.forEach(b => out.push(preloadOne(b.props.src, '(max-width: 640px) 100vw, 640px', 1920, origin, io)));
   return out.filter(Boolean).join('\n');

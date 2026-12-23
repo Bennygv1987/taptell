@@ -2051,3 +2051,52 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
   .fp-sw.end.in .sw-r,.fp-sw.end.in .sw-rc{animation:fpTkFade 200ms ease both}
   .sl-d i{transition:background-color 200ms ease}
 }
+
+/* ---------- Lebendige Szene (FP.scene in player.js) ---------- */
+.sc-sky{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sc-sky>i{position:absolute;inset:0}
+.sc-sky .a{background:linear-gradient(#b9cef5 0,#dcd6ee 17%,#ffdcc2 40%,#fff3e8 64%,#fffcf9)}
+.sc-sky .b{background:linear-gradient(#97ccff 0,#c4e2ff 34%,#eef7ff 62%,#fbfdff);opacity:0}
+.sc-sky .c{background:linear-gradient(#0f1533 0,#1c2550 40%,#262f60 70%,#222a55);opacity:0}
+.sc-sky .c i{position:absolute;width:var(--z);height:var(--z);border-radius:50%;background:#fff;opacity:.75;animation:scTw 4.4s ease-in-out var(--d) infinite alternate}
+@keyframes scTw{from{opacity:.2}to{opacity:.85}}
+.fp.has-sc>:is(.fp-foot,.fp-top){position:relative;z-index:2}
+.fp-sc{position:relative;z-index:1;flex:none;height:min(80cqw,42svh,430px);margin:2px 0 6px;overflow:hidden;pointer-events:none;transition:height 520ms var(--ease-in-out);-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent)}
+.fp-sc.sm{height:min(50cqw,25svh,250px)}
+.sc-v{position:absolute;left:50%;top:0;height:100%;aspect-ratio:1200/984;margin-left:calc(min(80cqw,42svh,430px)*-.60976);transition:transform 1100ms var(--ease-in-out),margin 520ms var(--ease-in-out);will-change:transform}
+.fp-sc.sm .sc-v{margin-left:calc(min(50cqw,25svh,250px)*-.60976)}
+.sc-v>*{position:absolute}
+:is(.sc-i,.sc-c,.sc-sh,.sc-f){inset:0;width:100%;height:100%;display:block}
+.sc-c{opacity:0}.fp-sc.on .sc-c{opacity:1}.fp-sc.on .sc-i{visibility:hidden}
+.sc-sh path{fill:rgba(54,60,96,.30)}
+.fp.sc-n .sc-sh path{fill:rgba(4,7,26,.62)}
+/* Sonne: Scheibe, Hof und langsam drehende Strahlen */
+.sc-sun{left:4%;top:34%;width:19%;aspect-ratio:1}
+.sc-sun i{position:absolute;border-radius:50%}
+.sc-sun .d{inset:21%;background:radial-gradient(circle at 36% 32%,#fffdf2,#ffe08a 46%,#ffc23d 78%,#ffb02e);box-shadow:0 0 26px 6px rgba(255,205,96,.75)}
+.sc-sun .d::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 36% 32%,#ffe6c2,#ffa95e 52%,#ff8440);opacity:var(--w,1)}
+.sc-sun .h{inset:-95%;background:radial-gradient(closest-side,rgba(255,226,140,.78),rgba(255,214,120,.30) 38%,rgba(255,214,120,.10) 64%,transparent)}
+.sc-sun .r{inset:-150%;background:repeating-conic-gradient(rgba(255,228,150,.62) 0 5deg,transparent 11deg 24deg);-webkit-mask-image:radial-gradient(closest-side,transparent 20%,#000 26%,transparent 88%);mask-image:radial-gradient(closest-side,transparent 20%,#000 26%,transparent 88%);opacity:0;animation:scSpin 90s linear infinite}
+@keyframes scSpin{to{transform:rotate(1turn)}}
+.sc-moon{left:8%;top:6%;width:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#e6e9f7 52%,#b9c1e2);box-shadow:0 0 34px 8px rgba(190,203,255,.34),0 0 90px 30px rgba(150,168,255,.18);opacity:0}
+.sc-moon::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 62% 38%,rgba(140,150,190,.42) 0 9%,transparent 10%),radial-gradient(circle at 40% 66%,rgba(140,150,190,.34) 0 13%,transparent 14%),radial-gradient(circle at 70% 70%,rgba(140,150,190,.3) 0 6%,transparent 7%)}
+.sc-gl{inset:-20%;background:radial-gradient(circle at 27% 22%,rgba(255,240,196,.62),rgba(255,236,184,.22) 30%,transparent 58%);opacity:0}
+.sc-w{height:auto;opacity:.95;filter:brightness(1.24) saturate(.55)}
+.sc-w.w1{left:-9%;top:8%;width:36%}.sc-w.w2{left:78%;top:-1%;width:27%}
+/* Strom: feine Leitung, Lichtpunkte laufen in Flussrichtung */
+.sc-f .fl{stroke:#3ff09a;stroke-width:6;stroke-linecap:round;stroke-dasharray:4 21;opacity:0;transition:opacity 400ms ease;filter:drop-shadow(0 0 6px rgba(63,240,154,.95));animation:scFlow 1.5s linear infinite}
+.sc-f .f1{stroke:#ffd34d;filter:drop-shadow(0 0 6px rgba(255,200,70,.95))}
+@keyframes scFlow{to{stroke-dashoffset:-25}}
+.fp-sc.e1 .f1,.fp-sc.e2 .f2,.fp-sc.e3 .f3{opacity:.95}
+.sc-f .cb{stroke:#20242c;stroke-width:8;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
+.fp-sc.cbl .cb{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset 420ms var(--ease-out),opacity 60ms linear}
+.sc-chip{position:absolute;right:max(16px,calc(50% - min(46cqw,320px)));top:9%;display:flex;align-items:baseline;gap:6px;padding:9px 14px 9px 12px;border-radius:99px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);box-shadow:0 0 0 1px rgba(255,255,255,.75),0 10px 26px -10px rgba(40,56,96,.38);color:#17203a;font:600 13px/1 var(--ff)}
+.sc-chip b{min-width:1.25em;text-align:right;font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sc-chip.pop b{animation:scPop 180ms var(--ease-out)}
+@keyframes scPop{from{transform:translateY(5px);opacity:.35}}
+/* Text und Karten auf Abendhimmel */
+.fp.has-sc .fp-body{padding-top:8px}
+.fp.sc-n{--tx:#fff;--mt:#c3cae8;--sf:rgba(255,255,255,.10);--bg:#1c2550;color:var(--tx)}
+.fp.sc-n .fp-opt{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.fp.has-sc:not(.sc-n) .fp-opt:not(.sel){--sf:rgba(255,255,255,.78)}
+@media (prefers-reduced-motion:reduce){.fp-sc,.sc-v{transition:none}.sc-sun .r,.sc-sky .c i,.sc-f .fl{animation:none}.sc-chip.pop b{animation:none}}

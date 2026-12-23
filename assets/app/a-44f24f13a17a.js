@@ -1329,6 +1329,21 @@ function tRubbel(){
   return d;
 }
 /* Stil-Finder: Bilder wischen, daraus wird der Stil, der auch in der Anfrage steht */
+/* Solar mit lebendiger Szene: Das Diorama reagiert auf jede Antwort (FP.scene im Player, Bilder in assets/scenes/solar) */
+function tSolarSzene(){
+  return {name:'Solar-Planer in 3D', desc:'Ein 3D-Haus baut sich mit jeder Antwort weiter auf: Dach, Module, Speicher, E-Auto.', cats:['Konfigurator','Anfragen','Handwerk'],
+    theme:modern({primary:'#ffb91f', primaryText:'#1d1500', logoText:'Dein Logo', morph:false, bg:'#fffaf4', text:'#17203a', muted:'#5d6580', radius:14, btnRadius:14, animation:'up'}),
+    settings:{currency:'EUR', scene:{id:'solar', roof:'dachform', use:'verbrauch', batt:'speicher', car:'eauto', per:400, chip:'Module'}},
+    pages:[
+      P('Start', [B('heading',{text:'Was bringt Solar auf deinem Dach?', align:'center', mb:8}), B('text',{text:'Bau dir in einer Minute deine Anlage zusammen und schau, was sie kann.', align:'center', mb:20}), B('button',{label:'Anlage planen'})], {sc:'start'}),
+      P('Dachform', [B('choice',{question:'Welches Dach hast du?', key:'dachform', layout:'grid', options:[O('Satteldach','',{sc:'sattel'}), O('Pultdach','',{sc:'pult'}), O('Flachdach','',{sc:'flach'}), O('Ein anderes','',{sc:'sattel'})]})], {sc:'roof', hold:620}),
+      P('Verbrauch', [B('heading',{text:'Wie viel Strom brauchst du im Jahr?', level:2, mb:6}), B('text',{text:'Mehr Verbrauch, mehr Module. Eine Schätzung reicht.', mb:16}), B('slider',{label:'', min:2000, max:8000, step:100, def:4400, unit:'kWh', key:'verbrauch', mb:22}), B('button',{label:'Weiter'}), B('text',{text:'Richtwert: rund 400 kWh pro Modul und Jahr.', align:'center', size:12, mt:10})], {sc:'use'}),
+      P('Speicher', [B('choice',{question:'Soll dein Strom auch abends reichen?', key:'speicher', options:[O('Ja, mit Speicher','',{sc:'ja'}), O('Nein, ohne Speicher'), O('Weiß ich noch nicht')]})], {sc:'batt', hold:1250}),
+      P('E-Auto', [B('choice',{question:'Möchtest du ein E-Auto zu Hause laden?', key:'eauto', options:[O('Ja, ich habe schon eins','',{sc:'ja'}), O('Ja, ist geplant','',{sc:'ja'}), O('Nein')]})], {sc:'car', hold:1700}),
+      P('Kontakt', contact('Deine Anlage steht. Wohin dürfen wir die Planung schicken?', '', 'Planung anfordern', [B('input',{label:'Postleitzahl', placeholder:'41516', key:'plz', inputType:'number'})]), {sc:'night'}),
+      P('Danke', [B('heading',{text:'Danke, {{vorname|dir}}!', align:'center', level:2, mb:8}), B('text',{text:'Deine Angaben sind da. Wir planen deine Anlage und melden uns persönlich bei dir.', align:'center', mb:20}), B('recap',{title:'Deine Anlage', mb:22}), B('steps',{title:'', items:['Anfrage eingegangen | Gerade eben','Wir prüfen Dach und Verbrauch | In den nächsten Tagen','Dein persönliches Angebot | Mit Preis und Ertrag']})], {sc:'end', hideProgress:true, allowBack:false})
+    ]};
+}
 function tStilFinder(){
   return {name:'Stil-Finder Küche', desc:'Bilder wischen statt Fragebogen: Am Ende stehen der Stil und die Anfrage.', cats:['Konfigurator','Anfragen','Handwerk'],
     theme:modern({primary:'#1f6f54', logoText:'Dein Logo'}), settings:{currency:'EUR'},
@@ -1400,6 +1415,7 @@ function tChatLeer(){
 }
 
 var TEMPLATES = [
+  {id:'solar-3d', make:tSolarSzene},
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
   {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'rubbelkarte', make:tRubbel}, {id:'stil-finder', make:tStilFinder}, {id:'blank', make:tBlank},
@@ -6384,6 +6400,7 @@ function panelPage(){
     + '<div class="fld"><label>Name</label><input class="inp" data-pp="name" value="'+esc(pg.name)+'"></div>'
     + (f.theme.split ? field(['splitImg','image','Bild am Rechner (nur diese Seite)'], pg, 'pp') : '')
     + (function(){ var end = isEndPage(f, S.pi), fixed = end && !pg.end; return '<label class="tgl"><span>Ende-Seite</span><input type="checkbox" data-a="pEnd"'+(end?' checked':'')+(fixed?' disabled':'')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 12px">'+(fixed ? 'Die letzte Seite ist immer ein Ende. Weitere Ende-Seiten, z. B. eine eigene Danke-Seite je nach Antwort, markierst du hier.' : end ? 'Hier endet der Funnel: Die Anfrage wird beim Öffnen gespeichert, es gibt kein Weiter.' : 'Für eigene Danke-Seiten je nach Antwort. Die Seite rückt in der Liste unter die Linie.')+'</div>'; })()
+    + ((f.settings||{}).scene && !chat ? '<div class="fld"><label>3D-Szene auf dieser Seite</label><select class="inp" data-pp="sc">'+FP.SC_STATES.map(function(x){ return '<option value="'+x[0]+'"'+((pg.sc||'')===x[0]?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select></div>' : '')
     + (chat ? '' : '<label class="tgl"><span>Breites Layout auf Desktop</span><input type="checkbox" data-pp="wide" data-bool'+(pg.wide?' checked':'')+'><span class="sw"></span></label>')
     + (chat ? '' : '<label class="tgl"><span>Inhalt vertikal zentrieren</span><input type="checkbox" data-pp="vcenter" data-bool'+(pg.vcenter?' checked':'')+'><span class="sw"></span></label>')
     + (chat ? '' : '<label class="tgl"><span>Fortschrittsbalken ausblenden</span><input type="checkbox" data-pp="hideProgress" data-bool'+(pg.hideProgress?' checked':'')+'><span class="sw"></span></label>')
