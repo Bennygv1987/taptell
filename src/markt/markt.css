@@ -136,3 +136,11 @@ a.nav,.mtop a{text-decoration:none;color:inherit}a.nav{color:var(--ink2)}
   .rule{padding:18px;flex-direction:column;gap:12px}
 }
 @media (prefers-reduced-motion:reduce){.oc.fresh,.mbuy.done{animation:fade 200ms ease}.oc:active,.qcall:active,.bcg button:active,.layt button:active{transform:none}}
+/* ---------- Direktverkauf per Mail ---------- */
+.dpk{display:grid;gap:2px;max-height:264px;overflow-y:auto;margin-top:10px;overscroll-behavior:contain}.dpk label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 8px;border-radius:var(--r-md);cursor:pointer}.dpk input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--brand)}.dpk span{min-width:0}
+.dpk b{display:block;font-weight:600;color:var(--ink)}.dpk small{display:block;color:var(--mut);font-size:var(--fs-12);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dpk label:has(:disabled){opacity:.55;cursor:default}
+@media (hover:hover) and (pointer:fine){.dpk label:hover{background:var(--n100)}}
+.dcp{margin-top:14px}.dno{margin-top:14px}
+/* Zeit, Nummer und Hinweis stehen in der Tabelle unter dem Wert, am Handy bleibt so alles im Bild */
+.mtab .hwhen{display:block;margin:4px 0 0}@media (min-width:1400px){.mact.nw{flex-wrap:nowrap}}.mtab .wm .btn{white-space:nowrap}
+@media (max-width:560px){.mtab td .hwhen{white-space:normal;max-width:130px}}

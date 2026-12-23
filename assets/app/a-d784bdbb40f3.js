@@ -24,6 +24,11 @@ function art(emoji, c1, c2){
 
 /* ---------- block catalogue ---------- */
 var O = function(label, icon, extra){ return Object.assign({id:uid(), label:label, icon:icon||''}, extra||{}); };
+/* Beispielbilder für Wisch-Karten und Slider (Unsplash) */
+var UQ = function(id){ return 'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=900&q=75'; };
+var SWIPE_OPTS = [['Klare Linien','Weiße Fronten, Stein','1556911220-bff31c812dba','hell, modern, Stein'],['Warm und offen','Sand, viel Tageslicht','1617228069096-4638a7ffc906','hell, natürlich, offen'],['Holz trifft Schwarz','Eiche mit dunklen Fronten','1632583824020-937ae9564495','Holz, dunkel, modern'],['Landhaus','Helle Rahmen, Messing','1507089947368-19c1da9775ae','hell, klassisch, wohnlich'],['Große Insel','Platz für alle','1786053538161-501fbdd89629','offen, dunkel, wohnlich']];
+var SWIPE = {question:'Welche Küchen gefallen dir?', desc:'Wisch nach rechts, wenn sie dir gefällt.', layout:'swipe', multi:true, autoNext:false};
+var swOpts = function(){ return SWIPE_OPTS.map(function(x){ return {id:uid(), label:x[0], sub:x[1], icon:'', img:UQ(x[2]), tags:x[3], price:0, unitPrice:0, goto:''}; }); };
 var DEF = {
   heading:     function(){ return {text:'Deine Überschrift', level:1}; },
   text:        function(){ return {text:'Beschreibe hier kurz, worum es geht und was der Nutzer davon hat.'}; },
@@ -37,6 +42,7 @@ var DEF = {
   trust:       function(){ return {items:['⭐ 4,9 bei Google','✓ 500+ Kunden','🔒 DSGVO-konform'], align:'center'}; },
   reviews:     function(){ return {score:4.9, count:127, source:'Google', variant:'', align:'center'}; },
   voices:      function(){ return {title:'Das sagen unsere Kunden', view:'swipe', logo:'', items:[{quote:'Hier steht eine echte Kundenstimme. Kopiere sie zum Beispiel aus deinen Google-Bewertungen.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''},{quote:'Hier steht eine zweite echte Kundenstimme. Zwei bis drei Sätze reichen.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''},{quote:'Hier steht eine dritte echte Kundenstimme.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''}]}; },
+  slides:      function(){ return {title:'', view:'', slW:'', items:[{img:UQ('1787491581115-1d9a0e9f11ec'), t:'Terrasse', s:'Beschreibe hier kurz dein Angebot.', btn:'', goto:''},{img:UQ('1700689807667-82630348b301'), t:'Gartenweg', s:'Ein Satz pro Karte reicht.', btn:'', goto:''},{img:UQ('1597201278257-3687be27d954'), t:'Bepflanzung', s:'Wisch weiter für mehr.', btn:'', goto:''}]}; },
   seals:       function(){ return {title:'', view:'grid', items:[{icon:'check', t:'Unverbindlich', s:'Anfrage ohne Verpflichtung', img:''},{icon:'shield', t:'Daten geschützt', s:'Verschlüsselt übertragen', img:''},{icon:'user', t:'Persönliche Beratung', s:'Fester Ansprechpartner', img:''},{icon:'star', t:'Dein Vorteil', s:'Kurz erklärt', img:''}]}; },
   person:      function(){ return {img:'', name:'Vorname Nachname', role:'Dein Ansprechpartner', text:'Ich schaue mir deine Anfrage persönlich an und melde mich bei dir.', reply:'', phone:'', wa:'', mail:''}; },
   facts:       function(){ return {view:'', items:[{v:'25+', l:'Jahre Erfahrung'},{v:'500+', l:'Projekte'},{v:'100 %', l:'aus eigener Hand'}]}; },
@@ -74,6 +80,7 @@ var LIB = [
   {id:'text', type:'text', n:'Text', ic:'type', g:'Inhalt'},
   {id:'image', type:'image', n:'Bild', ic:'image', g:'Inhalt'},
   {id:'compare', type:'compare', n:'Vorher/Nachher', ic:'compare', g:'Inhalt'},
+  {id:'slides', type:'slides', n:'Karten-Slider', k:'karussell wischen swipe galerie', ic:'images', g:'Inhalt'},
   {id:'video', type:'video', n:'Video', ic:'video', g:'Inhalt'},
   {id:'lottie', type:'lottie', n:'Animation', ic:'sparkles', g:'Inhalt'},
   {id:'arrow', type:'arrow', n:'Hinweis-Pfeil', ic:'arrowHint', g:'Inhalt'},
@@ -83,6 +90,8 @@ var LIB = [
   {id:'multi', type:'choice', n:'Mehrfach-Auswahl', ic:'checks', g:'Fragen', over:{question:'Was trifft zu? (Mehrfachauswahl)', multi:true, autoNext:false}},
   {id:'cards', type:'choice', n:'Kacheln', ic:'grid', g:'Fragen', over:{layout:'grid'}},
   {id:'imgchoice', type:'choice', n:'Bildauswahl', ic:'images', g:'Fragen', over:{layout:'image'}},
+  {id:'swipe', type:'choice', n:'Wisch-Karten', k:'swipe tinder stil', ic:'layers', g:'Fragen', over:Object.assign({}, SWIPE, {options:swOpts()})},
+  {id:'imgslide', type:'choice', n:'Bilder zum Wischen', k:'slider karussell bildauswahl', ic:'images', g:'Fragen', over:{layout:'image', slide:true, slW:'m'}},
   {id:'input', type:'input', n:'Textfeld', ic:'cursor', g:'Fragen'},
   {id:'email', type:'input', n:'E-Mail', ic:'mail', g:'Fragen', over:{label:'E-Mail-Adresse', placeholder:'max@beispiel.de', inputType:'email', key:'email'}},
   {id:'phone', type:'input', n:'Telefon', ic:'tel', g:'Fragen', over:{label:'Telefonnummer', placeholder:'+49 170 1234567', inputType:'tel', key:'telefon'}},
@@ -118,7 +127,8 @@ var LIB = [
   {id:'faces', type:'rating', n:'Smileys flach', ic:'star', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'faces', max:5, key:'zufriedenheit', autoNext:true, align:'center'}},
   {id:'faq', type:'faq', n:'Häufige Fragen', k:'faq', ic:'help', g:'Vertrauen'},
   {id:'countdown', type:'countdown', n:'Countdown', ic:'clock', g:'Vertrauen'},
-  {id:'lottery', type:'lottery', n:'Gewinnspiel', k:'glückslos los', ic:'gift', g:'Vertrauen'},
+  {id:'lottery', type:'lottery', n:'Glückslos', k:'gewinnspiel los', ic:'gift', g:'Vertrauen'},
+  {id:'scratch', type:'lottery', n:'Rubbelkarte', k:'rubbellos gewinnspiel gutschein', ic:'gift', g:'Vertrauen', over:{look:'scratch', winBig:'10 %', hint:'Einmal pro Person und Tag. Teilnahme kostenlos.'}},
   {id:'coupon', type:'coupon', n:'Gutschein', ic:'receipt', g:'Vertrauen'},
   {id:'box', type:'box', n:'Box', ic:'boxi', g:'Layout'},
   {id:'social', type:'social', n:'Social Media', ic:'share2', g:'Inhalt'},
@@ -1309,6 +1319,28 @@ function tGlueckslos(){
     pages:[start, win, lose]};
 }
 
+/* Rubbelkarte: gleicher Ablauf wie das Glückslos, nur zum Freirubbeln */
+function tRubbel(){
+  var d = tGlueckslos(), s = d.pages[0], l = s.blocks[3].props;
+  s.name = 'Rubbeln'; s.blocks[1].props.text = 'Rubbel dir deinen ==Gutschein==';
+  s.blocks[2].props.text = 'Mit etwas Glück gehört ein **15 % Gutschein** dir.'; s.blocks[2].props.mb = 18;
+  Object.assign(l, {look:'scratch', winBig:'15 %', prefix:'RUBBEL', hint:'Einmal pro Person und Tag. Teilnahme kostenlos.'});
+  d.name = 'Rubbelkarte'; d.desc = 'Mit dem Finger freirubbeln: darunter liegt ein Gutschein oder eine Niete.'; d.theme.primary = '#b4232f';
+  return d;
+}
+/* Stil-Finder: Bilder wischen, daraus wird der Stil, der auch in der Anfrage steht */
+function tStilFinder(){
+  return {name:'Stil-Finder Küche', desc:'Bilder wischen statt Fragebogen: Am Ende stehen der Stil und die Anfrage.', cats:['Konfigurator','Anfragen','Handwerk'],
+    theme:modern({primary:'#1f6f54', logoText:'Dein Logo'}), settings:{currency:'EUR'},
+    pages:[
+      P('Start', [B('image',{src:U(IMG.kitchenBar, 1100), ratio:'4:3', radius:18, alt:'', mb:20}), B('heading',{text:'Finde heraus, welche ==Küche== zu dir passt', mb:8}), B('text',{text:'Fünf Bilder wischen, fertig. Danach planen wir passend zu deinem Geschmack.', mb:18}), B('button',{label:'Los geht’s', sub:'Dauert nur eine Minute'})]),
+      P('Stil', [B('choice', Object.assign({}, SWIPE, {key:'favoriten', required:true, inList:true, options:swOpts()}))]),
+      P('Zeitpunkt', [B('choice',{question:'Wann soll deine neue Küche stehen?', key:'zeitpunkt', options:[O('So bald wie möglich'), O('In 3 bis 6 Monaten'), O('Später'), O('Ich sammle nur Ideen')]})]),
+      P('Kontakt', [B('heading',{text:'Wohin dürfen wir deine Ideen schicken?', level:2}), B('input',{label:'Vor- und Nachname', placeholder:'Max Mustermann', key:'name', icon:'user'}), B('input',{label:'E-Mail-Adresse', placeholder:'max@beispiel.de', inputType:'email', key:'email'}), B('input',{label:'Telefonnummer', placeholder:'0170 1234567', inputType:'tel', key:'telefon'}), B('checkbox',{}), B('button',{label:'Beratung anfragen', action:'submit'})]),
+      P('Danke', [B('heading',{text:'Danke, {{vorname|dir}}!', align:'center'}), B('text',{text:'Deine Favoriten sind bei uns. Wir melden uns mit passenden Vorschlägen.', align:'center'})], {confetti:true, hideProgress:true})
+    ]};
+}
+
 /* ---------- Chat-Funnels: eigene Gesprächsvorlagen ----------
    say = so schreibt es der Besucher, re = Reaktion des Chats, em = Emoji-Reaktion auf die Antwort */
 var A = function(label, say, re, extra){ return O(label, '', Object.assign({say:say || '', re:re || ''}, extra || {})); };
@@ -1370,7 +1402,7 @@ function tChatLeer(){
 var TEMPLATES = [
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
-  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank},
+  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'rubbelkarte', make:tRubbel}, {id:'stil-finder', make:tStilFinder}, {id:'blank', make:tBlank},
   {id:'chat-angebot', make:tChatAngebot}, {id:'chat-termin', make:tChatTermin}, {id:'chat-job', make:tChatJob}, {id:'chat-leer', make:tChatLeer}
 ];
 /* Branchen-Beispiele (taptell.de/fuer/…) automatisch aus BRANCH_FB, direkt nach Extrablatt */
@@ -1422,7 +1454,7 @@ function newFunnelFrom(d, tplId, overrides){
   return Object.assign({id:uid()+uid().slice(0,4), name:d.name, template:tplId, status:'draft', createdAt:now, updatedAt:now, theme:th, settings:Object.assign({currency:'EUR', basePrice:0, baseLabel:'Grundpreis', webhook:'', redirect:'', pixel:''}, d.settings||{}), pages:d.pages, stats:{views:0, starts:0, completes:0, pages:{}, daily:{}}}, overrides||{});
 }
 
-window.FS_T = {uid:uid, clone:clone, THEMES:THEMES, THEME_BASE:THEME_BASE, theme:theme, DEF:DEF, LIB:LIB, SECTIONS:SECTIONS, PARTS:PARTS, B:B, P:P, O:O, fromLib:fromLib, TEMPLATES:TEMPLATES, CATS:CATS, newFunnel:newFunnel, newFunnelFrom:newFunnelFrom, art:art, liftCss:liftCss, fromSpec:function(s){ return centerPages(fromSpec(s)); }, centerPages:centerPages, IMG:IMG, SPECS:SPECS, aiFallback:aiFallback};
+window.FS_T = {SWIPE:SWIPE, uid:uid, clone:clone, THEMES:THEMES, THEME_BASE:THEME_BASE, theme:theme, DEF:DEF, LIB:LIB, SECTIONS:SECTIONS, PARTS:PARTS, B:B, P:P, O:O, fromLib:fromLib, TEMPLATES:TEMPLATES, CATS:CATS, newFunnel:newFunnel, newFunnelFrom:newFunnelFrom, art:art, liftCss:liftCss, fromSpec:function(s){ return centerPages(fromSpec(s)); }, centerPages:centerPages, IMG:IMG, SPECS:SPECS, aiFallback:aiFallback};
 })();
 
 ;
@@ -3414,7 +3446,7 @@ function duplicateFunnel(f){
   var map = {};
   c.pages.forEach(function(p){ var n = uid(); map[p.id] = n; p.id = n; p.blocks.forEach(function(b){ var nb = uid(); map[b.id] = nb; b.id = nb; }); });
   c.pages.forEach(function(p){ (p.logic||[]).forEach(function(r){ r.goto = map[r.goto] || ''; (r.cond||[]).forEach(function(cd){ cd.bid = map[cd.bid] || ''; }); }); });
-  c.pages.forEach(function(p){ if(p.next) p.next = map[p.next] || ''; (p.scoreRoutes||[]).forEach(function(r){ r.goto = map[r.goto] || ''; }); p.blocks.forEach(function(b){ if(b.props.target) b.props.target = map[b.props.target] || ''; if(b.props.winPage) b.props.winPage = map[b.props.winPage] || ''; if(b.props.losePage) b.props.losePage = map[b.props.losePage] || ''; (b.props.options||[]).forEach(function(o){ if(o.goto) o.goto = map[o.goto] || ''; }); (b.props.routes||[]).forEach(function(r){ if(r.goto) r.goto = map[r.goto] || ''; }); }); });
+  c.pages.forEach(function(p){ if(p.next) p.next = map[p.next] || ''; (p.scoreRoutes||[]).forEach(function(r){ r.goto = map[r.goto] || ''; }); p.blocks.forEach(function(b){ if(b.props.target) b.props.target = map[b.props.target] || ''; if(b.props.winPage) b.props.winPage = map[b.props.winPage] || ''; if(b.props.losePage) b.props.losePage = map[b.props.losePage] || ''; (b.props.options||[]).concat(b.type === 'slides' ? b.props.items || [] : []).forEach(function(o){ if(o.goto) o.goto = map[o.goto] || ''; }); (b.props.routes||[]).forEach(function(r){ if(r.goto) r.goto = map[r.goto] || ''; }); }); });
   db.funnels.unshift(c); save(); render(); toast('Funnel dupliziert');
 }
 
@@ -5692,6 +5724,7 @@ var FIELDS = {
   list:[['items','strings','Punkte'],['icon','select','Symbol',[['check','Haken'],['number','Zahlen'],['star','Stern'],['heart','Herz'],['shield','Schild'],['bolt','Blitz'],['leaf','Blatt'],['clock','Uhr'],['euro','Euro'],['sparkle','Funkeln'],['thumb','Daumen']]]],
   testimonial:[['quote','textarea','Zitat'],['name','text','Name'],['row2','row',[['role','text','Untertitel'],['date','text','Datum (optional)']]],['stars','range','Sterne',[0,5,1,'']],['logo','seg','Logo',[['','Ohne'],['google','Google'],['facebook','Facebook']]],['img','image','Foto']],
   voices:[['title','text','Überschrift'],['items','objs','Kundenstimmen',{add:'Kundenstimme hinzufügen', neu:{quote:'', name:'', role:'', stars:5, img:''}, f:[['quote','area','Text der Bewertung'],['name','text','Name'],['role','text','Ort oder Projekt'],['date','text','Datum (optional)'],['stars','sel','Sterne',[[5,'5 Sterne'],[4,'4 Sterne'],[3,'3 Sterne'],[0,'Ohne Sterne']]],['img','img','Foto']]}],['_n','note','Nimm nur echte Bewertungen und frag bei Fotos und vollen Namen um Erlaubnis. Erfundene Stimmen sind abmahnbar.'],['view','seg','Darstellung',[['swipe','Zum Wischen'],['stack','Untereinander']]],['logo','seg','Logo auf den Karten',[['','Ohne'],['google','Google'],['facebook','Facebook']]]],
+  slides:[['title','text','Überschrift (optional)'],['items','objs','Karten',{add:'Karte hinzufügen', neu:{img:'', t:'Neue Karte', s:'', btn:'', goto:''}, f:[['img','img','Bild',1100],['t','text','Titel'],['s','area','Text (optional)'],['btn','text','Button (optional), z. B. „Ansehen“'],['goto','page','Button führt zu']]}],['view','seg','Darstellung',[['','Text darunter'],['over','Text auf dem Bild']]],['slW','seg','Kartenbreite',[['','Groß'],['m','Mittel'],['s','Klein']]],['ratio','select','Bildformat',[['','Standard'],['1:1','1:1 Quadrat'],['4:3','4:3 Quer'],['16:9','16:9 Breit'],['3:4','3:4 Hochformat'],['4:5','4:5 Hochformat']]]],
   seals:[['title','text','Überschrift (optional)'],['items','objs','Garantien & Siegel',{add:'Eintrag hinzufügen', neu:{icon:'check', t:'Neuer Vorteil', s:'', img:''}, f:[['t','text','Titel'],['s','text','Zusatz (optional)'],['icon','sel','Symbol',[['check','Haken'],['shield','Schild'],['star','Stern'],['heart','Herz'],['thumb','Daumen'],['user','Person'],['users','Team'],['clock','Uhr'],['calendar','Kalender'],['euro','Euro'],['truck','Lieferung'],['hammer','Handwerk'],['wrench','Werkzeug'],['tree','Baum'],['leaf','Blatt'],['home','Haus'],['map','Standort'],['phone','Telefon'],['key','Schlüssel'],['gift','Geschenk']]],['img','img','Eigenes Siegel (ersetzt das Symbol)']]}],['view','seg','Darstellung',[['grid','Kacheln'],['list','Liste']]]],
   person:[['img','image','Foto'],['name','text','Name'],['role','text','Rolle'],['text','textarea','Persönlicher Satz'],['reply','text','Antwortzeit (optional)','z. B. Antwort meist innerhalb von 24 Stunden'],['phone','text','Telefon (zeigt „Anrufen“)'],['wa','text','WhatsApp-Nummer'],['mail','text','E-Mail-Adresse']],
   facts:[['items','objs','Zahlen',{add:'Zahl hinzufügen', neu:{v:'10+', l:'Beschreibung'}, f:[['v','text','Zahl'],['l','text','Beschreibung']]}],['view','seg','Darstellung',[['','Schlicht'],['card','Als Karte']]]],
@@ -5723,9 +5756,15 @@ var FIELDS = {
   loader:[['anim','select','Animation',FP.LOADERS],['src','text','Lottie-Adresse (.json, z. B. von LottieFiles)',null,function(p){ return p.anim === 'custom'; }],['json','lottie','Oder Datei hochladen',null,function(p){ return p.anim === 'custom'; }],['duration','range','Dauer',[1,10,0.5,' s']],['size','range','Größe',[60,240,4]],['texts','strings','Wechselnde Hinweise','Wechseln gleichmäßig über die Dauer.'],['showBar','toggle','Ladebalken anzeigen'],['_n','note','Nach Ablauf geht es automatisch zur nächsten Seite. Wer zurückgeht, überspringt die Ladeseite.']],
   faq:[['items','faq','Fragen & Antworten']],
   countdown:[['label','text','Text darüber'],['minutes','num','Dauer in Minuten']],
-  lottery:[['count','range','Anzahl Lose',[2,4,1]],['winRate','range','Gewinnchance',[0,100,5,' %']],['winPage','page','Seite bei Gewinn'],['losePage','page','Seite bei Niete'],['winText','text','Text auf dem Gewinn-Los'],['loseText','text','Text auf der Niete'],['prefix','text','Anfang des Gutschein-Codes','Jeder Gewinner bekommt einen eigenen Code, z. B. GLUECK-7K3F. Zeig ihn auf der Gewinn-Seite mit dem Element „Gutschein“.'],['once','toggle','Ein Los pro Gerät und Tag'],['hint','text','Hinweis unter den Losen']],
+  lottery:[['look','seg','Spiel',[['','Los ziehen'],['scratch','Rubbelkarte']]],['count','range','Anzahl Lose',[2,4,1],function(p){ return p.look !== 'scratch'; }],['rubLook','seg','Deckschicht',[['','Gold'],['silver','Silber'],['brand','Markenfarbe']],function(p){ return p.look === 'scratch'; }],['rubText','text','Text auf der Deckschicht','Leer = „Hier rubbeln“.',function(p){ return p.look === 'scratch'; }],['winRate','range','Gewinnchance',[0,100,5,' %']],['winPage','page','Seite bei Gewinn'],['losePage','page','Seite bei Niete'],['winText','text','Text bei Gewinn'],['winBig','text','Gewinn groß, z. B. 10 %',null,function(p){ return p.look === 'scratch'; }],['loseText','text','Text bei Niete'],['prefix','text','Anfang des Gutschein-Codes','Jeder Gewinner bekommt einen eigenen Code, z. B. GLUECK-7K3F. Zeig ihn auf der Gewinn-Seite mit dem Element „Gutschein“.'],['once','toggle','Einmal pro Gerät und Tag'],['hint','text','Hinweis darunter']],
   coupon:[['title','text','Überschrift'],['value','text','Wert (z. B. 15 %)'],['text','text','Beschreibung'],['validDays','num','Gültig für Tage'],['hint','text','Hinweis']],
-  choice:[['question','textarea','Frage'],['desc','text','Beschreibung (optional)'],['layout','select','Layout',[['list','Liste mit Icons'],['checklist','Checkbox-Liste (kompakt)'],['grid','Kacheln'],['image','Bildkarten'],['cover','Bildkarten vollflächig'],['chips','Chips'],['scale','Skala (z. B. Emojis in einer Reihe)']]],['faceStyle','select','Smileys',[['','Emojis'],['flat','Flache Smileys mit Text']],function(p){ return p.layout==='scale'; }],['faceNoText','toggle','Text ausblenden (nur Smileys)',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat'; }],['faceBare','toggle','Ohne Hintergrund',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat'; }],['cols','seg','Bilder pro Reihe',[[2,'2'],[3,'3'],[4,'4'],[1,'1']],function(p){ return p.layout==='image'; }],['zoom','toggle','Lupe zum Vergrößern','Zeigt eine Lupe auf jedem Bild. Sie öffnet das Bild groß, mit Wischen zwischen den Antworten und direktem Auswählen.',function(p){ return p.layout==='image' || p.layout==='cover'; }],
+  choice:[['question','textarea','Frage'],['desc','text','Beschreibung (optional)'],['layout','select','Layout',[['list','Liste mit Icons'],['checklist','Checkbox-Liste (kompakt)'],['grid','Kacheln'],['image','Bildkarten'],['cover','Bildkarten vollflächig'],['chips','Chips'],['swipe','Wisch-Karten'],['scale','Skala (z. B. Emojis in einer Reihe)']]],['faceStyle','select','Smileys',[['','Emojis'],['flat','Flache Smileys mit Text']],function(p){ return p.layout==='scale'; }],['faceNoText','toggle','Text ausblenden (nur Smileys)',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat'; }],['faceBare','toggle','Ohne Hintergrund',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat'; }],['cols','seg','Bilder pro Reihe',[[2,'2'],[3,'3'],[4,'4'],[1,'1']],function(p){ return p.layout==='image'; }],['zoom','toggle','Lupe zum Vergrößern','Zeigt eine Lupe auf jedem Bild. Sie öffnet das Bild groß, mit Wischen zwischen den Antworten und direktem Auswählen.',function(p){ return p.layout==='image' || p.layout==='cover'; }],
+    ['_sw','note','Nach rechts wischen heißt „gefällt mir“. Bild, Untertitel und Stichworte stellst du je Antwort über das Zahnrad ein. Am besten sind 5 bis 8 Karten.',null,function(p){ return p.layout==='swipe'; }],
+    ['ratio','select','Kartenformat',[['','4:5 (Standard)'],['1:1','1:1 Quadrat'],['3:4','3:4 Hochformat'],['4:3','4:3 Quer']],function(p){ return p.layout==='swipe'; }],
+    ['row2','row',[['swYes','text','Text rechts'],['swNo','text','Text links']],null,function(p){ return p.layout==='swipe'; }],
+    ['swTitle','text','Titel der Auswertung','Leer = „Dein Stil“, ohne Stichworte „Deine Favoriten“.',function(p){ return p.layout==='swipe'; }],
+    ['slide','toggle','Als Slider zum Wischen','Die Karten liegen nebeneinander und lassen sich nach links durchwischen.',function(p){ return /^(image|cover|grid)$/.test(p.layout || ''); }],
+    ['slW','seg','Kartenbreite im Slider',[['','Groß'],['m','Mittel'],['s','Klein']],function(p){ return p.slide && /^(image|cover|grid)$/.test(p.layout || ''); }],
     ['cols','seg','Karten pro Reihe',[[2,'2'],[3,'3'],[1,'1']],function(p){ return p.layout==='cover'; }],
     ['ratio','select','Kartenformat',[['','4:5 (Standard)'],['1:1','1:1 Quadrat'],['3:4','3:4 Hochformat'],['4:3','4:3 Quer'],['16:9','16:9 Breit']],function(p){ return p.layout==='cover'; }],
     ['coverFade','seg','Verlauf',[['white','Weiß'],['black','Schwarz'],['none','Ohne']],function(p){ return p.layout==='cover'; }],
@@ -5738,7 +5777,7 @@ var FIELDS = {
     ['chipIcon','toggle','Icons zeigen',null,function(p){ return p.layout==='chips'; },true],
     ['chipGrad','toggle','Leichter Verlauf',null,function(p){ return p.layout==='chips'; }],
     ['chipSize','range','Größe',[11,24,1,'px',15],function(p){ return p.layout==='chips'; }],['chipRad','range','Rundung',[0,30,1,'px',30],function(p){ return p.layout==='chips'; }],
-    ['_cn','note','Farben pro Chip: bei der Antwort auf das Zahnrad klicken. Icons ebenfalls dort.',null,function(p){ return p.layout==='chips'; }],['cols','seg','Spalten',[[2,'2'],[3,'3']],function(p){ return p.layout==='grid'; }],['ratio','select','Bildformat',[['','4:3 (Standard)'],['1:1','1:1 Quadrat'],['16:9','16:9 Breit'],['3:4','3:4 Hochformat']],function(p){ return p.layout==='image'; }],['colsD','seg','Pro Reihe auf Desktop',[[0,'Wie mobil'],[3,'3'],[4,'4']],function(p){ return p.layout==='image' || p.layout==='grid'; }],['colsD','seg','Spalten auf Desktop',[[0,'1'],[2,'2']],function(p){ return p.layout==='checklist'; }],['faceEnds','toggle','Text nur links und rechts zeigen',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat' && p.faceNoText; }],['row2','row',[['minLabel','text','Label links'],['maxLabel','text','Label rechts']],null,function(p){ return p.layout==='scale' && (p.faceStyle!=='flat' || (p.faceNoText && p.faceEnds)); }],['options','options','Antworten'],['optAlign','seg','Text der Antworten',[['','Standard'],['left','Links'],['center','Mitte']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0; }],['optFw','seg','Titel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700'],[800,'800']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0; }],['optSubFw','seg','Untertitel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700']],function(p){ return ['scale','chips','cover'].indexOf(p.layout) < 0 && (p.options||[]).some(function(o){ return o.sub; }); }],['multi','toggle','Mehrfachauswahl'],['maxSelect','num','Max. Auswahl (optional)',null,function(p){ return p.multi; }],['autoNext','toggle','Automatisch weiter bei Auswahl',null,function(p){ return !p.multi; }],['required','toggle','Pflichtfeld'],['showPrices','toggle','Preise bei den Antworten zeigen','Aus: Preise zählen trotzdem für Endpreis, Angebot und Anfrage – sie sind nur für den Besucher unsichtbar.'],['inList','toggle','In der Liste zeigen','Steht bei Anfragen unter „Interesse“, bei Bewerbern im Kurzprofil. Höchstens zwei Fragen, ohne Markierung wählt TapTell selbst.',IN_ON],['key','key','Feld-Schlüssel']],
+    ['_cn','note','Farben pro Chip: bei der Antwort auf das Zahnrad klicken. Icons ebenfalls dort.',null,function(p){ return p.layout==='chips'; }],['cols','seg','Spalten',[[2,'2'],[3,'3']],function(p){ return p.layout==='grid'; }],['ratio','select','Bildformat',[['','4:3 (Standard)'],['1:1','1:1 Quadrat'],['16:9','16:9 Breit'],['3:4','3:4 Hochformat']],function(p){ return p.layout==='image'; }],['colsD','seg','Pro Reihe auf Desktop',[[0,'Wie mobil'],[3,'3'],[4,'4']],function(p){ return p.layout==='image' || p.layout==='grid'; }],['colsD','seg','Spalten auf Desktop',[[0,'1'],[2,'2']],function(p){ return p.layout==='checklist'; }],['faceEnds','toggle','Text nur links und rechts zeigen',null,function(p){ return p.layout==='scale' && p.faceStyle==='flat' && p.faceNoText; }],['row2','row',[['minLabel','text','Label links'],['maxLabel','text','Label rechts']],null,function(p){ return p.layout==='scale' && (p.faceStyle!=='flat' || (p.faceNoText && p.faceEnds)); }],['options','options','Antworten'],['optAlign','seg','Text der Antworten',[['','Standard'],['left','Links'],['center','Mitte']],function(p){ return ['scale','chips','cover','swipe'].indexOf(p.layout) < 0; }],['optFw','seg','Titel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700'],[800,'800']],function(p){ return ['scale','chips','cover','swipe'].indexOf(p.layout) < 0; }],['optSubFw','seg','Untertitel',[['','Std'],[400,'400'],[500,'500'],[600,'600'],[700,'700']],function(p){ return ['scale','chips','cover','swipe'].indexOf(p.layout) < 0 && (p.options||[]).some(function(o){ return o.sub; }); }],['multi','toggle','Mehrfachauswahl',null,function(p){ return p.layout!=='swipe'; }],['maxSelect','num','Max. Auswahl (optional)',null,function(p){ return p.multi && p.layout!=='swipe'; }],['autoNext','toggle','Automatisch weiter bei Auswahl',null,function(p){ return !p.multi && p.layout!=='swipe'; }],['required','toggle','Pflichtfeld'],['showPrices','toggle','Preise bei den Antworten zeigen','Aus: Preise zählen trotzdem für Endpreis, Angebot und Anfrage – sie sind nur für den Besucher unsichtbar.'],['inList','toggle','In der Liste zeigen','Steht bei Anfragen unter „Interesse“, bei Bewerbern im Kurzprofil. Höchstens zwei Fragen, ohne Markierung wählt TapTell selbst.',IN_ON],['key','key','Feld-Schlüssel']],
   input:[['label','text','Label'],['placeholder','text','Platzhalter'],['emoji','text','Emoji im Feld (optional)','z. B. ✉️ oder 📞 – ersetzt das Standard-Icon.'],['inputType','select','Feldtyp',[['text','Text'],['email','E-Mail'],['tel','Telefon'],['number','Zahl'],['date','Datum'],['textarea','Mehrzeilig']]],['isQuantity','toggle','Als Menge für Preisberechnung','Preise „pro Einheit“ werden mit diesem Wert multipliziert. Mehrere Mengenfelder werden miteinander multipliziert (z. B. Länge × Breite).',function(p){ return p.inputType==='number'; }],['row3','row',[['qtyFactor','num','Umrechnung ×'],['def','num','Wert, falls leer'],['unit','text','Einheit']],null,function(p){ return p.inputType==='number' && p.isQuantity; }],['rows','num','Zeilen (Höhe)',null,function(p){ return p.inputType==='textarea'; }],['required','toggle','Pflichtfeld'],
     ['fold','toggle','Zugeklappt starten','Zeigt erst nur eine kleine Zeile. Beim Antippen klappt das Feld auf.',function(p){ return !p.required; }],
     ['foldText','text','Text der Zeile','Leer = „… hinzufügen“',FOLD_ON],['foldHint','text','Zusatz dahinter (optional)',null,FOLD_ON],
@@ -5777,11 +5816,11 @@ var FIELDS = {
 };
 /* Zuklappen gibt es beim Eingabefeld und beim Upload mit denselben Einstellungen */
 FIELDS.upload = FIELDS.upload.concat(FIELDS.input.filter(function(r){ return /^fold/.test(r[0]); }));
-var TEXTY = {voices:1,seals:1,person:1,facts:1,box:1,social:1,recap:1,steps:1,reviews:1,avatars:1,loader:1,heading:1,text:1,badge:1,list:1,button:1,choice:1,input:1,testimonial:1,faq:1,trust:1,summary:1,checkbox:1,rating:1,calendar:1,countdown:1,slider:1,upload:1,signature:1};
+var TEXTY = {slides:1,voices:1,seals:1,person:1,facts:1,box:1,social:1,recap:1,steps:1,reviews:1,avatars:1,loader:1,heading:1,text:1,badge:1,list:1,button:1,choice:1,input:1,testimonial:1,faq:1,trust:1,summary:1,checkbox:1,rating:1,calendar:1,countdown:1,slider:1,upload:1,signature:1};
 var STYLE_KEYS = ['ff','fw','scale','lh','ls','tt','it','color','bgc','pad','padT','padR','padB','padL','brad','bwid','bc','shd','anim','delay','vis','iAcc','iAccText','iSurf','iMut','iRad','iLine','iBw','iShd','iShdC','iShdB','iShdS','iShdX','iShdY','iGap','inBg','inStyle','starColor','oCheck','oIcon','liStyle','liGap','liAlign','liJust','oIconC','liColor','lblColor'];
 /* Innere Gestaltung: gilt für Antworten, Felder, Kacheln, Icons … innerhalb des Elements */
-var INNER_T = {voices:1, seals:1, person:1, facts:1, choice:1, rating:1, slider:1, input:1, checkbox:1, calendar:1, upload:1, signature:1, list:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1, reviews:1, avatars:1, badge:1, trust:1, loader:1, compare:1};
-var SURF_T = {voices:1, seals:1, person:1, facts:1, choice:1, rating:1, input:1, calendar:1, upload:1, signature:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1};
+var INNER_T = {slides:1, voices:1, seals:1, person:1, facts:1, choice:1, rating:1, slider:1, input:1, checkbox:1, calendar:1, upload:1, signature:1, list:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1, reviews:1, avatars:1, badge:1, trust:1, loader:1, compare:1};
+var SURF_T = {slides:1, voices:1, seals:1, person:1, facts:1, choice:1, rating:1, input:1, calendar:1, upload:1, signature:1, faq:1, testimonial:1, recap:1, summary:1, steps:1, countdown:1};
 var STYLE_INNER = [
   ['row2','row',[['iAcc','color','Akzentfarbe'],['iAccText','color','Text auf Akzent']]],
   ['row2','row',[['iSurf','color','Flächen'],['iMut','color','Nebentext']]],
@@ -5804,8 +5843,8 @@ var STYLE_BOX = [['bgc','color','Hintergrund'],['pad','pad4','Innenabstand',{key
 var STYLE_FX = [['anim','select','Einblenden',[['none','Keine'],['fade','Einblenden'],['up','Von unten'],['left','Von rechts'],['zoom','Zoom']]],['delay','range','Verzögerung',[0,1500,50,'ms']],['vis','seg','Sichtbar auf',[['all','Allen'],['mobile','Mobil'],['desktop','Desktop']]]];
 /* Verlauf-Regler nur zeigen, wenn der Button (selbst oder übers Theme) als Verlauf gestaltet ist */
 function isGradBtn(p){ var th = (typeof F === 'function' && F() && F().theme) || {}; return (p.variant || th.btnVariant) === 'gradient'; }
-var BNAME = {voices:'Kundenstimmen',seals:'Garantien & Siegel',person:'Ansprechpartner',facts:'Zahlen & Fakten',cover:'Titelbild',aicon:'Animiertes Icon',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl im Überblick',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenbilder',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Kleines Label',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Vertrauens-Zeile',faq:'Häufige Fragen',countdown:'Countdown',lottery:'Gewinnspiel',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
-var BICON = {voices:'msg',seals:'shield',person:'user',facts:'gauge',cover:'image',aicon:'sparkles',lottie:'sparkles',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
+var BNAME = {slides:'Karten-Slider',voices:'Kundenstimmen',seals:'Garantien & Siegel',person:'Ansprechpartner',facts:'Zahlen & Fakten',cover:'Titelbild',aicon:'Animiertes Icon',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl im Überblick',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenbilder',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Kleines Label',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Vertrauens-Zeile',faq:'Häufige Fragen',countdown:'Countdown',lottery:'Gewinnspiel',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
+var BICON = {slides:'images',voices:'msg',seals:'shield',person:'user',facts:'gauge',cover:'image',aicon:'sparkles',lottie:'sparkles',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
 
 /* Vorschau-Geräte: echte Bildschirmbreiten in CSS-Pixeln, damit die Vorschau dem Handy entspricht */
 var DEVICES = [
@@ -6201,7 +6240,8 @@ function field(spec, p, scope){
         var at = 'class="inp" data-ol="'+k+'" data-oi="'+i+'" data-ok="'+fd[0]+'" aria-label="'+esc(fd[2])+'"', val = it[fd[0]];
         if(fd[1] === 'area') return '<div class="fld"><textarea '+at+' rows="3" placeholder="'+esc(fd[2])+'">'+esc(val || '')+'</textarea></div>';
         if(fd[1] === 'sel') return '<div class="fld"><select '+at+'>'+fd[3].map(function(o){ return '<option value="'+o[0]+'"'+(String(val) === String(o[0]) ? ' selected' : '')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></div>';
-        if(fd[1] === 'img') return '<div class="upl">'+(val ? '<div class="pv" style="background-image:url(&quot;'+esc(val)+'&quot;)"></div>' : '')+'<label class="btn sm">'+I('upload',13)+(val ? 'Ersetzen' : esc(fd[2]))+'<input type="file" accept="image/*" data-olimg="'+k+'" data-oi="'+i+'" data-ok="'+fd[0]+'"></label>'+libraryButton()+(val ? '<button class="ibtn" data-a="olImgDel" data-k="'+k+'" data-i="'+i+'" data-ok="'+fd[0]+'" title="Bild entfernen" aria-label="Bild entfernen">'+I('x')+'</button>' : '')+'</div>';
+        if(fd[1] === 'page') return '<div class="fld"'+(it.btn ? '' : ' hidden')+' data-olpage><label>'+esc(fd[2])+'</label><select '+at+'>'+pageOptions(val, 'Nächste Seite')+'</select></div>';
+        if(fd[1] === 'img') return '<div class="upl">'+(val ? '<div class="pv" style="background-image:url(&quot;'+esc(val)+'&quot;)"></div>' : '')+'<label class="btn sm">'+I('upload',13)+(val ? 'Ersetzen' : esc(fd[2]))+'<input type="file" accept="image/*" data-olimg="'+k+'"'+(fd[3] ? ' data-w="'+fd[3]+'"' : '')+' data-oi="'+i+'" data-ok="'+fd[0]+'"></label>'+libraryButton()+(val ? '<button class="ibtn" data-a="olImgDel" data-k="'+k+'" data-i="'+i+'" data-ok="'+fd[0]+'" title="Bild entfernen" aria-label="Bild entfernen">'+I('x')+'</button>' : '')+'</div>';
         return '<div class="fld"><input '+at+' value="'+esc(val == null ? '' : val)+'" placeholder="'+esc(fd[2])+'"></div>'; }).join('')+'</div></div>'; }).join('') + '<button class="btn sm" data-a="olAdd" data-k="'+k+'">'+I('plus',13)+esc(extra.add)+'</button>');
     case 'faq': return w((v||[]).map(function(it, i){ return '<div class="oped open" style="padding:8px"><div style="display:flex;gap:6px;margin-bottom:6px"><input class="inp" data-faq="'+i+'" data-fk="q" value="'+esc(it.q)+'" placeholder="Frage"><button class="ibtn" data-a="faqDel" data-i="'+i+'">'+I('x')+'</button></div><textarea class="inp" data-faq="'+i+'" data-fk="a" rows="2" placeholder="Antwort">'+esc(it.a)+'</textarea></div>'; }).join('') + '<button class="btn sm" data-a="faqAdd">'+I('plus',13)+'Frage hinzufügen</button>');
     case 'days': var wd = [[1,'Mo'],[2,'Di'],[3,'Mi'],[4,'Do'],[5,'Fr'],[6,'Sa'],[0,'So']]; return w('<div class="segf">'+wd.map(function(d){ return '<button data-a="dayTgl" data-v="'+d[0]+'" class="'+((v||[]).indexOf(d[0])>=0?'on':'')+'">'+d[1]+'</button>'; }).join('')+'</div>');
@@ -6227,9 +6267,10 @@ function optionsEditor(p){
       + '<div class="row2"><div class="fld"><label>Einheit (Anzeige)</label><input class="inp" data-o="unitLabel" data-oi="'+i+'" value="'+esc(o.unitLabel||'')+'" placeholder="m²"></div><div class="fld"><label>Punkte (Quiz)</label><input class="inp" type="number" data-o="score" data-oi="'+i+'" data-num value="'+(o.score||'')+'" placeholder="0"></div></div>'
       + (openSet[o.id] ? '<div class="fld"><label>Icon</label><div class="icgrid">' + [''].concat(Object.keys(FP.ICONS)).map(function(nm){ return '<button class="icb'+((o.ic||'')===nm?' on':'')+'" data-a="optIc" data-i="'+i+'" data-v="'+nm+'" title="'+(nm||'Kein Icon')+'" aria-label="'+(nm||'Kein Icon')+'">'+(nm ? FP.ICONS[nm] : I('x',12))+'</button>'; }).join('') + '</div><div class="hint">Ersetzt das Emoji. Die Farbe kommt aus dem Theme.</div></div>' : '')
       + '<div class="fld"><label>Bei Auswahl springen zu</label><select class="inp" data-o="goto" data-oi="'+i+'">'+pageOptions(o.goto,'Keine Verzweigung')+'</select></div>'
-      + ((p.layout==='image'||p.layout==='cover')&&o.img?'<div class="fld"><label>Bildausschnitt</label><select class="inp" data-o="pos" data-oi="'+i+'">'+[['','Mitte'],['top','Oben'],['bottom','Unten'],['left','Links'],['right','Rechts']].map(function(x){ return '<option value="'+x[0]+'"'+((o.pos||'')===x[0]?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select></div>':'')
+      + ((p.layout==='image'||p.layout==='cover'||p.layout==='swipe')&&o.img?'<div class="fld"><label>Bildausschnitt</label><select class="inp" data-o="pos" data-oi="'+i+'">'+[['','Mitte'],['top','Oben'],['bottom','Unten'],['left','Links'],['right','Rechts']].map(function(x){ return '<option value="'+x[0]+'"'+((o.pos||'')===x[0]?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select></div>':'')
       + (p.layout==='chips'&&!isChat()?'<div class="row3">'+[['col','Farbe'],['cbg','Hintergrund'],['ctx','Text']].map(function(x){ return '<div class="fld"><label>'+x[1]+'</label><div class="colr"><input type="color" data-o="'+x[0]+'" data-oi="'+i+'" value="'+esc(toHex(o[x[0]]||'#7c3aed'))+'"><input type="text" data-o="'+x[0]+'" data-oi="'+i+'" value="'+esc(o[x[0]]||'')+'" placeholder="Theme"></div></div>'; }).join('')+'</div><div class="hint" style="margin:-4px 0 10px">„Farbe“ färbt Icon und Text und ergibt einen hellen Hintergrund. Hintergrund und Text überschreiben das einzeln.</div>':'')
-      + ((isChat()||p.layout==='image'||p.layout==='cover')?'<div class="fld"><label>Bild</label><div class="upl"><div class="pv" style="'+(o.img?'background-image:url(&quot;'+esc(o.img)+'&quot;)':'')+'">'+(o.img?'':I('image'))+'</div><label class="btn sm">'+I('upload',13)+'Hochladen<input type="file" accept="image/*" data-optimg="'+i+'"></label>'+libraryButton()+(o.img?'<button class="ibtn" data-a="optImgDel" data-i="'+i+'">'+I('trash')+'</button>':'')+'</div></div>':'')
+      + (p.layout==='swipe'&&!isChat()?'<div class="fld"><label>Stichworte für den Stil</label><input class="inp" data-o="tags" data-oi="'+i+'" value="'+esc(o.tags||'')+'" placeholder="hell, modern, Holz"><div class="hint">Mit Komma trennen. Die häufigsten drei stehen am Ende als Stil da, auch in deiner Anfrage.</div></div>':'')
+      + ((isChat()||p.layout==='image'||p.layout==='cover'||p.layout==='swipe')?'<div class="fld"><label>Bild</label><div class="upl"><div class="pv" style="'+(o.img?'background-image:url(&quot;'+esc(o.img)+'&quot;)':'')+'">'+(o.img?'':I('image'))+'</div><label class="btn sm">'+I('upload',13)+'Hochladen<input type="file" accept="image/*" data-optimg="'+i+'"></label>'+libraryButton()+(o.img?'<button class="ibtn" data-a="optImgDel" data-i="'+i+'">'+I('trash')+'</button>':'')+'</div></div>':'')
       + '</div></div>';
   }).join('') + '<button class="btn sm" data-a="optAdd">'+I('plus',13)+'Antwort hinzufügen</button>';
 }
@@ -6264,9 +6305,9 @@ function tapBlockHtml(b){
 }
 var DESIGN_K = {};
 ('hl level size lh variant upper bleed ratio height radius fit edgeTop edgeTopH edgeTopFlip edgeBot edgeBotH edgeBotFlip icon iconLeft iconEdge btnBg btnColor btnBw btnBc bSize icColor full bpad shadow pulse pulseI gradA gradB gradAng radiusOn '
- + 'faceStyle faceNoText faceBare faceEnds cols colsD optAlign optFw optSubFw zoom coverFade coverAlign coverFadeS coverTx coverSize coverRad chipStyle chipArr chipIcon chipGrad chipRad chipSize '
+ + 'faceStyle faceNoText faceBare faceEnds cols colsD optAlign optFw optSubFw zoom slide slW coverFade coverAlign coverFadeS coverTx coverSize coverRad chipStyle chipArr chipIcon chipGrad chipRad chipSize '
  + 'calStyle calAcc calAccText calShape calDays calDayShadow calSelShadow slotStyle slotCols foldStyle foldIcon foldSize foldRad foldColor calCard calBg calText calRadius bxStyle tapFx tapC tapC1 tapC2 chip labels gray speed acolor hand flip rotate showBar showValue').split(' ').forEach(function(k){ DESIGN_K[k] = 1; });
-var DESIGN_T = {steps:{view:1, marker:1, line:1, mSize:1, motion:1}, social:{size:1}, arrow:{size:1, style:1, anim:1, len:1, lw:1, dash:1, head:1, headS:1, lift:1, ff:1, tSize:1, tFw:1, tAlign:1, tW:1, tGap:1, tRot:1, tColor:1, tBg:1}, loader:{size:1, anim:1}};
+var DESIGN_T = {slides:{view:1}, steps:{view:1, marker:1, line:1, mSize:1, motion:1}, social:{size:1}, arrow:{size:1, style:1, anim:1, len:1, lw:1, dash:1, head:1, headS:1, lift:1, ff:1, tSize:1, tFw:1, tAlign:1, tW:1, tGap:1, tRot:1, tColor:1, tBg:1}, loader:{size:1, anim:1}};
 var ACC = (function(){ try{ return JSON.parse(localStorage.getItem('tt-acc') || '{}'); }catch(e){ return {}; } })();
 function isDesignKey(k, type){ return !!(DESIGN_K[k] || (DESIGN_T[type] && DESIGN_T[type][k]) || STYLE_KEYS.indexOf(k) >= 0 || k === 'align' || k === 'half' || k === 'halfPos' || k === 'halfGap' || k === 'mt' || k === 'mb'); }
 function specKeys(sp){ if(!sp) return []; if(sp[1] === 'row') return sp[2].map(function(x){ return x[0]; }); if(sp[1] === 'pad4') return (sp[3] && sp[3].keys) || []; return [sp[0]]; }
@@ -6938,7 +6979,7 @@ function delPage(i, after){
   var f = F(); if(f.pages.length < 2) return;
   confirmBox('Seite löschen?','„'+f.pages[i].name+'“ und alle Elemente darauf werden gelöscht.','Löschen',function(){
     snap(true); var id = f.pages[i].id; f.pages.splice(i,1);
-    f.pages.forEach(function(p){ if(p.next === id) p.next = ''; (p.logic||[]).forEach(function(r){ if(r.goto === id) r.goto = ''; }); (p.scoreRoutes||[]).forEach(function(r){ if(r.goto === id) r.goto = ''; }); p.blocks.forEach(function(b){ if(b.props.target === id) b.props.target = ''; if(b.props.winPage === id) b.props.winPage = ''; if(b.props.losePage === id) b.props.losePage = ''; (b.props.options||[]).forEach(function(o){ if(o.goto === id) o.goto = ''; }); (b.props.routes||[]).forEach(function(r){ if(r.goto === id) r.goto = ''; }); }); });
+    f.pages.forEach(function(p){ if(p.next === id) p.next = ''; (p.logic||[]).forEach(function(r){ if(r.goto === id) r.goto = ''; }); (p.scoreRoutes||[]).forEach(function(r){ if(r.goto === id) r.goto = ''; }); p.blocks.forEach(function(b){ if(b.props.target === id) b.props.target = ''; if(b.props.winPage === id) b.props.winPage = ''; if(b.props.losePage === id) b.props.losePage = ''; (b.props.options||[]).concat(b.type === 'slides' ? b.props.items || [] : []).forEach(function(o){ if(o.goto === id) o.goto = ''; }); (b.props.routes||[]).forEach(function(r){ if(r.goto === id) r.goto = ''; }); }); });
     S.pi = Math.max(0, Math.min(i, f.pages.length-1)); S.sel = null; touch(); renderLeft(); renderCanvas(); renderRight(); if(after) after();
   }, true);
 }
@@ -7307,7 +7348,7 @@ function exportHtml(f){
 /* ---- Funnel anlegen: Assistent (Vorlage → Details) ---- */
 function uniqueName(n){ var names = db.funnels.map(function(f){ return f.name; }); if(names.indexOf(n) < 0) return n; for(var i = 2; ; i++){ var c = n + ' (' + i + ')'; if(names.indexOf(c) < 0) return c; } }
 /* Reservierte Adressen: kollidieren mit Seiten von TapTell selbst. Dieselbe Liste landet per build.py in vercel.json. */
-var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','hilfe','support','status','static','public','fuer','branchen','lead','leads','leads-demo','leads-kaufen','mitarbeiter-gewinnen','recruiting'];
+var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','hilfe','support','status','static','public','fuer','branchen','lead','lead-angebot','leads','leads-demo','leads-kaufen','mitarbeiter-gewinnen','recruiting'];
 function slugReserved(s){ return RESERVED_SLUGS.indexOf(s) >= 0; }
 function slugTaken(s, exceptId){ return slugReserved(s) || db.funnels.some(function(f){ return f.slug === s && f.id !== exceptId; }); }
 function slugError(s, exceptId){ return !s ? 'Bitte gib eine Adresse ein.' : slugReserved(s) ? 'Diese Adresse ist für TapTell reserviert.' : slugTaken(s, exceptId) ? 'Diese Adresse ist schon vergeben.' : ''; }
@@ -7473,6 +7514,7 @@ function flowEdges(f){
       }
       if(b.type === 'button' && pr.action === 'page' && pr.target) out.push({to:idx(pr.target), label:'Button „'+(pr.label||'')+'“', kind:'btn', ref:{t:'btn', o:b}});
       if(b.type === 'button' && pr.action === 'submit' && pr.target) out.push({to:idx(pr.target), label:'Nach Absenden', kind:'btn', ref:{t:'btn', o:b}});
+      if(b.type === 'slides') (pr.items || []).forEach(function(x){ if(x && x.btn && x.goto) out.push({to:idx(x.goto), label:'Karte „'+(x.t || x.btn)+'“', kind:'if', ref:{t:'slide', o:x}}); });
       if(b.type === 'lottery'){ if(pr.winPage) out.push({to:idx(pr.winPage), label:'Bei Gewinn', kind:'if', ref:{t:'win', o:b}}); if(pr.losePage) out.push({to:idx(pr.losePage), label:'Bei Niete', kind:'if', ref:{t:'lose', o:b}}); if(pr.winPage && pr.losePage) coversAll = true; }
       if(b.type === 'rating' && (pr.routes||[]).length){
         var rmx = FP.rateMax(pr), cov = {};
@@ -7928,7 +7970,7 @@ function funnelChecks(f){
   var consent = all.some(function(b){ return b.type === 'checkbox'; });
   if(contact) out.push(consent ? {lvl:'ok', t:'Datenschutz-Einwilligung vorhanden'} : {lvl:'warn', g:'form', t:'Keine Datenschutz-Checkbox', d:'Für Kontaktformulare in der EU empfohlen (DSGVO).'});
   var noImg = [];
-  f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ if((b.type === 'image' && !b.props.src) || (b.type === 'choice' && b.props.layout === 'image' && (b.props.options||[]).some(function(o){ return !o.img; }))) if(noImg.indexOf(i) < 0) noImg.push(i); }); });
+  f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ if((b.type === 'image' && !b.props.src) || (b.type === 'choice' && /^(image|swipe)$/.test(b.props.layout) && (b.props.options||[]).some(function(o){ return !o.img; }))) if(noImg.indexOf(i) < 0) noImg.push(i); }); });
   if(noImg.length) out.push({lvl:'warn', g:'img', t:'Bilder fehlen', d:'Platzhalter ohne Bild auf: '+noImg.map(pname).join(', ')+'.', page:noImg[0]});
   /* Beispieltexte der Vertrauens-Elemente dürfen nicht live gehen: erfundene Stimmen und Zahlen sind abmahnbar */
   var smp = []; f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ var q = b.props || {}, d0 = /^(voices|facts|testimonial|person|seals|reviews)$/.test(b.type) && T.DEF[b.type](); if(!d0) return;
@@ -8184,6 +8226,8 @@ function scRatio(a, b){ var x = scLum(a), y = scLum(b); if(x == null || y == nul
 function scDefaults(b){
   var p = b.props || {}, d = T.DEF[b.type] && T.DEF[b.type](); if(!d) return false;
   if(b.type === 'heading' || b.type === 'text') return p.text === d.text || /^(Lorem ipsum|Beschreibe in zwei Sätzen)/.test(p.text || '');
+  if(b.type === 'slides') return (p.items || []).some(function(x){ return x.t === 'Neue Karte' || d.items.some(function(y){ return y.t === x.t && y.s === x.s; }); });
+  if(b.type === 'choice' && p.layout === 'swipe' && p.question === T.SWIPE.question) return true;
   if(b.type === 'choice') return p.question === d.question || (p.options || []).some(function(o){ return /^Option [A-Z]$/.test(o.label || ''); });
   if(b.type === 'list') return (p.items || []).join() === d.items.join();
   return false;
@@ -8206,6 +8250,8 @@ async function startCheck(f, onPage, step, alive){
       if(over) wide.push(i);
       Array.prototype.forEach.call(pg.querySelectorAll('.fp-btn'), function(x){ var c = getComputedStyle(x), k = c.backgroundImage === 'none' && scRatio(c.color, c.backgroundColor); if(k && k < 2.6 && faint.indexOf(i) < 0) faint.push(i); });
       Array.prototype.forEach.call(st.querySelectorAll('img'), function(x){ var u = x.getAttribute('src'); if(u && !/^data:/.test(u)) (imgs[u] = imgs[u] || []).push(i); });
+      /* Antwort-Karten und Wisch-Karten zeigen ihr Bild als Hintergrund */
+      Array.prototype.forEach.call(st.querySelectorAll('[style*="background-image"]'), function(x){ var bu = /url\(["']?([^"')]+)/.exec(x.style.backgroundImage || ''), u = bu && bu[1]; if(u && !/^data:/.test(u)) (imgs[u] = imgs[u] || []).push(i); });
       await wait(Math.max(60, Math.min(220, 1500 / shown.length)));
     }
   } finally { st.remove(); }
@@ -10999,6 +11045,7 @@ document.addEventListener('input', function(e){
     if(el.type === 'checkbox' || el.tagName === 'SELECT') snap(true); else snap();
     if(v === undefined){ var tgt = scope==='p'?selBlock().props:scope==='pp'?curPage():scope==='t'?F().theme:F().settings; delete tgt[k]; touch(); }
     else setScoped(scope, k, v);
+    if(scope === 'p' && k === 'layout' && v === 'swipe'){ var swb = selBlock(); if(swb && swb.type === 'choice'){ swb.props.multi = true; swb.props.autoNext = false; } } /* Wisch-Karten sammeln mehrere Favoriten */
     rangeLabel(el);
     if(scope === 's' && k === 'pixel' && $('#capi')) $('#capi').hidden = !String(v || '').trim(); /* Conversions API erst mit Pixel zeigen, ohne neu zu zeichnen (Fokus bleibt) */
     if(el.classList.contains('fontsel')){ el.style.fontFamily = FP.fontStack(v || 'Inter'); if(scope === 't' && (FP.FONT_ALIAS[v] || $('.psec .callout'))) setTimeout(renderRight, 0); } /* Lizenz-Hinweis sofort zeigen */
@@ -11011,7 +11058,7 @@ document.addEventListener('input', function(e){
   }
   if(el.hasAttribute('data-o')){ var b = selBlock(), i = +el.getAttribute('data-oi'), ok = el.getAttribute('data-o'); snap(el.tagName === 'SELECT'); b.props.options[i][ok] = readVal(el); touch(); renderCanvas(true); if(ok === 'goto'){ renderLeft(); renderRight(); } return; }
   if(el.hasAttribute('data-arr')){ var b2 = selBlock(); snap(); b2.props[el.getAttribute('data-arr')][+el.getAttribute('data-ai')] = el.value; touch(); renderCanvas(true); return; }
-  if(el.hasAttribute('data-ol')){ var bo = selBlock(), ov = el.value; snap(); if(el.tagName === 'SELECT' && /^\d+$/.test(ov)) ov = +ov; bo.props[el.getAttribute('data-ol')][+el.getAttribute('data-oi')][el.getAttribute('data-ok')] = ov; touch(); renderCanvas(true); return; }
+  if(el.hasAttribute('data-ol')){ var bo = selBlock(), ov = el.value; snap(); if(el.tagName === 'SELECT' && el.getAttribute('data-ok') !== 'goto' && /^\d+$/.test(ov)) ov = +ov; bo.props[el.getAttribute('data-ol')][+el.getAttribute('data-oi')][el.getAttribute('data-ok')] = ov; touch(); renderCanvas(true); if(el.getAttribute('data-ok') === 'btn'){ var olp = el.closest('.ob').querySelector('[data-olpage]'); if(olp) olp.hidden = !ov; } if(el.getAttribute('data-ok') === 'goto') renderLeft(); return; }
   if(el.hasAttribute('data-faq')){ var b3 = selBlock(); snap(); b3.props.items[+el.getAttribute('data-faq')][el.getAttribute('data-fk')] = el.value; touch(); renderCanvas(true); return; }
   if(el.hasAttribute('data-rr')){ var rb = selBlock(), rr = rb && rb.props.routes[+el.getAttribute('data-rr')], rk = el.getAttribute('data-rk'); if(!rr) return; snap(el.tagName === 'SELECT'); rr[rk] = rk === 'goto' ? el.value : +el.value; touch(); renderLeft(); renderCanvas(true); return; }
   if(el.hasAttribute('data-sr')){ var pg = curPage(), r = pg.scoreRoutes[+el.getAttribute('data-sr')], sk = el.getAttribute('data-sk'); snap(el.tagName === 'SELECT'); r[sk] = sk === 'goto' ? el.value : +el.value; touch(); renderLeft(); return; }
@@ -11044,7 +11091,7 @@ document.addEventListener('change', function(e){
     lr.readAsText(lf); return;
   }
   if(el.matches && el.matches('input[data-arrimg],input[data-img],input[data-optimg],input[data-olimg]') && el.files[0]){
-    var size = el.hasAttribute('data-optimg') ? 900 : el.hasAttribute('data-olimg') || el.hasAttribute('data-arrimg') || el.dataset.img === 'logoImg' ? 600 : 1400;
+    var size = +el.getAttribute('data-w') || (el.hasAttribute('data-optimg') ? 900 : el.hasAttribute('data-olimg') || el.hasAttribute('data-arrimg') || el.dataset.img === 'logoImg' ? 600 : 1400);
     uploadAdminImage(el.files[0],size,function(src){ applyEditorImage(el,src); });
     return;
   }

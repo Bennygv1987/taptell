@@ -211,6 +211,31 @@ _sti = (d/'app/12-leadscore.js').read_text(); _sti = _sti[_sti.index('function s
 """)
 print('lead.html erzeugt')
 
+# ---- lead-angebot.html: ein Lead per Mail zum Direktkauf (taptell.de/lead-angebot#…), gleiche Karte wie lead.html ----
+(d.parent/'lead-angebot.html').write_text(f"""<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Lead-Angebot</title>
+<link rel="icon" href="{mark}">
+<meta name="theme-color" content="#f5f5f7">
+<link rel="preconnect" href="{_cu}" crossorigin>
+<style>
+{(d/'lead/lead.css').read_text()}{(d/'lead/kauf.css').read_text()}</style>
+</head>
+<body>
+<main id="app"></main>
+<script>window.FS_CONFIG={FCFG};</script>
+<script>(function(){{
+{(d/'lead/kauf.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%REGION%%*/', _re.search(r"^const (REGION = .*)$", (d/'markt/markt.js').read_text(), _re.M).group(1).join(('var ', '')))}}})();</script>
+</body>
+</html>
+""")
+print('lead-angebot.html erzeugt')
+
 # ---- embed.js: Einbetten auf Kunden-Websites (Player + CSS + Laufzeit in einer Datei) ----
 (d.parent/'embed.js').write_text('/* TapTell Embed – automatisch erzeugt aus src/embed.runtime.js, src/player.js, src/player.css */\n'
   + 'window.__TT_PLAYER_CSS=' + _json.dumps(r('player.css').replace('url(/assets/fonts/', 'url(https://taptell.de/assets/fonts/')) + ';\n'

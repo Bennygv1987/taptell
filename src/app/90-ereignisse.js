@@ -369,6 +369,7 @@ document.addEventListener('input', function(e){
     if(el.type === 'checkbox' || el.tagName === 'SELECT') snap(true); else snap();
     if(v === undefined){ var tgt = scope==='p'?selBlock().props:scope==='pp'?curPage():scope==='t'?F().theme:F().settings; delete tgt[k]; touch(); }
     else setScoped(scope, k, v);
+    if(scope === 'p' && k === 'layout' && v === 'swipe'){ var swb = selBlock(); if(swb && swb.type === 'choice'){ swb.props.multi = true; swb.props.autoNext = false; } } /* Wisch-Karten sammeln mehrere Favoriten */
     rangeLabel(el);
     if(scope === 's' && k === 'pixel' && $('#capi')) $('#capi').hidden = !String(v || '').trim(); /* Conversions API erst mit Pixel zeigen, ohne neu zu zeichnen (Fokus bleibt) */
     if(el.classList.contains('fontsel')){ el.style.fontFamily = FP.fontStack(v || 'Inter'); if(scope === 't' && (FP.FONT_ALIAS[v] || $('.psec .callout'))) setTimeout(renderRight, 0); } /* Lizenz-Hinweis sofort zeigen */
@@ -381,7 +382,7 @@ document.addEventListener('input', function(e){
   }
   if(el.hasAttribute('data-o')){ var b = selBlock(), i = +el.getAttribute('data-oi'), ok = el.getAttribute('data-o'); snap(el.tagName === 'SELECT'); b.props.options[i][ok] = readVal(el); touch(); renderCanvas(true); if(ok === 'goto'){ renderLeft(); renderRight(); } return; }
   if(el.hasAttribute('data-arr')){ var b2 = selBlock(); snap(); b2.props[el.getAttribute('data-arr')][+el.getAttribute('data-ai')] = el.value; touch(); renderCanvas(true); return; }
-  if(el.hasAttribute('data-ol')){ var bo = selBlock(), ov = el.value; snap(); if(el.tagName === 'SELECT' && /^\d+$/.test(ov)) ov = +ov; bo.props[el.getAttribute('data-ol')][+el.getAttribute('data-oi')][el.getAttribute('data-ok')] = ov; touch(); renderCanvas(true); return; }
+  if(el.hasAttribute('data-ol')){ var bo = selBlock(), ov = el.value; snap(); if(el.tagName === 'SELECT' && el.getAttribute('data-ok') !== 'goto' && /^\d+$/.test(ov)) ov = +ov; bo.props[el.getAttribute('data-ol')][+el.getAttribute('data-oi')][el.getAttribute('data-ok')] = ov; touch(); renderCanvas(true); if(el.getAttribute('data-ok') === 'btn'){ var olp = el.closest('.ob').querySelector('[data-olpage]'); if(olp) olp.hidden = !ov; } if(el.getAttribute('data-ok') === 'goto') renderLeft(); return; }
   if(el.hasAttribute('data-faq')){ var b3 = selBlock(); snap(); b3.props.items[+el.getAttribute('data-faq')][el.getAttribute('data-fk')] = el.value; touch(); renderCanvas(true); return; }
   if(el.hasAttribute('data-rr')){ var rb = selBlock(), rr = rb && rb.props.routes[+el.getAttribute('data-rr')], rk = el.getAttribute('data-rk'); if(!rr) return; snap(el.tagName === 'SELECT'); rr[rk] = rk === 'goto' ? el.value : +el.value; touch(); renderLeft(); renderCanvas(true); return; }
   if(el.hasAttribute('data-sr')){ var pg = curPage(), r = pg.scoreRoutes[+el.getAttribute('data-sr')], sk = el.getAttribute('data-sk'); snap(el.tagName === 'SELECT'); r[sk] = sk === 'goto' ? el.value : +el.value; touch(); renderLeft(); return; }
@@ -414,7 +415,7 @@ document.addEventListener('change', function(e){
     lr.readAsText(lf); return;
   }
   if(el.matches && el.matches('input[data-arrimg],input[data-img],input[data-optimg],input[data-olimg]') && el.files[0]){
-    var size = el.hasAttribute('data-optimg') ? 900 : el.hasAttribute('data-olimg') || el.hasAttribute('data-arrimg') || el.dataset.img === 'logoImg' ? 600 : 1400;
+    var size = +el.getAttribute('data-w') || (el.hasAttribute('data-optimg') ? 900 : el.hasAttribute('data-olimg') || el.hasAttribute('data-arrimg') || el.dataset.img === 'logoImg' ? 600 : 1400);
     uploadAdminImage(el.files[0],size,function(src){ applyEditorImage(el,src); });
     return;
   }

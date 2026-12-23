@@ -24,6 +24,11 @@ function art(emoji, c1, c2){
 
 /* ---------- block catalogue ---------- */
 var O = function(label, icon, extra){ return Object.assign({id:uid(), label:label, icon:icon||''}, extra||{}); };
+/* Beispielbilder für Wisch-Karten und Slider (Unsplash) */
+var UQ = function(id){ return 'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=900&q=75'; };
+var SWIPE_OPTS = [['Klare Linien','Weiße Fronten, Stein','1556911220-bff31c812dba','hell, modern, Stein'],['Warm und offen','Sand, viel Tageslicht','1617228069096-4638a7ffc906','hell, natürlich, offen'],['Holz trifft Schwarz','Eiche mit dunklen Fronten','1632583824020-937ae9564495','Holz, dunkel, modern'],['Landhaus','Helle Rahmen, Messing','1507089947368-19c1da9775ae','hell, klassisch, wohnlich'],['Große Insel','Platz für alle','1786053538161-501fbdd89629','offen, dunkel, wohnlich']];
+var SWIPE = {question:'Welche Küchen gefallen dir?', desc:'Wisch nach rechts, wenn sie dir gefällt.', layout:'swipe', multi:true, autoNext:false};
+var swOpts = function(){ return SWIPE_OPTS.map(function(x){ return {id:uid(), label:x[0], sub:x[1], icon:'', img:UQ(x[2]), tags:x[3], price:0, unitPrice:0, goto:''}; }); };
 var DEF = {
   heading:     function(){ return {text:'Deine Überschrift', level:1}; },
   text:        function(){ return {text:'Beschreibe hier kurz, worum es geht und was der Nutzer davon hat.'}; },
@@ -37,6 +42,7 @@ var DEF = {
   trust:       function(){ return {items:['⭐ 4,9 bei Google','✓ 500+ Kunden','🔒 DSGVO-konform'], align:'center'}; },
   reviews:     function(){ return {score:4.9, count:127, source:'Google', variant:'', align:'center'}; },
   voices:      function(){ return {title:'Das sagen unsere Kunden', view:'swipe', logo:'', items:[{quote:'Hier steht eine echte Kundenstimme. Kopiere sie zum Beispiel aus deinen Google-Bewertungen.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''},{quote:'Hier steht eine zweite echte Kundenstimme. Zwei bis drei Sätze reichen.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''},{quote:'Hier steht eine dritte echte Kundenstimme.', name:'Vorname N.', role:'Ort oder Projekt', stars:5, img:''}]}; },
+  slides:      function(){ return {title:'', view:'', slW:'', items:[{img:UQ('1787491581115-1d9a0e9f11ec'), t:'Terrasse', s:'Beschreibe hier kurz dein Angebot.', btn:'', goto:''},{img:UQ('1700689807667-82630348b301'), t:'Gartenweg', s:'Ein Satz pro Karte reicht.', btn:'', goto:''},{img:UQ('1597201278257-3687be27d954'), t:'Bepflanzung', s:'Wisch weiter für mehr.', btn:'', goto:''}]}; },
   seals:       function(){ return {title:'', view:'grid', items:[{icon:'check', t:'Unverbindlich', s:'Anfrage ohne Verpflichtung', img:''},{icon:'shield', t:'Daten geschützt', s:'Verschlüsselt übertragen', img:''},{icon:'user', t:'Persönliche Beratung', s:'Fester Ansprechpartner', img:''},{icon:'star', t:'Dein Vorteil', s:'Kurz erklärt', img:''}]}; },
   person:      function(){ return {img:'', name:'Vorname Nachname', role:'Dein Ansprechpartner', text:'Ich schaue mir deine Anfrage persönlich an und melde mich bei dir.', reply:'', phone:'', wa:'', mail:''}; },
   facts:       function(){ return {view:'', items:[{v:'25+', l:'Jahre Erfahrung'},{v:'500+', l:'Projekte'},{v:'100 %', l:'aus eigener Hand'}]}; },
@@ -74,6 +80,7 @@ var LIB = [
   {id:'text', type:'text', n:'Text', ic:'type', g:'Inhalt'},
   {id:'image', type:'image', n:'Bild', ic:'image', g:'Inhalt'},
   {id:'compare', type:'compare', n:'Vorher/Nachher', ic:'compare', g:'Inhalt'},
+  {id:'slides', type:'slides', n:'Karten-Slider', k:'karussell wischen swipe galerie', ic:'images', g:'Inhalt'},
   {id:'video', type:'video', n:'Video', ic:'video', g:'Inhalt'},
   {id:'lottie', type:'lottie', n:'Animation', ic:'sparkles', g:'Inhalt'},
   {id:'arrow', type:'arrow', n:'Hinweis-Pfeil', ic:'arrowHint', g:'Inhalt'},
@@ -83,6 +90,8 @@ var LIB = [
   {id:'multi', type:'choice', n:'Mehrfach-Auswahl', ic:'checks', g:'Fragen', over:{question:'Was trifft zu? (Mehrfachauswahl)', multi:true, autoNext:false}},
   {id:'cards', type:'choice', n:'Kacheln', ic:'grid', g:'Fragen', over:{layout:'grid'}},
   {id:'imgchoice', type:'choice', n:'Bildauswahl', ic:'images', g:'Fragen', over:{layout:'image'}},
+  {id:'swipe', type:'choice', n:'Wisch-Karten', k:'swipe tinder stil', ic:'layers', g:'Fragen', over:Object.assign({}, SWIPE, {options:swOpts()})},
+  {id:'imgslide', type:'choice', n:'Bilder zum Wischen', k:'slider karussell bildauswahl', ic:'images', g:'Fragen', over:{layout:'image', slide:true, slW:'m'}},
   {id:'input', type:'input', n:'Textfeld', ic:'cursor', g:'Fragen'},
   {id:'email', type:'input', n:'E-Mail', ic:'mail', g:'Fragen', over:{label:'E-Mail-Adresse', placeholder:'max@beispiel.de', inputType:'email', key:'email'}},
   {id:'phone', type:'input', n:'Telefon', ic:'tel', g:'Fragen', over:{label:'Telefonnummer', placeholder:'+49 170 1234567', inputType:'tel', key:'telefon'}},
@@ -118,7 +127,8 @@ var LIB = [
   {id:'faces', type:'rating', n:'Smileys flach', ic:'star', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'faces', max:5, key:'zufriedenheit', autoNext:true, align:'center'}},
   {id:'faq', type:'faq', n:'Häufige Fragen', k:'faq', ic:'help', g:'Vertrauen'},
   {id:'countdown', type:'countdown', n:'Countdown', ic:'clock', g:'Vertrauen'},
-  {id:'lottery', type:'lottery', n:'Gewinnspiel', k:'glückslos los', ic:'gift', g:'Vertrauen'},
+  {id:'lottery', type:'lottery', n:'Glückslos', k:'gewinnspiel los', ic:'gift', g:'Vertrauen'},
+  {id:'scratch', type:'lottery', n:'Rubbelkarte', k:'rubbellos gewinnspiel gutschein', ic:'gift', g:'Vertrauen', over:{look:'scratch', winBig:'10 %', hint:'Einmal pro Person und Tag. Teilnahme kostenlos.'}},
   {id:'coupon', type:'coupon', n:'Gutschein', ic:'receipt', g:'Vertrauen'},
   {id:'box', type:'box', n:'Box', ic:'boxi', g:'Layout'},
   {id:'social', type:'social', n:'Social Media', ic:'share2', g:'Inhalt'},
@@ -1309,6 +1319,28 @@ function tGlueckslos(){
     pages:[start, win, lose]};
 }
 
+/* Rubbelkarte: gleicher Ablauf wie das Glückslos, nur zum Freirubbeln */
+function tRubbel(){
+  var d = tGlueckslos(), s = d.pages[0], l = s.blocks[3].props;
+  s.name = 'Rubbeln'; s.blocks[1].props.text = 'Rubbel dir deinen ==Gutschein==';
+  s.blocks[2].props.text = 'Mit etwas Glück gehört ein **15 % Gutschein** dir.'; s.blocks[2].props.mb = 18;
+  Object.assign(l, {look:'scratch', winBig:'15 %', prefix:'RUBBEL', hint:'Einmal pro Person und Tag. Teilnahme kostenlos.'});
+  d.name = 'Rubbelkarte'; d.desc = 'Mit dem Finger freirubbeln: darunter liegt ein Gutschein oder eine Niete.'; d.theme.primary = '#b4232f';
+  return d;
+}
+/* Stil-Finder: Bilder wischen, daraus wird der Stil, der auch in der Anfrage steht */
+function tStilFinder(){
+  return {name:'Stil-Finder Küche', desc:'Bilder wischen statt Fragebogen: Am Ende stehen der Stil und die Anfrage.', cats:['Konfigurator','Anfragen','Handwerk'],
+    theme:modern({primary:'#1f6f54', logoText:'Dein Logo'}), settings:{currency:'EUR'},
+    pages:[
+      P('Start', [B('image',{src:U(IMG.kitchenBar, 1100), ratio:'4:3', radius:18, alt:'', mb:20}), B('heading',{text:'Finde heraus, welche ==Küche== zu dir passt', mb:8}), B('text',{text:'Fünf Bilder wischen, fertig. Danach planen wir passend zu deinem Geschmack.', mb:18}), B('button',{label:'Los geht’s', sub:'Dauert nur eine Minute'})]),
+      P('Stil', [B('choice', Object.assign({}, SWIPE, {key:'favoriten', required:true, inList:true, options:swOpts()}))]),
+      P('Zeitpunkt', [B('choice',{question:'Wann soll deine neue Küche stehen?', key:'zeitpunkt', options:[O('So bald wie möglich'), O('In 3 bis 6 Monaten'), O('Später'), O('Ich sammle nur Ideen')]})]),
+      P('Kontakt', [B('heading',{text:'Wohin dürfen wir deine Ideen schicken?', level:2}), B('input',{label:'Vor- und Nachname', placeholder:'Max Mustermann', key:'name', icon:'user'}), B('input',{label:'E-Mail-Adresse', placeholder:'max@beispiel.de', inputType:'email', key:'email'}), B('input',{label:'Telefonnummer', placeholder:'0170 1234567', inputType:'tel', key:'telefon'}), B('checkbox',{}), B('button',{label:'Beratung anfragen', action:'submit'})]),
+      P('Danke', [B('heading',{text:'Danke, {{vorname|dir}}!', align:'center'}), B('text',{text:'Deine Favoriten sind bei uns. Wir melden uns mit passenden Vorschlägen.', align:'center'})], {confetti:true, hideProgress:true})
+    ]};
+}
+
 /* ---------- Chat-Funnels: eigene Gesprächsvorlagen ----------
    say = so schreibt es der Besucher, re = Reaktion des Chats, em = Emoji-Reaktion auf die Antwort */
 var A = function(label, say, re, extra){ return O(label, '', Object.assign({say:say || '', re:re || ''}, extra || {})); };
@@ -1370,7 +1402,7 @@ function tChatLeer(){
 var TEMPLATES = [
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
-  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'blank', make:tBlank},
+  {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'rubbelkarte', make:tRubbel}, {id:'stil-finder', make:tStilFinder}, {id:'blank', make:tBlank},
   {id:'chat-angebot', make:tChatAngebot}, {id:'chat-termin', make:tChatTermin}, {id:'chat-job', make:tChatJob}, {id:'chat-leer', make:tChatLeer}
 ];
 /* Branchen-Beispiele (taptell.de/fuer/…) automatisch aus BRANCH_FB, direkt nach Extrablatt */
@@ -1422,5 +1454,5 @@ function newFunnelFrom(d, tplId, overrides){
   return Object.assign({id:uid()+uid().slice(0,4), name:d.name, template:tplId, status:'draft', createdAt:now, updatedAt:now, theme:th, settings:Object.assign({currency:'EUR', basePrice:0, baseLabel:'Grundpreis', webhook:'', redirect:'', pixel:''}, d.settings||{}), pages:d.pages, stats:{views:0, starts:0, completes:0, pages:{}, daily:{}}}, overrides||{});
 }
 
-window.FS_T = {uid:uid, clone:clone, THEMES:THEMES, THEME_BASE:THEME_BASE, theme:theme, DEF:DEF, LIB:LIB, SECTIONS:SECTIONS, PARTS:PARTS, B:B, P:P, O:O, fromLib:fromLib, TEMPLATES:TEMPLATES, CATS:CATS, newFunnel:newFunnel, newFunnelFrom:newFunnelFrom, art:art, liftCss:liftCss, fromSpec:function(s){ return centerPages(fromSpec(s)); }, centerPages:centerPages, IMG:IMG, SPECS:SPECS, aiFallback:aiFallback};
+window.FS_T = {SWIPE:SWIPE, uid:uid, clone:clone, THEMES:THEMES, THEME_BASE:THEME_BASE, theme:theme, DEF:DEF, LIB:LIB, SECTIONS:SECTIONS, PARTS:PARTS, B:B, P:P, O:O, fromLib:fromLib, TEMPLATES:TEMPLATES, CATS:CATS, newFunnel:newFunnel, newFunnelFrom:newFunnelFrom, art:art, liftCss:liftCss, fromSpec:function(s){ return centerPages(fromSpec(s)); }, centerPages:centerPages, IMG:IMG, SPECS:SPECS, aiFallback:aiFallback};
 })();

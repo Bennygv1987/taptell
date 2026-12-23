@@ -1,0 +1,27 @@
+/* Lead-Angebot (taptell.de/lead-angebot): dieselbe Karte wie lead.css, Name und Kontakt bis zum Kauf unscharf */
+.bl{display:inline-block;filter:blur(6px);opacity:.75;user-select:none;-webkit-user-select:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.av.lk{color:var(--mut)}.av.lk svg{width:20px;height:20px;stroke:currentColor}
+.total small{display:block;font-weight:400;font-size:12px;color:var(--mut);text-align:right}
+.acts .off{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:60px;border-radius:16px;background:var(--soft);color:var(--dim);font-weight:500;font-size:12.5px}
+.acts .off span{color:var(--mut)}
+.buyn{margin:9px 0 0;text-align:center;font-size:12.5px;color:var(--mut)}
+dd .lkv{display:inline-flex;align-items:center;gap:7px;color:var(--dim)}dd .lkv svg{width:14px;height:14px;flex:none}dd .bl{filter:blur(5px)}
+/* Rechnungsadresse vor dem verbindlichen Kauf */
+.inv{display:grid;gap:12px;animation:in 260ms var(--ease-out) both}
+.inv h2{margin:10px 0 0;font-size:16px;font-weight:650;color:var(--ink);letter-spacing:-.01em}
+.inv label{display:grid;gap:5px;min-width:0;font-size:12.5px;color:var(--mut)}
+.inv input{width:100%;height:46px;padding:0 13px;border:1px solid var(--line);border-radius:13px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px}
+.inv input[aria-invalid=true]{border-color:var(--err)}
+.inv .two{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px}
+.inv .back{justify-self:center;min-height:44px;padding:0 16px;border:0;background:none;color:var(--mut);font-weight:500;font-size:13px;transition:transform 160ms var(--ease-out)}.inv .back:active{transform:scale(.97)}
+.sumr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--line);font-weight:600}.sumr span{font-weight:400;font-size:13px;color:var(--mut)}
+/* Der Moment nach dem Kauf: Name und Antworten werden scharf */
+.rev h1,.rev .fresh{animation:sharp 520ms var(--ease-out) backwards 80ms}.rev .acts>*{animation:in 300ms var(--ease-out) backwards}.rev .acts>:nth-child(2){animation-delay:50ms}.rev .acts>:nth-child(3){animation-delay:90ms}
+@keyframes sharp{from{filter:blur(8px);opacity:.5}}
+.bar{display:block;height:5px;margin-top:6px;border-radius:3px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:var(--ink);opacity:.75}
+.pt{display:grid;gap:12px}.pt span{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:500}.pt small{font-weight:400;font-size:12.5px;color:var(--mut);text-align:right}
+.foot a,.foot button{color:inherit}.foot button{padding:12px 4px;border:0;background:none;font-size:12px;text-decoration:underline}
+.cons{margin:0;font-size:13px;color:var(--mut)}
+.empty .go{margin-top:20px}
+@media (prefers-reduced-motion:reduce){.inv,.rev h1,.rev .fresh,.rev .acts>*{animation:fade 200ms ease both}}

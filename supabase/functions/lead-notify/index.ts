@@ -21,6 +21,7 @@ import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, with
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
+import { dealAdminMail, dealBuyerMail, dealMail, dealPush } from '../_shared/deal-mail.mjs';
 import { stageEvent, statusPush } from '../_shared/status-push.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
@@ -205,6 +206,40 @@ async function sendTicket(admin: any, saleId: string) {
   return { mail: mail.status, push };
 }
 
+// ---------- TapTell Leads: Angebote per Mail zum Direktkauf (supabase/leadmarkt-mail.sql) ----------
+// Legt je Empfänger einen eigenen Link an. Antworten landen beim Admin, der das Angebot verschickt.
+async function sendDeals(admin: any, caller: any, body: any, replyTo: string) {
+  const { data: d, error } = await caller.rpc('deal_prepare', { p_offer: String(body.offer_id || ''), p_contacts: body.contacts ?? [], p_price: body.price, p_tax: body.tax, p_hours: body.hours });
+  if (error) return { error: error.message };
+  let sent = 0, failed = 0;
+  for (const [i, t] of (d.to as any[]).entries()) {
+    if (i) await sleep(550); // Resend erlaubt nur wenige Mails pro Sekunde
+    const { token, token_hash } = await randomToken();
+    const { error: e } = await admin.from('deal_invites').update({ token_hash }).eq('id', t.invite);
+    if (e) { failed++; continue; }
+    const m = dealMail({ offer: d.offer, to: t, place: REGION[String(d.offer.zip).slice(0, 2)] || '', origin: 'https://taptell.de', token });
+    const r: any = await sendMail([t.email], m.subject, { html: m.html }, replyTo);
+    await admin.from('deal_invites').update(r.status === 'ok' ? { sent_at: new Date().toISOString(), error: null } : { error: String(r.error || 'Versand fehlgeschlagen').slice(0, 300) }).eq('id', t.invite);
+    if (r.status === 'ok') sent++; else failed++;
+  }
+  return { sent, failed };
+}
+// Nach dem Kauf: Kontaktdaten an den Käufer, Rechnungsdaten an den Admin
+async function sendSold(admin: any, saleId: string) {
+  const { data: s, error } = await admin.rpc('deal_sale_json', { p_sale: saleId });
+  if (error) throw new Error(error.message);
+  if (!s || s.state === 'storniert') return { skipped: 'Kein Kauf' };
+  const { data: profs } = await admin.from('profiles').select('id, email').eq('role', 'admin');
+  const ids = (profs ?? []).map((p: any) => p.id), to = splitMails((profs ?? []).map((p: any) => p.email).join(',')), place = REGION[String(s.zip).slice(0, 2)] || '';
+  const b = dealBuyerMail({ sale: s, place, origin: 'https://taptell.de' }), a = dealAdminMail({ sale: s, place, origin: 'https://taptell.de' });
+  const buyer = await sendMail([s.buyer.email], b.subject, { html: b.html }, to[0]);
+  const mail = to.length ? await sendMail(to, a.subject, { html: a.html }, s.buyer.email) : { status: 'skipped' };
+  if (buyer.status !== 'ok') await admin.rpc('raise_alert', { p_key: 'deal-mail', p_title: 'Mail an einen Lead-Käufer nicht zugestellt', p_body: `${s.buyer.company} hat die Kontaktdaten auf der Seite gesehen, die Mail dazu kam aber nicht raus.` }).then(() => {}, () => {});
+  let push = await pushTo(admin, ids, () => dealPush(s));
+  if (!push.devices) push = await pushTo(admin, ids, () => dealPush(s), 'markt');
+  return { buyer: buyer.status, mail: mail.status, push };
+}
+
 // ---------- Ablauf ----------
 // Minuten bis zur Bestätigungsmail (0 = sofort, höchstens ein Tag)
 const confirmDelay = (a: Automation) => Math.min(1440, Math.max(0, Math.round(Number(a.confirm?.delay) || 0)));
@@ -295,10 +330,13 @@ async function leadToken(admin: any, config: any, lead: any, test: boolean) {
   if (test) return 'demo';
   return newToken(admin, { lead_id: lead.id });
 }
-async function newToken(admin: any, row: Record<string, unknown>) {
+async function randomToken() {
   const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
-  const token_hash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))));
+  return { token, token_hash: hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))) };
+}
+async function newToken(admin: any, row: Record<string, unknown>) {
+  const { token, token_hash } = await randomToken();
   const { error } = await admin.from('lead_links').insert({ token_hash, ...row });
   if (error) { console.error('Lead-Link nicht angelegt:', error.message); return ''; }
   return token;
@@ -459,6 +497,7 @@ Deno.serve(async (req) => {
       if (body.action === 'stage') return json({ ok: true, ...(await sendStage(admin)) });
       if (body.action === 'market') return json({ ok: true, ...(await pushMarket(admin, String(body.offer_id || ''))) });
       if (body.action === 'market-ticket') return json({ ok: true, ...(await sendTicket(admin, String(body.sale_id || ''))) });
+      if (body.action === 'deal-sold') return json({ ok: true, ...(await sendSold(admin, String(body.sale_id || ''))) });
       const { data: lead } = await admin.from('leads').select('*').eq('id', body.lead_id).single();
       if (!lead) return json({ error: 'Lead nicht gefunden' }, 404);
       // Haken für den Wächter (supabase/sicherheit.sql): fehlt er nach 10 Minuten, bekommt der Admin eine Meldung
@@ -490,6 +529,7 @@ Deno.serve(async (req) => {
     }
     const { data: me } = await admin.from('profiles').select('role, email').eq('id', user.id).single();
     if (me?.role !== 'admin') return json({ error: 'Keine Berechtigung' }, 403);
+    if (body.action === 'deal-send') return json(await sendDeals(admin, caller, body, me.email));
     // Monatsbericht als Testmail an die eigene Adresse
     if (body.action === 'report-test') {
       const { data: c } = await admin.from('clients').select('id, name').eq('id', body.client_id).maybeSingle();

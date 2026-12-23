@@ -13,6 +13,7 @@ function flowEdges(f){
       }
       if(b.type === 'button' && pr.action === 'page' && pr.target) out.push({to:idx(pr.target), label:'Button „'+(pr.label||'')+'“', kind:'btn', ref:{t:'btn', o:b}});
       if(b.type === 'button' && pr.action === 'submit' && pr.target) out.push({to:idx(pr.target), label:'Nach Absenden', kind:'btn', ref:{t:'btn', o:b}});
+      if(b.type === 'slides') (pr.items || []).forEach(function(x){ if(x && x.btn && x.goto) out.push({to:idx(x.goto), label:'Karte „'+(x.t || x.btn)+'“', kind:'if', ref:{t:'slide', o:x}}); });
       if(b.type === 'lottery'){ if(pr.winPage) out.push({to:idx(pr.winPage), label:'Bei Gewinn', kind:'if', ref:{t:'win', o:b}}); if(pr.losePage) out.push({to:idx(pr.losePage), label:'Bei Niete', kind:'if', ref:{t:'lose', o:b}}); if(pr.winPage && pr.losePage) coversAll = true; }
       if(b.type === 'rating' && (pr.routes||[]).length){
         var rmx = FP.rateMax(pr), cov = {};

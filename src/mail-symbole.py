@@ -13,6 +13,9 @@ def nah(x, y, a, b, c, d):
 
 def punkt(id, x, y):
     """0 = leer, 1 = Statusfarbe, 2 = weiß"""
+    if id == 'schloss': # Angebots-Mail: gefüllter Körper, Bügel als Strich
+        kx, ky = max(0, abs(x-8)-3.5), max(0, abs(y-10.3)-2.2)
+        return int(math.hypot(kx, ky) <= 1.3 or (y <= 7 and abs((math.hypot(x-8, y-5) if y < 5 else abs(x-8))-2.7) <= .75))
     dx, dy = x-8, y-8; r = math.hypot(dx, dy)
     if id in STRICH:
         return 0 if r > 7 else 2 if min(nah(x, y, *s) for s in STRICH[id]) <= .8 else 1
@@ -33,5 +36,6 @@ def png(id, hexf):
     teil = lambda t, b: struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t+b))
     return b'\x89PNG\r\n\x1a\n' + teil(b'IHDR', struct.pack('>IIBBBBB', N, N, 8, 6, 0, 0, 0)) + teil(b'IDAT', zlib.compress(roh, 9)) + teil(b'IEND', b'')
 
+(OUT/'lock.png').write_bytes(png('schloss', '16161a'))
 for id, farbe in FARBE.items():
     (OUT/f'st-{id}.png').write_bytes(png(id, DIM)); (OUT/f'st-{id}-an.png').write_bytes(png(id, farbe))

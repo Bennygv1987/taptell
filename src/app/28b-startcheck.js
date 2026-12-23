@@ -18,6 +18,8 @@ function scRatio(a, b){ var x = scLum(a), y = scLum(b); if(x == null || y == nul
 function scDefaults(b){
   var p = b.props || {}, d = T.DEF[b.type] && T.DEF[b.type](); if(!d) return false;
   if(b.type === 'heading' || b.type === 'text') return p.text === d.text || /^(Lorem ipsum|Beschreibe in zwei Sätzen)/.test(p.text || '');
+  if(b.type === 'slides') return (p.items || []).some(function(x){ return x.t === 'Neue Karte' || d.items.some(function(y){ return y.t === x.t && y.s === x.s; }); });
+  if(b.type === 'choice' && p.layout === 'swipe' && p.question === T.SWIPE.question) return true;
   if(b.type === 'choice') return p.question === d.question || (p.options || []).some(function(o){ return /^Option [A-Z]$/.test(o.label || ''); });
   if(b.type === 'list') return (p.items || []).join() === d.items.join();
   return false;
@@ -40,6 +42,8 @@ async function startCheck(f, onPage, step, alive){
       if(over) wide.push(i);
       Array.prototype.forEach.call(pg.querySelectorAll('.fp-btn'), function(x){ var c = getComputedStyle(x), k = c.backgroundImage === 'none' && scRatio(c.color, c.backgroundColor); if(k && k < 2.6 && faint.indexOf(i) < 0) faint.push(i); });
       Array.prototype.forEach.call(st.querySelectorAll('img'), function(x){ var u = x.getAttribute('src'); if(u && !/^data:/.test(u)) (imgs[u] = imgs[u] || []).push(i); });
+      /* Antwort-Karten und Wisch-Karten zeigen ihr Bild als Hintergrund */
+      Array.prototype.forEach.call(st.querySelectorAll('[style*="background-image"]'), function(x){ var bu = /url\(["']?([^"')]+)/.exec(x.style.backgroundImage || ''), u = bu && bu[1]; if(u && !/^data:/.test(u)) (imgs[u] = imgs[u] || []).push(i); });
       await wait(Math.max(60, Math.min(220, 1500 / shown.length)));
     }
   } finally { st.remove(); }
