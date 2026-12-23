@@ -751,6 +751,21 @@ footer{padding:56px 0 8px;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.btn.ring::before{animation:none}}
 @media (max-width:860px){.btn.ring{margin-left:auto;margin-right:0}.nav .btn.ring + .btn.dark{margin-left:0}}
 @media (max-width:520px){.btn.ring{display:none}.nav .btn.dark{margin-left:auto!important}}
+.nav .links .neu{white-space:nowrap}.nav .links sup{margin-left:6px;font:600 10.5px/1 var(--body);letter-spacing:0;vertical-align:1px;padding:3px 6px;border-radius:99px;color:#6a2fd6;background:#f0e9ff}
+.nav .links a{white-space:nowrap}
+@media (max-width:1120px){.nav .links a{padding-left:10px;padding-right:10px}.nav .wrap{gap:14px}}
+@media (max-width:1040px){.nav .btn.ring{display:none}}
+/* Teaser Immersive Funnels */
+.imt{padding:0 0 96px}
+.imt a{position:relative;display:grid;align-items:center;min-height:440px;border-radius:var(--r-xl);overflow:hidden;color:#fff;text-decoration:none;background:linear-gradient(#0a0f2b 0,#161d4a 45%,#252e63 80%,#222a55);transition:transform 160ms var(--ease-out)}
+.imt a:active{transform:scale(.99)}
+.imt img{position:absolute;right:0;bottom:0;height:100%;width:auto;max-width:none;transition:transform 900ms var(--ease-out)}
+.imt .tx{position:relative;max-width:440px;padding:56px}
+.imt .h2{text-wrap:balance}.imt p{margin:16px 0 26px;color:rgba(255,255,255,.82);font-size:17px;line-height:1.5}
+.imt .btn{pointer-events:none}
+@media (hover:hover) and (pointer:fine){.imt a:hover img{transform:scale(1.02)}}
+@media (max-width:860px){.imt{padding-bottom:72px}.imt a{display:block}.imt .tx{padding:28px 26px 32px}.imt img{position:static;display:block;height:auto;width:150%;margin:-6% 0 0 -46%}}
+@media (prefers-reduced-motion:reduce){.imt a,.imt img{transition:none}}
 /* =========================================================
    Branchenseiten taptell.de/fuer/<branche>
    Baut auf den Grundstilen der Startseite auf (Tokens, Buttons, Handy, Popup, Fußzeile)
@@ -1226,7 +1241,7 @@ footer{padding:56px 0 8px;overflow:hidden}
       </div>
       <div class="fcols">
         <nav class="br" aria-label="Branchen"><b>Branchen</b><!-- branchen:links --><a href="/fuer/autohaeuser">Autohäuser</a><a href="/fuer/campingplaetze">Campingplätze</a><a href="/fuer/einzelhandel">Einzelhandel</a><a href="/fuer/fahrschulen">Fahrschulen</a><a href="/fuer/fitnessstudios">Fitnessstudios</a><a href="/fuer/freizeitparks">Freizeitparks</a><a href="/fuer/friseure">Friseure</a><a href="/fuer/gastronomie">Gastronomie</a><a href="/fuer/handwerk">Handwerk</a><a href="/fuer/hotels">Hotels</a><a href="/fuer/immobilienmakler">Immobilienmakler</a><a href="/fuer/kfz-werkstaetten">Kfz-Werkstätten</a><a href="/fuer/kosmetikstudios">Kosmetikstudios</a><a href="/fuer/museen">Museen</a><a href="/fuer/physiotherapie">Physiotherapie</a><a href="/fuer/schwimmbaeder">Schwimmbäder &amp; Thermen</a><a href="/fuer/tierarztpraxen">Tierarztpraxen</a><a href="/fuer/wellness-spa">Wellness &amp; Spa</a><a href="/fuer/zahnarztpraxen">Zahnarztpraxen</a><a href="/fuer/zoos">Zoos</a><!-- /branchen:links --></nav>
-        <nav aria-label="Produkt"><b>Produkt</b><a href="/#vorteile">Vorteile</a><a href="/#funktionen">Funktionen</a><a href="/#dashboard">Dashboard</a><a href="/mitarbeiter-gewinnen">Social Recruiting</a><a href="/use-cases">Use Cases</a><a href="/case-studies">Case Studies</a><a href="/#faq">Fragen</a></nav>
+        <nav aria-label="Produkt"><b>Produkt</b><a href="/#vorteile">Vorteile</a><a href="/#funktionen">Funktionen</a><a href="/#dashboard">Dashboard</a><a href="/immersive-funnels">Immersive Funnels</a><a href="/mitarbeiter-gewinnen">Social Recruiting</a><a href="/use-cases">Use Cases</a><a href="/case-studies">Case Studies</a><a href="/#faq">Fragen</a></nav>
         <nav aria-label="Rechtliches"><b>Rechtliches</b><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav>
       </div>
     </div>

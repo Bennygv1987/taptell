@@ -276,3 +276,8 @@ print('landing/leads-kaufen.html erzeugt')
 import recruitingseite as _recruiting
 _recruiting.build()
 print('landing/mitarbeiter-gewinnen.html erzeugt')
+
+# ---- Verkaufsseite taptell.de/immersive-funnels (3D-Szene, Film beim Scrollen) ----
+import immersivseite as _immersiv
+_immersiv.build()
+print('landing/immersive-funnels.html erzeugt')

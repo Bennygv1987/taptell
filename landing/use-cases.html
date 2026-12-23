@@ -220,6 +220,10 @@ footer a{color:var(--mut);text-decoration:none}
   .js [data-r],.js .uchip{transform:none;filter:none}
   .js [data-r].in,.js .in .uchip{transition:opacity 400ms ease}
 }
+.nav .links .neu{white-space:nowrap}.nav .links sup{margin-left:6px;font:600 10.5px/1 var(--body);letter-spacing:0;vertical-align:1px;padding:3px 6px;border-radius:99px;color:#6a2fd6;background:#f0e9ff}
+.nav .links a{white-space:nowrap}
+@media (max-width:1120px){.nav .links a{padding-left:10px;padding-right:10px}.nav .wrap{gap:14px}}
+@media (max-width:1040px){.nav .btn.ring{display:none}}
 </style>
 </head>
 <body>
@@ -227,7 +231,7 @@ footer a{color:var(--mut);text-decoration:none}
   <div class="wrap">
     <a class="logo" href="/" aria-label="TapTell Startseite"><b>TAP</b>TELL</a>
     <nav class="links" aria-label="Hauptnavigation">
-      <a href="/#vorteile">Vorteile</a><a href="/use-cases" aria-current="page">Use Cases</a><a href="/case-studies">Case Studies</a><a href="/#faq">Fragen</a>
+      <a href="/#vorteile">Vorteile</a><a class="neu" href="/immersive-funnels">Immersive Funnels<sup>Neu</sup></a><a href="/use-cases" aria-current="page">Use Cases</a><a href="/case-studies">Case Studies</a><a href="/#faq">Fragen</a>
     </nav>
     <a class="btn ring" href="/sales">Sales kontaktieren</a>
     <a class="btn dark" href="/#demo-anfragen">Demo anfragen <svg class="mv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>

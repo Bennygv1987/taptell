@@ -112,7 +112,7 @@
   /* ----- Fester Button auf dem Handy: nach dem Hero, aber nicht über dem Abschluss ----- */
   var sticky = $('sticky'), heroOut = false, ctaIn = false;
   var setSticky = function(){ sticky.classList.toggle('on', heroOut && !ctaIn); };
-  new IntersectionObserver(function(en){ heroOut = !en[0].isIntersecting; setSticky(); }, {threshold:0}).observe(document.querySelector('.bh .ctas'));
+  new IntersectionObserver(function(en){ heroOut = !en[0].isIntersecting; setSticky(); }, {threshold:0}).observe(document.querySelector('[data-hero-cta], .bh .ctas'));
   new IntersectionObserver(function(en){ ctaIn = en[0].isIntersecting; setSticky(); }, {threshold:0}).observe($('abschluss'));
 
   /* ----- Fragen: aufklappen ----- */
