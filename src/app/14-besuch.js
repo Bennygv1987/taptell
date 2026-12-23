@@ -22,19 +22,19 @@ function leadVisitHtml(f, ls){
   ls.forEach(function(l){ var u = FP.uaInfo(l.userAgent), g = l.geo || {}, p = g.city || g.region || landName(g.country);
     if(u){ nd++; var o = u.os || u.dev; dv[o] = (dv[o] || 0) + 1; if(u.br) br[u.br] = (br[u.br] || 0) + 1; }
     if(p){ np++; pl[p] = (pl[p] || 0) + 1; } });
-  if(!nd && !np) return '';
+  if(!nd && !(np && estOk())) return '';
   var list = function(o, tot){ return Object.keys(o).sort(function(a, b){ return o[b] - o[a]; }).slice(0, 6).map(function(k){ var pc = Math.round(o[k] / tot * 100); return '<div class="mrow" title="'+fmtNum(o[k])+' von '+fmtNum(tot)+'"><span>'+esc(k)+'</span><div class="mbar"><i style="width:'+pc+'%"></i></div><b>'+pc+' %</b></div>'; }).join(''); };
   var none = '<p class="sub" style="margin:0">Noch keine Daten.</p>', geo = (f.settings || {}).geo;
   var card = function(t, s, b){ return '<div class="card"><div class="ch"><h3>'+t+'</h3><p>'+s+'</p></div><div class="cb">'+b+'</div></div>'; };
   return '<div class="insg">' + card('Geräte der Kontakte', fmtNum(nd)+' Kontakte', list(dv, nd) || none) + card('Browser & Apps', 'Darin wurde ausgefüllt', list(br, nd) || none)
-    + card('Orte der Kontakte', np ? 'Ungefähr · '+fmtNum(np)+' Kontakte' : 'Ungefährer Standort', list(pl, np) || '<p class="sub" style="margin:0">'+(geo ? 'Noch keine Daten. Gilt für neue Anfragen nach dem Veröffentlichen.' : 'Ausgeschaltet. Du findest den Schalter im Editor unter „Funnel“ → „Besucherdaten“.')+'</p>') + '</div>';
+    + (!estOk() ? '' : card('Orte der Kontakte', np ? 'Ungefähr · '+fmtNum(np)+' Kontakte' : 'Ungefährer Standort', list(pl, np) || '<p class="sub" style="margin:0">'+(geo ? 'Noch keine Daten. Gilt für neue Anfragen nach dem Veröffentlichen.' : 'Ausgeschaltet. Du findest den Schalter im Editor unter „Funnel“ → „Besucherdaten“.')+'</p>')) + '</div>';
 }
 function leadsCsv(){
   var ls = S.view === 'feedback' ? filteredFb() : filteredLeads(), keys = [];
   ls.forEach(function(l){ (l.fields||[]).forEach(function(f){ if(f.type !== 'signature' && keys.indexOf(f.label) < 0) keys.push(f.label); }); });
   var q = function(v){ v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
-  var head = ['Eingang','Funnel','Herkunft','Status','Grund','Zuständig','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät','Ort (ungefähr)','Dauer (Sek.)']);
-  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), stName(l), l.lostReason || '', (whoOf(l) || {}).n || '', l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l), leadPlace(l), l.durationSec||'']).map(q).join(';'); });
+  var head = ['Eingang','Funnel','Herkunft','Status','Grund','Zuständig','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät'].concat(estOk() ? ['Ort (ungefähr)'] : [], ['Dauer (Sek.)']));
+  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), stName(l), l.lostReason || '', (whoOf(l) || {}).n || '', l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l)].concat(estOk() ? [leadPlace(l)] : [], [l.durationSec||''])).map(q).join(';'); });
   return [head.map(q).join(';')].concat(rows).join('\n');
 }
 

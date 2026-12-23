@@ -77,7 +77,7 @@ function hvcHide(){ clearTimeout(HVC.t); HVC.id = null; var e = HVC.el; if(e){ H
 function hvcShow(tr, x){
   var l = db.leads.filter(function(y){ return y.id === tr.getAttribute('data-id'); })[0]; if(!l) return;
   hvcHide(); HVC.id = l.id;
-  var s = anyScore(l), loc = typeof leadLoc === 'function' ? leadLoc(l) : null, cs = tr.querySelector('.csum'), ans = cs && !cs.querySelector('.dim') ? esc(cs.textContent.trim()) : '';
+  var s = anyScore(l), loc = typeof locShow === 'function' ? locShow(l) : null, cs = tr.querySelector('.csum'), ans = cs && !cs.querySelector('.dim') ? esc(cs.textContent.trim()) : '';
   var el = document.createElement('div'); el.className = 'hvc'; el.setAttribute('role', 'tooltip');
   el.innerHTML = '<div class="hvh">'+leadAv(l)+'<div><b>'+leadNameH(l)+'</b><small>'+esc(l.funnelName || '')+'</small></div>'+(s ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '')+'</div>'
     + (ans ? '<p class="hva">'+ans+'</p>' : '')

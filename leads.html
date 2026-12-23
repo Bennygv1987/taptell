@@ -1385,6 +1385,7 @@ table.srct td:nth-child(5){min-width:160px}
 .hrs i{flex:1;background:var(--acc);opacity:.8;border-radius:2px 2px 0 0;min-height:2px}
 .hrl{display:flex;justify-content:space-between;margin-top:6px;font-size:var(--fs-11);color:var(--mut)}
 @media (max-width:1180px){.insg{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1181px){.insg:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{
   .side,.noprint,#afun,.toasts,.demo-note{display:none!important}
   .shell{display:block}

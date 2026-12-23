@@ -3605,7 +3605,7 @@ function openLead(id, swap){
   if(l.confirmedAt) det.splice(1, 0, ['Als gelesen markiert', fmtDT(l.confirmedAt)]);
   if(l.ab && f) Object.keys(l.ab).forEach(function(id){ var ap = f.pages.filter(function(p){ return p.ab && p.ab.id === id; })[0]; det.push(['A/B-Test', 'Version ' + String(l.ab[id]).toUpperCase() + (ap ? ' · ' + ap.name : '')]); });
   if(leadDev(l)) det.push(['Gerät', leadDev(l)]);
-  var loc = leadLoc(l); if(loc) det.push([loc.kind === 'est' ? 'Ort (geschätzt)' : 'Standort', loc.text, 'geo']);
+  var loc = locShow(l); if(loc) det.push([loc.kind === 'est' ? 'Ort (geschätzt)' : 'Standort', loc.text, 'geo']);
   if(l.durationSec) det.push(['Ausfülldauer', l.durationSec < 90 ? l.durationSec + ' Sek.' : Math.round(l.durationSec / 60) + ' Min.']);
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
   h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo'+(loc.kind === 'est' ? ' est' : '')+'"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span></button>'+(loc.kind === 'est' ? geoInfo() : '')+'</div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
@@ -3712,7 +3712,7 @@ function bwScore(l){
   /* Entfernung zum Betrieb, wenn ein Einzugsgebiet gesetzt ist */
   var gk = typeof leadLoc === 'function' ? LSX.geo[lsGeoKey(l)] : null, cf = f && f.clientId ? clientById(f.clientId) : null, rad = +(((cf && cf.data) || {}).radius || 0);
   if(typeof leadLoc === 'function') lsQueue(l, '');
-  if(rad > 0 && gk && gk.km != null){ n++; var km = gk.km, dm = gk.est ? 6 : 10, dp = km <= rad ? dm : km <= rad * 2 ? dm * (1 - .5 * (km - rad) / rad) : dm * .2;
+  if(rad > 0 && gk && gk.km != null && (!gk.est || GEO_EST_ALL)){ n++; var km = gk.km, dm = gk.est ? 6 : 10, dp = km <= rad ? dm : km <= rad * 2 ? dm * (1 - .5 * (km - rad) / rad) : dm * .2;
     add('Entfernung', dp, dm, fmtKm(km) + (km <= rad ? ', im Einzugsgebiet' : ', außerhalb von ' + rad + ' km') + (gk.est ? ' (geschätzt)' : '')); }
   var P = 0, M = 0; parts.forEach(function(x){ P += x.p; M += x.m; });
   var r = M ? P / M : 0, v = Math.round(100 * Math.log(1 + 2 * r) / Math.log(3));
@@ -3880,7 +3880,7 @@ function leadScore(l){
   if(sm) add('Stimmigkeit', sp, sm, sn.length ? sn.join(', ') : 'Angaben passen zusammen');
   /* Entfernung zum Kunden: nur mit Einzugsgebiet im Kunden */
   var cf = f && f.clientId ? clientById(f.clientId) : null, rad = +(((cf && cf.data) || {}).radius || 0);
-  if(rad > 0 && gk && gk.km != null){
+  if(rad > 0 && gk && gk.km != null && (!gk.est || GEO_EST_ALL)){
     n++;
     var km = gk.km, dm = gk.est ? 6 : 10, dp = km <= rad ? dm : km <= rad * 2 ? dm * (1 - .5 * (km - rad) / rad) : km <= rad * 4 ? dm * .5 * (1 - (km - rad * 2) / (rad * 2)) + dm * .15 : dm * .15;
     add('Entfernung', dp, dm, fmtKm(km) + (km <= rad ? ', im Einzugsgebiet' : ', außerhalb von ' + rad + ' km') + (gk.est ? ' (geschätzt)' : ''));
@@ -4206,7 +4206,7 @@ function dashTab(c){
     + tg('flame', !d.noFlame, 'Flamme und „NEU“ bei neuen Anfragen', 'Zeigt neue, noch nicht geöffnete Anfragen mit animierter Flamme.')
     + tg('cost', !!d.showCost, 'Kosten pro Anfrage und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was eine Anfrage oder eine Bewerbung gekostet hat. Du siehst es immer.')
     + '<div class="dsec">Anfragen-Score</div><div class="fld"><label>Einzugsgebiet</label><select class="inp" data-drad>'+[[0, 'Egal, Entfernung zählt nicht'], [15, 'bis 15 km'], [25, 'bis 25 km'], [50, 'bis 50 km'], [100, 'bis 100 km'], [200, 'bis 200 km'], [400, 'bis 400 km']].map(function(o){ return '<option value="'+o[0]+'"'+((+d.radius || 0) === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
-    + '<p class="hint" style="margin:-4px 0 8px">Anfragen innerhalb des Gebiets bekommen volle Punkte, weiter entfernte etwas weniger. Gemessen ab der Anschrift des Kunden, geschätzte Standorte zählen schwächer.'+(d.zip || d.city || c.zip || c.city ? '' : ' Dafür braucht der Kunde eine Anschrift mit PLZ oder Ort.')+'</p>'
+    + '<p class="hint" style="margin:-4px 0 8px">Anfragen innerhalb des Gebiets bekommen volle Punkte, weiter entfernte etwas weniger. Gemessen ab der Anschrift des Kunden, '+(GEO_EST_ALL ? 'geschätzte Standorte zählen schwächer.' : 'gezählt wird nur ein angegebener Ort.')+(d.zip || d.city || c.zip || c.city ? '' : ' Dafür braucht der Kunde eine Anschrift mit PLZ oder Ort.')+'</p>'
     + winTab(c)
     + '<div class="dsec">Darstellung</div><p class="hint" style="margin:0 0 10px">So sieht der Kunde sein Dashboard. Er kann es selbst unter „Meine Daten“ ändern.</p>' + fxPanel((c.data || {}).fx || {}, 'data-cfx')
     + '<div class="dsec">Profilbilder</div><p class="hint" style="margin:0 0 10px">So sehen der Kunde und seine Mails die Kontakte. Der Kunde kann es selbst unter „Meine Daten“ ändern.</p>' + avPicker(avStyleOf(c.id))
@@ -4266,19 +4266,19 @@ function leadVisitHtml(f, ls){
   ls.forEach(function(l){ var u = FP.uaInfo(l.userAgent), g = l.geo || {}, p = g.city || g.region || landName(g.country);
     if(u){ nd++; var o = u.os || u.dev; dv[o] = (dv[o] || 0) + 1; if(u.br) br[u.br] = (br[u.br] || 0) + 1; }
     if(p){ np++; pl[p] = (pl[p] || 0) + 1; } });
-  if(!nd && !np) return '';
+  if(!nd && !(np && estOk())) return '';
   var list = function(o, tot){ return Object.keys(o).sort(function(a, b){ return o[b] - o[a]; }).slice(0, 6).map(function(k){ var pc = Math.round(o[k] / tot * 100); return '<div class="mrow" title="'+fmtNum(o[k])+' von '+fmtNum(tot)+'"><span>'+esc(k)+'</span><div class="mbar"><i style="width:'+pc+'%"></i></div><b>'+pc+' %</b></div>'; }).join(''); };
   var none = '<p class="sub" style="margin:0">Noch keine Daten.</p>', geo = (f.settings || {}).geo;
   var card = function(t, s, b){ return '<div class="card"><div class="ch"><h3>'+t+'</h3><p>'+s+'</p></div><div class="cb">'+b+'</div></div>'; };
   return '<div class="insg">' + card('Geräte der Kontakte', fmtNum(nd)+' Kontakte', list(dv, nd) || none) + card('Browser & Apps', 'Darin wurde ausgefüllt', list(br, nd) || none)
-    + card('Orte der Kontakte', np ? 'Ungefähr · '+fmtNum(np)+' Kontakte' : 'Ungefährer Standort', list(pl, np) || '<p class="sub" style="margin:0">'+(geo ? 'Noch keine Daten. Gilt für neue Anfragen nach dem Veröffentlichen.' : 'Ausgeschaltet. Du findest den Schalter im Editor unter „Funnel“ → „Besucherdaten“.')+'</p>') + '</div>';
+    + (!estOk() ? '' : card('Orte der Kontakte', np ? 'Ungefähr · '+fmtNum(np)+' Kontakte' : 'Ungefährer Standort', list(pl, np) || '<p class="sub" style="margin:0">'+(geo ? 'Noch keine Daten. Gilt für neue Anfragen nach dem Veröffentlichen.' : 'Ausgeschaltet. Du findest den Schalter im Editor unter „Funnel“ → „Besucherdaten“.')+'</p>')) + '</div>';
 }
 function leadsCsv(){
   var ls = S.view === 'feedback' ? filteredFb() : filteredLeads(), keys = [];
   ls.forEach(function(l){ (l.fields||[]).forEach(function(f){ if(f.type !== 'signature' && keys.indexOf(f.label) < 0) keys.push(f.label); }); });
   var q = function(v){ v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
-  var head = ['Eingang','Funnel','Herkunft','Status','Grund','Zuständig','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät','Ort (ungefähr)','Dauer (Sek.)']);
-  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), stName(l), l.lostReason || '', (whoOf(l) || {}).n || '', l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l), leadPlace(l), l.durationSec||'']).map(q).join(';'); });
+  var head = ['Eingang','Funnel','Herkunft','Status','Grund','Zuständig','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät'].concat(estOk() ? ['Ort (ungefähr)'] : [], ['Dauer (Sek.)']));
+  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), stName(l), l.lostReason || '', (whoOf(l) || {}).n || '', l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l)].concat(estOk() ? [leadPlace(l)] : [], [l.durationSec||''])).map(q).join(';'); });
   return [head.map(q).join(';')].concat(rows).join('\n');
 }
 
@@ -4336,6 +4336,12 @@ function clientLoc(l){
 }
 function locCoords(x){ if(!x) return Promise.resolve(null); return geoPlz(x.plz).then(function(p){ return p || (x.ort ? geoOrt(x.ort) : null); }); }
 
+/* Geschätzter Ort: seit 23.12.2026 nur für den Admin, er hat Kunden irritiert. Wieder für alle zeigen: true (gilt auch für die Lead-Seite).
+   Solange er aus ist, zählt er auch nicht im Score, damit Kunde und Admin dieselbe Zahl sehen. */
+var GEO_EST_ALL = false;
+function estOk(){ return GEO_EST_ALL || isAdmin(); }
+function locShow(l){ var x = leadLoc(l); return x && x.kind === 'est' && !estOk() ? null : x; }
+
 var GEO_HINT = 'Der Ort ist nur geschätzt. Er zeigt oft einen Knotenpunkt des Internetanbieters, nicht den Wohnort. Vor allem im Mobilfunk kann er weit daneben liegen. Frag im Gespräch am besten kurz nach der PLZ.';
 function geoInfo(){ return '<span class="gio" tabindex="0" role="note" aria-label="'+esc(GEO_HINT)+'">'+I('info', 13)+'<span class="giot" aria-hidden="true">'+esc(GEO_HINT)+'</span></span>'; }
 
@@ -4370,7 +4376,7 @@ function geoMapSvg(A, B, est, K, nA, nB){
 function fmtKm(km){ return km < 1 ? 'unter 1 km' : km < 10 ? 'ca. ' + km.toFixed(1).replace('.', ',') + ' km' : 'ca. ' + Math.round(km) + ' km'; }
 
 function openGeo(l){
-  var L = leadLoc(l); if(!L) return;
+  var L = locShow(l); if(!L) return;
   var C = clientLoc(l), est = L.kind === 'est';
   var row = function(cls, ic, lb, val, tag){ return '<div class="gr '+cls+'"><span class="gri">'+ic+'</span><div><small>'+lb+'</small><b>'+esc(val)+'</b></div>'+(tag || '')+'</div>'; };
   var body = '<div class="gwrap"><div class="gcard is-load"><div class="gload"><span></span>Karte wird geladen …</div></div>'
@@ -5026,7 +5032,7 @@ function hvcHide(){ clearTimeout(HVC.t); HVC.id = null; var e = HVC.el; if(e){ H
 function hvcShow(tr, x){
   var l = db.leads.filter(function(y){ return y.id === tr.getAttribute('data-id'); })[0]; if(!l) return;
   hvcHide(); HVC.id = l.id;
-  var s = anyScore(l), loc = typeof leadLoc === 'function' ? leadLoc(l) : null, cs = tr.querySelector('.csum'), ans = cs && !cs.querySelector('.dim') ? esc(cs.textContent.trim()) : '';
+  var s = anyScore(l), loc = typeof locShow === 'function' ? locShow(l) : null, cs = tr.querySelector('.csum'), ans = cs && !cs.querySelector('.dim') ? esc(cs.textContent.trim()) : '';
   var el = document.createElement('div'); el.className = 'hvc'; el.setAttribute('role', 'tooltip');
   el.innerHTML = '<div class="hvh">'+leadAv(l)+'<div><b>'+leadNameH(l)+'</b><small>'+esc(l.funnelName || '')+'</small></div>'+(s ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '')+'</div>'
     + (ans ? '<p class="hva">'+ans+'</p>' : '')

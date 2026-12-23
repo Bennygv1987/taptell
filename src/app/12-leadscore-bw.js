@@ -48,7 +48,7 @@ function bwScore(l){
   /* Entfernung zum Betrieb, wenn ein Einzugsgebiet gesetzt ist */
   var gk = typeof leadLoc === 'function' ? LSX.geo[lsGeoKey(l)] : null, cf = f && f.clientId ? clientById(f.clientId) : null, rad = +(((cf && cf.data) || {}).radius || 0);
   if(typeof leadLoc === 'function') lsQueue(l, '');
-  if(rad > 0 && gk && gk.km != null){ n++; var km = gk.km, dm = gk.est ? 6 : 10, dp = km <= rad ? dm : km <= rad * 2 ? dm * (1 - .5 * (km - rad) / rad) : dm * .2;
+  if(rad > 0 && gk && gk.km != null && (!gk.est || GEO_EST_ALL)){ n++; var km = gk.km, dm = gk.est ? 6 : 10, dp = km <= rad ? dm : km <= rad * 2 ? dm * (1 - .5 * (km - rad) / rad) : dm * .2;
     add('Entfernung', dp, dm, fmtKm(km) + (km <= rad ? ', im Einzugsgebiet' : ', außerhalb von ' + rad + ' km') + (gk.est ? ' (geschätzt)' : '')); }
   var P = 0, M = 0; parts.forEach(function(x){ P += x.p; M += x.m; });
   var r = M ? P / M : 0, v = Math.round(100 * Math.log(1 + 2 * r) / Math.log(3));

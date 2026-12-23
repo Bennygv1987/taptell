@@ -52,6 +52,12 @@ function clientLoc(l){
 }
 function locCoords(x){ if(!x) return Promise.resolve(null); return geoPlz(x.plz).then(function(p){ return p || (x.ort ? geoOrt(x.ort) : null); }); }
 
+/* Geschätzter Ort: seit 23.12.2026 nur für den Admin, er hat Kunden irritiert. Wieder für alle zeigen: true (gilt auch für die Lead-Seite).
+   Solange er aus ist, zählt er auch nicht im Score, damit Kunde und Admin dieselbe Zahl sehen. */
+var GEO_EST_ALL = false;
+function estOk(){ return GEO_EST_ALL || isAdmin(); }
+function locShow(l){ var x = leadLoc(l); return x && x.kind === 'est' && !estOk() ? null : x; }
+
 var GEO_HINT = 'Der Ort ist nur geschätzt. Er zeigt oft einen Knotenpunkt des Internetanbieters, nicht den Wohnort. Vor allem im Mobilfunk kann er weit daneben liegen. Frag im Gespräch am besten kurz nach der PLZ.';
 function geoInfo(){ return '<span class="gio" tabindex="0" role="note" aria-label="'+esc(GEO_HINT)+'">'+I('info', 13)+'<span class="giot" aria-hidden="true">'+esc(GEO_HINT)+'</span></span>'; }
 
@@ -86,7 +92,7 @@ function geoMapSvg(A, B, est, K, nA, nB){
 function fmtKm(km){ return km < 1 ? 'unter 1 km' : km < 10 ? 'ca. ' + km.toFixed(1).replace('.', ',') + ' km' : 'ca. ' + Math.round(km) + ' km'; }
 
 function openGeo(l){
-  var L = leadLoc(l); if(!L) return;
+  var L = locShow(l); if(!L) return;
   var C = clientLoc(l), est = L.kind === 'est';
   var row = function(cls, ic, lb, val, tag){ return '<div class="gr '+cls+'"><span class="gri">'+ic+'</span><div><small>'+lb+'</small><b>'+esc(val)+'</b></div>'+(tag || '')+'</div>'; };
   var body = '<div class="gwrap"><div class="gcard is-load"><div class="gload"><span></span>Karte wird geladen …</div></div>'

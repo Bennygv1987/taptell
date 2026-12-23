@@ -18,7 +18,7 @@ var lum = function(h){ var n = [1, 3, 5].map(function(i){ var v = parseInt(h.sub
 
 /*%%AVATAR%%*/
 /*%%UA%%*/
-/* GEO_HINT: derselbe Hinweis wie im Dashboard, setzt der Build aus 14-standort.js ein */
+/* GEO_EST_ALL und GEO_HINT setzt der Build aus 14-standort.js ein; geschätzter Ort nur mit Admin-Link (.a) */
 /*%%GEOHINT%%*/
 /* Details und Zeit pro Seite wie im Dashboard (14-besuch.js); die Datenbank liefert sie schon ausgewertet (lead_link_details) */
 var full = function(t){ return new Date(t).toLocaleString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}); };
@@ -30,7 +30,7 @@ function moreHtml(){
   var d = L.details || {}, det = [['Eingang', full(L.created_at)], ['Herkunft', d.origin || 'Direkt']];
   (d.ab || []).forEach(function(x){ det.push(['A/B-Test', 'Version ' + x.v + (x.page ? ' · ' + x.page : '')]); });
   if(device(d.ua)) det.push(['Gerät', device(d.ua)]);
-  if(place(d.geo)) det.push(['Ort (geschätzt)', place(d.geo), 1]);
+  if((GEO_EST_ALL || AUTO === 'a') && place(d.geo)) det.push(['Ort (geschätzt)', place(d.geo), 1]);
   if(d.duration) det.push(['Ausfülldauer', d.duration < 90 ? d.duration + ' Sek.' : Math.round(d.duration / 60) + ' Min.']);
   var ts = d.times || [], mx = Math.max.apply(null, ts.map(function(x){ return +x.s || 0; }).concat([1]));
   return '<article class="card more in"><section><h2>Details</h2><div class="det">' + det.map(function(x){ return '<div' + (x[2] ? ' class="geo"' : '') + '><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b>' + (x[2] ? '<button type="button" class="tipb" aria-label="Hinweis zum Standort" aria-expanded="false" aria-describedby="gtip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 11.500v4.500M12 8v.010"/></svg></button><em class="tip" id="gtip" role="tooltip">' + esc(GEO_HINT) + '</em>' : '') + '</div>'; }).join('') + '</div></section>'

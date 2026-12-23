@@ -153,7 +153,7 @@ function leadScore(l){
   if(sm) add('Stimmigkeit', sp, sm, sn.length ? sn.join(', ') : 'Angaben passen zusammen');
   /* Entfernung zum Kunden: nur mit Einzugsgebiet im Kunden */
   var cf = f && f.clientId ? clientById(f.clientId) : null, rad = +(((cf && cf.data) || {}).radius || 0);
-  if(rad > 0 && gk && gk.km != null){
+  if(rad > 0 && gk && gk.km != null && (!gk.est || GEO_EST_ALL)){
     n++;
     var km = gk.km, dm = gk.est ? 6 : 10, dp = km <= rad ? dm : km <= rad * 2 ? dm * (1 - .5 * (km - rad) / rad) : km <= rad * 4 ? dm * .5 * (1 - (km - rad * 2) / (rad * 2)) + dm * .15 : dm * .15;
     add('Entfernung', dp, dm, fmtKm(km) + (km <= rad ? ', im Einzugsgebiet' : ', außerhalb von ' + rad + ' km') + (gk.est ? ' (geschätzt)' : ''));
