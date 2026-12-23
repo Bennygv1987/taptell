@@ -108,7 +108,7 @@ function viewPortal(){
   var lf = fs.filter(function(f){ return !isFbF(f); }), nFb = ls.filter(isFb).length, cf = lf.length ? lf : fs; if(lf.length) ls = ls.filter(notFb);
   var views = 0, cv = 0, comp = 0; fs.forEach(function(f){ views += f.stats.views || 0; }); cf.forEach(function(f){ cv += f.stats.views || 0; comp += f.stats.completes || 0; });
   var week = ls.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
-  var h = '<div class="page v3 portal"><div class="ph"><div><h1>Hallo'+(S.user && S.user.name && !S.as ? ', '+esc(S.user.name.split(' ')[0]) : '')+'</h1><p>Deine Funnels, Anfragen und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
+  var h = '<div class="page v3 portal"><div class="ph"><div><h1>Hallo'+(S.user && S.user.name && !S.as ? ', '+esc(S.user.name.split(' ')[0]) : '')+waveHtml()+'</h1><p>Deine Funnels, Anfragen und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
   h += kpiRow([kpi('Aktive Funnels', fs.filter(function(f){ return f.status==='live'; }).length + ' / ' + fs.length, 'freigeschaltet', 'funnel'), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye'), kpi(lf.length || !fs.length ? 'Anfragen' : 'Feedbacks', fmtNum(ls.length), '<b>+'+week+'</b> in den letzten 7 Tagen'+(lf.length && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox'), kpi('Ø Conversion', (cv ? comp/cv*100 : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent')]);
   if(!fs.length) return h + '<div class="empty">Für dich wurden noch keine Funnels freigeschaltet.</div></div>';
   h += '<div class="grid">';
@@ -148,9 +148,10 @@ function clientModal(id, tab){
   var body = function(){
     var fs = db.funnels.filter(function(f){ return f.clientId === c.id; }), free = db.funnels.filter(function(f){ return !f.clientId; });
     var us = (db.users||[]).filter(function(u){ return u.clientId === c.id; });
-    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels & Freigabe</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Team ('+(us.length + teamOf(c).length)+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='dash'?'on':'')+'" data-ct="dash">Dashboard</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button><button class="'+(tab==='follow'?'on':'')+'" data-ct="follow">Nachfassen</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
+    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Team ('+(us.length + teamOf(c).length)+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='dash'?'on':'')+'" data-ct="dash">Dashboard</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button><button class="'+(tab==='follow'?'on':'')+'" data-ct="follow">Nachfassen</button><button class="'+(tab==='offer'?'on':'')+'" data-ct="offer">Angebote</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
     if(tab === 'report') return t + reportTab(c);
     if(tab === 'follow') return t + followTab(c);
+    if(tab === 'offer') return t + offerTab(c);
     if(tab === 'market') return t + mkTab();
     if(tab === 'dash') return t + dashTab(c);
     if(tab === 'funnels'){
@@ -180,6 +181,8 @@ function clientModal(id, tab){
     onClose:function(){ if(S.view === 'customers') render(); },
     onOpen:function(el, close){
       var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); if(tab === 'follow') followPaint(el, followClient(c)); tabShow(el); if(tab === 'market') mkTabMount(el, c); };
+      winWire(el, c);
+      offerWire(el, c, function(){ re(); });
       teamWire(el, c, function(){ var tt = el.querySelector('[data-ct="users"]'); if(tt) tt.textContent = 'Team (' + ((db.users || []).filter(function(u){ return u.clientId === c.id; }).length + teamOf(c).length) + ')'; });
       stagesWire(el, function(){ return c.data = c.data || {}; }, function(){ save(); re(); });
       followWire(el, function(){ return followClient(c, true); }, save, re, {client_id:c.id});
@@ -219,7 +222,7 @@ function clientModal(id, tab){
       el.addEventListener('input', function(e){ var x = e.target; if(x.hasAttribute('data-rep-to')) reportSet(c, 'to', x.value.trim()); else if(x.hasAttribute('data-cf')){ c[x.getAttribute('data-cf')] = x.value; save(); } else if(x.hasAttribute('data-cd')){ c.data = c.data || {}; c.data[x.getAttribute('data-cd')] = x.value; save(); } });
     }});
 }
-var INDUSTRIES = ['Schreinerei & Tischlerei','Bau & Ausbau','Garten- & Landschaftsbau','Solar & Energie','Sanitär, Heizung, Klima','Elektro','Möbel & Einrichtung','Immobilien','Gastronomie','Hotellerie','Freizeit & Tourismus','Einzelhandel','Gesundheit & Pflege','Beauty & Wellness','Fitness & Sport','Automobil','Dienstleistung','Agentur','Sonstige'];
+var INDUSTRIES = ['Schreinerei & Tischlerei','Bau & Ausbau','Garten- & Landschaftsbau','Solar & Energie','Sanitär, Heizung, Klima','Elektro','Möbel & Einrichtung','Immobilien','Gastronomie','Hotellerie','Freizeit & Tourismus','Events & Verleih','Einzelhandel','Gesundheit & Pflege','Beauty & Wellness','Fitness & Sport','Automobil','Dienstleistung','Agentur','Sonstige'];
 var PLANS = ['Starter','Business','Premium','Individuell'];
 function newClient(){
   modal({title:'Neuer Kunde', sub:'Die übrigen Stammdaten kannst du danach ergänzen.', body:'<div class="fld"><label>Firmenname</label><input class="inp" id="ncn" placeholder="Holz Gehlen GmbH" autofocus></div><div class="fld"><label>Branche</label><select class="inp" id="nci"><option value="">Bitte wählen</option>'+INDUSTRIES.map(function(x){ return '<option>'+x+'</option>'; }).join('')+'</select></div><div class="fld"><label>E-Mail (optional)</label><input class="inp" id="ncm" type="email" placeholder="info@kunde.de"></div>',

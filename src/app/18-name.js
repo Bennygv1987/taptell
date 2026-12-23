@@ -28,7 +28,7 @@ function nameBind(d, l){
   var put = function(v){
     if(setName(l, v)){
       save(); S.ldDirty = true;
-      var av = d.querySelector('.ldhero .avc'); if(av) av.outerHTML = leadAv(l);
+      var av = d.querySelector('.ldhero .avw') || d.querySelector('.ldhero .avc'); if(av) av.outerHTML = leadAv(l);
       var sx = d.querySelector('.sxp'); if(sx){ sx.outerHTML = sexPick(l); sexBind(d, l); }
       d.setAttribute('aria-label', 'Eingang von '+leadName(l));
     }

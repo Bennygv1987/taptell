@@ -77,10 +77,10 @@ var LIB = [
   {id:'video', type:'video', n:'Video', ic:'video', g:'Inhalt'},
   {id:'lottie', type:'lottie', n:'Animation', ic:'sparkles', g:'Inhalt'},
   {id:'arrow', type:'arrow', n:'Hinweis-Pfeil', ic:'arrowHint', g:'Inhalt'},
-  {id:'badge', type:'badge', n:'Badge', ic:'badge', g:'Inhalt'},
+  {id:'badge', type:'badge', n:'Kleines Label', k:'badge', ic:'badge', g:'Inhalt'},
   {id:'list', type:'list', n:'Liste', ic:'list', g:'Inhalt'},
   {id:'choice', type:'choice', n:'Auswahl', ic:'choice', g:'Fragen'},
-  {id:'multi', type:'choice', n:'Mehrfach', ic:'checks', g:'Fragen', over:{question:'Was trifft zu? (Mehrfachauswahl)', multi:true, autoNext:false}},
+  {id:'multi', type:'choice', n:'Mehrfach-Auswahl', ic:'checks', g:'Fragen', over:{question:'Was trifft zu? (Mehrfachauswahl)', multi:true, autoNext:false}},
   {id:'cards', type:'choice', n:'Kacheln', ic:'grid', g:'Fragen', over:{layout:'grid'}},
   {id:'imgchoice', type:'choice', n:'Bildauswahl', ic:'images', g:'Fragen', over:{layout:'image'}},
   {id:'input', type:'input', n:'Textfeld', ic:'cursor', g:'Fragen'},
@@ -93,7 +93,7 @@ var LIB = [
   {id:'smiley', type:'rating', n:'Smiley-Skala', ic:'star', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'emoji', max:5, key:'zufriedenheit', autoNext:true, align:'center', minLabel:'nicht so gut', maxLabel:'mega zufrieden'}},
   {id:'smslider', type:'rating', n:'Smiley-Slider', ic:'sliders', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'slider', max:10, key:'zufriedenheit', align:'center', minLabel:'gar nicht', maxLabel:'total'}},
   {id:'smpill', type:'rating', n:'Smiley-Pille', ic:'sliders', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'pill', max:5, key:'zufriedenheit', align:'center'}},
-  {id:'nps', type:'rating', n:'NPS-Skala', ic:'gauge', g:'Fragen', over:{label:'Wie wahrscheinlich empfiehlst du uns weiter?', style:'nps', key:'nps', align:'left'}},
+  {id:'nps', type:'rating', n:'Empfehlung 0 bis 10', k:'nps skala', ic:'gauge', g:'Fragen', over:{label:'Wie wahrscheinlich empfiehlst du uns weiter?', style:'nps', key:'nps', align:'left'}},
   {id:'calendar', type:'calendar', n:'Terminwahl', ic:'calendar', g:'Fragen'},
   {id:'upload', type:'upload', n:'Datei-Upload', ic:'upload', g:'Fragen'},
   {id:'signature', type:'signature', n:'Unterschrift', ic:'pen', g:'Fragen'},
@@ -108,17 +108,17 @@ var LIB = [
   {id:'seals', type:'seals', n:'Garantien & Siegel', ic:'shield', g:'Vertrauen'},
   {id:'person', type:'person', n:'Ansprechpartner', ic:'user', g:'Vertrauen'},
   {id:'facts', type:'facts', n:'Zahlen & Fakten', ic:'gauge', g:'Vertrauen'},
-  {id:'trust', type:'trust', n:'Trust-Badges', ic:'shield', g:'Vertrauen'},
+  {id:'trust', type:'trust', n:'Vertrauens-Zeile', k:'trust badges', ic:'shield', g:'Vertrauen'},
   {id:'reviews', type:'reviews', n:'Bewertungs-Abzeichen', ic:'star', g:'Vertrauen'},
-  {id:'avatars', type:'avatars', n:'Kundenstapel', ic:'users', g:'Vertrauen'},
+  {id:'avatars', type:'avatars', n:'Kundenbilder', k:'stapel avatare', ic:'users', g:'Vertrauen'},
   {id:'logos', type:'logos', n:'Logo-Leiste', ic:'layers', g:'Vertrauen'},
-  {id:'recap', type:'recap', n:'Auswahl-Karte', ic:'receipt', g:'Aktion & Preis'},
+  {id:'recap', type:'recap', n:'Auswahl im Überblick', k:'auswahl-karte recap', ic:'receipt', g:'Aktion & Preis'},
   {id:'steps', type:'steps', n:'Zeitleiste', ic:'list', g:'Aktion & Preis'},
   {id:'loader', type:'loader', n:'Lade-Animation', ic:'refresh', g:'Aktion & Preis'},
   {id:'faces', type:'rating', n:'Smileys flach', ic:'star', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'faces', max:5, key:'zufriedenheit', autoNext:true, align:'center'}},
-  {id:'faq', type:'faq', n:'FAQ', ic:'help', g:'Vertrauen'},
+  {id:'faq', type:'faq', n:'Häufige Fragen', k:'faq', ic:'help', g:'Vertrauen'},
   {id:'countdown', type:'countdown', n:'Countdown', ic:'clock', g:'Vertrauen'},
-  {id:'lottery', type:'lottery', n:'Glückslos', ic:'gift', g:'Vertrauen'},
+  {id:'lottery', type:'lottery', n:'Gewinnspiel', k:'glückslos los', ic:'gift', g:'Vertrauen'},
   {id:'coupon', type:'coupon', n:'Gutschein', ic:'receipt', g:'Vertrauen'},
   {id:'box', type:'box', n:'Box', ic:'boxi', g:'Layout'},
   {id:'social', type:'social', n:'Social Media', ic:'share2', g:'Inhalt'},
@@ -140,6 +140,23 @@ var SECTIONS = [
   {id:'s-thanks-trust', n:'Danke mit Vertrauen', ic:'shield', make:function(){ return [B('heading',{text:'Danke, deine Anfrage ist da!', align:'center'}), B('text',{text:'So geht es jetzt weiter:', align:'center'}), B('steps',{title:''}), B('person',{}), B('voices',{}), B('reviews',{logo:'google', rcMode:'none', count:'', score:5})]; }},
   {id:'s-loader', n:'Ladeseite', ic:'refresh', make:function(){ return [B('loader',{}), B('heading',{text:'Einen Moment …', level:2, align:'center', mb:6}), B('text',{text:'Der beste Preis wird gerade für dich gesucht.', align:'center'})]; }},
   {id:'s-book', n:'Terminbuchung', ic:'calendar', make:function(){ return [B('heading',{text:'Wann passt es dir am besten?', level:2}), B('calendar',{}), B('button',{label:'Termin auswählen'})]; }}
+];
+
+/* Fertige Abschnitte: mehrere Elemente auf einmal in die offene Seite. w = kleine Skizze im Editor
+   (i Bild, h Überschrift, t Text, l Zeile mit Punkt, b Button, c Karte, k Kacheln, p Person, q Frage, s Sterne) */
+var PARTS = [
+  {id:'a-offer', n:'Angebot mit Bild', w:'ihtb', make:function(){ return [B('image',{src:'', ratio:'16:10', radius:16, mb:18}), B('heading',{text:'Das bekommst du bei uns', level:2, mb:8}), B('text',{text:'Beschreibe in zwei Sätzen, was dein Angebot besonders macht.', mb:18}), B('button',{label:'Jetzt anfragen', sub:'Kostenlos & unverbindlich'})]; }},
+  {id:'a-benefits', n:'Deine Vorteile', w:'hlll', make:function(){ return [B('heading',{text:'Darum lohnt es sich', level:2, mb:14}), B('list',{items:['Alles aus einer Hand','Fester Ansprechpartner','Klares Angebot ohne versteckte Kosten'], icon:'check'})]; }},
+  {id:'a-steps', n:'So läuft es ab', w:'hcl', make:function(){ return [B('heading',{text:'In drei Schritten zum Ergebnis', level:2, mb:14}), B('steps',{title:'', items:['Anfrage senden | Dauert eine Minute','Wir melden uns | Innerhalb von 24 Stunden','Es geht los | Zum Wunschtermin']})]; }},
+  {id:'a-proof', n:'Kundenstimmen', w:'hsc', make:function(){ return [B('voices',{}), B('reviews',{logo:'google', rcMode:'none', count:'', score:5})]; }},
+  {id:'a-numbers', n:'Zahlen und Garantien', w:'kk', make:function(){ return [B('facts',{}), B('seals',{})]; }},
+  {id:'a-compare', n:'Vorher und Nachher', w:'hit', make:function(){ return [B('heading',{text:'Der Unterschied', level:2, mb:14}), B('compare',{}), B('text',{text:'Zieh den Regler, um beide Stände zu vergleichen.', align:'center'})]; }},
+  {id:'a-person', n:'Dein Ansprechpartner', w:'hpt', make:function(){ return [B('heading',{text:'Wir sind für dich da', level:2, mb:14}), B('person',{})]; }},
+  {id:'a-faq', n:'Häufige Fragen', w:'hqqq', make:function(){ return [B('heading',{text:'Häufige Fragen', level:2, mb:14}), B('faq',{})]; }},
+  {id:'a-price', n:'Preis und Auswahl', w:'hcb', make:function(){ return [B('heading',{text:'Dein Preis auf einen Blick', level:2, mb:14}), B('summary',{}), B('button',{label:'Angebot anfordern'})]; }},
+  {id:'a-job', n:'Stelle im Überblick', w:'hlllb', make:function(){ return [B('heading',{text:'Das erwartet dich', level:2, mb:14}), B('list',{items:['Unbefristet, Vollzeit oder Teilzeit','Start sofort oder nach Absprache','Bewerben ohne Anschreiben und Lebenslauf'], icon:'check'}), B('button',{label:'Jetzt bewerben', sub:'Dauert nur eine Minute'})]; }},
+  {id:'a-event', n:'Datum und Ort', w:'hqqb', make:function(){ return [B('heading',{text:'Wann und wo?', level:2, mb:14}), B('input',{label:'Datum der Veranstaltung', placeholder:'', inputType:'date', key:'datum'}), B('input',{label:'Postleitzahl', placeholder:'12345', inputType:'number', key:'plz'}), B('button',{label:'Weiter'})]; }},
+  {id:'a-cta', n:'Abschluss mit Button', w:'chb', make:function(){ var x = [B('heading',{text:'Bereit loszulegen?', level:2, align:'center', mb:6}), B('text',{text:'Schick uns deine Anfrage. Wir melden uns persönlich.', align:'center', mb:16}), B('button',{label:'Jetzt starten'})]; return [B('box',{count:3})].concat(x); }}
 ];
 
 /* ---------- templates ---------- */
@@ -1405,5 +1422,5 @@ function newFunnelFrom(d, tplId, overrides){
   return Object.assign({id:uid()+uid().slice(0,4), name:d.name, template:tplId, status:'draft', createdAt:now, updatedAt:now, theme:th, settings:Object.assign({currency:'EUR', basePrice:0, baseLabel:'Grundpreis', webhook:'', redirect:'', pixel:''}, d.settings||{}), pages:d.pages, stats:{views:0, starts:0, completes:0, pages:{}, daily:{}}}, overrides||{});
 }
 
-window.FS_T = {uid:uid, clone:clone, THEMES:THEMES, THEME_BASE:THEME_BASE, theme:theme, DEF:DEF, LIB:LIB, SECTIONS:SECTIONS, B:B, P:P, O:O, fromLib:fromLib, TEMPLATES:TEMPLATES, CATS:CATS, newFunnel:newFunnel, newFunnelFrom:newFunnelFrom, art:art, liftCss:liftCss, fromSpec:function(s){ return centerPages(fromSpec(s)); }, centerPages:centerPages, IMG:IMG, SPECS:SPECS, aiFallback:aiFallback};
+window.FS_T = {uid:uid, clone:clone, THEMES:THEMES, THEME_BASE:THEME_BASE, theme:theme, DEF:DEF, LIB:LIB, SECTIONS:SECTIONS, PARTS:PARTS, B:B, P:P, O:O, fromLib:fromLib, TEMPLATES:TEMPLATES, CATS:CATS, newFunnel:newFunnel, newFunnelFrom:newFunnelFrom, art:art, liftCss:liftCss, fromSpec:function(s){ return centerPages(fromSpec(s)); }, centerPages:centerPages, IMG:IMG, SPECS:SPECS, aiFallback:aiFallback};
 })();

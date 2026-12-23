@@ -118,7 +118,7 @@ def build():
         faqs = ''.join(faq_item(f['q'], f['a']) for f in b['faq'] + [
             {'q': 'Muss ich selbst etwas bauen oder einrichten?', 'a': f'Nein. Wir bauen Funnel, QR-Codes und Dashboard für {b["deinen"]} und richten alles ein. Du bekommst einen fertigen Zugang und kannst sofort starten.'},
             {'q': f'Brauchen meine {b["kunden"]} eine App?', 'a': 'Nein. Der Funnel öffnet sich direkt im Browser. Einfach den QR-Code mit der Handykamera scannen, ohne Download und ohne Anmeldung.'},
-            {'q': 'Ist das DSGVO-konform?', 'a': 'TapTell ist für den europäischen Markt gebaut: Die Daten liegen auf Servern in der EU, Einwilligungen werden pro Rückmeldung gespeichert und die Funnels setzen kein Cookie-Tracking ein.'},
+            {'q': 'Ist das DSGVO-konform?', 'a': 'TapTell ist für den europäischen Markt gebaut: Die Daten liegen auf Servern in der EU, Einwilligungen werden pro Rückmeldung gespeichert. Tracking für Werbeanzeigen ist standardmäßig aus. Brauchst du es, fragt der Funnel deine Besucher vorher um Erlaubnis.'},
             {'q': 'Was kostet das?', 'a': 'Das hängt davon ab, wie viele Standorte, Bereiche und Funnels du brauchst. Im kostenlosen Erstgespräch bekommst du ein festes Angebot.'},
         ])
         examples = ''.join(

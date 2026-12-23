@@ -4,21 +4,21 @@ function funnelChecks(f){
   var pname = function(i){ return (i+1)+' · '+f.pages[i].name; };
   var broken = [];
   flowEdges(f).forEach(function(es, i){ es.forEach(function(e){ if(e.to < 0 && broken.indexOf(i) < 0) broken.push(i); }); });
-  if(broken.length) out.push({lvl:'err', t:'Sprungziel fehlt', d:'Eine Weiterleitung zeigt auf eine gelöschte Seite: '+broken.map(pname).join(', ')+'.', page:broken[0]});
+  if(broken.length) out.push({lvl:'err', g:'flow', t:'Sprungziel fehlt', d:'Eine Weiterleitung zeigt auf eine gelöschte Seite: '+broken.map(pname).join(', ')+'.', page:broken[0]});
   var reach = flowReach(f), un = f.pages.map(function(p, i){ return i; }).filter(function(i){ return !reach[i]; });
-  if(un.length) out.push({lvl:'warn', t:'Nicht erreichbare Seiten', d:un.map(pname).join(', ')+' – keine Antwort oder Weiterleitung führt dorthin.', page:un[0]});
+  if(un.length) out.push({lvl:'warn', g:'flow', t:'Nicht erreichbare Seiten', d:un.map(pname).join(', ')+' – keine Antwort oder Weiterleitung führt dorthin.', page:un[0]});
   var contact = all.some(function(b){ return b.type === 'input' && (b.props.inputType === 'email' || b.props.inputType === 'tel'); });
-  out.push(contact ? {lvl:'ok', t:'Kontaktdaten werden abgefragt'} : {lvl:'warn', t:'Kein E-Mail- oder Telefonfeld', d:'Ohne Kontaktfeld kannst du auf Anfragen nicht antworten.'});
+  out.push(contact ? {lvl:'ok', t:'Kontaktdaten werden abgefragt'} : {lvl:'warn', g:'form', t:'Kein E-Mail- oder Telefonfeld', d:'Ohne Kontaktfeld kannst du auf Anfragen nicht antworten.'});
   var consent = all.some(function(b){ return b.type === 'checkbox'; });
-  if(contact) out.push(consent ? {lvl:'ok', t:'Datenschutz-Einwilligung vorhanden'} : {lvl:'warn', t:'Keine Datenschutz-Checkbox', d:'Für Kontaktformulare in der EU empfohlen (DSGVO).'});
+  if(contact) out.push(consent ? {lvl:'ok', t:'Datenschutz-Einwilligung vorhanden'} : {lvl:'warn', g:'form', t:'Keine Datenschutz-Checkbox', d:'Für Kontaktformulare in der EU empfohlen (DSGVO).'});
   var noImg = [];
   f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ if((b.type === 'image' && !b.props.src) || (b.type === 'choice' && b.props.layout === 'image' && (b.props.options||[]).some(function(o){ return !o.img; }))) if(noImg.indexOf(i) < 0) noImg.push(i); }); });
-  if(noImg.length) out.push({lvl:'warn', t:'Bilder fehlen', d:'Platzhalter ohne Bild auf: '+noImg.map(pname).join(', ')+'.', page:noImg[0]});
+  if(noImg.length) out.push({lvl:'warn', g:'img', t:'Bilder fehlen', d:'Platzhalter ohne Bild auf: '+noImg.map(pname).join(', ')+'.', page:noImg[0]});
   /* Beispieltexte der Vertrauens-Elemente dürfen nicht live gehen: erfundene Stimmen und Zahlen sind abmahnbar */
   var smp = []; f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ var q = b.props || {}, d0 = /^(voices|facts|testimonial|person|seals|reviews)$/.test(b.type) && T.DEF[b.type](); if(!d0) return;
     var hit = b.type === 'person' ? q.name === d0.name : b.type === 'testimonial' ? q.quote === d0.quote : b.type === 'reviews' ? +q.score === d0.score && +q.count === d0.count && !q.rcMode : b.type === 'seals' ? (q.items || []).some(function(x){ return x.t === 'Dein Vorteil'; }) : (q.items || []).some(function(x){ return d0.items.some(function(y){ return b.type === 'voices' ? x.quote === y.quote : x.v === y.v && x.l === y.l; }); });
     if(hit && smp.indexOf(i) < 0) smp.push(i); }); });
-  if(smp.length) out.push({lvl:'warn', t:'Beispielinhalte bei Vertrauens-Elementen', d:'Ersetze die Platzhalter durch echte Angaben auf: '+smp.map(pname).join(', ')+'.', page:smp[0]});
+  if(smp.length) out.push({lvl:'warn', g:'text', t:'Beispielinhalte bei Vertrauens-Elementen', d:'Ersetze die Platzhalter durch echte Angaben auf: '+smp.map(pname).join(', ')+'.', page:smp[0]});
   if(REMOTE) out.push({lvl:'ok', t:'Anfragen landen im Dashboard'+(f.settings.webhook?' und am Webhook':'')});
   else out.push(f.settings.webhook ? {lvl:'ok', t:'Webhook für Anfragen hinterlegt'} : {lvl:'warn', t:'Demo-Modus: kein Ziel für Anfragen', d:'Ohne Supabase oder Webhook gehen Anfragen aus dem HTML-Export verloren. Hinterlege einen Webhook unter Funnel → Integrationen.', tab:'set'});
   var c = f.clientId && clientById(f.clientId);
@@ -100,7 +100,7 @@ function publishModal(f, opts0){
       });
       el.addEventListener('click', function(e){
         var pt = e.target.closest('[data-pt]'); if(pt){ adv = pt.getAttribute('data-pt'); el.querySelector('#advb').innerHTML = advBody(); if(adv === 'qr') drawQR(el.querySelector('#qrurl').value); return; }
-        var ps = e.target.closest('[data-ps]'); if(ps){ var pv = ps.getAttribute('data-ps'), was = f.status; if(pv === 'draft'){ f.status = 'draft'; save(true); toast('Funnel ist offline (Entwurf)'); } else { pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); } pubUi(); rerender(); return; }
+        var ps = e.target.closest('[data-ps]'); if(ps){ var pv = ps.getAttribute('data-ps'), was = f.status; if(pv !== 'draft' && firstLive(f)){ close(); startCheckModal(f); return; } if(pv === 'draft'){ f.status = 'draft'; save(true); toast('Funnel ist offline (Entwurf)'); } else { pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); } pubUi(); rerender(); return; }
         if(e.target.closest('[data-pvers]')){ close(); versionsModal(f); return; }
         var g = e.target.closest('[data-goto]'); if(g){ close(); if(S.view === 'editor' && S.fid === f.id){ selectPage(+g.getAttribute('data-goto')); } else { go('editor', f.id); S.pi = +g.getAttribute('data-goto'); renderEditor(); } return; }
         var gt = e.target.closest('[data-gotab]'); if(gt){ close(); if(!(S.view === 'editor' && S.fid === f.id)) go('editor', f.id); S.rtab = 'set'; renderRight(); return; }

@@ -155,10 +155,12 @@ var ACT = {
   lpToggle:function(){ var off = !lpOff(); try{ localStorage.setItem('tt-lp', off ? '0' : '1'); }catch(x){} var ed = $('.ed'); if(ed) ed.classList.toggle('lp-off', off); var b = $('[data-a="lpToggle"]'); if(b) b.setAttribute('aria-pressed', !off); setTimeout(function(){ var el = S.sel && $('#scr .fp-b.sel'); if(el) placeTool(el); }, 280); },
   undo:undo, redo:redo,
   preview:function(){ openPreview(F(), S.pi); },
-  publish:function(){ publishModal(F()); },
+  jobEdit:function(){ jobModal(F()); },
+  publish:function(){ var f = F(); if(firstLive(f)) startCheckModal(f); else publishModal(f); },
   /* Schnell veröffentlichen: ein Klick, kein Fenster. Nur bei Fehlern (z. B. Sprungziel fehlt) öffnet sich die Prüfung. */
   quickPublish:function(el){
     var f = F(); if(!f || el.classList.contains('done')) return;
+    if(firstLive(f)){ startCheckModal(f); return; }
     if(f.status === 'live' && !PUB_PENDING && !pubDirty(f)){ toast('Schon alles online'); return; }
     if(funnelChecks(f).some(function(c){ return c.lvl === 'err'; })){ toast('Erst die markierten Probleme beheben'); publishModal(f); return; }
     var was = f.status; pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); pubUi();

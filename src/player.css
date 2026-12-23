@@ -1917,3 +1917,13 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
 @media (hover:hover) and (pointer:fine){.dl-o:not(.sel):hover,.dl-ib:hover{background:#fff}.dl-mn>:hover{background:var(--cbg)}.dl-sk:hover{color:var(--tx)}}
 @media (prefers-reduced-motion:reduce){.dlg .dl-m.in,.dl-em,.dlg .dl-tray.in *{animation:fpFadeOnly 180ms ease both!important;animation-delay:0s!important}.dl-typ>i{animation:dlDotF 1.1s ease infinite!important}.dl-c.shake{animation:none}.dl-mn{transform:none}.dl-pr b{transition:none}}
 @keyframes dlDotF{50%{opacity:.9}}
+
+/* Alle Infos zur Stelle (Google-Jobsuche) */
+.fp-job{margin:22px 0 4px;border-top:1px solid color-mix(in srgb,var(--tx,#111) 12%,transparent);font-size:15px;line-height:1.55;text-align:left}
+.fp-job summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer;font-weight:600;list-style:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.fp-job summary::-webkit-details-marker{display:none}
+.fp-job summary::after{content:"";width:8px;height:8px;margin:-4px 4px 0 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform 200ms var(--ease-out)}
+.fp-job[open] summary::after{transform:translateY(4px) rotate(225deg)}
+.fp-job h2{margin:4px 0 12px;font-size:19px;line-height:1.3}
+.fp-job dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0 0 14px}.fp-job dt{opacity:.65}.fp-job dd{margin:0;font-weight:500}
+.fp-job p{margin:0 0 12px}.fp-job ul{margin:0 0 12px;padding-left:20px}

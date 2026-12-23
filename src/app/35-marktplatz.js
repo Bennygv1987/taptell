@@ -45,15 +45,18 @@ function mkQuestions(f){
   (f.pages || []).forEach(function(pg){ (pg.blocks || []).forEach(function(b){
     var p = b.props || {}; if(['choice','input','slider','rating','calendar','checkbox'].indexOf(b.type) < 0) return;
     var label = String(p.question || p.label || p.placeholder || pg.name || '').replace(/\*\*|==/g, '');
-    out.push({key:FP.keyOf(b), type:b.type, label:label, text:p.text || '', num:p.inputType === 'number', zip:b.type === 'input' && /plz|postleit/i.test([p.key, p.label, p.placeholder, p.question].join(' ')), opts:b.type === 'choice' ? (p.options || []).map(function(o){ return o.label; }).filter(Boolean) : []});
+    out.push({key:FP.keyOf(b), type:b.type, label:label, text:p.text || '', num:p.inputType === 'number', date:b.type === 'calendar' || p.inputType === 'date', zip:b.type === 'input' && /plz|postleit/i.test([p.key, p.label, p.placeholder, p.question].join(' ')), opts:b.type === 'choice' ? (p.options || []).map(function(o){ return o.label; }).filter(Boolean) : []});
   }); });
   return out;
 }
 function mkDefaults(qs){
   var zip = qs.filter(function(q){ return q.zip; })[0], cb = qs.filter(function(q){ return q.type === 'checkbox'; });
   return {enabled:false, branch:'', price_cents:0, max_buyers:1, days:7, zip_key:zip ? zip.key : '', consent_key:((cb.filter(function(q){ return mkPasses(q.text); })[0] || cb[0]) || {}).key || '',
-    callback_key:(qs.filter(mkIsTime)[0] || {}).key || '', sms:false, preview_keys:qs.filter(mkShowable).map(function(q){ return q.key; }), signals:{}, client_prices:{}};
+    callback_key:(qs.filter(mkIsTime)[0] || {}).key || '', sms:false, preview_keys:qs.filter(mkShowable).map(function(q){ return q.key; }), date_key:'', signals:{}, client_prices:{}};
 }
+/* Vermietung für Feste: Ohne den Tag ist die Anfrage nichts wert, deshalb Pflicht */
+var MK_EV = 'Events & Verleih';
+function mkDateKey(c, qs){ var d = qs.filter(function(q){ return q.date; }); if(!d.some(function(q){ return q.key === c.date_key; })) c.date_key = c.branch === MK_EV && d.length ? d[0].key : ''; return c; }
 /* „Wann erreichen wir dich?“: Auswahlfrage mit mindestens zwei Zeitangaben */
 function mkIsTime(q){ return q.opts.filter(function(o){ return /\buhr\b|vormittag|mittag|abend|morgens|jederzeit/i.test(o); }).length > 1; }
 function mkShowable(q){ return !q.zip && (q.type === 'choice' || q.type === 'slider' || q.type === 'rating' || q.type === 'calendar' || (q.type === 'input' && q.num)); }
@@ -62,10 +65,11 @@ async function mkFunnelModal(f){
   var qs = mkQuestions(f), c = Object.assign(mkDefaults(qs), d.config || {}), sel = function(k, opts, empty){ return '<select class="inp" data-mk="'+k+'">'+(empty ? '<option value="">'+empty+'</option>' : '')+opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(c[k] || '') === String(o[0]) ? ' selected' : '')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'; };
   /* gelöschte Fragen nicht weiterschleppen */
   if(!qs.some(function(q){ return q.key === c.callback_key; })) c.callback_key = '';
+  mkDateKey(c, qs);
   c.preview_keys = c.preview_keys.filter(function(k){ return qs.some(function(q){ return q.key === k; }); });
   Object.keys(c.signals).forEach(function(k){ if(!qs.some(function(q){ return q.key === k; })) delete c.signals[k]; });
   var body = function(){
-    var zips = qs.filter(function(q){ return q.type === 'input'; }), cbs = qs.filter(function(q){ return q.type === 'checkbox'; }), cq = cbs.filter(function(q){ return q.key === c.consent_key; })[0], show = qs.filter(mkShowable), ch = qs.filter(function(q){ return q.opts.length > 1; });
+    var zips = qs.filter(function(q){ return q.type === 'input'; }), cbs = qs.filter(function(q){ return q.type === 'checkbox'; }), cq = cbs.filter(function(q){ return q.key === c.consent_key; })[0], show = qs.filter(function(q){ return mkShowable(q) && q.key !== c.date_key; }), dq = qs.filter(function(q){ return q.date; }), ch = qs.filter(function(q){ return q.opts.length > 1; });
     return '<label class="tgl"><span><b>Neue Anfragen verkaufen</b></span><input type="checkbox" data-mk="enabled"'+(c.enabled ? ' checked' : '')+'><span class="sw"></span></label>'
       + '<div class="row2"><div class="fld"><label>Branche</label>'+sel('branch', INDUSTRIES.map(function(x){ return [x, x]; }), 'Bitte wählen')+'</div><div class="fld"><label>'+(c.min_price_cents ? 'Höchstpreis bei Score 100 (€)' : 'Preis pro Lead (€)')+'</label><input class="inp" data-mk="price" inputmode="decimal" value="'+(c.price_cents ? mkEur(c.price_cents) : '')+'" placeholder="45"></div></div>'
       + '<label class="tgl"><span><b>Preis nach Score</b></span><input type="checkbox" data-mk="byscore"'+(c.min_price_cents ? ' checked' : '')+'><span class="sw"></span></label>'
@@ -73,6 +77,7 @@ async function mkFunnelModal(f){
       + '<div class="row2"><div class="fld"><label>Käufer pro Lead</label>'+sel('max_buyers', [[1,'Exklusiv, ein Käufer'],[2,'Bis zu 2'],[3,'Bis zu 3']])+'</div><div class="fld"><label>Im Angebot für</label>'+sel('days', [[1,'1 Tag'],[3,'3 Tage'],[7,'7 Tage'],[14,'14 Tage'],[30,'30 Tage']])+'</div></div>'
       + '<div class="dsec">Pflichtfelder</div><div class="row2"><div class="fld"><label>Postleitzahl</label>'+sel('zip_key', zips.map(function(q){ return [q.key, q.label]; }), 'Bitte wählen')+'</div><div class="fld"><label>Einwilligung zur Weitergabe</label>'+sel('consent_key', cbs.map(function(q){ return [q.key, q.text.replace(/\*\*|==|\[([^\]]+)\]\([^)]+\)/g, '$1').slice(0, 60)]; }), 'Bitte wählen')+'</div></div>'
       + (!zips.length || !cbs.length ? '<div class="callout warn">'+I('info',15)+'<div>Im Funnel fehlt noch '+[!zips.length ? 'ein Eingabefeld für die PLZ' : '', !cbs.length ? 'eine Checkbox für die Einwilligung' : ''].filter(Boolean).join(' und ')+'.</div></div>' : '')
+      + (dq.length ? '<div class="fld"><label>Tag der Veranstaltung</label>'+sel('date_key', dq.map(function(q){ return [q.key, q.label]; }), c.branch === MK_EV ? 'Bitte wählen' : 'Kein fester Termin')+'<div class="hint">Käufer sehen den Tag vor dem Kauf. Danach verschwindet die Anfrage von selbst.</div></div>' : c.branch === MK_EV ? '<div class="callout warn">'+I('info',15)+'<div>Im Funnel fehlt noch die Frage nach dem Datum. Füge im Editor den Abschnitt „Datum und Ort“ ein.</div></div>' : '')
       + (cq && mkPasses(cq.text) ? '' : '<div class="callout warn">'+I('info',15)+'<div>'+(cq ? 'Der gewählte Text nennt die Weitergabe an Betriebe nicht. ' : '')+'Erst mit einer Zustimmung zur Weitergabe lässt sich der Verkauf einschalten. Den Mustertext bitte rechtlich prüfen lassen.<br><button class="btn sm" style="margin-top:8px" data-mk-copy>Mustertext kopieren</button></div></div>')
       + '<div class="dsec">Vertrauen</div><div class="fld"><label>Wunschzeit für den Rückruf</label>'+sel('callback_key', ch.map(function(q){ return [q.key, q.label]; }), 'Keine')+'<div class="hint">Frage mit Antworten wie „17 bis 19 Uhr“. Käufer sehen sie vor dem Kauf.</div></div>'
       + '<label class="tgl"><span><b>Nummer per SMS bestätigen</b></span><input type="checkbox" data-mk="sms"'+(c.sms ? ' checked' : '')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 12px">Nach dem Absenden kommt ein Code aufs Handy. Bestätigte Leads tragen ein Siegel. Wirkt erst, wenn der SMS-Versand im Marktplatz unter „Regeln“ an ist.</div>'
@@ -94,6 +99,7 @@ async function mkFunnelModal(f){
       x.disabled = true;
       try{
         if(c.enabled && (!c.branch || !c.price_cents || !c.zip_key || !c.consent_key)) throw new Error('Es fehlen noch Branche, Preis, PLZ-Feld oder Einwilligung.');
+        if(c.enabled && c.branch === MK_EV && !c.date_key) throw new Error('Für „Events & Verleih“ fehlt noch die Frage nach dem Datum.');
         if(c.enabled && !mkPasses((qs.filter(function(q){ return q.key === c.consent_key; })[0] || {}).text)) throw new Error('Der Einwilligungstext muss die Weitergabe an Betriebe nennen.');
         if(c.min_price_cents && c.min_price_cents >= c.price_cents) throw new Error('Der Mindestpreis muss unter dem Höchstpreis liegen.');
         await mkCall('market_funnel_save', {p_funnel:f.id, p:c}); close();
@@ -103,7 +109,7 @@ async function mkFunnelModal(f){
       }catch(err){ x.disabled = false; toast(err.message); }
     });
     el.addEventListener('input', function(e){ var x = e.target, k = x.getAttribute('data-mk'), b = x.getAttribute('data-mk-c'); if(k === 'price') c.price_cents = mkCents(x.value); if(k === 'min') c.min_price_cents = mkCents(x.value) || 100; if(k === 'price' || k === 'min'){ var ex = el.querySelector('[data-mk-ex]'); if(ex) ex.textContent = mkSteps(c); } if(b){ if(x.value.trim()) c.client_prices[b] = mkCents(x.value); else delete c.client_prices[b]; } });
-    el.addEventListener('change', function(e){ var x = e.target, k = x.getAttribute('data-mk'); if(!k || k === 'price' || k === 'min') return; if(k === 'byscore'){ c.min_price_cents = x.checked ? Math.max(100, Math.round(c.price_cents * .4 / 100) * 100) : null; el.querySelector('#mkb').innerHTML = body(); return; } c[k] = k === 'enabled' || k === 'sms' ? x.checked : k === 'max_buyers' || k === 'days' ? +x.value : x.value; if(k === 'consent_key') el.querySelector('#mkb').innerHTML = body(); });
+    el.addEventListener('change', function(e){ var x = e.target, k = x.getAttribute('data-mk'); if(!k || k === 'price' || k === 'min') return; if(k === 'byscore'){ c.min_price_cents = x.checked ? Math.max(100, Math.round(c.price_cents * .4 / 100) * 100) : null; el.querySelector('#mkb').innerHTML = body(); return; } c[k] = k === 'enabled' || k === 'sms' ? x.checked : k === 'max_buyers' || k === 'days' ? +x.value : x.value; if(k === 'branch') mkDateKey(c, qs); if(k === 'consent_key' || k === 'branch' || k === 'date_key') el.querySelector('#mkb').innerHTML = body(); });
   }});
 }
 

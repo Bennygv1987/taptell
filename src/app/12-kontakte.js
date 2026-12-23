@@ -141,6 +141,7 @@ function openLead(id, swap){
   /* Preis */
   var items = (l.items || []).map(function(it){ return '<div><span>'+esc(it.label)+(it.detail ? '<small>'+esc(it.detail)+'</small>' : '')+'</span><b>'+FP.money(it.amount)+'</b></div>'; }).join('');
   if(items) h += '<div class="ldsec"'+D()+'><h3>Preisberechnung</h3><div class="ldbill">'+items+'<div class="tot"><span>Gesamt</span><b>'+FP.money(l.total)+'</b></div></div></div>';
+  h += offerSec(l, D);
   /* Notiz */
   if(fb) h += '<div class="ldsec"'+D()+'><h3>Interne Notizen</h3><form class="fbk-nf"><input class="inp" id="fbnote" autocomplete="off" aria-label="Neue Notiz" placeholder="Notiz hinzufügen …"><button class="btn" type="submit">Hinzufügen</button></form><div class="fbk-nl">'+fbNotesHtml(l)+'</div></div>';
   else h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
@@ -174,10 +175,11 @@ function openLead(id, swap){
   sexBind(d, l); nameBind(d, l);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
     if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else { if(l.status === b.dataset.st) return; stSet(l, b.dataset.st); stxPaint(d, l); }
-    save(); S.ldDirty = true; stFx(b, b.dataset.st);
+    save(); S.ldDirty = true; leadFx(l, b, b.dataset.st);
     $$('.ldst button', d).forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
   }; });
   if(!fb) stxBind(d, l);
+  offerBind(d, l);
   var saved = d.querySelector('.ldsaved'), st0 = null;
   if(fb) d.querySelector('.fbk-nf').onsubmit = function(e){ e.preventDefault(); var inp = d.querySelector('#fbnote'), v = inp.value.trim(); if(!v) return inp.focus(); fbNote(l, v); save(); S.ldDirty = true; inp.value = ''; d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); };
   if(fb) d.querySelector('.fbk-nl').onclick = function(e){ var b = e.target.closest('[data-nx]'); if(!b) return; var pv = l.notes, ns = fbNotes(l.notes); ns.splice(+b.dataset.nx, 1); l.notes = fbNotesJoin(ns); save(); S.ldDirty = true; var paint = function(){ var box = $('.drw.ld[data-id="'+id+'"] .fbk-nl'); if(box) box.innerHTML = fbNotesHtml(l); }; paint(); toast('Notiz gelöscht', 'Rückgängig', function(){ l.notes = pv; save(); paint(); }); };

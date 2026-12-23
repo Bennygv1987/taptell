@@ -163,7 +163,7 @@ function viewHome(){
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
   var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
   var h = '<div class="page home v3">';
-  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
+  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+waveHtml()+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m','q'].map(function(k){ return '<button role="tab" class="'+(hp===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   h += alertsHtml();
   /* Kennzahlen */

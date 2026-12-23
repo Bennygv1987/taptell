@@ -1564,6 +1564,16 @@ FP.fxSent = function(btn, host, contained, vars, done, noOverlay){
   T(function(){ btn.classList.remove('busy'); btn.insertAdjacentHTML('beforeend', '<span class="fx-ck">' + ck + '</span>'); btn.classList.add('fx-done'); }, 980);
   T(function(){ if(noOverlay || !host){ if(done) done(); } else overlay(); }, noOverlay || !host ? 1250 : 1380);
 };
+/* Stellenanzeige für Google: dieselben Angaben, die api/_job.js markiert, müssen auf der Seite stehen. Ausklappbar auf der ersten Seite */
+FP.jobInfo = function(f, idx){
+  var j = (f.settings || {}).job; if(!j || !j.on || !j.sure || !String(j.desc || '').trim()) return '';
+  var first = (f.pages || []).map(function(p, i){ return p.hidden ? -1 : i; }).filter(function(i){ return i >= 0; })[0]; if(idx !== first) return '';
+  var ty = {FULL_TIME:'Vollzeit', PART_TIME:'Teilzeit', INTERN:'Ausbildung oder Praktikum', TEMPORARY:'Befristet', CONTRACTOR:'Freie Mitarbeit', OTHER:'Minijob oder andere'}, un = {HOUR:'pro Stunde', MONTH:'pro Monat', YEAR:'pro Jahr'};
+  var pay = [j.min, j.max].map(function(x){ return String(x || '').trim(); }), money = pay[0] && pay[1] ? pay[0] + ' bis ' + pay[1] + ' €' : pay[0] || pay[1] ? (pay[0] ? 'ab ' + pay[0] : 'bis ' + pay[1]) + ' €' : '';
+  var rows = [['Betrieb', j.org], ['Ort', [j.street, [j.zip, j.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')], ['Beschäftigung', [].concat(j.type || []).map(function(x){ return ty[x]; }).filter(Boolean).join(', ')], ['Gehalt', money ? money + ' ' + (un[j.unit] || '') : ''], ['Bewerben bis', /^\d{4}-\d\d-\d\d$/.test(j.until || '') ? j.until.split('-').reverse().join('.') : '']].filter(function(r){ return r[1]; });
+  var txt = String(j.desc).trim().split(/\n{2,}/).map(function(p){ var L = p.split('\n').map(function(x){ return x.trim(); }).filter(Boolean); return L.length && L.every(function(x){ return /^[-•*]\s+/.test(x); }) ? '<ul>' + L.map(function(x){ return '<li>' + esc(x.replace(/^[-•*]\s+/, '')) + '</li>'; }).join('') + '</ul>' : '<p>' + L.map(esc).join('<br>') + '</p>'; }).join('');
+  return '<details class="fp-job"><summary>Alle Infos zur Stelle</summary><div><h2>' + esc(j.title) + '</h2><dl>' + rows.map(function(r){ return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' + txt + '</div></details>';
+};
 FP.renderPage = function(f, idx, ctx){
   var page = f.pages[idx]; if(!page) return '';
   ctx = ctx || {}; ctx.f = f; ctx.answers = ctx.answers || {};
@@ -1602,7 +1612,7 @@ FP.renderPage = function(f, idx, ctx){
     resume = '<div class="fp-resume" role="dialog" aria-live="polite" aria-label="Weitermachen" data-rsw><div class="rc">'+rIcon+'<div class="rt"><b>Willkommen zurück</b><span>Mach dort weiter, wo du aufgehört hast.</span></div></div><div class="ra"><button type="button" class="fp-rsx" data-act="fresh">Neu starten</button><button type="button" class="fp-rsb" data-act="resume">Weitermachen</button></div><i class="rg" aria-hidden="true"></i></div>';
   }
   var anim = ctx.edit || ctx.noAnim || ctx.noPageAnim || chatIn ? '' : (t.animation === 'none' ? '' : ' fp-anim-' + (t.animation||'slide') + (ctx.dir==='back'?' back':''));
-  var body = '<div class="fp-page'+(page.vcenter?' v-center':'')+anim+(chat?' chat':'')+(chatIn?' chat-in':'')+'" data-page="'+page.id+'"'+(chat?' style="--dn:'+nBot+'"':'')+'>'+inner+'</div>' + (dkOn ? FP.dockHtml(f, idx, ctx, dkH, stripInk(dkL)) : '');
+  var body = '<div class="fp-page'+(page.vcenter?' v-center':'')+anim+(chat?' chat':'')+(chatIn?' chat-in':'')+'" data-page="'+page.id+'"'+(chat?' style="--dn:'+nBot+'"':'')+'>'+inner+FP.jobInfo(f, idx)+'</div>' + (dkOn ? FP.dockHtml(f, idx, ctx, dkH, stripInk(dkL)) : '');
   return FP.renderShell(f, idx, body, {edit:ctx.edit, back:ctx.back && !FP.loaderOf(page), scope:ctx.scope, noFab:ctx.noFab, overlay:resume});
 };
 

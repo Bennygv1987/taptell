@@ -1,0 +1,33 @@
+/* =========================================================
+   taptell.de/mitarbeiter-gewinnen: nur eigene Teile, Rest aus landing/index.html und landing-branche.css.
+   Erzeugt von src/recruitingseite.py.
+   ========================================================= */
+.rcx .ic{background:var(--lav);color:var(--v1)}
+.rcf{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Schritt-Bilder */
+.rad{width:92px;padding:7px;border-radius:12px;background:#fff;box-shadow:var(--sh-1);display:grid;gap:5px}
+.rad span{height:34px;border-radius:7px;background:var(--grad)}
+.rad i{height:5px;border-radius:9px;background:var(--line2)}.rad i+i{width:60%}
+.rad b{font:600 9px/1 var(--body);text-align:center;padding:6px 0;border-radius:6px;background:var(--ink);color:#fff}
+.rop,.rst{display:grid;gap:6px;width:128px}
+.rop span,.rst span{font:500 12px/1 var(--body);padding:9px 11px;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink2)}
+.rop .on{box-shadow:inset 0 0 0 1.5px var(--v1);background:var(--lav);color:var(--v1)}
+.rst .on{box-shadow:inset 0 0 0 1.5px #34c58a;background:#e3f6ec;color:#17794f}
+.rpu{display:flex;gap:10px;align-items:center;padding:11px 14px 11px 11px;border-radius:14px;background:#fff;box-shadow:var(--sh-2)}
+.rpu span{width:34px;height:34px;border-radius:10px;background:var(--lav);color:var(--v1);display:grid;place-items:center}.rpu svg{width:18px;height:18px}
+.rpu b{display:block;font:600 12.5px/1.2 var(--head);white-space:nowrap}.rpu i{display:block;height:5px;width:70%;border-radius:9px;background:var(--line2);margin-top:6px}
+/* Bewerberliste */
+.rcl{list-style:none;margin:0;padding:0}
+.rcl li{display:grid;grid-template-columns:40px minmax(0,1fr) 42px 92px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.rcl .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 13px/1 var(--head)}
+.rcl .n b{display:block;font:600 14.5px/1.3 var(--head);letter-spacing:-.01em}
+.rcl .n small{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcl em{font:500 12.5px/1 var(--body);text-align:center;padding:8px 4px;border-radius:999px;white-space:nowrap}
+.rcl [data-c=n]{background:var(--lav);color:#4a30cf}.rcl [data-c=t]{background:#e7f1fd;color:#235a9f}.rcl [data-c=p]{background:var(--peach);color:#9a4a16}.rcl [data-c=z]{background:#e3f6ec;color:#17794f}
+.rcr{position:relative;width:40px;height:40px;display:grid;place-items:center}
+.rcr svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.rcr circle{fill:none;stroke:var(--line);stroke-width:4}.rcr .v{stroke:#1f9d6a;stroke-linecap:round}
+.rcr b{font:600 13px/1 var(--head);font-variant-numeric:tabular-nums}
+@media (max-width:1080px){.rcf{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.rcf{grid-template-columns:1fr}}
+@media (max-width:460px){.rcl li{grid-template-columns:36px minmax(0,1fr) 40px;gap:10px}.rcl .av{width:36px;height:36px}.rcl em{grid-column:2/-1;justify-self:start;padding:7px 12px}}

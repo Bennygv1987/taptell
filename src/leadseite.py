@@ -46,7 +46,7 @@ OFFERS = [
 # Höchstpunkte je Kriterium, genau wie in supabase/leadmarkt.sql
 SCORE = [('Telefon', 25, 'Nummer ist plausibel'), ('Kaufsignale', 25, 'Antworten, die für einen Auftrag sprechen'), ('Angaben', 15, 'Alle Fragen beantwortet'),
          ('Sorgfalt', 15, 'In Ruhe ausgefüllt'), ('E-Mail', 12, 'Adresse ist plausibel'), ('Name', 8, 'Vor- und Nachname')]
-TRADES = ['Möbel & Innenausbau', 'Bad & Heizung', 'Solar & Energie', 'Elektro', 'Garten & Landschaft', 'Bau & Renovierung', 'Etwas anderes']
+TRADES = ['Möbel & Innenausbau', 'Bad & Heizung', 'Solar & Energie', 'Elektro', 'Garten & Landschaft', 'Bau & Renovierung', 'Events & Verleih', 'Etwas anderes']
 FAQ = [
   ('Was kostet ein Lead?', 'Jede Anfrage hat ihren eigenen Preis. Er hängt vom Gewerk und vom Score ab: je besser die Daten, desto höher. Du siehst ihn immer, bevor du freischaltest. Eine Grundgebühr gibt es nicht.'),
   ('Wie bezahle ich?', 'Über ein Guthaben. In der Beta lädt es dein Ansprechpartner bei TapTell für dich auf. Jede Freischaltung wird davon abgezogen, und du siehst jede Buchung in deinem Konto.'),

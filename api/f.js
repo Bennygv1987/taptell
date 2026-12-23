@@ -5,6 +5,7 @@
    ausgeliefert – das HTML bleibt klein, die Bilder laden parallel.
    Fällt Supabase aus, kommt die normale Seite ohne Daten; der Browser lädt sie dann selbst nach. */
 import TPL from './_f-template.js';
+import {jobLd} from './_job.js';
 
 export const config = {runtime: 'edge'};
 
@@ -115,7 +116,7 @@ async function servePage(req, url) {
   const {json} = await externalize(JSON.stringify(F), url.origin, slug);
   const safe = json.replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const head = '<link rel="preconnect" href="' + esc(CFG.supabaseUrl) + '">\n' + preloads(JSON.parse(json), url.origin, IO)
-    + '\n<style>html,body{background:' + bg + '}</style>\n';
+    + '\n<style>html,body{background:' + bg + '}</style>\n' + jobHead(F, url.hostname, slug);
   const out = TPL
     .replace('<title>Funnel</title>', '<title>' + esc(F.name || 'Funnel') + '</title>')
     .replace('<meta name="theme-color" content="#ffffff">', '<meta name="theme-color" content="' + esc(bg) + '">')
@@ -123,6 +124,16 @@ async function servePage(req, url) {
     .replace('<div id="funnel"><div class="tt-msg">Lädt …</div></div>', '<div id="funnel"></div>')
     .replace('<!--TT_DATA-->\n', '<script>' + (IO ? 'window.__TT_IO=1;' : '') + 'window.__TT_SLUG=' + JSON.stringify(slug) + ';window.__TT_F=' + safe + ';</script>\n');
   return html(out, HTML_CACHE, tags(F.id, slug));
+}
+
+/* Stelle für die Google-Jobsuche. Ein Funnel hat mehrere Adressen (/name, /f/name, eigene Domain, Werbe-Links): Markiert wird nur
+   die eine gültige, alle anderen zeigen per canonical dorthin. So kann TapTell dieselbe Stelle nie doppelt melden. */
+function jobHead(F, host, slug) {
+  const dom = F.settings?.domain, own = dom && dom.status === 'active' && /^[a-z0-9.-]+$/i.test(dom.hostname || '') ? dom.hostname.toLowerCase() : '';
+  const canon = own ? 'https://' + own + '/' : CANON + '/' + slug, ld = jobLd(F, canon);
+  if (!ld) return '';
+  const here = own ? host.toLowerCase() === own : host === 'taptell.de' || host === 'www.taptell.de';
+  return '<link rel="canonical" href="' + esc(canon) + '">\n' + (here ? '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>\n' : '');
 }
 
 async function serveImage(url) {

@@ -112,6 +112,16 @@ a.nav,.mtop a{text-decoration:none;color:inherit}a.nav{color:var(--ink2)}
 .tkq{margin:0;padding:14px 16px;border-radius:var(--r-xl);background:var(--n100);font-size:var(--fs-13);line-height:1.5;user-select:text}
 .tka{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:10px}.tka .btn{height:44px;justify-content:center;color:var(--ink);text-decoration:none}
 .tkc{margin-top:14px}.mbuy .tkb{flex:1;height:48px;justify-content:center}.hwho small.warnt{color:var(--badT)}
+/* ---------- Termin der Veranstaltung, belegte Tage, Aufladen ---------- */
+.cbk.evd{color:var(--roseT)}.ocn .evd,.hwho .evd{margin-top:5px}.trust .cbk.evd{background:var(--roseS)}:root[data-theme="dark"] .cbk.evd{color:var(--rose)}
+.bdy{flex:none}.bdy span{padding:1px 7px;border-radius:var(--r-pill);background:var(--n150);font-size:var(--fs-12);font-variant-numeric:tabular-nums}
+.bch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.bch b{font-size:var(--fs-15);font-weight:650}
+.bcg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.bcg i{padding:4px 0 6px;color:var(--mut);font:500 var(--fs-12)/1 var(--ui);text-align:center}
+.bcg button{height:44px;border:0;border-radius:var(--r-md);background:none;color:var(--ink);font:500 var(--fs-14)/1 var(--ui);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-fast) ease,color var(--dur-fast) ease}
+.bcg button:active{transform:scale(.97)}.bcg button:disabled{color:var(--n400);cursor:default;transform:none}.bcg button[aria-pressed=true]{background:var(--rose);color:var(--n0);font-weight:650}.bcg button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.bcg button[aria-pressed=false]:not(:disabled):hover{background:var(--n100)}}
+.bcn{margin:12px 0 0;color:var(--mut);font-size:var(--fs-13);text-align:center}
+.payc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.payc button{height:56px;border-radius:var(--r-lg);font-size:var(--fs-16);font-weight:650;text-align:center}
 /* ---------- Mitteilungen, Regeln ---------- */
 .pcard{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:18px;border-radius:var(--r-xl);background:var(--card);box-shadow:0 0 0 1px var(--line)}.pcard>div{flex:1;min-width:0}.pcard b{font-weight:650}.pcard p{margin:2px 0 0;color:var(--mut);font-size:var(--fs-13)}.pcard p b{color:var(--ink);font-weight:600}
 .npush{padding:18px 20px;margin-bottom:16px}.np{display:flex;align-items:center;justify-content:space-between;gap:16px}.np h2,.rule h2{margin:0;font-size:var(--fs-16);font-weight:650}.np p,.rule p{margin:3px 0 0;color:var(--mut);font-size:var(--fs-13);line-height:1.5}.npm{margin-top:14px;padding-top:14px;border-top:1px solid var(--line2);font-size:var(--fs-13)}.npm select{width:auto}
@@ -119,10 +129,10 @@ a.nav,.mtop a{text-decoration:none;color:inherit}a.nav{color:var(--ink2)}
 /* ---------- Handy ---------- */
 @media (max-width:760px){
   .mhide{display:none}
-  .ocw .ctb{flex-wrap:wrap;gap:10px}.ocw .cseg{width:100%;overflow-x:auto;scrollbar-width:none}.ocw .search{order:1;flex:1 1 0}.ocw .ctb .inp{order:2;flex:0 1 44%;height:44px}.ocw .search{height:44px}.layt{display:none}
+  .ocw .ctb{flex-wrap:wrap;gap:10px}.ocw .cseg{width:100%;overflow-x:auto;scrollbar-width:none}.ocw .search{order:1;flex:1 1 0}.ocw .ctb .inp{order:2;flex:0 1 44%;height:44px}.ocw .search{height:44px}.ocw .bdy{order:3;flex:1 0 100%;height:44px;justify-content:center}.layt{display:none}
   .oc{padding:18px 18px 16px}.pic.wide{aspect-ratio:2.2/1}.ocb li{font-size:var(--fs-14)}.ocf .btn{height:44px;padding:0 20px}
   .qcall{display:grid;place-items:center;width:44px;height:44px;margin:8px 0 0 auto;border-radius:50%;background:var(--brandS);color:var(--brandT);transition:transform var(--dur-press) var(--ease-out)}.qcall:active{transform:scale(.97)}
   .pcard{flex-wrap:wrap}.pcard .pri{order:3;flex:1 0 100%;height:44px;justify-content:center}.np{flex-wrap:wrap}.npush .mact{width:100%}.npush .mact .btn{flex:1;height:44px;justify-content:center}.npm{flex-wrap:nowrap}
   .rule{padding:18px;flex-direction:column;gap:12px}
 }
-@media (prefers-reduced-motion:reduce){.oc.fresh,.mbuy.done{animation:fade 200ms ease}.oc:active,.qcall:active,.layt button:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.oc.fresh,.mbuy.done{animation:fade 200ms ease}.oc:active,.qcall:active,.bcg button:active,.layt button:active{transform:none}}

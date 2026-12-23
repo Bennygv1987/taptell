@@ -15,6 +15,8 @@ SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
 app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark)
 mail_module = (d.parent/'supabase/functions/_shared/automation-mail.mjs').read_text()
 mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();'
+job_module = (d.parent/'api/_job.js').read_text()
+mail_script += '\nvar TTJob = (function(){\n' + job_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {JOB_TYPES, JOB_UNITS, jobMissing, jobLive, jobKey, jobLd};})();'
 report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()
 mail_script += '\nvar TTReport = (function(){\n' + report_module.replace('export function ', 'function ') + '\nreturn {reportData, reportMail, monthKey, monthBefore, monthName, funnelKind};})();'
 def page(config_tag):
@@ -244,3 +246,8 @@ print('landing/fuer erzeugt:', ', '.join(_branchen.build()))
 import leadseite as _leadseite
 _leadseite.build()
 print('landing/leads-kaufen.html erzeugt')
+
+# ---- Verkaufsseite taptell.de/mitarbeiter-gewinnen (Social Recruiting) ----
+import recruitingseite as _recruiting
+_recruiting.build()
+print('landing/mitarbeiter-gewinnen.html erzeugt')

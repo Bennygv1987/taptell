@@ -189,7 +189,7 @@ function dueMenu(btn){
     };
     if(v === 'miss'){ laterSet(l, 0, true); return fin('Notiert, Erinnerung am ' + dayTxt(l.followOn)); }
     if(v.slice(0, 2) === 'd:'){ laterSet(l, +v.slice(2)); return fin('Erinnerung am ' + dayTxt(l.followOn)); }
-    var none = v === 'none', to = none ? 'verloren' : v.slice(2); stSet(l, to); if(none) l.lostReason = 'Keine Antwort'; save(); stFx(btn, to);
+    var none = v === 'none', to = none ? 'verloren' : v.slice(2); stSet(l, to); if(none) l.lostReason = 'Keine Antwort'; save(); leadFx(l, btn, to);
     var msg = '„' + leadName(l) + '“: ' + stName(l);
     if(to === 'verloren' && !none && R.length) setTimeout(function(){ lostMenu(l, btn, function(){ fin(msg + (l.lostReason ? ', ' + l.lostReason : '')); }); }, 0); else fin(msg);
   });

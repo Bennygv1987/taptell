@@ -2,6 +2,7 @@
 function insertBlocks(blocks, pageIdx, at, box){ /* box: Ziel-Box, null = bewusst außerhalb, weggelassen = ergibt sich aus der Stelle */
   var f = F(), pg = f.pages[pageIdx];
   if(at == null || at < 0 || at > pg.blocks.length) at = pg.blocks.length;
+  if(blocks.length > 1 && blocks[0].type === 'box'){ var hb = boxOf(pg, at); if(hb) at = hb.end + 1; else if(at > 0 && pg.blocks[at - 1].type === 'box') at += +pg.blocks[at - 1].props.count || 0; box = null; } /* Abschnitt mit eigener Box nie in eine andere Box setzen */
   snap(true);
   if(box) box.props.count = (+box.props.count || 0) + blocks.length;
   var hostBox = box === undefined && at > 0 ? (pg.blocks[at - 1].type === 'box' ? {b:pg.blocks[at - 1]} : boxOf(pg, at - 1)) : null; /* hinter einem Element in einer Box eingefügt → gehört dazu */
@@ -12,6 +13,8 @@ function insertBlocks(blocks, pageIdx, at, box){ /* box: Ziel-Box, null = bewuss
 }
 function makeFromLib(id){
   var sec = T.SECTIONS.filter(function(s){ return s.id === id; })[0];
+  var part = !sec && T.PARTS.filter(function(s){ return s.id === id; })[0];
+  if(part) return part.make().map(function(b){ if(b.props.key) b.props.key = uniqueKey(b.props.key); return b; });
   if(sec) return sec.make();
   var b = T.fromLib(id);
   if(b.props.hasOwnProperty('key') && !b.props.key && b.type !== 'input') b.props.key = autoKey(b);
@@ -35,6 +38,7 @@ function addFromLibClick(id){
   if(S.sel){ var ix = pg.blocks.map(function(b){ return b.id; }).indexOf(S.sel); if(ix >= 0) at = ix + 1; }
   else { var lb = pg.blocks.length ? pg.blocks[pg.blocks.length-1] : null; if(lb && lb.type === 'button') at = pg.blocks.length - 1; }
   insertBlocks(blocks, S.pi, at);
+  if(/^a-/.test(id)) toast('Abschnitt eingefügt');
 }
 /* ---- Box: umschließt die nächsten n Elemente. Verschieben, Einfügen und Löschen halten die Box stimmig ---- */
 function boxOf(pg, ix){ /* Box, deren Bereich das Element an ix enthält (nicht die Box selbst) */

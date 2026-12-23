@@ -77,10 +77,10 @@ var LIB = [
   {id:'video', type:'video', n:'Video', ic:'video', g:'Inhalt'},
   {id:'lottie', type:'lottie', n:'Animation', ic:'sparkles', g:'Inhalt'},
   {id:'arrow', type:'arrow', n:'Hinweis-Pfeil', ic:'arrowHint', g:'Inhalt'},
-  {id:'badge', type:'badge', n:'Badge', ic:'badge', g:'Inhalt'},
+  {id:'badge', type:'badge', n:'Kleines Label', k:'badge', ic:'badge', g:'Inhalt'},
   {id:'list', type:'list', n:'Liste', ic:'list', g:'Inhalt'},
   {id:'choice', type:'choice', n:'Auswahl', ic:'choice', g:'Fragen'},
-  {id:'multi', type:'choice', n:'Mehrfach', ic:'checks', g:'Fragen', over:{question:'Was trifft zu? (Mehrfachauswahl)', multi:true, autoNext:false}},
+  {id:'multi', type:'choice', n:'Mehrfach-Auswahl', ic:'checks', g:'Fragen', over:{question:'Was trifft zu? (Mehrfachauswahl)', multi:true, autoNext:false}},
   {id:'cards', type:'choice', n:'Kacheln', ic:'grid', g:'Fragen', over:{layout:'grid'}},
   {id:'imgchoice', type:'choice', n:'Bildauswahl', ic:'images', g:'Fragen', over:{layout:'image'}},
   {id:'input', type:'input', n:'Textfeld', ic:'cursor', g:'Fragen'},
@@ -93,7 +93,7 @@ var LIB = [
   {id:'smiley', type:'rating', n:'Smiley-Skala', ic:'star', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'emoji', max:5, key:'zufriedenheit', autoNext:true, align:'center', minLabel:'nicht so gut', maxLabel:'mega zufrieden'}},
   {id:'smslider', type:'rating', n:'Smiley-Slider', ic:'sliders', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'slider', max:10, key:'zufriedenheit', align:'center', minLabel:'gar nicht', maxLabel:'total'}},
   {id:'smpill', type:'rating', n:'Smiley-Pille', ic:'sliders', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'pill', max:5, key:'zufriedenheit', align:'center'}},
-  {id:'nps', type:'rating', n:'NPS-Skala', ic:'gauge', g:'Fragen', over:{label:'Wie wahrscheinlich empfiehlst du uns weiter?', style:'nps', key:'nps', align:'left'}},
+  {id:'nps', type:'rating', n:'Empfehlung 0 bis 10', k:'nps skala', ic:'gauge', g:'Fragen', over:{label:'Wie wahrscheinlich empfiehlst du uns weiter?', style:'nps', key:'nps', align:'left'}},
   {id:'calendar', type:'calendar', n:'Terminwahl', ic:'calendar', g:'Fragen'},
   {id:'upload', type:'upload', n:'Datei-Upload', ic:'upload', g:'Fragen'},
   {id:'signature', type:'signature', n:'Unterschrift', ic:'pen', g:'Fragen'},
@@ -108,17 +108,17 @@ var LIB = [
   {id:'seals', type:'seals', n:'Garantien & Siegel', ic:'shield', g:'Vertrauen'},
   {id:'person', type:'person', n:'Ansprechpartner', ic:'user', g:'Vertrauen'},
   {id:'facts', type:'facts', n:'Zahlen & Fakten', ic:'gauge', g:'Vertrauen'},
-  {id:'trust', type:'trust', n:'Trust-Badges', ic:'shield', g:'Vertrauen'},
+  {id:'trust', type:'trust', n:'Vertrauens-Zeile', k:'trust badges', ic:'shield', g:'Vertrauen'},
   {id:'reviews', type:'reviews', n:'Bewertungs-Abzeichen', ic:'star', g:'Vertrauen'},
-  {id:'avatars', type:'avatars', n:'Kundenstapel', ic:'users', g:'Vertrauen'},
+  {id:'avatars', type:'avatars', n:'Kundenbilder', k:'stapel avatare', ic:'users', g:'Vertrauen'},
   {id:'logos', type:'logos', n:'Logo-Leiste', ic:'layers', g:'Vertrauen'},
-  {id:'recap', type:'recap', n:'Auswahl-Karte', ic:'receipt', g:'Aktion & Preis'},
+  {id:'recap', type:'recap', n:'Auswahl im Überblick', k:'auswahl-karte recap', ic:'receipt', g:'Aktion & Preis'},
   {id:'steps', type:'steps', n:'Zeitleiste', ic:'list', g:'Aktion & Preis'},
   {id:'loader', type:'loader', n:'Lade-Animation', ic:'refresh', g:'Aktion & Preis'},
   {id:'faces', type:'rating', n:'Smileys flach', ic:'star', g:'Fragen', over:{label:'Wie zufrieden bist du?', style:'faces', max:5, key:'zufriedenheit', autoNext:true, align:'center'}},
-  {id:'faq', type:'faq', n:'FAQ', ic:'help', g:'Vertrauen'},
+  {id:'faq', type:'faq', n:'Häufige Fragen', k:'faq', ic:'help', g:'Vertrauen'},
   {id:'countdown', type:'countdown', n:'Countdown', ic:'clock', g:'Vertrauen'},
-  {id:'lottery', type:'lottery', n:'Glückslos', ic:'gift', g:'Vertrauen'},
+  {id:'lottery', type:'lottery', n:'Gewinnspiel', k:'glückslos los', ic:'gift', g:'Vertrauen'},
   {id:'coupon', type:'coupon', n:'Gutschein', ic:'receipt', g:'Vertrauen'},
   {id:'box', type:'box', n:'Box', ic:'boxi', g:'Layout'},
   {id:'social', type:'social', n:'Social Media', ic:'share2', g:'Inhalt'},
@@ -140,6 +140,23 @@ var SECTIONS = [
   {id:'s-thanks-trust', n:'Danke mit Vertrauen', ic:'shield', make:function(){ return [B('heading',{text:'Danke, deine Anfrage ist da!', align:'center'}), B('text',{text:'So geht es jetzt weiter:', align:'center'}), B('steps',{title:''}), B('person',{}), B('voices',{}), B('reviews',{logo:'google', rcMode:'none', count:'', score:5})]; }},
   {id:'s-loader', n:'Ladeseite', ic:'refresh', make:function(){ return [B('loader',{}), B('heading',{text:'Einen Moment …', level:2, align:'center', mb:6}), B('text',{text:'Der beste Preis wird gerade für dich gesucht.', align:'center'})]; }},
   {id:'s-book', n:'Terminbuchung', ic:'calendar', make:function(){ return [B('heading',{text:'Wann passt es dir am besten?', level:2}), B('calendar',{}), B('button',{label:'Termin auswählen'})]; }}
+];
+
+/* Fertige Abschnitte: mehrere Elemente auf einmal in die offene Seite. w = kleine Skizze im Editor
+   (i Bild, h Überschrift, t Text, l Zeile mit Punkt, b Button, c Karte, k Kacheln, p Person, q Frage, s Sterne) */
+var PARTS = [
+  {id:'a-offer', n:'Angebot mit Bild', w:'ihtb', make:function(){ return [B('image',{src:'', ratio:'16:10', radius:16, mb:18}), B('heading',{text:'Das bekommst du bei uns', level:2, mb:8}), B('text',{text:'Beschreibe in zwei Sätzen, was dein Angebot besonders macht.', mb:18}), B('button',{label:'Jetzt anfragen', sub:'Kostenlos & unverbindlich'})]; }},
+  {id:'a-benefits', n:'Deine Vorteile', w:'hlll', make:function(){ return [B('heading',{text:'Darum lohnt es sich', level:2, mb:14}), B('list',{items:['Alles aus einer Hand','Fester Ansprechpartner','Klares Angebot ohne versteckte Kosten'], icon:'check'})]; }},
+  {id:'a-steps', n:'So läuft es ab', w:'hcl', make:function(){ return [B('heading',{text:'In drei Schritten zum Ergebnis', level:2, mb:14}), B('steps',{title:'', items:['Anfrage senden | Dauert eine Minute','Wir melden uns | Innerhalb von 24 Stunden','Es geht los | Zum Wunschtermin']})]; }},
+  {id:'a-proof', n:'Kundenstimmen', w:'hsc', make:function(){ return [B('voices',{}), B('reviews',{logo:'google', rcMode:'none', count:'', score:5})]; }},
+  {id:'a-numbers', n:'Zahlen und Garantien', w:'kk', make:function(){ return [B('facts',{}), B('seals',{})]; }},
+  {id:'a-compare', n:'Vorher und Nachher', w:'hit', make:function(){ return [B('heading',{text:'Der Unterschied', level:2, mb:14}), B('compare',{}), B('text',{text:'Zieh den Regler, um beide Stände zu vergleichen.', align:'center'})]; }},
+  {id:'a-person', n:'Dein Ansprechpartner', w:'hpt', make:function(){ return [B('heading',{text:'Wir sind für dich da', level:2, mb:14}), B('person',{})]; }},
+  {id:'a-faq', n:'Häufige Fragen', w:'hqqq', make:function(){ return [B('heading',{text:'Häufige Fragen', level:2, mb:14}), B('faq',{})]; }},
+  {id:'a-price', n:'Preis und Auswahl', w:'hcb', make:function(){ return [B('heading',{text:'Dein Preis auf einen Blick', level:2, mb:14}), B('summary',{}), B('button',{label:'Angebot anfordern'})]; }},
+  {id:'a-job', n:'Stelle im Überblick', w:'hlllb', make:function(){ return [B('heading',{text:'Das erwartet dich', level:2, mb:14}), B('list',{items:['Unbefristet, Vollzeit oder Teilzeit','Start sofort oder nach Absprache','Bewerben ohne Anschreiben und Lebenslauf'], icon:'check'}), B('button',{label:'Jetzt bewerben', sub:'Dauert nur eine Minute'})]; }},
+  {id:'a-event', n:'Datum und Ort', w:'hqqb', make:function(){ return [B('heading',{text:'Wann und wo?', level:2, mb:14}), B('input',{label:'Datum der Veranstaltung', placeholder:'', inputType:'date', key:'datum'}), B('input',{label:'Postleitzahl', placeholder:'12345', inputType:'number', key:'plz'}), B('button',{label:'Weiter'})]; }},
+  {id:'a-cta', n:'Abschluss mit Button', w:'chb', make:function(){ var x = [B('heading',{text:'Bereit loszulegen?', level:2, align:'center', mb:6}), B('text',{text:'Schick uns deine Anfrage. Wir melden uns persönlich.', align:'center', mb:16}), B('button',{label:'Jetzt starten'})]; return [B('box',{count:3})].concat(x); }}
 ];
 
 /* ---------- templates ---------- */
@@ -1405,7 +1422,7 @@ function newFunnelFrom(d, tplId, overrides){
   return Object.assign({id:uid()+uid().slice(0,4), name:d.name, template:tplId, status:'draft', createdAt:now, updatedAt:now, theme:th, settings:Object.assign({currency:'EUR', basePrice:0, baseLabel:'Grundpreis', webhook:'', redirect:'', pixel:''}, d.settings||{}), pages:d.pages, stats:{views:0, starts:0, completes:0, pages:{}, daily:{}}}, overrides||{});
 }
 
-window.FS_T = {uid:uid, clone:clone, THEMES:THEMES, THEME_BASE:THEME_BASE, theme:theme, DEF:DEF, LIB:LIB, SECTIONS:SECTIONS, B:B, P:P, O:O, fromLib:fromLib, TEMPLATES:TEMPLATES, CATS:CATS, newFunnel:newFunnel, newFunnelFrom:newFunnelFrom, art:art, liftCss:liftCss, fromSpec:function(s){ return centerPages(fromSpec(s)); }, centerPages:centerPages, IMG:IMG, SPECS:SPECS, aiFallback:aiFallback};
+window.FS_T = {uid:uid, clone:clone, THEMES:THEMES, THEME_BASE:THEME_BASE, theme:theme, DEF:DEF, LIB:LIB, SECTIONS:SECTIONS, PARTS:PARTS, B:B, P:P, O:O, fromLib:fromLib, TEMPLATES:TEMPLATES, CATS:CATS, newFunnel:newFunnel, newFunnelFrom:newFunnelFrom, art:art, liftCss:liftCss, fromSpec:function(s){ return centerPages(fromSpec(s)); }, centerPages:centerPages, IMG:IMG, SPECS:SPECS, aiFallback:aiFallback};
 })();
 
 ;
@@ -1825,6 +1842,52 @@ function followSamples(funnels, kindOf, config) {
 }
 
 return {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();
+var TTJob = (function(){
+/* Google-Jobsuche: Angaben zur Stelle → JobPosting-Markierung (schema.org).
+   Genutzt von api/f.js (Ausgabe) und vom Dashboard (Prüfung, der Build bettet die Datei als TTJob ein).
+   Regeln von Google: eine Stelle je Seite, alles Markierte muss auf der Seite sichtbar sein (FP.jobInfo im Player),
+   abgelaufene Stellen verschwinden. Doppelte Anzeigen verhindert der Betrieb mit seiner Bestätigung (job.sure). */
+const JOB_TYPES = {FULL_TIME: 'Vollzeit', PART_TIME: 'Teilzeit', INTERN: 'Ausbildung oder Praktikum', TEMPORARY: 'Befristet', CONTRACTOR: 'Freie Mitarbeit', OTHER: 'Minijob oder andere'};
+const JOB_UNITS = {HOUR: 'pro Stunde', MONTH: 'pro Monat', YEAR: 'pro Jahr'};
+const txt = (v) => String(v == null ? '' : v).trim();
+const day = (v) => /^\d{4}-\d\d-\d\d$/.test(txt(v)) ? txt(v) : '';
+/* „2.800“, „15,50“ und „15.50“ */
+const num = (v) => { const s = txt(v), n = parseFloat(s.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s); return n > 0 ? n : 0; };
+
+/* Was fehlt noch? Leere Liste = vollständig */
+function jobMissing(j) {
+  j = j || {};
+  return [!txt(j.title) && 'Berufsbezeichnung', !txt(j.org) && 'Betrieb', !/^\d{5}$/.test(txt(j.zip)) && 'PLZ', !txt(j.city) && 'Ort',
+    txt(j.desc).length < 80 && 'Beschreibung (mindestens 80 Zeichen)', !day(j.until) && 'Ablaufdatum'].filter(Boolean);
+}
+function jobLive(j, now) {
+  return !!(j && j.on && j.sure && !jobMissing(j).length && day(j.until) >= new Date(now || Date.now()).toISOString().slice(0, 10));
+}
+/* Dieselbe Stelle zweimal? Vergleicht Beruf, Betrieb und Ort ohne Groß/klein, Satzzeichen und (m/w/d) */
+function jobKey(j) {
+  const n = (v) => txt(v).toLowerCase().replace(/\((?:[mwdfxi*]\s*[/|,]?\s*)+\)/g, '').replace(/[^a-z0-9äöüß]/g, '');
+  return n(j && j.title) + '|' + n(j && j.org) + '|' + txt(j && j.zip);
+}
+function jobLd(F, url, now) {
+  const j = ((F && F.settings) || {}).job; if (!jobLive(j, now)) return null;
+  const h = (s) => txt(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const desc = txt(j.desc).split(/\n{2,}/).map((p) => {
+    const L = p.split('\n').map(txt).filter(Boolean), li = L.filter((x) => /^[-•*]\s+/.test(x));
+    return li.length && li.length === L.length ? '<ul>' + L.map((x) => '<li>' + h(x.replace(/^[-•*]\s+/, '')) + '</li>').join('') + '</ul>' : L.length ? '<p>' + L.map(h).join('<br>') + '</p>' : '';
+  }).join('');
+  const o = {'@context': 'https://schema.org/', '@type': 'JobPosting', title: txt(j.title).replace(/\s*\((?:[mwdfxi*]\s*[/|,]?\s*)+\)/gi, ''), description: desc,
+    identifier: {'@type': 'PropertyValue', name: txt(j.org), value: 'taptell-' + F.id}, datePosted: day(j.posted) || new Date(now || Date.now()).toISOString().slice(0, 10),
+    validThrough: day(j.until) + 'T23:59', hiringOrganization: {'@type': 'Organization', name: txt(j.org)},
+    jobLocation: {'@type': 'Place', address: {'@type': 'PostalAddress', postalCode: txt(j.zip), addressLocality: txt(j.city), addressCountry: 'DE'}}, directApply: true, url};
+  if (txt(j.street)) o.jobLocation.address.streetAddress = txt(j.street);
+  if (/^https?:\/\//.test(txt(j.site))) o.hiringOrganization.sameAs = txt(j.site);
+  const ty = (Array.isArray(j.type) ? j.type : [j.type]).filter((x) => JOB_TYPES[x]); if (ty.length) o.employmentType = ty;
+  const a = num(j.min), b = num(j.max);
+  if ((a || b) && JOB_UNITS[j.unit]) o.baseSalary = {'@type': 'MonetaryAmount', currency: 'EUR', value: Object.assign({'@type': 'QuantitativeValue', unitText: j.unit}, a && b && b > a ? {minValue: a, maxValue: b} : {value: a || b})};
+  return o;
+}
+
+return {JOB_TYPES, JOB_UNITS, jobMissing, jobLive, jobKey, jobLd};})();
 var TTReport = (function(){
 // Monatsbericht für Kunden: Zahlen und E-Mail. Gemeinsam genutzt von lead-notify (Versand) und Dashboard (Vorschau).
 const escR = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2320,7 +2383,7 @@ function avPicker(cur){
 }
 function avPick(box, key){ $$('[data-avs]', box).forEach(function(b){ var on = b.getAttribute('data-avs') === key; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
 function readMark(l){ return l.confirmedAt ? '<span class="rdm" role="img" aria-label="Als gelesen markiert" title="Als gelesen markiert, '+fmtDT(l.confirmedAt)+'">'+I('check', 11)+'</span>' : ''; }
-function leadAv(l){ var n = l.name || l.email; return '<span class="avc ba" title="'+esc(n || 'Anonym')+'">'+avLead(l)+'</span>'; }
+function leadAv(l){ var n = l.name || l.email; return wonWrap(l, '<span class="avc ba" title="'+esc(n || 'Anonym')+'">'+avLead(l)+'</span>'); }
 /* ================= Dashboard-Farbe =================
    Der Admin wählt eine Grundfarbe (app_settings.accent), sie gilt für alle Logins. Lila ist der Standard
    und braucht kein Attribut. Lokal gemerkt, damit beim nächsten Laden nichts aufblitzt (siehe build.py). */
@@ -2981,7 +3044,7 @@ function viewHome(){
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
   var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
   var h = '<div class="page home v3">';
-  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
+  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+waveHtml()+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m','q'].map(function(k){ return '<button role="tab" class="'+(hp===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   h += alertsHtml();
   /* Kennzahlen */
@@ -3347,7 +3410,7 @@ function moveFunnel(id, d){
   document.addEventListener('click', function(e){ if(blockClick){ e.preventDefault(); e.stopPropagation(); blockClick = false; } }, true);
 })();
 function duplicateFunnel(f){
-  var c = clone(f); c.id = uid()+uid().slice(0,4); c.name = f.name + ' (Kopie)'; c.slug = uniqueSlug(c.name, c.id); c.status = 'draft'; c.published = null; c.versions = []; delete c._dirty; delete c._av; chSet(c, []); c.createdAt = c.updatedAt = Date.now(); c.stats = {views:0,starts:0,completes:0,pages:{},daily:{}}; delete c.demo;
+  var c = clone(f); c.id = uid()+uid().slice(0,4); c.name = f.name + ' (Kopie)'; c.slug = uniqueSlug(c.name, c.id); c.status = 'draft'; c.published = null; c.versions = []; delete c._dirty; delete c._av; chSet(c, []); c.createdAt = c.updatedAt = Date.now(); c.stats = {views:0,starts:0,completes:0,pages:{},daily:{}}; delete c.demo; delete c.settings.job; delete c.settings.domain;
   var map = {};
   c.pages.forEach(function(p){ var n = uid(); map[p.id] = n; p.id = n; p.blocks.forEach(function(b){ var nb = uid(); map[b.id] = nb; b.id = nb; }); });
   c.pages.forEach(function(p){ (p.logic||[]).forEach(function(r){ r.goto = map[r.goto] || ''; (r.cond||[]).forEach(function(cd){ cd.bid = map[cd.bid] || ''; }); }); });
@@ -3532,6 +3595,7 @@ function openLead(id, swap){
   /* Preis */
   var items = (l.items || []).map(function(it){ return '<div><span>'+esc(it.label)+(it.detail ? '<small>'+esc(it.detail)+'</small>' : '')+'</span><b>'+FP.money(it.amount)+'</b></div>'; }).join('');
   if(items) h += '<div class="ldsec"'+D()+'><h3>Preisberechnung</h3><div class="ldbill">'+items+'<div class="tot"><span>Gesamt</span><b>'+FP.money(l.total)+'</b></div></div></div>';
+  h += offerSec(l, D);
   /* Notiz */
   if(fb) h += '<div class="ldsec"'+D()+'><h3>Interne Notizen</h3><form class="fbk-nf"><input class="inp" id="fbnote" autocomplete="off" aria-label="Neue Notiz" placeholder="Notiz hinzufügen …"><button class="btn" type="submit">Hinzufügen</button></form><div class="fbk-nl">'+fbNotesHtml(l)+'</div></div>';
   else h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
@@ -3565,10 +3629,11 @@ function openLead(id, swap){
   sexBind(d, l); nameBind(d, l);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
     if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else { if(l.status === b.dataset.st) return; stSet(l, b.dataset.st); stxPaint(d, l); }
-    save(); S.ldDirty = true; stFx(b, b.dataset.st);
+    save(); S.ldDirty = true; leadFx(l, b, b.dataset.st);
     $$('.ldst button', d).forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
   }; });
   if(!fb) stxBind(d, l);
+  offerBind(d, l);
   var saved = d.querySelector('.ldsaved'), st0 = null;
   if(fb) d.querySelector('.fbk-nf').onsubmit = function(e){ e.preventDefault(); var inp = d.querySelector('#fbnote'), v = inp.value.trim(); if(!v) return inp.focus(); fbNote(l, v); save(); S.ldDirty = true; inp.value = ''; d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); };
   if(fb) d.querySelector('.fbk-nl').onclick = function(e){ var b = e.target.closest('[data-nx]'); if(!b) return; var pv = l.notes, ns = fbNotes(l.notes); ns.splice(+b.dataset.nx, 1); l.notes = fbNotesJoin(ns); save(); S.ldDirty = true; var paint = function(){ var box = $('.drw.ld[data-id="'+id+'"] .fbk-nl'); if(box) box.innerHTML = fbNotesHtml(l); }; paint(); toast('Notiz gelöscht', 'Rückgängig', function(){ l.notes = pv; save(); paint(); }); };
@@ -3904,7 +3969,7 @@ function setLeadSt(l, v, btn){
   if(isFb(l)){ fbSetSt(l, v); save(); render(); return; }
   if(v === l.status) return;
   stSet(l, v); S.ldDirty = true; save();
-  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); stFx(nb, v); if(v === 'verloren') setTimeout(function(){ lostMenu(l, nb); }, 0); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
+  if(btn && btn.isConnected){ var t = btn.parentNode, tmp = document.createElement('div'); tmp.innerHTML = stPick(l); var nb = tmp.firstChild; nb.classList.add('chg'); t.replaceChild(nb, btn); leadFx(l, nb, v); if(v === 'verloren') setTimeout(function(){ lostMenu(l, nb); }, 0); var row = nb.closest('tr'), hm = row && row.querySelector('.hot'); if(hm && !isHot(l)){ hm.classList.add('out'); setTimeout(function(){ hm.remove(); }, 260); } }
 }
 
 /* Breite Tabellen: E-Mail und darunter Telefon in der Spalte „Kontakt“, schmal wieder unter dem Namen (Container-Abfrage in app.css) */
@@ -4142,6 +4207,7 @@ function dashTab(c){
     + tg('cost', !!d.showCost, 'Kosten pro Anfrage und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was eine Anfrage oder eine Bewerbung gekostet hat. Du siehst es immer.')
     + '<div class="dsec">Anfragen-Score</div><div class="fld"><label>Einzugsgebiet</label><select class="inp" data-drad>'+[[0, 'Egal, Entfernung zählt nicht'], [15, 'bis 15 km'], [25, 'bis 25 km'], [50, 'bis 50 km'], [100, 'bis 100 km'], [200, 'bis 200 km'], [400, 'bis 400 km']].map(function(o){ return '<option value="'+o[0]+'"'+((+d.radius || 0) === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
     + '<p class="hint" style="margin:-4px 0 8px">Anfragen innerhalb des Gebiets bekommen volle Punkte, weiter entfernte etwas weniger. Gemessen ab der Anschrift des Kunden, geschätzte Standorte zählen schwächer.'+(d.zip || d.city || c.zip || c.city ? '' : ' Dafür braucht der Kunde eine Anschrift mit PLZ oder Ort.')+'</p>'
+    + winTab(c)
     + '<div class="dsec">Darstellung</div><p class="hint" style="margin:0 0 10px">So sieht der Kunde sein Dashboard. Er kann es selbst unter „Meine Daten“ ändern.</p>' + fxPanel((c.data || {}).fx || {}, 'data-cfx')
     + '<div class="dsec">Profilbilder</div><p class="hint" style="margin:0 0 10px">So sehen der Kunde und seine Mails die Kontakte. Der Kunde kann es selbst unter „Meine Daten“ ändern.</p>' + avPicker(avStyleOf(c.id))
     + '<div class="dsec">Werbeausgaben</div>'
@@ -5308,7 +5374,7 @@ function nameBind(d, l){
   var put = function(v){
     if(setName(l, v)){
       save(); S.ldDirty = true;
-      var av = d.querySelector('.ldhero .avc'); if(av) av.outerHTML = leadAv(l);
+      var av = d.querySelector('.ldhero .avw') || d.querySelector('.ldhero .avc'); if(av) av.outerHTML = leadAv(l);
       var sx = d.querySelector('.sxp'); if(sx){ sx.outerHTML = sexPick(l); sexBind(d, l); }
       d.setAttribute('aria-label', 'Eingang von '+leadName(l));
     }
@@ -5732,7 +5798,7 @@ var STYLE_BOX = [['bgc','color','Hintergrund'],['pad','pad4','Innenabstand',{key
 var STYLE_FX = [['anim','select','Einblenden',[['none','Keine'],['fade','Einblenden'],['up','Von unten'],['left','Von rechts'],['zoom','Zoom']]],['delay','range','Verzögerung',[0,1500,50,'ms']],['vis','seg','Sichtbar auf',[['all','Allen'],['mobile','Mobil'],['desktop','Desktop']]]];
 /* Verlauf-Regler nur zeigen, wenn der Button (selbst oder übers Theme) als Verlauf gestaltet ist */
 function isGradBtn(p){ var th = (typeof F === 'function' && F() && F().theme) || {}; return (p.variant || th.btnVariant) === 'gradient'; }
-var BNAME = {voices:'Kundenstimmen',seals:'Garantien & Siegel',person:'Ansprechpartner',facts:'Zahlen & Fakten',cover:'Titelbild',aicon:'Animiertes Icon',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl-Karte',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenstapel',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Badge',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Trust-Badges',faq:'FAQ',countdown:'Countdown',lottery:'Glückslos',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
+var BNAME = {voices:'Kundenstimmen',seals:'Garantien & Siegel',person:'Ansprechpartner',facts:'Zahlen & Fakten',cover:'Titelbild',aicon:'Animiertes Icon',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl im Überblick',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenbilder',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Kleines Label',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Vertrauens-Zeile',faq:'Häufige Fragen',countdown:'Countdown',lottery:'Gewinnspiel',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
 var BICON = {voices:'msg',seals:'shield',person:'user',facts:'gauge',cover:'image',aicon:'sparkles',lottie:'sparkles',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
 
 /* Vorschau-Geräte: echte Bildschirmbreiten in CSS-Pixeln, damit die Vorschau dem Handy entspricht */
@@ -5795,15 +5861,27 @@ function renderEditor(){
   ensureFonts();
   renderLeft(); renderCanvas(); renderRight();
 }
+/* Kleine Skizze eines fertigen Abschnitts, Kürzel siehe PARTS in templates.js */
+function partSketch(w){
+  var y = 6, o = '', r = function(x, yy, ww, hh, c, rx){ o += '<rect class="'+c+'" x="'+x+'" y="'+yy+'" width="'+ww+'" height="'+hh+'" rx="'+(rx == null ? 1.5 : rx)+'"/>'; };
+  w.split('').forEach(function(k){
+    if(k === 'i'){ r(8, y, 56, 15, 'm', 3); y += 19; } else if(k === 'h'){ r(8, y, 36, 4, 'd'); y += 8; } else if(k === 't'){ r(8, y, 56, 2.5, 's'); r(8, y + 5, 42, 2.5, 's'); y += 12; }
+    else if(k === 'l'){ r(8, y, 5, 5, 'a', 2.5); r(17, y + 1, 40, 3, 's'); y += 9; } else if(k === 'b'){ r(8, y, 56, 8, 'a', 3); y += 12; } else if(k === 'c'){ r(8, y, 56, 16, 'm', 3); r(13, y + 5, 30, 2.5, 'd'); r(13, y + 10, 38, 2, 's'); y += 20; }
+    else if(k === 'k'){ r(8, y, 26, 16, 'm', 3); r(38, y, 26, 16, 'm', 3); y += 20; } else if(k === 'p'){ r(8, y, 14, 14, 'a', 7); r(27, y + 2, 30, 3, 'd'); r(27, y + 8, 22, 2.5, 's'); y += 19; } else if(k === 'q'){ r(8, y, 56, 8, 'm', 2.5); r(12, y + 3, 30, 2, 's'); y += 11; } else if(k === 's'){ for(var j = 0; j < 5; j++) r(8 + j * 7, y, 5, 5, 'g', 2.5); y += 9; }
+  });
+  return '<svg class="psk" viewBox="0 0 72 56" aria-hidden="true"><g transform="translate(0 '+Math.max(0, (58 - y) / 2).toFixed(1)+')">'+o+'</g></svg>';
+}
 function renderLeft(){
   var f = F(), lp = $('#lp'); if(!lp) return;
   var h = '<div class="ptabs"><button class="'+(S.ltab==='elements'?'on':'')+'" data-a="ltab" data-v="elements">'+I('plus',14)+'Elemente</button><button class="'+(S.ltab==='pages'?'on':'')+'" data-a="ltab" data-v="pages">'+I('file',14)+'Seiten <span class="pill nos" style="padding:0 6px">'+f.pages.length+'</span></button></div><div class="pscroll">';
   if(S.ltab === 'elements'){
     var q = S.libq.toLowerCase();
     h += '<label class="search libsearch" style="min-width:0;height:34px;box-shadow:none">'+I('search')+'<input id="libq" placeholder="Element suchen …" value="'+esc(S.libq)+'"></label>';
-    var groups = {}; T.LIB.forEach(function(l){ if(isChat() && !CHAT_LIB[l.id]) return; if(q && l.n.toLowerCase().indexOf(q) < 0) return; (groups[l.g] = groups[l.g] || []).push(l); });
-    if(isChat()) h += '<p class="hint">Texte und Bilder werden zu Nachrichten. Fragen stellt der Chat einzeln, Besucher antworten mit einem Tipp.</p>'; else if(!q || 'sektion'.indexOf(q) >= 0 || T.SECTIONS.some(function(s){ return s.n.toLowerCase().indexOf(q) >= 0; })) h += '<div class="libg"><h4>Fertige Seiten</h4><div class="lib">' + T.SECTIONS.filter(function(s){ return !q || s.n.toLowerCase().indexOf(q) >= 0 || 'sektion'.indexOf(q) >= 0; }).map(function(s){ return '<div class="li wide" draggable="true" data-lib="'+s.id+'" data-a="addLib" title="Klick: als neue Seite einfügen · Ziehen: Inhalte in die aktuelle Seite übernehmen">'+'<span class="lic">'+I(s.ic)+'</span>'+esc(s.n)+'<span class="li-new">'+I('plus',12)+'Seite</span></div>'; }).join('') + '</div></div>';
-    Object.keys(groups).forEach(function(g){ h += '<div class="libg"><h4>'+g+'</h4><div class="lib">' + groups[g].map(function(l){ return '<div class="li" draggable="true" data-lib="'+l.id+'" data-a="addLib" title="Klicken oder ziehen"><span class="lic">'+I(l.ic)+'</span>'+esc(l.n)+'</div>'; }).join('') + '</div></div>'; });
+    var groups = {}; T.LIB.forEach(function(l){ if(isChat() && !CHAT_LIB[l.id]) return; if(q && (l.n + ' ' + (l.k || '')).toLowerCase().indexOf(q) < 0) return; (groups[l.g] = groups[l.g] || []).push(l); });
+    if(isChat()) h += '<p class="hint">Texte und Bilder werden zu Nachrichten. Fragen stellt der Chat einzeln, Besucher antworten mit einem Tipp.</p>'; else if(!q || 'sektion'.indexOf(q) >= 0 || T.SECTIONS.some(function(s){ return s.n.toLowerCase().indexOf(q) >= 0; })) h += '<div class="libg"><h4>Fertige Seiten</h4><div class="lib">' + T.SECTIONS.filter(function(s){ return !q || s.n.toLowerCase().indexOf(q) >= 0 || 'sektion'.indexOf(q) >= 0; }).map(function(s){ return '<div class="li wide" draggable="true" data-lib="'+s.id+'" data-a="addLib" title="Klick: als neue Seite einfügen · Ziehen: Inhalte in die aktuelle Seite übernehmen">'+'<span class="lic">'+I(s.ic)+'</span><span class="lin">'+esc(s.n)+'</span><span class="li-new">'+I('plus',12)+'Seite</span></div>'; }).join('') + '</div></div>';
+    var parts = isChat() ? [] : T.PARTS.filter(function(s){ return !q || (s.n + ' abschnitt').toLowerCase().indexOf(q) >= 0; });
+    if(parts.length) h += '<div class="libg"><h4>Fertige Abschnitte</h4><div class="lib parts">' + parts.map(function(s){ return '<div class="li part" draggable="true" data-lib="'+s.id+'" data-a="addLib" title="Klicken oder ziehen: fügt den ganzen Abschnitt in die offene Seite ein">'+partSketch(s.w)+'<span class="lin">'+esc(s.n)+'</span></div>'; }).join('') + '</div></div>';
+    Object.keys(groups).forEach(function(g){ h += '<div class="libg"><h4>'+g+'</h4><div class="lib">' + groups[g].map(function(l){ return '<div class="li" draggable="true" data-lib="'+l.id+'" data-a="addLib" title="Klicken oder ziehen"><span class="lic">'+I(l.ic)+'</span><span class="lin" lang="de">'+esc(l.n)+'</span></div>'; }).join('') + '</div></div>'; });
     h += '<p class="hint" style="text-align:center">Ziehe Elemente auf das Handy oder klicke, um sie unter dem markierten Element einzufügen.</p>';
   } else {
     var EE = flowEdges(f), RR = flowReach(f), ES = -1;
@@ -5888,7 +5966,7 @@ function renderRight(){
 var PANEL_GROUPS = {
   page:[['', ['Seite', 'Weiterleitung', 'Hintergrund']]],
   design:[['Grundlagen', ['Gegenüber', 'Farbwelt', 'Eigene Farben', 'Schrift', 'Verhalten', 'Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten', 'Tipp-Effekte']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
-  set:[['Funnel', ['Allgemein', 'KI-Assistenz', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Besucherdaten', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
+  set:[['Funnel', ['Allgemein', 'KI-Assistenz', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Besucherdaten', 'Automationen', 'Integrationen', 'Google-Jobsuche', 'Marktplatz']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
 };
 var PANEL_OPEN = {page:{'Seite':1}, design:{'Gegenüber':1, 'Farbwelt':1, 'Stil-Pakete':1, 'Farben':1, 'Tipp-Effekte':1}, set:{'Allgemein':1, 'KI-Assistenz':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
 function enhancePanel(rp, tab){
@@ -6510,6 +6588,7 @@ function panelSettings(){
   if(!FP.isDlg(f)) h += dockPanel(f, s);
   h += chatAiPanel(f, s);
   h += '<div class="psec"><h5>'+I('send',13)+'Automationen</h5><div class="ausum">' + autoSummary(f).map(function(x){ return '<div class="aus'+(x[3]?' on':'')+'">'+I(x[0],13)+'<span>'+x[1]+'</span><b>'+esc(x[2])+'</b></div>'; }).join('') + '</div><button class="btn sm" style="width:100%;justify-content:center;margin-top:8px" data-a="autoOpen">'+I('settings',13)+'Automationen bearbeiten</button><div class="hint">E-Mails nach jeder Anfrage, Regeln wie Sofort-Alarm, Webhooks und eigene Domain.</div></div>';
+  h += jobPanel(f);
   h += mkSection(f);
   h += '<div class="psec"><h5>'+I('zap',13)+'Integrationen</h5><div class="fld"><label>Webhook-URL (aus dem Browser)</label><input class="inp" data-s="webhook" value="'+esc(s.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"><div class="hint">Anfragen werden beim Absenden als JSON gesendet (Make, Zapier, n8n, Supabase Edge Function).</div></div>'
     + '<div class="fld"><label>Webhook-Format</label><div class="segf">'+[['taptell','TapTell'],['onepage','Onepage-kompatibel']].map(function(x){ return '<button data-a="seg" data-scope="s" data-k="webhookFormat" data-v="'+x[0]+'" data-t="string" class="'+((s.webhookFormat||'taptell')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div><div class="hint">Onepage-kompatibel sendet dieselbe Struktur wie ein Onepage-Webhook („lead.created“ mit data.fields und data.fieldsMap). Empfänger, die bisher Onepage auswerten, funktionieren ohne Umbau. Die Feld-Schlüssel müssen den Onepage-Slugs entsprechen.</div></div>'
@@ -6610,6 +6689,7 @@ function chatInput(el){
 function insertBlocks(blocks, pageIdx, at, box){ /* box: Ziel-Box, null = bewusst außerhalb, weggelassen = ergibt sich aus der Stelle */
   var f = F(), pg = f.pages[pageIdx];
   if(at == null || at < 0 || at > pg.blocks.length) at = pg.blocks.length;
+  if(blocks.length > 1 && blocks[0].type === 'box'){ var hb = boxOf(pg, at); if(hb) at = hb.end + 1; else if(at > 0 && pg.blocks[at - 1].type === 'box') at += +pg.blocks[at - 1].props.count || 0; box = null; } /* Abschnitt mit eigener Box nie in eine andere Box setzen */
   snap(true);
   if(box) box.props.count = (+box.props.count || 0) + blocks.length;
   var hostBox = box === undefined && at > 0 ? (pg.blocks[at - 1].type === 'box' ? {b:pg.blocks[at - 1]} : boxOf(pg, at - 1)) : null; /* hinter einem Element in einer Box eingefügt → gehört dazu */
@@ -6620,6 +6700,8 @@ function insertBlocks(blocks, pageIdx, at, box){ /* box: Ziel-Box, null = bewuss
 }
 function makeFromLib(id){
   var sec = T.SECTIONS.filter(function(s){ return s.id === id; })[0];
+  var part = !sec && T.PARTS.filter(function(s){ return s.id === id; })[0];
+  if(part) return part.make().map(function(b){ if(b.props.key) b.props.key = uniqueKey(b.props.key); return b; });
   if(sec) return sec.make();
   var b = T.fromLib(id);
   if(b.props.hasOwnProperty('key') && !b.props.key && b.type !== 'input') b.props.key = autoKey(b);
@@ -6643,6 +6725,7 @@ function addFromLibClick(id){
   if(S.sel){ var ix = pg.blocks.map(function(b){ return b.id; }).indexOf(S.sel); if(ix >= 0) at = ix + 1; }
   else { var lb = pg.blocks.length ? pg.blocks[pg.blocks.length-1] : null; if(lb && lb.type === 'button') at = pg.blocks.length - 1; }
   insertBlocks(blocks, S.pi, at);
+  if(/^a-/.test(id)) toast('Abschnitt eingefügt');
 }
 /* ---- Box: umschließt die nächsten n Elemente. Verschieben, Einfügen und Löschen halten die Box stimmig ---- */
 function boxOf(pg, ix){ /* Box, deren Bereich das Element an ix enthält (nicht die Box selbst) */
@@ -7218,7 +7301,7 @@ function exportHtml(f){
 /* ---- Funnel anlegen: Assistent (Vorlage → Details) ---- */
 function uniqueName(n){ var names = db.funnels.map(function(f){ return f.name; }); if(names.indexOf(n) < 0) return n; for(var i = 2; ; i++){ var c = n + ' (' + i + ')'; if(names.indexOf(c) < 0) return c; } }
 /* Reservierte Adressen: kollidieren mit Seiten von TapTell selbst. Dieselbe Liste landet per build.py in vercel.json. */
-var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','hilfe','support','status','static','public','fuer','branchen','lead','leads','leads-demo','leads-kaufen'];
+var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','hilfe','support','status','static','public','fuer','branchen','lead','leads','leads-demo','leads-kaufen','mitarbeiter-gewinnen','recruiting'];
 function slugReserved(s){ return RESERVED_SLUGS.indexOf(s) >= 0; }
 function slugTaken(s, exceptId){ return slugReserved(s) || db.funnels.some(function(f){ return f.slug === s && f.id !== exceptId; }); }
 function slugError(s, exceptId){ return !s ? 'Bitte gib eine Adresse ein.' : slugReserved(s) ? 'Diese Adresse ist für TapTell reserviert.' : slugTaken(s, exceptId) ? 'Diese Adresse ist schon vergeben.' : ''; }
@@ -7831,21 +7914,21 @@ function funnelChecks(f){
   var pname = function(i){ return (i+1)+' · '+f.pages[i].name; };
   var broken = [];
   flowEdges(f).forEach(function(es, i){ es.forEach(function(e){ if(e.to < 0 && broken.indexOf(i) < 0) broken.push(i); }); });
-  if(broken.length) out.push({lvl:'err', t:'Sprungziel fehlt', d:'Eine Weiterleitung zeigt auf eine gelöschte Seite: '+broken.map(pname).join(', ')+'.', page:broken[0]});
+  if(broken.length) out.push({lvl:'err', g:'flow', t:'Sprungziel fehlt', d:'Eine Weiterleitung zeigt auf eine gelöschte Seite: '+broken.map(pname).join(', ')+'.', page:broken[0]});
   var reach = flowReach(f), un = f.pages.map(function(p, i){ return i; }).filter(function(i){ return !reach[i]; });
-  if(un.length) out.push({lvl:'warn', t:'Nicht erreichbare Seiten', d:un.map(pname).join(', ')+' – keine Antwort oder Weiterleitung führt dorthin.', page:un[0]});
+  if(un.length) out.push({lvl:'warn', g:'flow', t:'Nicht erreichbare Seiten', d:un.map(pname).join(', ')+' – keine Antwort oder Weiterleitung führt dorthin.', page:un[0]});
   var contact = all.some(function(b){ return b.type === 'input' && (b.props.inputType === 'email' || b.props.inputType === 'tel'); });
-  out.push(contact ? {lvl:'ok', t:'Kontaktdaten werden abgefragt'} : {lvl:'warn', t:'Kein E-Mail- oder Telefonfeld', d:'Ohne Kontaktfeld kannst du auf Anfragen nicht antworten.'});
+  out.push(contact ? {lvl:'ok', t:'Kontaktdaten werden abgefragt'} : {lvl:'warn', g:'form', t:'Kein E-Mail- oder Telefonfeld', d:'Ohne Kontaktfeld kannst du auf Anfragen nicht antworten.'});
   var consent = all.some(function(b){ return b.type === 'checkbox'; });
-  if(contact) out.push(consent ? {lvl:'ok', t:'Datenschutz-Einwilligung vorhanden'} : {lvl:'warn', t:'Keine Datenschutz-Checkbox', d:'Für Kontaktformulare in der EU empfohlen (DSGVO).'});
+  if(contact) out.push(consent ? {lvl:'ok', t:'Datenschutz-Einwilligung vorhanden'} : {lvl:'warn', g:'form', t:'Keine Datenschutz-Checkbox', d:'Für Kontaktformulare in der EU empfohlen (DSGVO).'});
   var noImg = [];
   f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ if((b.type === 'image' && !b.props.src) || (b.type === 'choice' && b.props.layout === 'image' && (b.props.options||[]).some(function(o){ return !o.img; }))) if(noImg.indexOf(i) < 0) noImg.push(i); }); });
-  if(noImg.length) out.push({lvl:'warn', t:'Bilder fehlen', d:'Platzhalter ohne Bild auf: '+noImg.map(pname).join(', ')+'.', page:noImg[0]});
+  if(noImg.length) out.push({lvl:'warn', g:'img', t:'Bilder fehlen', d:'Platzhalter ohne Bild auf: '+noImg.map(pname).join(', ')+'.', page:noImg[0]});
   /* Beispieltexte der Vertrauens-Elemente dürfen nicht live gehen: erfundene Stimmen und Zahlen sind abmahnbar */
   var smp = []; f.pages.forEach(function(p, i){ p.blocks.forEach(function(b){ var q = b.props || {}, d0 = /^(voices|facts|testimonial|person|seals|reviews)$/.test(b.type) && T.DEF[b.type](); if(!d0) return;
     var hit = b.type === 'person' ? q.name === d0.name : b.type === 'testimonial' ? q.quote === d0.quote : b.type === 'reviews' ? +q.score === d0.score && +q.count === d0.count && !q.rcMode : b.type === 'seals' ? (q.items || []).some(function(x){ return x.t === 'Dein Vorteil'; }) : (q.items || []).some(function(x){ return d0.items.some(function(y){ return b.type === 'voices' ? x.quote === y.quote : x.v === y.v && x.l === y.l; }); });
     if(hit && smp.indexOf(i) < 0) smp.push(i); }); });
-  if(smp.length) out.push({lvl:'warn', t:'Beispielinhalte bei Vertrauens-Elementen', d:'Ersetze die Platzhalter durch echte Angaben auf: '+smp.map(pname).join(', ')+'.', page:smp[0]});
+  if(smp.length) out.push({lvl:'warn', g:'text', t:'Beispielinhalte bei Vertrauens-Elementen', d:'Ersetze die Platzhalter durch echte Angaben auf: '+smp.map(pname).join(', ')+'.', page:smp[0]});
   if(REMOTE) out.push({lvl:'ok', t:'Anfragen landen im Dashboard'+(f.settings.webhook?' und am Webhook':'')});
   else out.push(f.settings.webhook ? {lvl:'ok', t:'Webhook für Anfragen hinterlegt'} : {lvl:'warn', t:'Demo-Modus: kein Ziel für Anfragen', d:'Ohne Supabase oder Webhook gehen Anfragen aus dem HTML-Export verloren. Hinterlege einen Webhook unter Funnel → Integrationen.', tab:'set'});
   var c = f.clientId && clientById(f.clientId);
@@ -7927,7 +8010,7 @@ function publishModal(f, opts0){
       });
       el.addEventListener('click', function(e){
         var pt = e.target.closest('[data-pt]'); if(pt){ adv = pt.getAttribute('data-pt'); el.querySelector('#advb').innerHTML = advBody(); if(adv === 'qr') drawQR(el.querySelector('#qrurl').value); return; }
-        var ps = e.target.closest('[data-ps]'); if(ps){ var pv = ps.getAttribute('data-ps'), was = f.status; if(pv === 'draft'){ f.status = 'draft'; save(true); toast('Funnel ist offline (Entwurf)'); } else { pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); } pubUi(); rerender(); return; }
+        var ps = e.target.closest('[data-ps]'); if(ps){ var pv = ps.getAttribute('data-ps'), was = f.status; if(pv !== 'draft' && firstLive(f)){ close(); startCheckModal(f); return; } if(pv === 'draft'){ f.status = 'draft'; save(true); toast('Funnel ist offline (Entwurf)'); } else { pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); } pubUi(); rerender(); return; }
         if(e.target.closest('[data-pvers]')){ close(); versionsModal(f); return; }
         var g = e.target.closest('[data-goto]'); if(g){ close(); if(S.view === 'editor' && S.fid === f.id){ selectPage(+g.getAttribute('data-goto')); } else { go('editor', f.id); S.pi = +g.getAttribute('data-goto'); renderEditor(); } return; }
         var gt = e.target.closest('[data-gotab]'); if(gt){ close(); if(!(S.view === 'editor' && S.fid === f.id)) go('editor', f.id); S.rtab = 'set'; renderRight(); return; }
@@ -8075,6 +8158,112 @@ function originHtml(f, ls){
 }
 function slug(s){ return String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
 
+/* ---------- Check vor dem ersten Veröffentlichen ----------
+   Läuft einmal je Funnel, wenn er zum ersten Mal live geht. Prüft wirklich: jede Seite wird auf 320 px Breite gebaut und vermessen,
+   jedes Bild geladen, jeder Button und jeder Weg verfolgt. Spätere Veröffentlichungen gehen ohne Fenster (28-veroeffentlichen.js). */
+function firstLive(f){ return !!f && f.status !== 'live' && !f.published; }
+var SC_STEPS = [
+  ['flow', 'Ablauf', 'Jede Antwort führt weiter'],
+  ['fit', 'Kleine Handys', 'Jede Seite passt auf 320 px'],
+  ['img', 'Bilder', 'Alle Bilder laden'],
+  ['text', 'Texte', 'Keine Platzhalter übrig'],
+  ['read', 'Lesbarkeit', 'Texte und Buttons sind gut zu lesen'],
+  ['btn', 'Buttons und Links', 'Jeder Button hat ein Ziel'],
+  ['form', 'Absenden', 'Kontaktfeld, Einwilligung und Datenschutz'],
+  ['to', 'Benachrichtigung', 'Jemand erfährt von neuen Anfragen']
+];
+function scLum(c){ var m = String(c).match(/[\d.]+/g); if(!m || m.length < 3 || (m.length > 3 && +m[3] < .9)) return null; var v = m.slice(0, 3).map(function(x){ x = +x / 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
+function scRatio(a, b){ var x = scLum(a), y = scLum(b); if(x == null || y == null) return null; return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+/* Platzhalter, die niemand live sehen soll: unveränderte Standardtexte der Elemente */
+function scDefaults(b){
+  var p = b.props || {}, d = T.DEF[b.type] && T.DEF[b.type](); if(!d) return false;
+  if(b.type === 'heading' || b.type === 'text') return p.text === d.text || /^(Lorem ipsum|Beschreibe in zwei Sätzen)/.test(p.text || '');
+  if(b.type === 'choice') return p.question === d.question || (p.options || []).some(function(o){ return /^Option [A-Z]$/.test(o.label || ''); });
+  if(b.type === 'list') return (p.items || []).join() === d.items.join();
+  return false;
+}
+/* Alle Prüfungen. step(k, res) je Punkt, res = [{lvl, t, d, page|tab|auto}] (leer = in Ordnung) */
+async function startCheck(f, onPage, step, alive){
+  var base = funnelChecks(f), pick = function(g){ return base.filter(function(c){ return c.g === g && (c.lvl === 'err' || c.lvl === 'warn'); }); };
+  var names = function(ix){ return ix.map(function(i){ return (i + 1) + ' · ' + f.pages[i].name; }).join(', '); }, wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+  var shown = f.pages.map(function(p, i){ return i; }).filter(function(i){ return !f.pages[i].hidden; });
+  /* Unsichtbare Bühne: gleiche Stile wie der Funnel, so breit wie das kleinste übliche Handy */
+  var st = document.createElement('div'); st.className = 'scstage'; st.setAttribute('aria-hidden', 'true'); st.inert = true; document.body.appendChild(st);
+  var wide = [], empty = [], broken = [], faint = [], imgs = {};
+  try{
+    for(var n = 0; n < shown.length; n++){
+      if(!alive()) return; var i = shown[n]; onPage(i, n + 1, shown.length);
+      try{ st.innerHTML = '<div class="fp-host">' + FP.renderPage(f, i, {answers:FP.sampleAnswers ? FP.sampleAnswers(f, null, i) || {} : {}, noAnim:true}) + '</div>'; } catch(e){ broken.push(i); continue; }
+      var pg = st.querySelector('.fp-page') || st.firstChild;
+      if(!pg.children.length || pg.getBoundingClientRect().height < 24) empty.push(i);
+      var W = st.getBoundingClientRect(), over = Array.prototype.some.call(pg.querySelectorAll('.fp-h,.fp-t,.fp-btn,.fp-in,.fp-opt,h1,h2,h3,button'), function(x){ var r = x.getBoundingClientRect(); if(!r.width || r.right <= W.right + 2) return false; for(var q = x.parentElement; q && q !== st; q = q.parentElement){ if(/auto|scroll|hidden|clip/.test(getComputedStyle(q).overflowX) && q.getBoundingClientRect().right <= W.right + 2) return false; } return true; });
+      if(over) wide.push(i);
+      Array.prototype.forEach.call(pg.querySelectorAll('.fp-btn'), function(x){ var c = getComputedStyle(x), k = c.backgroundImage === 'none' && scRatio(c.color, c.backgroundColor); if(k && k < 2.6 && faint.indexOf(i) < 0) faint.push(i); });
+      Array.prototype.forEach.call(st.querySelectorAll('img'), function(x){ var u = x.getAttribute('src'); if(u && !/^data:/.test(u)) (imgs[u] = imgs[u] || []).push(i); });
+      await wait(Math.max(60, Math.min(220, 1500 / shown.length)));
+    }
+  } finally { st.remove(); }
+  if(!alive()) return;
+  step('flow', pick('flow')); await wait(160); if(!alive()) return;
+  step('fit', [].concat(broken.length ? [{lvl:'err', t:'Seite lässt sich nicht anzeigen', d:names(broken), page:broken[0]}] : [], empty.length ? [{lvl:'warn', t:'Seite ist leer', d:names(empty), page:empty[0]}] : [], wide.length ? [{lvl:'warn', t:'Inhalt ragt auf kleinen Handys heraus', d:names(wide), page:wide[0]}] : []));
+  var urls = Object.keys(imgs), dead = [];
+  await Promise.all(urls.map(function(u){ return new Promise(function(r){ var im = new Image(), t = setTimeout(function(){ dead.push(u); r(); }, 9000); im.onload = function(){ clearTimeout(t); r(); }; im.onerror = function(){ clearTimeout(t); dead.push(u); r(); }; im.src = u; }); }));
+  if(!alive()) return;
+  var dp = []; dead.forEach(function(u){ imgs[u].forEach(function(i){ if(dp.indexOf(i) < 0) dp.push(i); }); });
+  step('img', pick('img').concat(dp.length ? [{lvl:'warn', t:dead.length === 1 ? 'Ein Bild lädt nicht' : dead.length + ' Bilder laden nicht', d:names(dp), page:dp[0]}] : []), urls.length ? urls.length + (urls.length === 1 ? ' Bild geladen' : ' Bilder geladen') : 'Keine Bilder im Funnel'); await wait(160); if(!alive()) return;
+  var ph = shown.filter(function(i){ return f.pages[i].blocks.some(scDefaults); });
+  step('text', (ph.length ? [{lvl:'warn', t:'Hier steht noch Beispieltext', d:names(ph), page:ph[0]}] : []).concat(pick('text'))); await wait(160); if(!alive()) return;
+  var tx = f.theme || {}, tm = document.createElement('i'); tm.style.color = tx.text || '#111'; tm.style.backgroundColor = tx.bg || '#fff'; document.body.appendChild(tm); var cs = getComputedStyle(tm), tr = scRatio(cs.color, cs.backgroundColor); tm.remove();
+  step('read', (tr && tr < 4 ? [{lvl:'warn', t:'Text hebt sich kaum vom Hintergrund ab', d:'Mach die Textfarbe unter Design dunkler oder heller.'}] : []).concat(faint.length ? [{lvl:'warn', t:'Button-Text ist schwer zu lesen', d:names(faint), page:faint[0]}] : [])); await wait(160); if(!alive()) return;
+  var ids = f.pages.map(function(p){ return p.id; }), bad = shown.filter(function(i){ return f.pages[i].blocks.some(function(b){ var p = b.props || {}; return b.type === 'button' && (p.action === 'url' ? !/^(https?:|mailto:|tel:|\/|#)\S+/i.test(String(p.url || '').trim()) : p.action === 'wa' ? !FP.waUrl(p.waNumber, '') : p.action === 'page' ? ids.indexOf(p.target) < 0 : false); }); });
+  step('btn', bad.length ? [{lvl:'err', t:'Button ohne Ziel', d:names(bad), page:bad[0]}] : []); await wait(160); if(!alive()) return;
+  var all = FP.allBlocks(f), hasC = all.some(function(b){ return b.type === 'input' && /^(email|tel)$/.test(b.props.inputType); }), sends = FP.isDlg(f) || all.some(function(b){ return b.type === 'button' && b.props.action === 'submit'; });
+  step('form', (hasC && !sends ? [{lvl:'err', t:'Kein Button zum Absenden', d:'Besucher tragen ihre Daten ein, aber nichts schickt sie ab. Stell bei einem Button „Absenden“ ein.'}] : []).concat(pick('form'), hasC && !((f.theme || {}).footPriv || (f.settings || {}).ccPrivacy) ? [{lvl:'warn', t:'Link zur Datenschutzerklärung fehlt', d:'Wer Kontaktdaten sammelt, muss darauf verlinken. Trag ihn unter Design → Fußzeile ein.'}] : [])); await wait(160); if(!alive()) return;
+  var nt = (f.settings.automation || {}).notify || {}, to = splitMails(nt.to).length + (nt.lists || []).length;
+  step('to', nt.enabled && to ? [] : [{lvl:'warn', t:nt.enabled ? 'E-Mail ist an, aber ohne Empfänger' : 'Es geht keine E-Mail raus', d:'Neue Eingänge stehen dann nur im Dashboard.', auto:true}], to ? to + ' Empfänger' + ' eingetragen' : '');
+}
+
+function startCheckModal(f){
+  var res = {}, on = true, done = false, chk = 'M5 10.5l3.4 3.4L15 6.8', x = 'M6.5 6.5l7 7M13.5 6.5l-7 7';
+  var row = function(s){ return '<li class="scr-i" data-k="'+s[0]+'"><span class="scd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6"/><path pathLength="1" d="'+chk+'"/></svg></span><div><b>'+s[1]+'</b><small>'+s[2]+'</small></div></li>'; };
+  modal({title:'Check vor dem Start', sub:'„'+f.name+'“ wird einmal komplett durchgetestet.', size:'wide scm', body:'<div class="sc run"><div class="scp"><div class="scph"><div class="scpg"></div><i class="scl"></i></div><p class="scn">Seite 1</p></div><div class="scx"><ul class="scr-l">'+SC_STEPS.map(row).join('')+'</ul><div class="scsum" role="status"></div></div></div>',
+    foot:'<button class="btn" data-close>Zurück zum Bearbeiten</button><span style="flex:1"></span><button class="btn pri" data-go disabled>Wird geprüft …</button>',
+    onClose:function(){ on = false; },
+    onOpen:function(el, close){
+      var box = el.querySelector('.sc'), pv = el.querySelector('.scpg'), nm = el.querySelector('.scn'), go_ = el.querySelector('[data-go]');
+      var show = function(i, n, of){ var o = pv.firstElementChild, d = document.createElement('div'); d.className = 'scpp'; d.innerHTML = mini(f, i); pv.appendChild(d); if(o){ o.classList.add('off'); setTimeout(function(){ o.remove(); }, 260); } nm.textContent = 'Seite ' + n + ' von ' + of + ' · ' + f.pages[i].name; };
+      var step = function(k, r, ok){
+        res[k] = r; var li = el.querySelector('[data-k="'+k+'"]'), lv = r.some(function(c){ return c.lvl === 'err'; }) ? 'err' : r.length ? 'warn' : 'ok'; if(!li) return;
+        li.classList.add('in', lv); if(lv !== 'ok') li.querySelector('path').setAttribute('d', lv === 'err' ? x : 'M10 5.8v5.2M10 13.9v.1');
+        var tx = li.querySelector('div'); if(r.length) tx.innerHTML = r.map(function(c){ return '<b>'+esc(c.t)+'</b><small>'+esc(c.d || '')+'</small>'; }).join(''); else if(ok) tx.querySelector('small').textContent = ok;
+        var g = r.filter(function(c){ return c.page != null || c.tab || c.auto; })[0]; if(g) li.insertAdjacentHTML('beforeend', '<button class="btn sm" data-fix="'+k+'">'+(g.auto ? 'Einstellen' : 'Zur Seite')+'</button>');
+      };
+      var finish = function(){
+        var L = SC_STEPS.reduce(function(a, s){ return a.concat(res[s[0]] || []); }, []), e = L.filter(function(c){ return c.lvl === 'err'; }).length, w = L.length - e;
+        done = true; box.classList.remove('run'); box.classList.add('end', e ? 'err' : w ? 'warn' : 'ok');
+        el.querySelector('.scsum').innerHTML = '<b>'+(e ? (e === 1 ? 'Ein Punkt muss' : e + ' Punkte müssen') + ' noch behoben werden' : w ? 'Startklar, mit ' + (w === 1 ? 'einem Hinweis' : w + ' Hinweisen') : 'Alles bereit')+'</b><span>'+(e ? 'Danach kannst du sofort live gehen.' : w ? 'Schau kurz drüber. Live gehen kannst du trotzdem.' : 'Alle acht Prüfungen bestanden.')+'</span>';
+        go_.disabled = !!e; go_.innerHTML = I('rocket', 14) + (w && !e ? 'Trotzdem veröffentlichen' : 'Veröffentlichen'); if(!e) go_.focus({preventScroll:true});
+        nm.textContent = f.pages.length + (f.pages.length === 1 ? ' Seite geprüft' : ' Seiten geprüft'); if(f.pages.length > 1) show(0, 1, f.pages.length), nm.textContent = f.pages.length + ' Seiten geprüft';
+      };
+      var live = function(){
+        publishNow(f); if(REMOTE) PUB_MSG[f.id] = 'Funnel ist live'; pubUi();
+        var u = publicUrl(f), m = el.querySelector('.modal');
+        el.querySelector('.mh h2').textContent = 'Dein Funnel ist live'; el.querySelector('.mh p').textContent = '„' + f.name + '“ ist ab jetzt erreichbar.';
+        box.className = 'sc live'; el.querySelector('.scx').innerHTML = '<div class="sclv"><span class="scok"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path pathLength="1" d="M14 25l7 7 14-15"/></svg></span><h3>Geschafft!</h3><p>Teile den Link oder häng den QR-Code aus.</p><div class="share"><div class="slugf ro"><span>'+esc(u)+'</span></div><button class="btn sm" data-cp>'+I('copy', 13)+'Kopieren</button></div>'+(REMOTE ? '<a class="btn sm" href="'+esc(u)+'" target="_blank" rel="noopener">'+I('ext', 13)+'Öffnen</a>' : '')+'</div>';
+        nm.textContent = 'Live'; m.querySelector('.mf').innerHTML = '<button class="btn" data-share2>'+I('qr', 14)+'QR-Code und Einbinden</button><span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>';
+        winShow(el.querySelector('.scok'), {fx:WIN_FX[0], em:'aus', txt:''}, '');
+      };
+      el.addEventListener('click', function(ev){
+        var b = ev.target.closest('[data-fix]');
+        if(b){ var c = res[b.getAttribute('data-fix')].filter(function(q){ return q.page != null || q.auto || q.tab; })[0]; close(); if(c.auto) return autoModal(f, 'notify'); if(!(S.view === 'editor' && S.fid === f.id)) go('editor', f.id); if(c.page != null) selectPage(c.page); else { S.rtab = 'set'; renderRight(); } return; }
+        if(ev.target.closest('[data-cp]')) return copyText(publicUrl(f), 'Link kopiert');
+        if(ev.target.closest('[data-share2]')){ close(); publishModal(f); return; }
+        if(ev.target.closest('[data-go]') && done) live();
+      });
+      show(0, 1, f.pages.length);
+      setTimeout(function(){ startCheck(f, show, step, function(){ return on; }).then(function(){ if(on) finish(); }, function(err){ console.error(err); if(!on) return; close(); toast('Der Check konnte nicht laufen'); publishModal(f); }); }, 320);
+    }});
+}
 /* ================= AUTOMATIONEN (E-Mails, Regeln, Webhooks, Domain) ================= */
 // Texte passend zur Art des Funnels (Anfrage, Bewerbung, Feedback, Bericht); alte Standardtexte für Anfragen werden ersetzt
 function auto(f){
@@ -8592,7 +8781,7 @@ function viewPortal(){
   var lf = fs.filter(function(f){ return !isFbF(f); }), nFb = ls.filter(isFb).length, cf = lf.length ? lf : fs; if(lf.length) ls = ls.filter(notFb);
   var views = 0, cv = 0, comp = 0; fs.forEach(function(f){ views += f.stats.views || 0; }); cf.forEach(function(f){ cv += f.stats.views || 0; comp += f.stats.completes || 0; });
   var week = ls.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
-  var h = '<div class="page v3 portal"><div class="ph"><div><h1>Hallo'+(S.user && S.user.name && !S.as ? ', '+esc(S.user.name.split(' ')[0]) : '')+'</h1><p>Deine Funnels, Anfragen und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
+  var h = '<div class="page v3 portal"><div class="ph"><div><h1>Hallo'+(S.user && S.user.name && !S.as ? ', '+esc(S.user.name.split(' ')[0]) : '')+waveHtml()+'</h1><p>Deine Funnels, Anfragen und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
   h += kpiRow([kpi('Aktive Funnels', fs.filter(function(f){ return f.status==='live'; }).length + ' / ' + fs.length, 'freigeschaltet', 'funnel'), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye'), kpi(lf.length || !fs.length ? 'Anfragen' : 'Feedbacks', fmtNum(ls.length), '<b>+'+week+'</b> in den letzten 7 Tagen'+(lf.length && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox'), kpi('Ø Conversion', (cv ? comp/cv*100 : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent')]);
   if(!fs.length) return h + '<div class="empty">Für dich wurden noch keine Funnels freigeschaltet.</div></div>';
   h += '<div class="grid">';
@@ -8632,9 +8821,10 @@ function clientModal(id, tab){
   var body = function(){
     var fs = db.funnels.filter(function(f){ return f.clientId === c.id; }), free = db.funnels.filter(function(f){ return !f.clientId; });
     var us = (db.users||[]).filter(function(u){ return u.clientId === c.id; });
-    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels & Freigabe</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Team ('+(us.length + teamOf(c).length)+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='dash'?'on':'')+'" data-ct="dash">Dashboard</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button><button class="'+(tab==='follow'?'on':'')+'" data-ct="follow">Nachfassen</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
+    var t = '<div class="tabs2"><button class="'+(tab==='funnels'?'on':'')+'" data-ct="funnels">Funnels</button><button class="'+(tab==='users'?'on':'')+'" data-ct="users">Team ('+(us.length + teamOf(c).length)+')</button><button class="'+(tab==='data'?'on':'')+'" data-ct="data">Stammdaten</button><button class="'+(tab==='dash'?'on':'')+'" data-ct="dash">Dashboard</button><button class="'+(tab==='report'?'on':'')+'" data-ct="report">Bericht</button><button class="'+(tab==='follow'?'on':'')+'" data-ct="follow">Nachfassen</button><button class="'+(tab==='offer'?'on':'')+'" data-ct="offer">Angebote</button>'+(MK.on ? '<button class="'+(tab==='market'?'on':'')+'" data-ct="market">Marktplatz</button>' : '')+'</div>';
     if(tab === 'report') return t + reportTab(c);
     if(tab === 'follow') return t + followTab(c);
+    if(tab === 'offer') return t + offerTab(c);
     if(tab === 'market') return t + mkTab();
     if(tab === 'dash') return t + dashTab(c);
     if(tab === 'funnels'){
@@ -8664,6 +8854,8 @@ function clientModal(id, tab){
     onClose:function(){ if(S.view === 'customers') render(); },
     onOpen:function(el, close){
       var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); if(tab === 'follow') followPaint(el, followClient(c)); tabShow(el); if(tab === 'market') mkTabMount(el, c); };
+      winWire(el, c);
+      offerWire(el, c, function(){ re(); });
       teamWire(el, c, function(){ var tt = el.querySelector('[data-ct="users"]'); if(tt) tt.textContent = 'Team (' + ((db.users || []).filter(function(u){ return u.clientId === c.id; }).length + teamOf(c).length) + ')'; });
       stagesWire(el, function(){ return c.data = c.data || {}; }, function(){ save(); re(); });
       followWire(el, function(){ return followClient(c, true); }, save, re, {client_id:c.id});
@@ -8703,7 +8895,7 @@ function clientModal(id, tab){
       el.addEventListener('input', function(e){ var x = e.target; if(x.hasAttribute('data-rep-to')) reportSet(c, 'to', x.value.trim()); else if(x.hasAttribute('data-cf')){ c[x.getAttribute('data-cf')] = x.value; save(); } else if(x.hasAttribute('data-cd')){ c.data = c.data || {}; c.data[x.getAttribute('data-cd')] = x.value; save(); } });
     }});
 }
-var INDUSTRIES = ['Schreinerei & Tischlerei','Bau & Ausbau','Garten- & Landschaftsbau','Solar & Energie','Sanitär, Heizung, Klima','Elektro','Möbel & Einrichtung','Immobilien','Gastronomie','Hotellerie','Freizeit & Tourismus','Einzelhandel','Gesundheit & Pflege','Beauty & Wellness','Fitness & Sport','Automobil','Dienstleistung','Agentur','Sonstige'];
+var INDUSTRIES = ['Schreinerei & Tischlerei','Bau & Ausbau','Garten- & Landschaftsbau','Solar & Energie','Sanitär, Heizung, Klima','Elektro','Möbel & Einrichtung','Immobilien','Gastronomie','Hotellerie','Freizeit & Tourismus','Events & Verleih','Einzelhandel','Gesundheit & Pflege','Beauty & Wellness','Fitness & Sport','Automobil','Dienstleistung','Agentur','Sonstige'];
 var PLANS = ['Starter','Business','Premium','Individuell'];
 function newClient(){
   modal({title:'Neuer Kunde', sub:'Die übrigen Stammdaten kannst du danach ergänzen.', body:'<div class="fld"><label>Firmenname</label><input class="inp" id="ncn" placeholder="Holz Gehlen GmbH" autofocus></div><div class="fld"><label>Branche</label><select class="inp" id="nci"><option value="">Bitte wählen</option>'+INDUSTRIES.map(function(x){ return '<option>'+x+'</option>'; }).join('')+'</select></div><div class="fld"><label>E-Mail (optional)</label><input class="inp" id="ncm" type="email" placeholder="info@kunde.de"></div>',
@@ -8791,10 +8983,10 @@ function loadScript(src, sri){ return new Promise(function(res, rej){ var s = do
 var SNAP = {funnels:{}, leads:{}, clients:{}, settings:''}, syncing = false, syncAgain = false;
 function funnelToRow(f){ ensureSlug(f); var r = {id:f.id, name:f.name, slug:f.slug, status:f.status, client_id:f.clientId || null, shared:!!f.shared, theme:f.theme, settings:f.settings, pages:f.pages, created_at:new Date(f.createdAt||Date.now()).toISOString(), updated_at:new Date(f.updatedAt||Date.now()).toISOString()}; if(HAS_PUB) r.published = f.published || null; if(HAS_TRASH){ r.deleted_at = f.deletedAt ? new Date(f.deletedAt).toISOString() : null; r.deleted_status = f.deletedStatus || null; } return r; }
 function rowToFunnel(r, st){ return {deletedAt:r.deleted_at ? Date.parse(r.deleted_at) : null, deletedStatus:r.deleted_status || null, id:r.id, name:r.name, slug:r.slug, overviewColor:r.overview_color || '', status:r.status, clientId:r.client_id, shared:r.shared, published:r.published || null, versions:HAS_VT ? [] : (r.versions || []), theme:Object.assign({}, T.THEME_BASE, r.theme||{}), settings:r.settings||{}, pages:r.pages||[], createdAt:Date.parse(r.created_at), updatedAt:Date.parse(r.updated_at), stats:st || {views:0, starts:0, completes:0, pages:{}, daily:{}}}; }
-var LEAD_COLS = ['id','funnelId','funnelName','name','email','phone','total','status','notes','createdAt','confirmedAt','stageAt','followOn','lostReason','history','assignee'];
+var LEAD_COLS = ['id','funnelId','funnelName','name','email','phone','total','status','notes','createdAt','confirmedAt','stageAt','followOn','lostReason','history','assignee','offer'];
 var HAS_STAGE = false; /* Spalten aus supabase/nachfassen.sql vorhanden? Erst dann mitspeichern */
 function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEAD_COLS.indexOf(k) < 0) data[k] = l[k]; }); var r = {id:l.id, funnel_id:l.funnelId || null, funnel_name:l.funnelName || '', name:l.name || null, email:l.email || null, phone:l.phone || null, total:l.total || 0, status:l.status || 'neu', notes:l.notes || '', data:data, created_at:new Date(l.createdAt||Date.now()).toISOString()}; if(HAS_STAGE){ r.follow_on = l.followOn || null; r.lost_reason = l.lostReason || null; r.assignee = l.assignee || null; } return r; }
-function rowToLead(r){ if(r.follow_on !== undefined) HAS_STAGE = true; return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0, stageAt:r.stage_at ? Date.parse(r.stage_at) : 0, followOn:r.follow_on || '', lostReason:r.lost_reason || '', history:r.history || [], assignee:r.assignee || ''}); }
+function rowToLead(r){ if(r.follow_on !== undefined) HAS_STAGE = true; return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0, stageAt:r.stage_at ? Date.parse(r.stage_at) : 0, followOn:r.follow_on || '', lostReason:r.lost_reason || '', history:r.history || [], assignee:r.assignee || ''}, r.offer ? {offer:r.offer} : {}); }
 function clientToRow(c){ return {id:c.id, name:c.name, logo:c.logo || null, contact:c.contact || null, data:c.data || {}, created_at:new Date(c.createdAt||Date.now()).toISOString()}; }
 function rowToClient(r){ return {id:r.id, name:r.name, logo:r.logo || '', contact:r.contact || '', data:r.data || {}, createdAt:Date.parse(r.created_at)}; }
 function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.landingHero) o.landingHero = db.landingHero; if(db.avatar) o.avatar = db.avatar; if(db.avatarAlt) o.avatarAlt = db.avatarAlt; if(db.fx) o.fx = db.fx; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
@@ -9325,15 +9517,18 @@ function mkQuestions(f){
   (f.pages || []).forEach(function(pg){ (pg.blocks || []).forEach(function(b){
     var p = b.props || {}; if(['choice','input','slider','rating','calendar','checkbox'].indexOf(b.type) < 0) return;
     var label = String(p.question || p.label || p.placeholder || pg.name || '').replace(/\*\*|==/g, '');
-    out.push({key:FP.keyOf(b), type:b.type, label:label, text:p.text || '', num:p.inputType === 'number', zip:b.type === 'input' && /plz|postleit/i.test([p.key, p.label, p.placeholder, p.question].join(' ')), opts:b.type === 'choice' ? (p.options || []).map(function(o){ return o.label; }).filter(Boolean) : []});
+    out.push({key:FP.keyOf(b), type:b.type, label:label, text:p.text || '', num:p.inputType === 'number', date:b.type === 'calendar' || p.inputType === 'date', zip:b.type === 'input' && /plz|postleit/i.test([p.key, p.label, p.placeholder, p.question].join(' ')), opts:b.type === 'choice' ? (p.options || []).map(function(o){ return o.label; }).filter(Boolean) : []});
   }); });
   return out;
 }
 function mkDefaults(qs){
   var zip = qs.filter(function(q){ return q.zip; })[0], cb = qs.filter(function(q){ return q.type === 'checkbox'; });
   return {enabled:false, branch:'', price_cents:0, max_buyers:1, days:7, zip_key:zip ? zip.key : '', consent_key:((cb.filter(function(q){ return mkPasses(q.text); })[0] || cb[0]) || {}).key || '',
-    callback_key:(qs.filter(mkIsTime)[0] || {}).key || '', sms:false, preview_keys:qs.filter(mkShowable).map(function(q){ return q.key; }), signals:{}, client_prices:{}};
+    callback_key:(qs.filter(mkIsTime)[0] || {}).key || '', sms:false, preview_keys:qs.filter(mkShowable).map(function(q){ return q.key; }), date_key:'', signals:{}, client_prices:{}};
 }
+/* Vermietung für Feste: Ohne den Tag ist die Anfrage nichts wert, deshalb Pflicht */
+var MK_EV = 'Events & Verleih';
+function mkDateKey(c, qs){ var d = qs.filter(function(q){ return q.date; }); if(!d.some(function(q){ return q.key === c.date_key; })) c.date_key = c.branch === MK_EV && d.length ? d[0].key : ''; return c; }
 /* „Wann erreichen wir dich?“: Auswahlfrage mit mindestens zwei Zeitangaben */
 function mkIsTime(q){ return q.opts.filter(function(o){ return /\buhr\b|vormittag|mittag|abend|morgens|jederzeit/i.test(o); }).length > 1; }
 function mkShowable(q){ return !q.zip && (q.type === 'choice' || q.type === 'slider' || q.type === 'rating' || q.type === 'calendar' || (q.type === 'input' && q.num)); }
@@ -9342,10 +9537,11 @@ async function mkFunnelModal(f){
   var qs = mkQuestions(f), c = Object.assign(mkDefaults(qs), d.config || {}), sel = function(k, opts, empty){ return '<select class="inp" data-mk="'+k+'">'+(empty ? '<option value="">'+empty+'</option>' : '')+opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(c[k] || '') === String(o[0]) ? ' selected' : '')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'; };
   /* gelöschte Fragen nicht weiterschleppen */
   if(!qs.some(function(q){ return q.key === c.callback_key; })) c.callback_key = '';
+  mkDateKey(c, qs);
   c.preview_keys = c.preview_keys.filter(function(k){ return qs.some(function(q){ return q.key === k; }); });
   Object.keys(c.signals).forEach(function(k){ if(!qs.some(function(q){ return q.key === k; })) delete c.signals[k]; });
   var body = function(){
-    var zips = qs.filter(function(q){ return q.type === 'input'; }), cbs = qs.filter(function(q){ return q.type === 'checkbox'; }), cq = cbs.filter(function(q){ return q.key === c.consent_key; })[0], show = qs.filter(mkShowable), ch = qs.filter(function(q){ return q.opts.length > 1; });
+    var zips = qs.filter(function(q){ return q.type === 'input'; }), cbs = qs.filter(function(q){ return q.type === 'checkbox'; }), cq = cbs.filter(function(q){ return q.key === c.consent_key; })[0], show = qs.filter(function(q){ return mkShowable(q) && q.key !== c.date_key; }), dq = qs.filter(function(q){ return q.date; }), ch = qs.filter(function(q){ return q.opts.length > 1; });
     return '<label class="tgl"><span><b>Neue Anfragen verkaufen</b></span><input type="checkbox" data-mk="enabled"'+(c.enabled ? ' checked' : '')+'><span class="sw"></span></label>'
       + '<div class="row2"><div class="fld"><label>Branche</label>'+sel('branch', INDUSTRIES.map(function(x){ return [x, x]; }), 'Bitte wählen')+'</div><div class="fld"><label>'+(c.min_price_cents ? 'Höchstpreis bei Score 100 (€)' : 'Preis pro Lead (€)')+'</label><input class="inp" data-mk="price" inputmode="decimal" value="'+(c.price_cents ? mkEur(c.price_cents) : '')+'" placeholder="45"></div></div>'
       + '<label class="tgl"><span><b>Preis nach Score</b></span><input type="checkbox" data-mk="byscore"'+(c.min_price_cents ? ' checked' : '')+'><span class="sw"></span></label>'
@@ -9353,6 +9549,7 @@ async function mkFunnelModal(f){
       + '<div class="row2"><div class="fld"><label>Käufer pro Lead</label>'+sel('max_buyers', [[1,'Exklusiv, ein Käufer'],[2,'Bis zu 2'],[3,'Bis zu 3']])+'</div><div class="fld"><label>Im Angebot für</label>'+sel('days', [[1,'1 Tag'],[3,'3 Tage'],[7,'7 Tage'],[14,'14 Tage'],[30,'30 Tage']])+'</div></div>'
       + '<div class="dsec">Pflichtfelder</div><div class="row2"><div class="fld"><label>Postleitzahl</label>'+sel('zip_key', zips.map(function(q){ return [q.key, q.label]; }), 'Bitte wählen')+'</div><div class="fld"><label>Einwilligung zur Weitergabe</label>'+sel('consent_key', cbs.map(function(q){ return [q.key, q.text.replace(/\*\*|==|\[([^\]]+)\]\([^)]+\)/g, '$1').slice(0, 60)]; }), 'Bitte wählen')+'</div></div>'
       + (!zips.length || !cbs.length ? '<div class="callout warn">'+I('info',15)+'<div>Im Funnel fehlt noch '+[!zips.length ? 'ein Eingabefeld für die PLZ' : '', !cbs.length ? 'eine Checkbox für die Einwilligung' : ''].filter(Boolean).join(' und ')+'.</div></div>' : '')
+      + (dq.length ? '<div class="fld"><label>Tag der Veranstaltung</label>'+sel('date_key', dq.map(function(q){ return [q.key, q.label]; }), c.branch === MK_EV ? 'Bitte wählen' : 'Kein fester Termin')+'<div class="hint">Käufer sehen den Tag vor dem Kauf. Danach verschwindet die Anfrage von selbst.</div></div>' : c.branch === MK_EV ? '<div class="callout warn">'+I('info',15)+'<div>Im Funnel fehlt noch die Frage nach dem Datum. Füge im Editor den Abschnitt „Datum und Ort“ ein.</div></div>' : '')
       + (cq && mkPasses(cq.text) ? '' : '<div class="callout warn">'+I('info',15)+'<div>'+(cq ? 'Der gewählte Text nennt die Weitergabe an Betriebe nicht. ' : '')+'Erst mit einer Zustimmung zur Weitergabe lässt sich der Verkauf einschalten. Den Mustertext bitte rechtlich prüfen lassen.<br><button class="btn sm" style="margin-top:8px" data-mk-copy>Mustertext kopieren</button></div></div>')
       + '<div class="dsec">Vertrauen</div><div class="fld"><label>Wunschzeit für den Rückruf</label>'+sel('callback_key', ch.map(function(q){ return [q.key, q.label]; }), 'Keine')+'<div class="hint">Frage mit Antworten wie „17 bis 19 Uhr“. Käufer sehen sie vor dem Kauf.</div></div>'
       + '<label class="tgl"><span><b>Nummer per SMS bestätigen</b></span><input type="checkbox" data-mk="sms"'+(c.sms ? ' checked' : '')+'><span class="sw"></span></label><div class="hint" style="margin:-6px 0 12px">Nach dem Absenden kommt ein Code aufs Handy. Bestätigte Leads tragen ein Siegel. Wirkt erst, wenn der SMS-Versand im Marktplatz unter „Regeln“ an ist.</div>'
@@ -9374,6 +9571,7 @@ async function mkFunnelModal(f){
       x.disabled = true;
       try{
         if(c.enabled && (!c.branch || !c.price_cents || !c.zip_key || !c.consent_key)) throw new Error('Es fehlen noch Branche, Preis, PLZ-Feld oder Einwilligung.');
+        if(c.enabled && c.branch === MK_EV && !c.date_key) throw new Error('Für „Events & Verleih“ fehlt noch die Frage nach dem Datum.');
         if(c.enabled && !mkPasses((qs.filter(function(q){ return q.key === c.consent_key; })[0] || {}).text)) throw new Error('Der Einwilligungstext muss die Weitergabe an Betriebe nennen.');
         if(c.min_price_cents && c.min_price_cents >= c.price_cents) throw new Error('Der Mindestpreis muss unter dem Höchstpreis liegen.');
         await mkCall('market_funnel_save', {p_funnel:f.id, p:c}); close();
@@ -9383,7 +9581,7 @@ async function mkFunnelModal(f){
       }catch(err){ x.disabled = false; toast(err.message); }
     });
     el.addEventListener('input', function(e){ var x = e.target, k = x.getAttribute('data-mk'), b = x.getAttribute('data-mk-c'); if(k === 'price') c.price_cents = mkCents(x.value); if(k === 'min') c.min_price_cents = mkCents(x.value) || 100; if(k === 'price' || k === 'min'){ var ex = el.querySelector('[data-mk-ex]'); if(ex) ex.textContent = mkSteps(c); } if(b){ if(x.value.trim()) c.client_prices[b] = mkCents(x.value); else delete c.client_prices[b]; } });
-    el.addEventListener('change', function(e){ var x = e.target, k = x.getAttribute('data-mk'); if(!k || k === 'price' || k === 'min') return; if(k === 'byscore'){ c.min_price_cents = x.checked ? Math.max(100, Math.round(c.price_cents * .4 / 100) * 100) : null; el.querySelector('#mkb').innerHTML = body(); return; } c[k] = k === 'enabled' || k === 'sms' ? x.checked : k === 'max_buyers' || k === 'days' ? +x.value : x.value; if(k === 'consent_key') el.querySelector('#mkb').innerHTML = body(); });
+    el.addEventListener('change', function(e){ var x = e.target, k = x.getAttribute('data-mk'); if(!k || k === 'price' || k === 'min') return; if(k === 'byscore'){ c.min_price_cents = x.checked ? Math.max(100, Math.round(c.price_cents * .4 / 100) * 100) : null; el.querySelector('#mkb').innerHTML = body(); return; } c[k] = k === 'enabled' || k === 'sms' ? x.checked : k === 'max_buyers' || k === 'days' ? +x.value : x.value; if(k === 'branch') mkDateKey(c, qs); if(k === 'consent_key' || k === 'branch' || k === 'date_key') el.querySelector('#mkb').innerHTML = body(); });
   }});
 }
 
@@ -9599,7 +9797,7 @@ function dueMenu(btn){
     };
     if(v === 'miss'){ laterSet(l, 0, true); return fin('Notiert, Erinnerung am ' + dayTxt(l.followOn)); }
     if(v.slice(0, 2) === 'd:'){ laterSet(l, +v.slice(2)); return fin('Erinnerung am ' + dayTxt(l.followOn)); }
-    var none = v === 'none', to = none ? 'verloren' : v.slice(2); stSet(l, to); if(none) l.lostReason = 'Keine Antwort'; save(); stFx(btn, to);
+    var none = v === 'none', to = none ? 'verloren' : v.slice(2); stSet(l, to); if(none) l.lostReason = 'Keine Antwort'; save(); leadFx(l, btn, to);
     var msg = '„' + leadName(l) + '“: ' + stName(l);
     if(to === 'verloren' && !none && R.length) setTimeout(function(){ lostMenu(l, btn, function(){ fin(msg + (l.lostReason ? ', ' + l.lostReason : '')); }); }, 0); else fin(msg);
   });
@@ -10100,6 +10298,330 @@ function manualModal(kind, fid){
       };
     }});
 }
+/* ---------- Gewonnen-Moment: Krone am Profilbild und große Animation, je Kunde einstellbar ----------
+   c.data.win = {fx, em, txt}: fx = Animation ('auto' = passend zur Branche), em = Abzeichen am Profilbild, txt = eigener Satz.
+   Gilt für Anfragen („Gewonnen“) und Bewerbungen („Zusage“), nie für Feedback. Farben fest, weil es Bilder sind wie die Avatare. */
+var WIN_SVG = {
+  streifen:'<rect x="8" y="3" width="8" height="18" rx="2" fill="C"/>', punkt:'<circle cx="12" cy="12" r="6" fill="C"/>',
+  stern:'<path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="C"/>',
+  herz:'<path d="M12 21S3 15.4 3 8.9A4.9 4.9 0 0 1 12 6a4.9 4.9 0 0 1 9 2.9C21 15.4 12 21 12 21z" fill="C"/>',
+  muenze:'<circle cx="12" cy="12" r="10" fill="#e0a21a"/><circle cx="12" cy="12" r="8" fill="C"/><path d="M15.5 8.6A4.4 4.4 0 1 0 15.5 15.4M6.8 11h6M6.8 13.3h6" fill="none" stroke="#a86f05" stroke-width="1.7" stroke-linecap="round"/>',
+  span:'<path d="M3 15c2-9 9-12 14-9 4 3 3 10-2 11-4 1-6-3-4-6 2-2 5 0 4 2" fill="none" stroke="C" stroke-width="3.4" stroke-linecap="round"/>',
+  blatt:'<path d="M4 20C3 10 9 3 21 3c0 12-7 18-17 17z" fill="C"/><path d="M5 19C9 13 13 9 17 7" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+  bluete:'<g fill="C"><circle cx="12" cy="6" r="4.2"/><circle cx="18" cy="10.4" r="4.2"/><circle cx="15.7" cy="17.4" r="4.2"/><circle cx="8.3" cy="17.4" r="4.2"/><circle cx="6" cy="10.4" r="4.2"/></g><circle cx="12" cy="12.4" r="3" fill="#ffd24d"/>',
+  tropfen:'<path d="M12 2c4 5.5 7 8.8 7 12.6A7 7 0 0 1 5 14.6C5 10.8 8 7.5 12 2z" fill="C"/><path d="M8.6 14.6a3.4 3.4 0 0 0 2.6 3.3" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  blitz:'<path d="M13.5 2 4.5 13.5h6L9 22l10-12.5h-6.4z" fill="C"/>',
+  sonne:'<circle cx="12" cy="12" r="5" fill="C"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.8 4.8l2.1 2.1M17.1 17.1l2.1 2.1M19.2 4.8l-2.1 2.1M6.9 17.1l-2.1 2.1" stroke="C" stroke-width="2.2" stroke-linecap="round"/>',
+  ballon:'<path d="M12 2c4 0 6.6 2.9 6.6 6.7 0 4-3.3 7.6-6.6 7.6S5.4 12.7 5.4 8.7C5.4 4.9 8 2 12 2z" fill="C"/><path d="M10.6 17.8h2.8L12 16.2zM12 17.8c1.6 1.6-1.4 2.7 0 4.4" stroke="C" stroke-width="1.1" fill="none"/><path d="M8.3 8.2A3.5 3.5 0 0 1 11 5" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
+  schluessel:'<path d="M8 3a5 5 0 1 1-1 9.9L7 13l0 0A5 5 0 0 1 8 3zm0 3.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="C" fill-rule="evenodd"/><path d="m11 11 9 9m-3-3 2.4-2.4M14.4 14.4l2-2" stroke="C" stroke-width="2.6" stroke-linecap="round"/>',
+  hammer:'<path d="m10.5 9.5-7 9.2a1.7 1.7 0 0 0 2.6 2l8.2-8.2z" fill="#b98350"/><path d="M8.6 5.6 13 2.4l8.6 6.8-2.4 3.6-3.4-1.6-2.6 1.9-4-4.4z" fill="C"/>',
+  schraube:'<path d="M12 2.2 20.5 7v10L12 21.8 3.5 17V7z" fill="C"/><circle cx="12" cy="12" r="4" fill="#fff" fill-opacity=".85"/>',
+  ziegel:'<rect x="2" y="7" width="20" height="10" rx="1.6" fill="C"/><path d="M9 7v5M15 12v5M2 12h20" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/>',
+  blase:'<circle cx="12" cy="12" r="8.5" fill="C" fill-opacity=".35" stroke="C" stroke-width="1.6"/><path d="M7.6 11A4.6 4.6 0 0 1 11 7.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+  pfote:'<g fill="C"><ellipse cx="12" cy="16" rx="5.4" ry="4.6"/><circle cx="5.2" cy="10.6" r="2.4"/><circle cx="9.4" cy="6.2" r="2.6"/><circle cx="14.6" cy="6.2" r="2.6"/><circle cx="18.8" cy="10.6" r="2.4"/></g>',
+  note:'<path d="M9 18V5l11-2.4V15.6" fill="none" stroke="C" stroke-width="2.4"/><circle cx="6.4" cy="18" r="3.4" fill="C"/><circle cx="17.4" cy="15.8" r="3.4" fill="C"/>'
+};
+/* [Kennung, Name, Bewegung, Formen, Farben] – burst: fliegt vom Status hoch und fällt, rise: steigt auf, fall: rieselt, fire: mehrere Feuerwerke */
+var WIN_FX = [
+  ['konfetti', 'Konfetti', 'burst', ['streifen', 'punkt'], ['#5b3df5', '#f59a3c', '#14a874', '#f0507a', '#3b8df5']],
+  ['feuerwerk', 'Feuerwerk', 'fire', ['punkt'], ['#ffd24d', '#f0507a', '#5b3df5', '#3b8df5']],
+  ['sterne', 'Sternenregen', 'burst', ['stern'], ['#ffd24d', '#ffb21f', '#ffe08a']],
+  ['muenzen', 'Goldmünzen', 'burst', ['muenze'], ['#ffcf4a', '#ffd968']],
+  ['holz', 'Holzspäne', 'burst', ['span'], ['#c98f55', '#e2b27c', '#a86f3a', '#f0cfa2']],
+  ['werkzeug', 'Hammer und Schrauben', 'burst', ['hammer', 'schraube'], ['#64748b', '#94a3b8', '#f59a3c']],
+  ['ziegel', 'Ziegelsteine', 'burst', ['ziegel'], ['#c8553d', '#dd7a5f', '#a8402b']],
+  ['wasser', 'Wassertropfen', 'burst', ['tropfen'], ['#3b8df5', '#6cc4f5', '#2aa6b8']],
+  ['blitze', 'Blitze', 'burst', ['blitz'], ['#ffc21f', '#ffdd55', '#3b8df5']],
+  ['sonne', 'Sonnen', 'rise', ['sonne'], ['#ffb21f', '#ffd24d', '#ff8a3d']],
+  ['blaetter', 'Blätter', 'fall', ['blatt'], ['#3f9b52', '#7cc26a', '#c9a03a', '#2f7d4a']],
+  ['blueten', 'Blüten', 'fall', ['bluete'], ['#ffa8c0', '#ffc7d6', '#e3b8ff']],
+  ['ballons', 'Luftballons', 'rise', ['ballon'], ['#f0507a', '#3b8df5', '#ffb21f', '#14a874', '#9b6cff']],
+  ['schluessel', 'Schlüssel', 'burst', ['schluessel'], ['#d9a01f', '#f0c04a', '#94a3b8']],
+  ['blasen', 'Prickeln', 'rise', ['blase'], ['#f2c14e', '#ffd98a', '#e9b949']],
+  ['herzen', 'Herzen', 'rise', ['herz'], ['#f0507a', '#ff8aa8', '#ff5a4e']],
+  ['pfoten', 'Pfoten', 'burst', ['pfote'], ['#a86f3a', '#5b3df5', '#f59a3c']],
+  ['noten', 'Musiknoten', 'rise', ['note'], ['#5b3df5', '#f0507a', '#14a874']],
+  ['aus', 'Keine', '', [], []]
+];
+var WIN_BRANCH = {'Schreinerei & Tischlerei':'holz', 'Möbel & Einrichtung':'holz', 'Bau & Ausbau':'ziegel', 'Garten- & Landschaftsbau':'blaetter', 'Solar & Energie':'sonne', 'Sanitär, Heizung, Klima':'wasser', 'Elektro':'blitze',
+  'Immobilien':'schluessel', 'Gastronomie':'blasen', 'Hotellerie':'blasen', 'Freizeit & Tourismus':'ballons', 'Events & Verleih':'ballons', 'Einzelhandel':'muenzen', 'Gesundheit & Pflege':'herzen', 'Beauty & Wellness':'blueten', 'Fitness & Sport':'feuerwerk', 'Automobil':'werkzeug'};
+var WIN_EM = [['krone', 'Krone'], ['lorbeer', 'Lorbeerkranz'], ['helm', 'Schutzhelm'], ['medaille', 'Medaille'], ['aus', 'Ohne']];
+var EM_SVG = {
+  krone:'<path d="M4 23 2 8.5l8 5.2L16 3l6 10.7 8-5.2L28 23z" fill="#ffc62e" stroke="#b97a08" stroke-width="1.5" stroke-linejoin="round"/><path d="M4.6 19h22.8" stroke="#b97a08" stroke-width="1.3" stroke-opacity=".6"/><circle cx="16" cy="16.3" r="1.9" fill="#f0507a"/><circle cx="9.7" cy="17" r="1.3" fill="#3b8df5"/><circle cx="22.3" cy="17" r="1.3" fill="#3b8df5"/><circle cx="2.4" cy="7.8" r="1.9" fill="#ffe08a" stroke="#b97a08"/><circle cx="16" cy="3" r="1.9" fill="#ffe08a" stroke="#b97a08"/><circle cx="29.6" cy="7.8" r="1.9" fill="#ffe08a" stroke="#b97a08"/>',
+  helm:'<path d="M5 19a11 11 0 0 1 22 0z" fill="#ffb21f" stroke="#a86405" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 8.6V14m6-5.4V14" stroke="#a86405" stroke-width="1.5" stroke-linecap="round"/><path d="M13.5 8h5" stroke="#ffe08a" stroke-width="2.4" stroke-linecap="round"/><rect x="2" y="18.5" width="28" height="4" rx="2" fill="#ffc94a" stroke="#a86405" stroke-width="1.4"/>',
+  medaille:'<path d="M9 2h5l3 8h-5zM23 2h-5l-3 8h5z" fill="#3b8df5"/><circle cx="16" cy="16" r="7.5" fill="#ffc62e" stroke="#b97a08" stroke-width="1.5"/><path d="m16 11.6 1.3 2.8 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff3c4"/>',
+  lorbeer:'<g fill="none" stroke="#c98a06" stroke-width="1.3" stroke-linecap="round"><path d="M20 38C8.5 38 2 29.5 2 20.5 2 15 4.3 10.5 7.5 7.5M20 38c11.5 0 18-8.5 18-17.5 0-5.5-2.3-10-5.5-13"/></g><g fill="#f5b81f" stroke="#b97a08" stroke-width=".7"><ellipse cx="3" cy="13" rx="1.9" ry="3.7" transform="rotate(18 3 13)"/><ellipse cx="1.9" cy="20.5" rx="1.9" ry="3.7" transform="rotate(-6 1.9 20.5)"/><ellipse cx="4" cy="28" rx="1.9" ry="3.7" transform="rotate(-30 4 28)"/><ellipse cx="9.2" cy="34.2" rx="1.9" ry="3.7" transform="rotate(-54 9.2 34.2)"/><ellipse cx="37" cy="13" rx="1.9" ry="3.7" transform="rotate(-18 37 13)"/><ellipse cx="38.1" cy="20.5" rx="1.9" ry="3.7" transform="rotate(6 38.1 20.5)"/><ellipse cx="36" cy="28" rx="1.9" ry="3.7" transform="rotate(30 36 28)"/><ellipse cx="30.8" cy="34.2" rx="1.9" ry="3.7" transform="rotate(54 30.8 34.2)"/></g>'
+};
+function winCfg(c){
+  var d = (c && c.data) || {}, w = d.win || {}, fx = w.fx && w.fx !== 'auto' ? w.fx : WIN_BRANCH[d.industry] || 'konfetti';
+  return {fx:WIN_FX.filter(function(x){ return x[0] === fx; })[0] || WIN_FX[0], auto:!w.fx || w.fx === 'auto', em:WIN_EM.some(function(x){ return x[0] === w.em; }) ? w.em : 'krone', txt:String(w.txt || '').trim()};
+}
+function isWon(l){ return !!l && l.status === 'gewonnen' && !isFb(l); }
+function winEm(em){ return em === 'aus' || !EM_SVG[em] ? '' : '<i class="wem '+em+'"><svg viewBox="'+(em === 'lorbeer' ? '0 0 40 40' : '0 0 32 26')+'" aria-hidden="true">'+EM_SVG[em]+'</svg></i>'; }
+/* Profilbild mit Abzeichen; ohne Gewinn bleibt es das einfache Bild */
+function wonWrap(l, html){
+  var em = isWon(l) ? winCfg(leadClient(l)).em : 'aus'; if(em === 'aus') return html;
+  return '<span class="avw" title="'+esc(stName(l))+'">'+html+winEm(em)+'</span>';
+}
+/* Nach einem Statuswechsel alle sichtbaren Bilder dieses Eingangs tauschen, das Abzeichen fällt dabei von oben auf den Kopf */
+function wonPaint(l){
+  var els = $$('[data-id="'+l.id+'"] .hwho .avc, [data-id="'+l.id+'"].htd .avc, .drw[data-id="'+l.id+'"] .ldhero .avc');
+  els.forEach(function(a){
+    if(a.closest('.asb')) return;
+    var w = a.closest('.avw'), t = document.createElement('div'); t.innerHTML = leadAv(l); var n = t.firstChild;
+    if(!w && !n.classList.contains('avw')) return;
+    if(n.classList.contains('avw')) n.classList.add('new');
+    (w || a).replaceWith(n);
+  });
+}
+function winShape(k, col){ return '<svg viewBox="0 0 24 24">'+WIN_SVG[k].replace(/"C"/g, '"'+col+'"')+'</svg>'; }
+/* Große Animation. Höchstens eine gleichzeitig, blockiert nichts und räumt sich selbst weg */
+function winShow(at, cfg, txt){
+  var old = $('.winfx'); if(old) old.remove();
+  if(cfg.fx[0] === 'aus' && !cfg.txt) return;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, W = innerWidth, H = innerHeight, r = at && at.getBoundingClientRect ? at.getBoundingClientRect() : null;
+  var ox = r && r.width ? r.left + r.width / 2 : W / 2, oy = r && r.width ? r.top + r.height / 2 : H * .55, small = W < 640;
+  var box = document.createElement('div'); box.className = 'winfx'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = cfg.txt || txt ? '<div class="wtx">'+(cfg.em === 'aus' ? '' : '<span>'+winEm(cfg.em)+'</span>')+'<b>'+esc(cfg.txt || txt)+'</b></div>' : ''; document.body.appendChild(box);
+  var end = 2300, mo = cfg.fx[2], sh = cfg.fx[3], co = cfg.fx[4], R = Math.random, px = function(x, y, rot, s){ return 'translate3d('+x.toFixed(0)+'px,'+y.toFixed(0)+'px,0) rotate('+rot.toFixed(0)+'deg) scale('+s+')'; };
+  if(!reduce && mo){
+    var n = mo === 'fire' ? 54 : mo === 'burst' ? (small ? 30 : 44) : (small ? 18 : 28), spots = [[ox, Math.max(90, oy - 150)], [Math.max(80, ox - W * .22), Math.max(110, oy - 60)], [Math.min(W - 80, ox + W * .14), Math.max(80, oy - 220)]];
+    for(var i = 0; i < n; i++){
+      var e = document.createElement('i'), sz = mo === 'fire' ? 9 : mo === 'burst' ? 15 + R() * 13 : 20 + R() * 20;
+      e.style.width = e.style.height = sz.toFixed(0) + 'px'; e.style.margin = (-sz / 2).toFixed(0) + 'px'; e.innerHTML = winShape(sh[i % sh.length], co[i % co.length]); box.appendChild(e);
+      var k, o, rot = (R() - .5) * 720;
+      if(mo === 'burst'){
+        var a = (-90 + (R() - .5) * 130) * Math.PI / 180, sp = (small ? 150 : 210) + R() * (small ? 170 : 290), tx = ox + Math.cos(a) * sp, ty = oy + Math.sin(a) * sp;
+        k = [{transform:px(ox, oy, 0, .5), opacity:0, easing:'cubic-bezier(.16,.84,.44,1)'}, {opacity:1, offset:.08}, {transform:px(tx, ty, rot * .5, 1), opacity:1, offset:.42, easing:'cubic-bezier(.45,.05,.75,.6)'}, {transform:px(tx + (tx - ox) * .35, ty + 260 + R() * 200, rot, .9), opacity:0}];
+        o = {duration:1500 + R() * 600, delay:R() * 90};
+      } else if(mo === 'rise'){
+        var x0 = R() * W, dr = (R() - .5) * 120;
+        k = [{transform:px(x0, H + 40, -8, .9), opacity:0}, {opacity:1, offset:.12}, {transform:px(x0 + dr, H * .45, 8, 1), opacity:1, offset:.6}, {transform:px(x0 - dr * .4, H * .08, -8, 1), opacity:0}];
+        o = {duration:1500 + R() * 600, delay:R() * 260, easing:'cubic-bezier(.33,.6,.5,1)'};
+      } else if(mo === 'fall'){
+        var x1 = R() * W, d1 = 40 + R() * 90;
+        k = [{transform:px(x1, -40, 0, 1), opacity:0}, {opacity:1, offset:.1}, {transform:px(x1 + d1, H * .3, rot * .3, 1), offset:.4}, {transform:px(x1 - d1 * .3, H * .6, rot * .6, 1), opacity:1, offset:.75}, {transform:px(x1 + d1 * .6, H * .85, rot * .8, .9), opacity:0}];
+        o = {duration:1700 + R() * 500, delay:R() * 260, easing:'linear'};
+      } else {
+        var g = i % 3, c = spots[g], j = Math.floor(i / 3), an = j / 18 * Math.PI * 2, ds = (j % 2 ? 78 : 118) * (small ? .7 : 1);
+        k = [{transform:px(c[0], c[1], 0, .5), opacity:0, easing:'cubic-bezier(.16,.84,.44,1)'}, {opacity:1, offset:.1}, {transform:px(c[0] + Math.cos(an) * ds, c[1] + Math.sin(an) * ds, 0, 1), opacity:1, offset:.55, easing:'cubic-bezier(.45,.05,.75,.6)'}, {transform:px(c[0] + Math.cos(an) * ds * 1.1, c[1] + Math.sin(an) * ds * 1.1 + 46, 0, .6), opacity:0}];
+        o = {duration:1100, delay:g * 260};
+      }
+      o.fill = 'both'; e.animate(k, o);
+    }
+  }
+  setTimeout(function(){ box.classList.add('out'); }, end - 260); setTimeout(function(){ box.remove(); }, end);
+}
+/* Ruft jeder Statuswechsel auf: bei „Gewonnen“ der große Moment, sonst die kleine Animation am Knopf */
+function leadFx(l, el, st){
+  if(isFb(l)){ stFx(el, st); return; }
+  wonPaint(l);
+  if(st !== 'gewonnen'){ stFx(el, st); return; }
+  stFx(el, 'neu'); winShow(el, winCfg(leadClient(l)), isBw(l) ? 'Willkommen im Team!' : 'Gewonnen!');
+}
+
+/* Einstellung im Kundenfenster → Dashboard */
+function winTab(c){
+  var w = winCfg(c), au = WIN_FX.filter(function(x){ return x[0] === (WIN_BRANCH[(c.data || {}).industry] || 'konfetti'); })[0];
+  var tile = function(id, name, on, vis){ return '<button type="button" role="radio" aria-checked="'+on+'" class="'+(on ? 'on' : '')+'" data-wfx="'+id+'"><span class="wv">'+vis+'</span><span>'+name+'</span></button>'; };
+  var vis = function(x){ return x[3].length ? x[4].slice(0, 3).map(function(col, i){ return winShape(x[3][i % x[3].length], col); }).join('') : I('x', 16); };
+  return '<div class="dsec">Gewonnen-Moment</div><p class="hint" style="margin:0 0 10px">Läuft, wenn eine Anfrage auf „Gewonnen“ oder eine Bewerbung auf „Zusage“ gesetzt wird. Tipp zum Ausprobieren.</p>'
+    + '<div class="winp" role="radiogroup" aria-label="Animation">'+tile('auto', 'Automatisch: '+au[1], w.auto, vis(au))+WIN_FX.map(function(x){ return tile(x[0], x[1], !w.auto && w.fx[0] === x[0], vis(x)); }).join('')+'</div>'
+    + '<div class="fld" style="margin-top:14px"><label>Abzeichen am Profilbild</label><div class="winp em" role="radiogroup" aria-label="Abzeichen am Profilbild">'+WIN_EM.map(function(x){ return '<button type="button" role="radio" aria-checked="'+(w.em === x[0])+'" class="'+(w.em === x[0] ? 'on' : '')+'" data-wem="'+x[0]+'"><span class="wv"><span class="'+(x[0] === 'aus' ? '' : 'avw')+'"><span class="avc ba">'+avSvg('comic', 'Lena Schuster')+'</span>'+winEm(x[0])+'</span></span><span>'+x[1]+'</span></button>'; }).join('')+'</div></div>'
+    + '<div class="fld"><label>Eigener Satz</label><input class="inp" data-wtx maxlength="40" value="'+esc(w.txt)+'" placeholder="Gewonnen!"><p class="hint">Zum Beispiel „Der nächste Tisch ist verkauft!“. Leer steht dort „Gewonnen!“ oder „Willkommen im Team!“.</p></div>';
+}
+function winWire(el, c){
+  var set = function(k, v){ c.data = c.data || {}; var w = Object.assign({}, c.data.win || {}); if(v) w[k] = v; else delete w[k]; c.data.win = w; save(); };
+  el.addEventListener('click', function(e){
+    var b = e.target.closest('[data-wfx],[data-wem]'); if(!b) return;
+    var fx = b.hasAttribute('data-wfx'); set(fx ? 'fx' : 'em', b.getAttribute(fx ? 'data-wfx' : 'data-wem'));
+    $$('button', b.parentNode).forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+    if(fx) winShow(b, winCfg(c), 'Gewonnen!'); else if(b.querySelector('.avw')){ var a = b.querySelector('.avw'); a.classList.remove('new'); void a.offsetWidth; a.classList.add('new'); }
+  });
+  el.addEventListener('change', function(e){ if(e.target.hasAttribute('data-wtx')) set('txt', e.target.value.trim()); });
+}
+
+/* Winkende Hand hinter der Begrüßung (Wunsch des Betreibers, einzige Ausnahme von „keine Emojis“). Winkt einmal je Sitzung, danach beim Überfahren */
+function waveHtml(){ var first = !S.waved; S.waved = true; return ' <span class="wave'+(first ? ' go' : '')+'" aria-hidden="true">\ud83d\udc4b</span>'; }
+/* ---------- Google-Jobsuche je Bewerbungs-Funnel (settings.job, Regeln und Ausgabe: api/_job.js) ----------
+   Standard aus. An geht es nur mit der Bestätigung, dass die Stelle noch nicht bei Google steht, und nie für zwei Funnels mit derselben Stelle. */
+function jobOf(f){ return (f && f.settings && f.settings.job) || {}; }
+function jobTwin(f, j){ var k = TTJob.jobKey(j); return db.funnels.filter(function(x){ return x.id !== f.id && jobOf(x).on && TTJob.jobKey(jobOf(x)) === k; })[0]; }
+function jobPanel(f){
+  if(fKind(f) !== 'bewerbung' || FP.isDlg(f)) return '';
+  var j = jobOf(f), on = !!j.on, old = on && j.until && j.until < dayKey(Date.now());
+  return '<div class="psec"><h5>'+I('search',13)+'Google-Jobsuche</h5><div class="ausum"><div class="aus'+(on && !old ? ' on' : '')+'">'+I('globe',13)+'<span>'+(on ? esc(j.title) : 'Stelle bei Google zeigen')+'</span><b>'+(old ? 'abgelaufen' : on ? 'bis ' + new Date(j.until + 'T12:00').toLocaleDateString('de-DE') : 'aus')+'</b></div></div><button class="btn sm" style="width:100%;justify-content:center;margin-top:8px" data-a="jobEdit">'+I('settings',13)+(on ? 'Bearbeiten' : 'Einrichten')+'</button><div class="hint">Bewerber finden die Stelle dann auch direkt in der Google-Suche.</div></div>';
+}
+function jobModal(f){
+  var c = f.clientId && clientById(f.clientId), d = (c && c.data) || {}, u = new Date(); u.setDate(u.getDate() + 60);
+  var j = Object.assign({title:f.name.replace(/^(Bewerbung|Recruiting)\s*[:–-]?\s*/i, ''), org:c ? c.name : '', site:d.website || '', street:d.street || '', zip:d.zip || '', city:d.city || '', type:['FULL_TIME'], unit:'MONTH', until:dayKey(u), desc:''}, clone(jobOf(f)));
+  if(!Array.isArray(j.type)) j.type = j.type ? [j.type] : [];
+  var seen = j.on ? 'no' : '', fi = function(k, l, ph, t){ return '<div class="fld"><label>'+l+'</label><input class="inp" data-j="'+k+'" value="'+esc(j[k] || '')+'" placeholder="'+esc(ph || '')+'"'+(t ? ' type="'+t+'"' : '')+'></div>'; };
+  var body = function(){
+    return '<div class="dsec" style="margin-top:0">Steht die Stelle schon bei Google?</div><p class="hint" style="margin:0 0 10px">Anzeigen auf der Website des Betriebs, bei Indeed, StepStone oder der Arbeitsagentur landen oft von selbst dort. Eine zweite Anzeige für dieselbe Stelle soll es nicht geben.</p>'
+      + '<div class="jobq"><a class="btn sm" data-jg target="_blank" rel="noopener" href="#">'+I('search',13)+'Bei Google nachsehen</a><div class="segf"><button type="button" data-seen="no" class="'+(seen === 'no' ? 'on' : '')+'">Nein, noch nicht</button><button type="button" data-seen="yes" class="'+(seen === 'yes' ? 'on' : '')+'">Ja, steht schon da</button></div></div>'
+      + (seen === 'yes' ? '<div class="callout" style="margin-top:12px">'+I('info',15)+'<div>Dann bleibt es hier aus. Der Funnel funktioniert ganz normal weiter, er taucht nur nicht zusätzlich bei Google auf. Tipp: Verlinke in der bestehenden Anzeige auf den Funnel.</div></div>'
+        : '<fieldset class="jobf"'+(seen === 'no' ? '' : ' disabled')+'><div class="dsec">Die Stelle</div>'+fi('title', 'Berufsbezeichnung', 'Tischler (m/w/d)')
+        + '<div class="fld"><label>Beschäftigung</label><div class="chipsel">'+Object.keys(TTJob.JOB_TYPES).map(function(k){ return '<button type="button" data-jt="'+k+'" aria-pressed="'+(j.type.indexOf(k) >= 0)+'" class="'+(j.type.indexOf(k) >= 0 ? 'on' : '')+'">'+TTJob.JOB_TYPES[k]+'</button>'; }).join('')+'</div></div>'
+        + '<div class="row3">'+fi('min', 'Gehalt ab (€)', '2.800')+fi('max', 'bis (€)', '3.600')+'<div class="fld"><label>Zeitraum</label><select class="inp" data-j="unit">'+Object.keys(TTJob.JOB_UNITS).map(function(k){ return '<option value="'+k+'"'+(j.unit === k ? ' selected' : '')+'>'+TTJob.JOB_UNITS[k]+'</option>'; }).join('')+'</select></div></div><p class="hint" style="margin:-4px 0 10px">Gehalt ist freiwillig, Anzeigen mit Gehalt werden aber häufiger angeklickt.</p>'
+        + '<div class="fld"><label>Beschreibung</label><textarea class="inp" rows="7" data-j="desc" placeholder="Was macht man bei euch? Was bringt man mit? Was bietet ihr?&#10;&#10;- Punkte mit Bindestrich werden zur Liste">'+esc(j.desc)+'</textarea><div class="hint">Steht genauso für Bewerber auf der ersten Seite, ausklappbar unter „Alle Infos zur Stelle“. Google verlangt das.</div></div>'
+        + '<div class="dsec">Der Betrieb</div><div class="row2">'+fi('org', 'Name', 'Muster GmbH')+fi('site', 'Website', 'https://kunde.de', 'url')+'</div>'+fi('street', 'Straße und Hausnummer', 'Musterstraße 1')+'<div class="row2" style="grid-template-columns:120px minmax(0,1fr)">'+fi('zip', 'PLZ', '12345')+fi('city', 'Ort', 'Musterstadt')+'</div>'
+        + '<div class="row2">'+fi('until', 'Stelle endet am', '', 'date')+'</div><p class="hint" style="margin:-4px 0 0">Danach verschwindet sie von selbst bei Google. Ist sie früher besetzt, nimm den Funnel offline oder schalte es hier aus.</p></fieldset>');
+  };
+  modal({title:'Google-Jobsuche', sub:'„'+f.name+'“ als Stellenanzeige bei Google zeigen.', size:'mid', body:'<div id="jobb">'+body()+'</div>', foot:(jobOf(f).on ? '<button class="btn" data-joff>Ausschalten</button>' : '<button class="btn" data-close>Abbrechen</button>')+'<span style="flex:1"></span><button class="btn pri" data-jok>'+(jobOf(f).on ? 'Speichern' : 'Einschalten')+'</button>',
+    onOpen:function(el, close){
+      var link = function(){ var a = el.querySelector('[data-jg]'); if(a) a.href = 'https://www.google.com/search?q=' + encodeURIComponent([j.title, j.org, j.city, 'Jobs'].filter(Boolean).join(' ')); el.querySelector('[data-jok]').disabled = !seen; };
+      var re = function(){ el.querySelector('#jobb').innerHTML = body(); link(); }; link();
+      var put = function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-j'); if(k){ j[k] = e.target.value; link(); } };
+      el.addEventListener('input', put); el.addEventListener('change', put);
+      el.addEventListener('click', function(e){
+        var b = e.target.closest('[data-seen]'); if(b){ seen = b.getAttribute('data-seen'); re(); return; }
+        b = e.target.closest('[data-jt]'); if(b){ var k = b.getAttribute('data-jt'), ix = j.type.indexOf(k); if(ix >= 0) j.type.splice(ix, 1); else j.type.push(k); b.classList.toggle('on', ix < 0); b.setAttribute('aria-pressed', ix < 0); return; }
+        if(e.target.closest('[data-joff]') || (e.target.closest('[data-jok]') && seen === 'yes')){ if(f.settings.job){ snap(true); f.settings.job.on = false; f.settings.job.sure = false; touch(); } close(); renderRight(); toast('Google-Jobsuche ist aus' + (f.status === 'live' && pubDirty(f) ? '. Noch veröffentlichen.' : '')); return; }
+        if(!e.target.closest('[data-jok]')) return;
+        var miss = TTJob.jobMissing(j); if(miss.length) return toast('Es fehlt noch: ' + miss.join(', '));
+        if(j.until < dayKey(Date.now())) return toast('Das Ablaufdatum liegt in der Vergangenheit');
+        var tw = jobTwin(f, j); if(tw) return toast('Diese Stelle läuft schon über „' + tw.name + '“. Zwei Anzeigen für dieselbe Stelle gehen nicht.');
+        snap(true); j.on = true; j.sure = true; j.posted = j.posted || dayKey(Date.now()); f.settings.job = j; touch(); close(); renderCanvas(true); renderRight();
+        toast(f.status === 'live' ? 'Gespeichert. Mit dem Veröffentlichen sieht Google die Stelle.' : 'Gespeichert. Sobald der Funnel live ist, kann Google die Stelle aufnehmen.');
+      });
+    }});
+}
+/* ---------- Angebote: Zusatz-Modul je Kunde (clients.data.offer.on, Standard aus) ----------
+   Aus einer Anfrage wird ein Angebot in einer von drei Vorlagen, alles bearbeitbar, Ausgabe über den Druckdialog als PDF.
+   Gespeichert wird nur über offer_save (supabase/angebote.sql): prüft Zugriff und Modul, vergibt die Nummer. Liegt in leads.offer. */
+var OF_STY = [['klar', 'Klar', 'Klassischer Brief, viel Weißraum'], ['buehne', 'Bühne', 'Dunkler Kopf mit großem Preis'], ['karten', 'Karten', 'Modern, in ruhigen Flächen']];
+function offerConf(c){ return ((c && c.data) || {}).offer || {}; }
+function offerOn(l){ return notFb(l) && !isBw(l) && !!offerConf(leadClient(l)).on; }
+function ofNum(v){ v = String(v == null ? '' : v).trim(); if(v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); else if(/^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); return parseFloat(v) || 0; }
+function ofEur(n){ return (Math.round(n * 100) / 100).toLocaleString('de-DE', {style:'currency', currency:'EUR'}); }
+function ofShow(n){ return n ? (Math.round(n * 100) / 100).toLocaleString('de-DE', {minimumFractionDigits:n % 1 ? 2 : 0, maximumFractionDigits:2}) : ''; }
+function ofDate(k){ return /^\d{4}-\d\d-\d\d$/.test(k || '') ? k.split('-').reverse().join('.') : ''; }
+/* Rechnet in Cent, damit Summe, Rabatt und Steuer auf dem Papier genau aufgehen */
+function offerSum(o){
+  var c = function(n){ return Math.round(n * 100); }, sub = 0;
+  (o.pos || []).forEach(function(p){ sub += c(ofNum(p.p) * (p.q === '' || p.q == null ? 1 : ofNum(p.q))); });
+  var pct = Math.min(100, Math.max(0, ofNum(o.disc))), off = Math.round(sub * pct / 100), base = sub - off, vat = ofNum(o.vat);
+  var tax = o.net ? Math.round(base * vat / 100) : Math.round(base - base / (1 + vat / 100)), total = o.net ? base + tax : base;
+  return {sub:sub / 100, pct:pct, off:off / 100, net:(total - tax) / 100, vat:vat, tax:tax / 100, total:total / 100, old:(o.net ? Math.round(sub * (1 + vat / 100)) : sub) / 100};
+}
+function offerFootDef(c){ var d = c.data || {}; return [[c.name, d.street, [d.zip, d.city].filter(Boolean).join(' ')], [d.phone, c.contact, String(d.website || '').replace(/^https?:\/\//, '').replace(/\/$/, '')]].map(function(b){ return b.filter(Boolean).join('\n'); }).filter(Boolean).join('\n\n'); }
+/* Bild der gewählten Antwort, z. B. der Tisch aus dem Konfigurator */
+function offerPic(l){
+  var f = getF(l.funnelId), a = l.answers || {}, hit = ''; if(!f) return '';
+  FP.allBlocks(f).forEach(function(b){ if(b.type !== 'choice') return; var v = a[b.props.key || b.id]; if(v == null) return; [].concat(v).forEach(function(id){ var o = (b.props.options || []).filter(function(x){ return x.id === id; })[0]; if(o && o.img && !hit) hit = o.img; }); });
+  return hit;
+}
+function offerNew(l){
+  var c = leadClient(l), k = offerConf(c), d = c.data || {}, v = l.values || {}, w = whoOf(l), nm = l.name || '';
+  var ans = function(re){ var x = (l.fields || []).filter(function(y){ return !/mail/i.test((y.label || '') + (y.key || '')) && y.inputType !== 'email' && re.test(y.label || '') || re.test(y.key || ''); })[0]; return x ? String(x.value || '') : ''; };
+  var pos = (l.items || []).filter(function(i){ return +i.amount; }).map(function(i){ return {t:i.label, d:i.detail || '', q:'1', p:ofShow(+i.amount)}; });
+  return {style:k.style || 'klar', title:k.title || 'Ihr Angebot', name:nm, street:ans(/stra(ß|ss)e|anschrift|adresse/i), city:[ans(/^plz|postleitzahl/i), ans(/^(ort|stadt|wohnort)/i)].filter(Boolean).join(' '),
+    date:dayKey(Date.now()), until:dayKey(Date.now() + (+k.days || 30) * 864e5),
+    intro:k.intro || 'Guten Tag {{name}},\nvielen Dank für Ihre Anfrage. Auf Basis Ihrer Angaben bieten wir Ihnen gerne Folgendes an:',
+    pos:pos.length ? pos : [{t:'', d:'', q:'1', p:l.total ? ofShow(+l.total) : ''}], disc:k.disc || '', discT:k.discT || 'Rabatt', vat:k.vat == null ? '19' : k.vat, net:!!k.net, pic:!!offerPic(l),
+    cond:k.cond || '', ctaT:k.ctaT || 'Beratung bei uns vor Ort', ctaX:k.ctaX || 'Sehen und fühlen Sie alles in Ruhe, bevor Sie sich entscheiden. Rufen Sie uns kurz an, wir finden einen Termin.',
+    who:w ? w.n : (k.who || d.person || ''), tel:k.tel || d.phone || '', mail:k.mail || c.contact || '', foot:k.foot || offerFootDef(c)};
+}
+
+/* ---- Die drei Vorlagen: gleicher Inhalt, eigener Kopf und eigene Flächen ---- */
+var OF_CSS = "@font-face{font-family:Inter;src:url(%O/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}@page{size:A4;margin:13mm 0 11mm}@page:first{margin-top:0}*{box-sizing:border-box;margin:0;padding:0}html,body{background:#fff}body{font:400 12.5px/1.55 Inter,system-ui,sans-serif;color:#16181b;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}"
+  + '.pg{width:210mm;min-height:285mm;padding:0 17mm;display:flex;flex-direction:column}header{display:flex;justify-content:space-between;align-items:center;gap:24px;padding-top:14mm}.br{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:650;letter-spacing:-.01em}.br img{max-height:46px;max-width:170px;object-fit:contain}.ct{text-align:right;font-size:11px;color:#6b7077}'
+  + '.ad{display:flex;justify-content:space-between;gap:24px;margin-top:11mm}.to{font-size:13px;line-height:1.5}.to small{display:block;font-size:9px;color:#8b9096;margin-bottom:8px}.mt{display:grid;grid-template-columns:auto auto;gap:4px 18px;font-size:11.5px;align-content:start}.mt dt{color:#7b8087}.mt dd{text-align:right;font-weight:550}'
+  + 'h1{font-size:34px;line-height:1.1;font-weight:650;letter-spacing:-.03em;margin-top:9mm}.in{margin-top:12px;max-width:150mm;color:#3e4349;white-space:pre-line}'
+  + 'table{width:100%;border-collapse:collapse;margin-top:7mm}thead{display:table-header-group}tr{break-inside:avoid}th{font-size:10.5px;font-weight:600;color:#7b8087;text-align:left;padding:0 0 8px;border-bottom:1.5px solid var(--a)}td{padding:10px 0;border-bottom:1px solid #ebecee;vertical-align:top}td b{display:block;font-weight:600}td small{display:block;font-size:11px;color:#6b7077;white-space:pre-line}th.r,td.r{text-align:right;white-space:nowrap;padding-left:12px}'
+  + '.sm{margin:14px 0 0 auto;width:88mm;break-inside:avoid}.sm div{display:flex;justify-content:space-between;padding:4px 0;color:#5c6168}.sm .dc{margin:6px -12px;padding:9px 12px;border-radius:9px;background:var(--a);color:var(--at);font-weight:650;font-size:14px}.sm .gt{border-top:1.5px solid var(--a);margin-top:6px;padding-top:10px;align-items:baseline;color:#16181b;font-weight:600}.gt b{font-size:25px;letter-spacing:-.03em}.gt s{font-size:14px;font-weight:450;color:#7b8087;margin-right:8px}.sv{text-align:right;font-size:11.5px;color:#5c6168}'
+  + '.bt{display:grid;grid-template-columns:1fr 1fr;gap:9mm;margin-top:auto;padding-top:9mm;break-inside:avoid}.bt.one{grid-template-columns:1fr}.bt h2{font-size:13.5px;font-weight:650;margin-bottom:6px}.bt li{list-style:none;padding-left:13px;position:relative;margin-bottom:3px}.bt li:before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:var(--a)}.pr{margin-top:8px;font-weight:600}.pr span{display:block;font-weight:400;color:#5c6168}'
+  + 'footer{display:flex;justify-content:space-between;gap:20px;border-top:1px solid #ebecee;margin-top:7mm;padding:10px 0 2mm;font-size:9.5px;line-height:1.5;color:#7b8087;break-inside:avoid}footer div{white-space:pre-line}'
+  + '.hero{margin:0 -17mm;padding:11mm 17mm 7mm;background:var(--d);color:#f6f3ee}.hero header{padding:0}.hero .br img{background:#fff;padding:7px 9px;border-radius:9px;max-height:52px}.hero .ct,.hero .mt dt{color:rgba(246,243,238,.7)}.hg{display:flex;justify-content:space-between;align-items:center;gap:22px;margin-top:7mm}.hg p{color:rgba(246,243,238,.78);margin-top:8px}.hero h1{margin:0}.pc{width:58mm;height:38mm;border-radius:12px;object-fit:cover;flex:none}.hp{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-top:1px solid rgba(255,255,255,.18);margin-top:6mm;padding-top:5mm}.hp .big{font-size:38px;line-height:1;font-weight:650;letter-spacing:-.035em}.hp s{font-size:15px;opacity:.65;margin-right:10px}.hp small{font-size:12px;opacity:.75;margin-left:8px}.bg{display:inline-block;border-radius:99px;padding:5px 13px;background:var(--b);color:var(--bt);font-weight:650;font-size:13.5px;margin-bottom:10px}'
+  + '.hero~table,.k table{margin-top:4mm}.hero~table td,.k td{padding:5.5px 0}.hero~.in,.k .in{margin-top:4mm;line-height:1.5}.hero~.bt,.k .bt{padding-top:5mm}.hero~footer,.k footer{margin-top:4mm}'
+  + '.k header{padding-top:11mm}.k .cd{background:#f4f3f0;border-radius:16px;padding:4mm 6mm}.k h1{margin-top:4px;font-size:29px}.k .top{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-top:5mm}.k .big{font-size:32px;line-height:1.1;font-weight:650;letter-spacing:-.03em;white-space:nowrap}.k .rt{text-align:right;flex:none}.k .rt s{color:#6b7077;margin-right:8px}.k .two{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:4mm}.k .two img{width:100%;height:100%;max-height:42mm;min-height:34mm;object-fit:cover;border-radius:16px;display:block}.k .bt{gap:4mm;padding-top:5mm}.k .bt>div{background:#f4f3f0;border-radius:16px;padding:4mm 6mm}.k .bt>.go{background:var(--a);color:var(--at)}.k .go .pr span{color:inherit;opacity:.85}.k td{padding:4px 0}.k .sm{margin-top:8px}.k .sm div{padding:2px 0}.k .sm .dc{padding:7px 12px;margin:4px -12px}.k footer{margin-top:3mm;padding-top:8px}';
+function offerHtml(l, o){
+  var c = leadClient(l) || {name:'', data:{}}, k = offerConf(c), f = getF(l.funnelId), S0 = offerSum(o), acc = toHex(k.color || (f && f.theme && f.theme.primary) || '#1f2937'), lum = function(h){ var n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+  if(!/^#[0-9a-f]{6}$/i.test(acc)) acc = '#1f2937';
+  /* Sehr helle Kundenfarben taugen nicht als Linie und dunkler Kopf */
+  var dark = lum(acc) < .45 ? 'color-mix(in srgb,' + acc + ' 55%,#0c0d0f)' : '#17181a', bd = lum(acc) < .32 ? '#ffffff' : acc, line = lum(acc) > .82 ? '#16181b' : acc, on = function(h){ return lum(h) > .6 ? '#16181b' : '#fff'; };
+  var logo = '<div class="br">' + (c.logo ? '<img src="' + esc(c.logo) + '" alt="' + esc(c.name) + '">' : esc(c.name)) + '</div>', nl = function(s){ return esc(String(s || '').trim()); };
+  var ct = '<div class="ct">' + [o.tel, o.mail].filter(Boolean).map(esc).join('<br>') + '</div>', to = [o.name, o.street, o.city].filter(Boolean).map(esc).join('<br>');
+  var meta = '<dl class="mt">' + [['Angebot', (l.offer && l.offer.no) || 'Entwurf'], ['Datum', ofDate(o.date)], ['Gültig bis', ofDate(o.until)]].filter(function(x){ return x[1]; }).map(function(x){ return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
+  var intro = '<p class="in">' + nl(String(o.intro || '').replace(/ ?\{\{name\}\}/g, o.name ? ' ' + o.name : '')) + '</p>', rows = (o.pos || []).filter(function(p){ return p.t || p.p; });
+  var vatT = S0.vat ? 'inkl. ' + String(S0.vat).replace('.', ',') + ' % MwSt.' : '', dT = esc(o.discT || 'Rabatt'), pT = String(S0.pct).replace('.', ',') + ' %', old = S0.off ? '<s>' + ofEur(S0.old) + '</s>' : '';
+  var tab = '<table><thead><tr><th>Leistung</th><th class="r">Menge</th><th class="r">Betrag</th></tr></thead><tbody>' + rows.map(function(p){ var q = p.q === '' || p.q == null ? 1 : ofNum(p.q); return '<tr><td><b>' + esc(p.t) + '</b>' + (p.d ? '<small>' + esc(p.d) + '</small>' : '') + '</td><td class="r">' + esc(p.q || '1') + '</td><td class="r">' + ofEur(ofNum(p.p) * q) + '</td></tr>'; }).join('') + '</tbody></table>';
+  var sum = '<div class="sm">' + (S0.off || o.net ? '<div><span>Zwischensumme' + (o.net ? ' netto' : '') + '</span><span>' + ofEur(S0.sub) + '</span></div>' : '') + (S0.off ? '<div class="dc"><span>' + pT + ' ' + dT + '</span><span>−' + ofEur(S0.off) + '</span></div>' : '')
+    + (o.net && S0.vat ? '<div><span>MwSt. ' + pct2(S0.vat) + ' %</span><span>' + ofEur(S0.tax) + '</span></div>' : '') + '<div class="gt"><span>Gesamt</span><span>' + old + '<b>' + ofEur(S0.total) + '</b></span></div>' + (!o.net && S0.vat ? '<div class="sv" style="display:block">darin ' + ofEur(S0.tax) + ' MwSt. (' + pct2(S0.vat) + ' %)</div>' : '') + (S0.vat ? '' : '<div class="sv" style="display:block">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</div>') + '</div>';
+  var cond = String(o.cond || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
+  var go = '<div class="go"><h2>' + esc(o.ctaT || '') + '</h2><p>' + nl(o.ctaX) + '</p>' + (o.who || o.tel ? '<p class="pr">' + esc(o.who || c.name) + '<span>' + [o.tel, o.mail].filter(Boolean).map(esc).join(' · ') + '</span></p>' : '') + '</div>';
+  var bot = '<div class="bt' + (cond.length ? '' : ' one') + '">' + (cond.length ? '<div><h2>Gut zu wissen</h2><ul>' + cond.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') + go + '</div>';
+  var foot = '<footer>' + String(o.foot || '').split(/\n\s*\n/).map(function(b){ return '<div>' + nl(b) + '</div>'; }).join('') + '</footer>', pic = o.pic ? offerPic(l) : '', H;
+  if(o.style === 'buehne') H = '<div class="hero"><header>' + logo + meta + '</header><div class="hg"><div><h1>' + esc(o.title) + '</h1><p>Ihr persönliches Angebot' + (o.name ? '<br>für ' + [o.name, o.street, o.city].filter(Boolean).map(esc).join(', ') : '') + '</p></div>' + (pic ? '<img class="pc" src="' + esc(pic) + '" alt="">' : '') + '</div><div class="hp"><div>' + (S0.off ? '<span class="bg">' + pT + ' ' + dT + ', Sie sparen ' + ofEur(S0.old - S0.total) + '</span><br>' : '') + old + '<span class="big">' + ofEur(S0.total) + '</span><small>' + vatT + '</small></div></div></div>' + intro + tab + sum + bot + foot;
+  else if(o.style === 'karten') H = '<header>' + logo + meta + '</header><div class="cd top"><div><h1>' + esc(o.title) + '</h1>' + (S0.off ? '<span class="bg" style="margin:12px 0 0;background:var(--a);color:var(--at)">' + pT + ' ' + dT + '</span>' : '') + '</div><div class="rt">' + old + '<div class="big">' + ofEur(S0.total) + '</div>' + vatT + '</div></div><div class="two"' + (pic ? '' : ' style="grid-template-columns:1fr"') + '><div class="cd">' + (to ? '<div class="to">' + to + '</div>' : '') + intro + '</div>' + (pic ? '<img src="' + esc(pic) + '" alt="">' : '') + '</div>' + tab + sum + bot + foot;
+  else H = '<header>' + logo + ct + '</header><div class="ad"><div class="to"><small>' + [c.name, c.data && c.data.street, c.data && [c.data.zip, c.data.city].filter(Boolean).join(' ')].filter(Boolean).map(esc).join(' · ') + '</small>' + to + '</div>' + meta + '</div><h1>' + esc(o.title || 'Angebot') + '</h1>' + intro + tab + sum + bot + foot;
+  return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + esc('Angebot ' + ((l.offer && l.offer.no) || '') + (o.name ? ' ' + o.name : '')) + '</title><style>:root{--a:' + line + ';--at:' + on(line) + ';--b:' + bd + ';--bt:' + on(bd) + ';--d:' + dark + '}' + OF_CSS.replace('%O', location.origin) + '</style></head><body><div class="pg' + (o.style === 'karten' ? ' k' : '') + '">' + H + '</div></body></html>';
+}
+function pct2(n){ return String(n).replace('.', ','); }
+function offerPrint(l, w){
+  var h = offerHtml(l, l.offer), bar = '<style>.bar{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;position:sticky;top:0;z-index:9;padding:12px;background:#fff;box-shadow:0 1px 0 #e4e4e7}.bar button{font:600 14px Inter,system-ui;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#16181b;color:#fff;cursor:pointer}.bar button:active{transform:scale(.97)}@media screen{html,body{background:#e8e8eb}.pg{margin:24px auto;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.14);overflow:hidden}}@media print{.bar{display:none}}</style>';
+  w.document.open(); w.document.write(h.replace('</head>', function(){ return bar + '</head>'; }).replace('<body>', '<body><div class="bar">Im Druckfenster „Als PDF sichern“ wählen<button onclick="print()">Drucken oder als PDF sichern</button></div>')); w.document.close();
+}
+async function offerSave(l, o){
+  if(REMOTE){ var r = await sb.rpc('offer_save', {p_lead:l.id, p_offer:o}); if(r.error) throw r.error; l.offer = r.data; return; }
+  var k = offerConf(leadClient(l)), n = 0, no = l.offer && l.offer.no;
+  if(!no){ db.leads.forEach(function(x){ var c = leadClient(x), m = x.offer && c === leadClient(l) && /(\d+)$/.exec(x.offer.no || ''); if(m) n = Math.max(n, +m[1]); }); no = (k.prefix || 'AN') + '-' + new Date().getFullYear() + '-' + ('000' + Math.max(n + 1, +k.start || 1)).slice(-4); }
+  l.offer = Object.assign({}, o, {no:no, at:new Date().toISOString()}); save();
+}
+function offerSec(l, D){
+  if(!offerOn(l)) return ''; var o = l.offer;
+  return '<div class="ldsec"' + D() + ' data-offer><h3>Angebot</h3>' + offerSecIn(l, o) + '</div>';
+}
+function offerSecIn(l, o){ return '<button type="button" class="ofrow" data-ofopen>' + I('receipt', 18) + '<span><b>' + (o ? esc(o.no) : 'Angebot erstellen') + '</b><small>' + (o ? ofEur(offerSum(o).total) + ' · gültig bis ' + ofDate(o.until) : 'Mit den Angaben aus der Anfrage vorausgefüllt') + '</small></span>' + '<i class="ofc">' + I('down', 14) + '</i>' + '</button>'; }
+function offerModal(l, done){
+  var o = l.offer ? clone(l.offer) : offerNew(l), c = leadClient(l), dirty = !l.offer, hasPic = !!offerPic(l);
+  var fi = function(k, lb, ph, t){ return '<div class="fld"><label>' + lb + '</label><input class="inp" data-o="' + k + '" value="' + esc(o[k] == null ? '' : o[k]) + '" placeholder="' + esc(ph || '') + '"' + (t ? ' type="' + t + '"' : '') + '></div>'; }, ta = function(k, lb, n, h){ return '<div class="fld"><label>' + lb + '</label><textarea class="inp" rows="' + n + '" data-o="' + k + '">' + esc(o[k] || '') + '</textarea>' + (h ? '<div class="hint">' + h + '</div>' : '') + '</div>'; };
+  var posH = function(){ return o.pos.map(function(p, i){ return '<div class="ofp" data-i="' + i + '"><input class="inp" data-p="t" value="' + esc(p.t) + '" placeholder="Leistung" aria-label="Leistung"><input class="inp" data-p="q" value="' + esc(p.q) + '" inputmode="decimal" aria-label="Menge"><input class="inp" data-p="p" value="' + esc(p.p) + '" inputmode="decimal" placeholder="0,00" aria-label="Einzelpreis in Euro"><button type="button" class="btn ghost sm icon" data-pdel aria-label="Position entfernen">' + I('trash', 14) + '</button><input class="inp" data-p="d" value="' + esc(p.d) + '" placeholder="Beschreibung (freiwillig)" aria-label="Beschreibung"></div>'; }).join(''); };
+  var form = '<div class="ofs" role="radiogroup" aria-label="Vorlage">' + OF_STY.map(function(s){ return '<button type="button" role="radio" data-osty="' + s[0] + '" aria-checked="' + (o.style === s[0]) + '" class="' + (o.style === s[0] ? 'on' : '') + '"><i class="ofi ' + s[0] + '"></i>' + s[1] + '</button>'; }).join('') + '</div>'
+    + fi('title', 'Überschrift', 'Massivholztisch Eiche') + '<div class="dsec">Empfänger</div>' + fi('name', 'Name', 'Lena Hoffmann') + '<div class="row2">' + fi('street', 'Straße', '') + fi('city', 'PLZ und Ort', '') + '</div><div class="row2">' + fi('date', 'Datum', '', 'date') + fi('until', 'Gültig bis', '', 'date') + '</div>' + ta('intro', 'Einleitung', 4)
+    + '<div class="dsec">Positionen</div><div class="ofh"><span>Leistung</span><span>Menge</span><span>Einzelpreis €</span></div><div id="ofpos">' + posH() + '</div><button type="button" class="btn sm" data-padd>' + I('plus', 13) + 'Position</button>'
+    + '<div class="dsec">Rabatt und Steuer</div><div class="row2">' + fi('disc', 'Rabatt in %', '15') + fi('discT', 'Bezeichnung', 'Rabatt') + '</div><div class="row2"><div class="fld"><label>MwSt.</label><select class="inp" data-o="vat">' + [['19', '19 %'], ['7', '7 %'], ['0', 'Keine (§ 19 UStG)']].map(function(x){ return '<option value="' + x[0] + '"' + (String(o.vat) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div><div class="fld"><label>Preise sind</label><select class="inp" data-o="net"><option value="">inklusive MwSt.</option><option value="1"' + (o.net ? ' selected' : '') + '>netto</option></select></div></div>'
+    + (hasPic ? '<label class="tgl"><span>Bild aus der Anfrage zeigen<small class="hint" style="display:block;margin:0">In „Bühne“ und „Karten“</small></span><input type="checkbox" data-ob="pic"' + (o.pic ? ' checked' : '') + '><span class="sw"></span></label>' : '')
+    + '<div class="dsec">Nächster Schritt</div>' + fi('ctaT', 'Überschrift', '') + ta('ctaX', 'Text', 3) + fi('who', 'Ansprechpartner', '') + '<div class="row2">' + fi('tel', 'Telefon', '') + fi('mail', 'E-Mail', '') + '</div><div class="dsec">Kleingedrucktes</div>' + ta('cond', 'Gut zu wissen', 4, 'Eine Zeile je Punkt, z. B. Lieferzeit oder Anzahlung.') + ta('foot', 'Fußzeile', 6, 'Leerzeile = neue Spalte. Zum Beispiel Bankverbindung, Handelsregister, USt-IdNr.');
+  modal({title:l.offer ? 'Angebot ' + l.offer.no : 'Angebot erstellen', sub:'Für ' + leadName(l), size:'wide ofm', body:'<div class="ofg"><div class="off">' + form + '</div><div class="ofv"><div class="ofpp"><iframe title="Vorschau" tabindex="-1"></iframe></div></div></div>', foot:'<button class="btn" data-close>Schließen</button><span style="flex:1"></span><button class="btn" data-osave>Speichern</button><button class="btn pri" data-opdf>' + I('file', 14) + 'Als PDF</button>',
+    onOpen:function(el, close){
+      var fr = el.querySelector('iframe'), box = el.querySelector('.ofpp'), t = null;
+      var fit = function(){ var s = box.clientWidth / 794, d = fr.contentDocument, h = d && d.body ? Math.max(1077, d.body.scrollHeight) : 1077; fr.style.transform = 'scale(' + s + ')'; fr.style.height = h + 'px'; box.style.height = h * s + 'px'; };
+      var paint = function(){ var y = el.querySelector('.ofv').scrollTop, d = fr.contentDocument; d.open(); d.write(offerHtml(l, o).replace('</head>', '<style>html{overflow:hidden}</style></head>')); d.close(); fit(); setTimeout(fit, 250); el.querySelector('.ofv').scrollTop = y; };
+      var soon = function(){ dirty = true; clearTimeout(t); t = setTimeout(paint, 160); };
+      var ro = window.ResizeObserver && new ResizeObserver(function(){ if(!el.isConnected) return ro.disconnect(); fit(); }); if(ro) ro.observe(el.querySelector('.ofv')); paint();
+      el.addEventListener('input', function(e){ var x = e.target, k = x.getAttribute('data-o'), p = x.getAttribute('data-p'); if(k) o[k] = k === 'net' ? !!x.value : x.value; else if(p) o.pos[+x.closest('.ofp').dataset.i][p] = x.value; else if(x.hasAttribute('data-ob')) o.pic = x.checked; else return; soon(); });
+      var sv = async function(b){ if(!dirty) return true; if(!o.pos.some(function(p){ return p.t && ofNum(p.p); })){ toast('Bitte mindestens eine Position mit Preis eintragen'); return false; } b.disabled = true; try{ await offerSave(l, o); dirty = false; el.querySelector('.mh h2').textContent = 'Angebot ' + l.offer.no; if(done) done(); return true; }catch(err){ toast(/offer_save|schema cache/i.test(err.message || '') ? 'Datenbank-Update fehlt: supabase/angebote.sql ausführen.' : 'Nicht gespeichert: ' + (err.message || err)); return false; }finally{ b.disabled = false; } };
+      el.addEventListener('click', async function(e){
+        var x;
+        if((x = e.target.closest('[data-osty]'))){ o.style = x.getAttribute('data-osty'); $$('[data-osty]', el).forEach(function(b){ b.classList.toggle('on', b === x); b.setAttribute('aria-checked', b === x); }); soon(); }
+        else if(e.target.closest('[data-padd]')){ o.pos.push({t:'', d:'', q:'1', p:''}); el.querySelector('#ofpos').innerHTML = posH(); var li = $$('.ofp', el).pop(); li.querySelector('input').focus(); soon(); }
+        else if((x = e.target.closest('[data-pdel]'))){ o.pos.splice(+x.closest('.ofp').dataset.i, 1); el.querySelector('#ofpos').innerHTML = posH(); soon(); }
+        else if((x = e.target.closest('[data-osave]'))){ if(await sv(x)){ paint(); toast('Angebot gespeichert'); } }
+        else if((x = e.target.closest('[data-opdf]'))){ var w = window.open('', '_blank'); if(!w) return toast('Bitte Pop-ups für TapTell erlauben, um das PDF zu öffnen'); if(await sv(x)){ paint(); offerPrint(l, w); } else w.close(); }
+      });
+    }});
+}
+function offerBind(d, l){ var s = d.querySelector('[data-offer]'); if(s) s.addEventListener('click', function(e){ if(e.target.closest('[data-ofopen]')) offerModal(l, function(){ if(s.isConnected) s.innerHTML = '<h3>Angebot</h3>' + offerSecIn(l, l.offer); }); }); }
+
+/* ---- Kundenfenster → Angebote: Modul an/aus und die Vorgaben für jedes neue Angebot ---- */
+function offerTab(c){
+  var k = offerConf(c), fi = function(n, lb, ph, t){ return '<div class="fld"><label>' + lb + '</label><input class="inp" data-of="' + n + '" value="' + esc(k[n] == null ? '' : k[n]) + '" placeholder="' + esc(ph || '') + '"' + (t ? ' type="' + t + '"' : '') + '></div>'; }, ta = function(n, lb, r, ph, h){ return '<div class="fld"><label>' + lb + '</label><textarea class="inp" rows="' + r + '" data-of="' + n + '" placeholder="' + esc(ph || '') + '">' + esc(k[n] || '') + '</textarea>' + (h ? '<div class="hint">' + h + '</div>' : '') + '</div>'; };
+  var h = '<label class="tgl crow"><span style="flex:1"><b>Angebote aus Anfragen erstellen</b><span class="sub" style="display:block">In jeder Anfrage erscheint „Angebot erstellen“, für dich und für den Kunden.</span></span><input type="checkbox" data-ofon' + (k.on ? ' checked' : '') + '><span class="sw"></span></label>';
+  if(!k.on) return h;
+  return h + '<div class="dsec">Vorlage</div><div class="ofs" role="radiogroup" aria-label="Vorlage">' + OF_STY.map(function(s){ var on = (k.style || 'klar') === s[0]; return '<button type="button" role="radio" data-ofsty="' + s[0] + '" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" title="' + s[2] + '"><i class="ofi ' + s[0] + '"></i>' + s[1] + '</button>'; }).join('') + '</div><p class="hint">Je Angebot änderbar. Farbe leer lassen = Farbe des Funnels.</p>'
+    + '<div class="row3">' + fi('color', 'Farbe', '#2f4a3c') + fi('prefix', 'Nummern beginnen mit', 'AN') + fi('start', 'Erste Nummer', '1', 'number') + '</div>'
+    + '<div class="dsec">Preis</div><div class="row3">' + fi('disc', 'Rabatt in %', 'keiner') + fi('discT', 'Bezeichnung', 'Rabatt') + fi('days', 'Gültig (Tage)', '30', 'number') + '</div><div class="row2"><div class="fld"><label>MwSt.</label><select class="inp" data-of="vat">' + [['19', '19 %'], ['7', '7 %'], ['0', 'Keine (§ 19 UStG)']].map(function(x){ return '<option value="' + x[0] + '"' + (String(k.vat == null ? 19 : k.vat) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div><div class="fld"><label>Preise sind</label><select class="inp" data-of="net"><option value="">inklusive MwSt.</option><option value="1"' + (k.net ? ' selected' : '') + '>netto</option></select></div></div>'
+    + '<div class="dsec">Texte</div>' + fi('title', 'Überschrift', 'Ihr Massivholztisch') + ta('intro', 'Einleitung', 3, 'Guten Tag {{name}}, vielen Dank für Ihre Anfrage …', '{{name}} setzt den Namen ein.') + fi('ctaT', 'Nächster Schritt', 'Beratung bei uns vor Ort') + ta('ctaX', 'Text dazu', 2, 'Sehen und fühlen Sie alles in Ruhe, bevor Sie sich entscheiden …') + ta('cond', 'Gut zu wissen', 3, 'Lieferzeit 6 bis 8 Wochen\n50 % Anzahlung bei Auftrag', 'Eine Zeile je Punkt.')
+    + '<div class="row3">' + fi('who', 'Ansprechpartner', (c.data || {}).person || '') + fi('tel', 'Telefon', (c.data || {}).phone || '') + fi('mail', 'E-Mail', c.contact || '') + '</div>' + ta('foot', 'Fußzeile', 5, offerFootDef(c), 'Leerzeile = neue Spalte. Hier gehören Bankverbindung, Handelsregister und USt-IdNr. hin.');
+}
+function offerWire(el, c, re){
+  var put = function(k, v){ c.data = c.data || {}; var o = c.data.offer = Object.assign({}, c.data.offer || {}); if(v === '' || v === false) delete o[k]; else o[k] = v; save(); };
+  el.addEventListener('input', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-of'); if(k) put(k, k === 'net' ? !!e.target.value : e.target.value); });
+  el.addEventListener('change', function(e){ if(e.target.hasAttribute('data-ofon')){ put('on', e.target.checked); re(); toast(e.target.checked ? 'Angebote an' : 'Angebote aus'); } });
+  el.addEventListener('click', function(e){ var x = e.target.closest('[data-ofsty]'); if(x){ put('style', x.getAttribute('data-ofsty')); $$('[data-ofsty]', el).forEach(function(b){ b.classList.toggle('on', b === x); b.setAttribute('aria-checked', b === x); }); } });
+}
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },
@@ -10257,10 +10779,12 @@ var ACT = {
   lpToggle:function(){ var off = !lpOff(); try{ localStorage.setItem('tt-lp', off ? '0' : '1'); }catch(x){} var ed = $('.ed'); if(ed) ed.classList.toggle('lp-off', off); var b = $('[data-a="lpToggle"]'); if(b) b.setAttribute('aria-pressed', !off); setTimeout(function(){ var el = S.sel && $('#scr .fp-b.sel'); if(el) placeTool(el); }, 280); },
   undo:undo, redo:redo,
   preview:function(){ openPreview(F(), S.pi); },
-  publish:function(){ publishModal(F()); },
+  jobEdit:function(){ jobModal(F()); },
+  publish:function(){ var f = F(); if(firstLive(f)) startCheckModal(f); else publishModal(f); },
   /* Schnell veröffentlichen: ein Klick, kein Fenster. Nur bei Fehlern (z. B. Sprungziel fehlt) öffnet sich die Prüfung. */
   quickPublish:function(el){
     var f = F(); if(!f || el.classList.contains('done')) return;
+    if(firstLive(f)){ startCheckModal(f); return; }
     if(f.status === 'live' && !PUB_PENDING && !pubDirty(f)){ toast('Schon alles online'); return; }
     if(funnelChecks(f).some(function(c){ return c.lvl === 'err'; })){ toast('Erst die markierten Probleme beheben'); publishModal(f); return; }
     var was = f.status; pubToast(f, was === 'live' ? 'Änderungen sind online' : 'Funnel ist live'); publishNow(f); pubUi();

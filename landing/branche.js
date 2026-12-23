@@ -125,6 +125,9 @@
   var fontsLoaded = {};
   /* Keine Schriften von Google laden: fremde Schriften durch Inter ersetzen */
   function selfFonts(o){ if(Array.isArray(o)) return o.map(selfFonts); if(o && typeof o === 'object'){ for(var k in o){ if((k === 'font' || k === 'headingFont' || k === 'ff') && typeof o[k] === 'string' && o[k] && !FP.SYSTEM_FONTS[o[k]] && !FP.SELF_FONTS[o[k]]) o[k] = 'Inter'; else selfFonts(o[k]); } } return o; }
+  /* Beispielbilder von Unsplash laufen über das Bild-CDN unter taptell.de, nur lokal direkt (wie auf /use-cases) */
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  function selfImgs(o){ if(!o || typeof o !== 'object') return o; for(var k in o){ if(typeof o[k] === 'string'){ var m = !LOCAL && o[k].match(/^https:\/\/images\.unsplash\.com\/(photo-[A-Za-z0-9-]+)/); if(m) o[k] = '/_vercel/image?url=' + encodeURIComponent('https://images.unsplash.com/' + m[1]) + '&w=640&q=70'; } else selfImgs(o[k]); } return o; }
   function loadFonts(f){ FP.usedFonts(f).forEach(function(n){ if(fontsLoaded[n]) return; fontsLoaded[n] = 1; var u = FP.fontLink(n); if(!u) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); }); }
   var note = $('note1'), noteT;
   function notify(title, sub){
@@ -142,7 +145,7 @@
     var f = FS_T.newFunnel(tpl); if(!f) return null;
     if(startImg) setStart(f, startImg);
     if(onlyStart) f.pages = f.pages.slice(0, 1);
-    return selfFonts(f);
+    return selfImgs(selfFonts(f));
   }
   function mount(f, hostId, interactive){
     if(!f) return; loadFonts(f);
@@ -150,7 +153,7 @@
     scr.style.background = (f.theme && f.theme.bg) || '#fff';
     scr.querySelector('.sbar').style.color = (f.theme && f.theme.text) || '#111';
     FP.mount(host, f, {live:false, scrollEl:scr,
-      onSubmit:function(){ if(interactive) notify('Neue Rückmeldung · ' + (f.theme && f.theme.logoText || 'Demo'), 'Demo – es wurde nichts gesendet'); },
+      onSubmit:function(){ if(!interactive) return; if(CFG.notiz) notify(CFG.notiz[0], CFG.notiz[1]); else notify('Neue Rückmeldung · ' + (f.theme && f.theme.logoText || 'Demo'), 'Demo – es wurde nichts gesendet'); },
       onUrl:function(){ if(interactive) notify('Weiter zur Google-Bewertung', 'Demo – im echten Funnel öffnet sich Google'); }});
   }
   var heroImg = CFG.img ? '/assets/branchen/' + CFG.img : '';

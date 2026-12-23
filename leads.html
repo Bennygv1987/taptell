@@ -650,7 +650,7 @@ pre.code,textarea.code{background:var(--n900);color:#d6d9e4;border-radius:var(--
 .pvw .phone.desk{height:min(720px,calc(100vh - 110px))}
 .pvw .note{color:#a3a7b6;font-size:var(--fs-12)}
 .tabs2{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
-.tabs2 button{border:0;background:none;padding:8px 12px;font-weight:550;font-size:var(--fs-13);color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs2 button{white-space:nowrap;border:0;background:none;padding:8px 12px;font-weight:550;font-size:var(--fs-13);color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs2 button.on{color:var(--ink);border-bottom-color:var(--ink)}
 .dkfit{display:grid;gap:var(--s2,8px);margin-bottom:14px;font-size:var(--fs-12);color:var(--mut);line-height:1.45}.dkfit div{display:flex;gap:var(--s2,8px)}.dkfit svg{flex:none;margin-top:1px}.dkfit .ok svg{color:var(--ok,var(--a))}
 .callout{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r-md);background:var(--aS);border:1px solid var(--aL);font-size:var(--fs-13);color:var(--a);line-height:1.5;margin-bottom:14px}
@@ -2776,6 +2776,135 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
   .alri{flex-wrap:wrap}.alri>div{flex:1 0 60%}.alrb{width:100%}
 }
 
+/* ---------- Begrüßung: winkende Hand ---------- */
+.wave{display:inline-block;transform-origin:72% 72%;margin-left:.12em;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:.92em;line-height:1}
+.wave.go{animation:wave 1.5s var(--ease-in-out) 420ms 1}
+@media (hover:hover) and (pointer:fine){h1:hover .wave:not(.go){animation:wave 1.2s var(--ease-in-out) 1}}
+@keyframes wave{0%,100%{transform:rotate(0)}14%{transform:rotate(16deg)}28%{transform:rotate(-8deg)}42%{transform:rotate(16deg)}56%{transform:rotate(-6deg)}70%{transform:rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.wave,.wave.go{animation:none}}
+
+/* ---------- Gewonnen: Abzeichen am Profilbild (40-gewonnen.js) ---------- */
+.avw{position:relative;display:inline-grid;flex:none;border-radius:50%}
+.avw::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--gold);pointer-events:none}
+.wem{position:absolute;left:50%;top:0;width:62%;transform:translate(-50%,-62%) rotate(-9deg);pointer-events:none;display:block;filter:drop-shadow(0 1px 1px rgba(9,9,11,.22))}
+.wem svg{display:block;width:100%;height:auto;overflow:visible}
+.wem.lorbeer{inset:-14%;width:auto;transform:none}
+.wem.medaille{top:auto;bottom:0;left:auto;right:0;width:50%;transform:translate(28%,24%)}
+.wem.helm{width:80%;transform:translate(-50%,-46%) rotate(-5deg)}
+.avw:has(.lorbeer)::before{display:none}
+.ldhero .avw{margin:8px 0 6px}.ldhero .avw .avc{margin:0}
+.avw.new .wem{animation:wemIn 720ms var(--ease-out) 120ms both}
+.avw.new::before{animation:wemRing 720ms var(--ease-out) 260ms both}
+.avw.new .avc{animation:wemNod 420ms var(--ease-in-out) 300ms}
+@keyframes wemIn{0%{opacity:0;translate:0 -34px;rotate:-26deg}38%{opacity:1;translate:0 0;rotate:6deg}56%{translate:0 -6px;rotate:-5deg}76%{translate:0 0;rotate:2deg}100%{translate:0 0;rotate:0deg}}
+@keyframes wemRing{0%{opacity:0;transform:scale(1.5)}100%{opacity:1;transform:scale(1)}}
+@keyframes wemNod{0%,100%{transform:none}40%{transform:translateY(2px) scale(1.03,.95)}}
+
+/* Großer Moment */
+.winfx{position:fixed;inset:0;z-index:400;pointer-events:none;overflow:hidden;transition:opacity 240ms ease}
+.winfx.out{opacity:0}
+.winfx>i{position:absolute;left:0;top:0;display:block;opacity:0;will-change:transform}
+.winfx>i svg{display:block;width:100%;height:100%}
+.wtx{position:absolute;left:50%;top:max(84px,18vh);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:14px 22px 14px 18px;border-radius:var(--r-pill);background:var(--raise);color:var(--ink);box-shadow:var(--sh2);transform:translateX(-50%);animation:wtxIn 420ms var(--ease-out) 160ms both}
+.wtx b{font-size:var(--fs-18);font-weight:650;letter-spacing:-.015em}
+.wtx .wem{position:static;width:32px;transform:none}
+@keyframes wtxIn{0%{opacity:0;transform:translate(-50%,14px) scale(.94)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+/* Auswahl im Kundenfenster */
+.winp{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.winp button{display:grid;justify-items:center;align-content:start;gap:8px;padding:12px 6px 10px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);color:var(--ink2);font-size:var(--fs-12);line-height:1.3;cursor:pointer;touch-action:manipulation;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease,background-color var(--dur-fast) ease}
+.winp button:active{transform:scale(.97)}
+.winp button.on{border-color:var(--brand);background:var(--brandS);color:var(--brandT);font-weight:600}
+.winp .wv{height:26px;display:flex;align-items:center;gap:3px}.winp .wv>svg{width:20px;height:20px}
+.winp.em .wv{height:46px}.winp.em .avc{width:36px;height:36px}
+@media (hover:hover) and (pointer:fine){.winp button:not(.on):hover{border-color:var(--n300)}}
+@media (prefers-reduced-motion:reduce){
+  .avw.new .wem,.avw.new::before,.wtx{animation:winFade 300ms ease both}.avw.new .avc{animation:none}
+}
+@keyframes winFade{from{opacity:0}}
+
+/* ---------- Editor: Elementnamen ganz lesbar, fertige Abschnitte ---------- */
+.li{white-space:normal;min-height:44px}
+.li .lin{min-width:0;line-height:1.25;overflow-wrap:break-word;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.li.part{flex-direction:column;align-items:stretch;gap:8px;padding:6px 6px 9px;text-align:center}
+.li.part .lin{font-size:var(--fs-12)}
+.psk{display:block;width:100%;height:auto;border-radius:var(--r-sm);background:var(--n50)}
+.psk .m{fill:var(--n200)}.psk .d{fill:var(--n500)}.psk .s{fill:var(--n300)}.psk .a{fill:var(--brand)}.psk .g{fill:var(--star)}
+
+/* ---------- Check vor dem ersten Veröffentlichen (28b-startcheck.js) ---------- */
+.scstage{position:fixed;left:-9999px;top:0;width:320px;min-height:560px;visibility:hidden;pointer-events:none;contain:layout style}
+.modal.scm{width:min(860px,100%)}
+.sc{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:center}
+.scp{display:grid;justify-items:center;gap:12px;padding:20px 0 14px;border-radius:var(--r-lg);background:var(--hbg)}
+.scph{position:relative;width:176px;height:356px;border-radius:var(--r-xl);background:var(--card);box-shadow:0 0 0 5px var(--n900),0 20px 40px -20px rgba(9,9,11,.45);overflow:hidden}
+:root[data-theme="dark"] .scph{box-shadow:0 0 0 5px var(--n300)}
+.scpp{position:absolute;inset:0;overflow:hidden;opacity:1;transition:opacity 220ms ease,transform 220ms var(--ease-out)}
+@starting-style{.scpp{opacity:0;transform:translateX(14px)}}
+.scpp.off{opacity:0;transform:translateX(-14px)}
+.scpp .mini{position:absolute;left:0;top:0;width:390px;height:790px;margin:0;transform:scale(.4513);transform-origin:0 0;border-radius:0;box-shadow:none}
+.scn{margin:0;max-width:210px;font-size:var(--fs-12);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scl{position:absolute;left:0;right:0;top:0;height:72px;opacity:0;background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--brand) 26%,transparent));border-bottom:2px solid var(--brand);pointer-events:none}
+.sc.run .scl{animation:scScan 1.5s var(--ease-in-out) infinite alternate}
+@keyframes scScan{0%{opacity:1;transform:translateY(-60px)}100%{opacity:1;transform:translateY(282px)}}
+.scr-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.scr-i{display:flex;align-items:center;gap:12px;min-height:44px;padding:5px 0;color:var(--mut)}
+.scr-i>div{flex:1;min-width:0}.scr-i b{display:block;font-size:var(--fs-13);font-weight:600;line-height:1.35}.scr-i small{display:block;font-size:var(--fs-12);color:var(--mut);line-height:1.4}
+.scr-i.in{color:var(--ink)}.scr-i .btn{flex:none}
+.scd{width:22px;height:22px;flex:none;color:var(--n300)}
+.scd svg{display:block;width:100%;height:100%;overflow:visible}
+.scd circle{fill:none;stroke:currentColor;stroke-width:1.6;stroke-dasharray:3 2.4;transform-origin:50% 50%;transition:fill 200ms ease,stroke-dasharray 200ms ease}
+.sc.run .scr-i:not(.in) circle{animation:scSpin 2.4s linear infinite}
+@keyframes scSpin{to{transform:rotate(360deg)}}
+.scd path{fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 280ms var(--ease-out) 80ms}
+.scr-i.in circle{fill:currentColor;stroke-dasharray:60 0}.scr-i.in path{stroke-dashoffset:0}
+.scr-i.ok .scd{color:var(--ok)}.scr-i.warn .scd{color:var(--warn)}.scr-i.err .scd{color:var(--bad)}
+.scr-i.in .scd{animation:fxPop 260ms var(--ease-out)}
+.scsum{min-height:44px;margin-top:12px;opacity:0;transform:translateY(6px);transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out)}
+.sc.end .scsum{opacity:1;transform:none;padding:12px 14px;border-radius:var(--r-md);background:var(--okS)}
+.sc.end.warn .scsum{background:var(--warnS)}.sc.end.err .scsum{background:var(--badS)}
+.scsum b{display:block;font-size:var(--fs-14)}.scsum span{font-size:var(--fs-13);color:var(--ink2)}
+.sclv{display:grid;justify-items:center;text-align:center;gap:10px;padding:20px 0;animation:scUp 320ms var(--ease-out) both}
+.sclv h3{margin:4px 0 0;font-size:var(--fs-22);letter-spacing:-.02em}.sclv p{margin:0 0 8px;color:var(--mut)}.sclv .share{width:100%}
+.scok{width:72px;height:72px;color:var(--ok)}.scok svg{display:block;width:100%}
+.scok circle{fill:currentColor;transform-origin:50% 50%;animation:scPop 420ms var(--ease-out) both}
+.scok path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:scDraw 380ms var(--ease-out) 260ms both}
+@keyframes scUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes scPop{0%{opacity:0;transform:scale(.7)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes scDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (max-width:720px){.sc{grid-template-columns:minmax(0,1fr);gap:16px}.scp{padding:14px 0 10px}.scph{height:180px}.scl{height:48px}@keyframes scScan{0%{opacity:1;transform:translateY(-40px)}100%{opacity:1;transform:translateY(130px)}}}
+@media (prefers-reduced-motion:reduce){.sc.run .scl,.sc.run .scr-i:not(.in) circle,.scr-i.in .scd{animation:none}.scpp,.scpp.off{transform:none}.sclv,.scok circle,.scok path{animation:winFade 300ms ease both}}
+
+/* Google-Jobsuche einrichten (41-jobsuche.js) */
+.jobq{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.jobq .segf{flex:1;min-width:260px}.jobq a.btn{color:var(--ink);text-decoration:none}
+.jobf{border:0;margin:0;padding:0;min-width:0;transition:opacity var(--dur-fast) ease}.jobf:disabled{opacity:.45}
+.chipsel{display:flex;flex-wrap:wrap;gap:6px}
+.chipsel button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink2);font-size:var(--fs-13);cursor:pointer;touch-action:manipulation;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-fast) ease,border-color var(--dur-fast) ease}
+.chipsel button:active{transform:scale(.97)}.chipsel button.on{background:var(--brandS);border-color:var(--brand);color:var(--brandT);font-weight:600}
+
+/* Angebote (42-angebot.js) */
+.modal.ofm .mb{padding:0}
+.ofg{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);height:min(76vh,820px)}
+.off{overflow:auto;padding:18px 20px;overscroll-behavior:contain}
+.ofv{overflow:auto;padding:20px;background:var(--bg);border-left:1px solid var(--line);overscroll-behavior:contain}
+.ofpp{position:relative;overflow:hidden;background:#fff;border-radius:var(--r-sm);box-shadow:var(--sh2)}
+.ofpp iframe{position:absolute;left:0;top:0;width:794px;height:1077px;border:0;transform-origin:0 0;pointer-events:none}
+.ofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.ofs button{display:grid;justify-items:center;gap:8px;padding:10px 6px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink2);font-size:var(--fs-13);cursor:pointer;touch-action:manipulation;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease,box-shadow var(--dur-fast) ease}
+.ofs button:active{transform:scale(.97)}.ofs button.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand);color:var(--ink);font-weight:600}
+.ofi{width:38px;height:52px;border-radius:4px;background:#fff;box-shadow:0 0 0 1px var(--line);position:relative;overflow:hidden}
+.ofi::before,.ofi::after{content:"";position:absolute;left:6px;right:6px}
+.ofi.klar::before{top:8px;height:4px;right:18px;background:#16181b}.ofi.klar::after{top:20px;height:22px;background:repeating-linear-gradient(#d5d7db 0 1px,transparent 1px 6px)}
+.ofi.buehne::before{inset:0 0 auto;height:22px;background:#26282c}.ofi.buehne::after{top:28px;height:18px;background:repeating-linear-gradient(#d5d7db 0 1px,transparent 1px 6px)}
+.ofi.karten::before{top:6px;height:14px;border-radius:3px;background:#dcdad4}.ofi.karten::after{top:24px;height:22px;border-radius:3px;background:linear-gradient(90deg,#dcdad4 46%,transparent 46% 54%,#dcdad4 54%)}
+.ofh,.ofp{display:grid;grid-template-columns:minmax(0,1fr) 58px 96px 32px;gap:6px;align-items:center}
+.ofh{font-size:var(--fs-12);color:var(--ink3);margin-bottom:4px}.ofp{margin-bottom:10px}.ofp [data-p=d]{grid-column:1/4}.ofp [data-p=p],.ofp [data-p=q]{text-align:right}
+.ofrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);color:var(--ink);text-align:left;cursor:pointer;touch-action:manipulation;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease}
+.ofrow span{flex:1;min-width:0}.ofrow b{display:block;font-weight:600}.ofrow small{color:var(--ink3);font-size:var(--fs-12)}.ofrow:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.ofrow:hover,.ofs button:hover{border-color:var(--ink3)}}
+@media (max-width:860px){.ofg{display:block;height:auto}.ofv{border-left:0;border-top:1px solid var(--line)}.off,.ofv{overflow:visible}}
+.ofc{display:grid;transform:rotate(-90deg);color:var(--ink3)}
+@media (max-width:560px){.ofm .mf [data-close],.ofm .mf>span{display:none}.ofm .mf .btn{flex:1;height:44px;justify-content:center}}
+
 /* ===================== TapTell Leads =====================
    Oberfläche kommt aus src/app.css (Seitenleiste, Karten, Tabelle, Detailansicht). Hier nur, was es im Dashboard nicht gibt. */
 html{-webkit-tap-highlight-color:transparent}
@@ -2889,6 +3018,16 @@ a.nav,.mtop a{text-decoration:none;color:inherit}a.nav{color:var(--ink2)}
 .tkq{margin:0;padding:14px 16px;border-radius:var(--r-xl);background:var(--n100);font-size:var(--fs-13);line-height:1.5;user-select:text}
 .tka{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:10px}.tka .btn{height:44px;justify-content:center;color:var(--ink);text-decoration:none}
 .tkc{margin-top:14px}.mbuy .tkb{flex:1;height:48px;justify-content:center}.hwho small.warnt{color:var(--badT)}
+/* ---------- Termin der Veranstaltung, belegte Tage, Aufladen ---------- */
+.cbk.evd{color:var(--roseT)}.ocn .evd,.hwho .evd{margin-top:5px}.trust .cbk.evd{background:var(--roseS)}:root[data-theme="dark"] .cbk.evd{color:var(--rose)}
+.bdy{flex:none}.bdy span{padding:1px 7px;border-radius:var(--r-pill);background:var(--n150);font-size:var(--fs-12);font-variant-numeric:tabular-nums}
+.bch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.bch b{font-size:var(--fs-15);font-weight:650}
+.bcg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.bcg i{padding:4px 0 6px;color:var(--mut);font:500 var(--fs-12)/1 var(--ui);text-align:center}
+.bcg button{height:44px;border:0;border-radius:var(--r-md);background:none;color:var(--ink);font:500 var(--fs-14)/1 var(--ui);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-fast) ease,color var(--dur-fast) ease}
+.bcg button:active{transform:scale(.97)}.bcg button:disabled{color:var(--n400);cursor:default;transform:none}.bcg button[aria-pressed=true]{background:var(--rose);color:var(--n0);font-weight:650}.bcg button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.bcg button[aria-pressed=false]:not(:disabled):hover{background:var(--n100)}}
+.bcn{margin:12px 0 0;color:var(--mut);font-size:var(--fs-13);text-align:center}
+.payc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.payc button{height:56px;border-radius:var(--r-lg);font-size:var(--fs-16);font-weight:650;text-align:center}
 /* ---------- Mitteilungen, Regeln ---------- */
 .pcard{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:18px;border-radius:var(--r-xl);background:var(--card);box-shadow:0 0 0 1px var(--line)}.pcard>div{flex:1;min-width:0}.pcard b{font-weight:650}.pcard p{margin:2px 0 0;color:var(--mut);font-size:var(--fs-13)}.pcard p b{color:var(--ink);font-weight:600}
 .npush{padding:18px 20px;margin-bottom:16px}.np{display:flex;align-items:center;justify-content:space-between;gap:16px}.np h2,.rule h2{margin:0;font-size:var(--fs-16);font-weight:650}.np p,.rule p{margin:3px 0 0;color:var(--mut);font-size:var(--fs-13);line-height:1.5}.npm{margin-top:14px;padding-top:14px;border-top:1px solid var(--line2);font-size:var(--fs-13)}.npm select{width:auto}
@@ -2896,13 +3035,13 @@ a.nav,.mtop a{text-decoration:none;color:inherit}a.nav{color:var(--ink2)}
 /* ---------- Handy ---------- */
 @media (max-width:760px){
   .mhide{display:none}
-  .ocw .ctb{flex-wrap:wrap;gap:10px}.ocw .cseg{width:100%;overflow-x:auto;scrollbar-width:none}.ocw .search{order:1;flex:1 1 0}.ocw .ctb .inp{order:2;flex:0 1 44%;height:44px}.ocw .search{height:44px}.layt{display:none}
+  .ocw .ctb{flex-wrap:wrap;gap:10px}.ocw .cseg{width:100%;overflow-x:auto;scrollbar-width:none}.ocw .search{order:1;flex:1 1 0}.ocw .ctb .inp{order:2;flex:0 1 44%;height:44px}.ocw .search{height:44px}.ocw .bdy{order:3;flex:1 0 100%;height:44px;justify-content:center}.layt{display:none}
   .oc{padding:18px 18px 16px}.pic.wide{aspect-ratio:2.2/1}.ocb li{font-size:var(--fs-14)}.ocf .btn{height:44px;padding:0 20px}
   .qcall{display:grid;place-items:center;width:44px;height:44px;margin:8px 0 0 auto;border-radius:50%;background:var(--brandS);color:var(--brandT);transition:transform var(--dur-press) var(--ease-out)}.qcall:active{transform:scale(.97)}
   .pcard{flex-wrap:wrap}.pcard .pri{order:3;flex:1 0 100%;height:44px;justify-content:center}.np{flex-wrap:wrap}.npush .mact{width:100%}.npush .mact .btn{flex:1;height:44px;justify-content:center}.npm{flex-wrap:nowrap}
   .rule{padding:18px;flex-direction:column;gap:12px}
 }
-@media (prefers-reduced-motion:reduce){.oc.fresh,.mbuy.done{animation:fade 200ms ease}.oc:active,.qcall:active,.layt button:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.oc.fresh,.mbuy.done{animation:fade 200ms ease}.oc:active,.qcall:active,.bcg button:active,.layt button:active{transform:none}}
 </style>
 </head>
 <body>
@@ -3136,14 +3275,14 @@ const date = t => new Date(t).toLocaleString('de-DE', {day:'2-digit', month:'2-d
 const REGION = {'01':'Dresden','02':'Görlitz','03':'Cottbus','04':'Leipzig','06':'Halle','07':'Gera','08':'Zwickau','09':'Chemnitz',10:'Berlin',12:'Berlin',13:'Berlin',14:'Potsdam',15:'Frankfurt (Oder)',16:'Oranienburg',17:'Neubrandenburg',18:'Rostock',19:'Schwerin',20:'Hamburg',21:'Lüneburg',22:'Hamburg',23:'Lübeck',24:'Kiel',25:'Husum',26:'Oldenburg',27:'Bremerhaven',28:'Bremen',29:'Celle',30:'Hannover',31:'Hildesheim',32:'Herford',33:'Bielefeld',34:'Kassel',35:'Gießen',36:'Fulda',37:'Göttingen',38:'Braunschweig',39:'Magdeburg',40:'Düsseldorf',41:'Mönchengladbach',42:'Wuppertal',44:'Dortmund',45:'Essen',46:'Oberhausen',47:'Duisburg',48:'Münster',49:'Osnabrück',50:'Köln',51:'Köln',52:'Aachen',53:'Bonn',54:'Trier',55:'Mainz',56:'Koblenz',57:'Siegen',58:'Hagen',59:'Hamm',60:'Frankfurt',61:'Bad Homburg',63:'Offenbach',64:'Darmstadt',65:'Wiesbaden',66:'Saarbrücken',67:'Ludwigshafen',68:'Mannheim',69:'Heidelberg',70:'Stuttgart',71:'Ludwigsburg',72:'Tübingen',73:'Esslingen',74:'Heilbronn',75:'Pforzheim',76:'Karlsruhe',77:'Offenburg',78:'Villingen-Schwenningen',79:'Freiburg',80:'München',81:'München',82:'Starnberg',83:'Rosenheim',84:'Landshut',85:'Ingolstadt',86:'Augsburg',87:'Kempten',88:'Ravensburg',89:'Ulm',90:'Nürnberg',91:'Erlangen',92:'Amberg',93:'Regensburg',94:'Passau',95:'Bayreuth',96:'Bamberg',97:'Würzburg',98:'Suhl',99:'Erfurt'};
 const region = z => REGION[String(z || '').slice(0, 2)] || '';
 const grade = s => s >= 80 ? ['Sehr gut', 'top'] : s >= 60 ? ['Gut', 'good'] : s >= 40 ? ['Mittel', 'mid'] : ['Schwach', 'low'];
-const INDUSTRIES = ['Schreinerei & Tischlerei','Bau & Ausbau','Garten- & Landschaftsbau','Solar & Energie','Sanitär, Heizung, Klima','Elektro','Möbel & Einrichtung','Immobilien','Gastronomie','Hotellerie','Freizeit & Tourismus','Einzelhandel','Gesundheit & Pflege','Beauty & Wellness','Fitness & Sport','Automobil','Dienstleistung','Agentur','Sonstige'];
+const INDUSTRIES = ['Schreinerei & Tischlerei','Bau & Ausbau','Garten- & Landschaftsbau','Solar & Energie','Sanitär, Heizung, Klima','Elektro','Möbel & Einrichtung','Immobilien','Gastronomie','Hotellerie','Freizeit & Tourismus','Events & Verleih','Einzelhandel','Gesundheit & Pflege','Beauty & Wellness','Fitness & Sport','Automobil','Dienstleistung','Agentur','Sonstige'];
 const STATUS = [['neu', 'Neu'], ['kontaktiert', 'Kontaktiert'], ['angebot', 'Angebot'], ['gewonnen', 'Gewonnen'], ['verloren', 'Verloren']];
 const REASONS = ['Nummer falsch', 'Nicht erreichbar', 'Doppelt erhalten', 'Kein Interesse angefragt', 'Angaben falsch'];
 
 /* Foto je Branche (assets/markt, 800 × 480), sonst 3D-Symbol (assets/icons3d) auf farbiger Fläche */
 const FOTO = {'Solar & Energie':'solar', 'Sanitär, Heizung, Klima':'bad', 'Garten- & Landschaftsbau':'garten', 'Elektro':'elektro', 'Möbel & Einrichtung':'wohnen', 'Bau & Ausbau':'bau'};
 const photo = b => '<img class="ph1" src="/assets/markt/' + FOTO[b] + '.webp" width="800" height="480" alt="" decoding="async" loading="lazy">';
-const PIC = {'Schreinerei & Tischlerei':['tools', 'apri'], 'Bau & Ausbau':['brick', 'apri'], 'Garten- & Landschaftsbau':['seedling', 'mint'], 'Solar & Energie':['sun', 'apri'], 'Sanitär, Heizung, Klima':['shower', 'sky'], 'Elektro':['bolt', 'apri'], 'Möbel & Einrichtung':['house', 'brand'], 'Immobilien':['key', 'apri'], 'Gastronomie':['coffee', 'rose'], 'Hotellerie':['bell', 'apri'], 'Freizeit & Tourismus':['flag', 'sky'], 'Einzelhandel':['cart', 'rose'], 'Gesundheit & Pflege':['heart', 'rose'], 'Beauty & Wellness':['sparkles', 'rose'], 'Fitness & Sport':['trophy', 'mint'], 'Automobil':['car', 'sky'], 'Dienstleistung':['handshake', 'brand'], 'Agentur':['rocket', 'brand']};
+const PIC = {'Schreinerei & Tischlerei':['tools', 'apri'], 'Bau & Ausbau':['brick', 'apri'], 'Garten- & Landschaftsbau':['seedling', 'mint'], 'Solar & Energie':['sun', 'apri'], 'Sanitär, Heizung, Klima':['shower', 'sky'], 'Elektro':['bolt', 'apri'], 'Möbel & Einrichtung':['house', 'brand'], 'Immobilien':['key', 'apri'], 'Gastronomie':['coffee', 'rose'], 'Hotellerie':['bell', 'apri'], 'Freizeit & Tourismus':['flag', 'sky'], 'Events & Verleih':['party', 'rose'], 'Einzelhandel':['cart', 'rose'], 'Gesundheit & Pflege':['heart', 'rose'], 'Beauty & Wellness':['sparkles', 'rose'], 'Fitness & Sport':['trophy', 'mint'], 'Automobil':['car', 'sky'], 'Dienstleistung':['handshake', 'brand'], 'Agentur':['rocket', 'brand']};
 const pic = (b, cls) => { const p = PIC[b] || ['briefcase', 'brand']; return '<span class="pic p-' + p[1] + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + (FOTO[b] ? photo(b) : '<img src="/assets/icons3d/' + p[0] + '.webp" width="96" height="96" alt="" decoding="async">') + '</span>'; };
 /* Wunschzeit für den Rückruf auf jetzt bezogen: „Jetzt gut erreichbar“, „Heute 17 bis 19 Uhr“, „Morgen …“ */
 function reach(cb, now){
@@ -3161,6 +3300,10 @@ function reach(cb, now){
   return {t:(now.getDay() === 6 ? 'Montag ' : 'Morgen ') + r[0][2], now:false};
 }
 const reachHtml = (x, s) => { const r = reach(x.callback, new Date()); return r ? '<span class="cbk' + (r.now ? ' now' : '') + '">' + I('clock', s || 14) + esc(r.t) + '</span>' : ''; };
+/* Anfragen mit festem Termin (Events & Verleih). Tage als „2027-06-12“, in der Vorschau nur der Monat */
+const EV = 'Events & Verleih', evT = d => { const m = d.length === 7; return new Date(d + (m ? '-01' : '') + 'T12:00:00').toLocaleDateString('de-DE', m ? {month:'long', year:'numeric'} : {weekday:'short', day:'numeric', month:'long', year:'numeric'}); };
+const evIn = d => { const n = Math.round((Date.parse(d + 'T12:00:00') - Date.parse(ymd(Date.now()) + 'T12:00:00')) / 864e5); return n < 1 ? '' : n === 1 ? 'morgen' : n < 60 ? 'in ' + n + ' Tagen' : 'in ' + Math.round(n / 30.4) + ' Monaten'; };
+const evHtml = (x, s) => x.event ? '<span class="cbk evd">' + I('calendar', s || 14) + esc(evT(x.event)) + (s && x.event.length > 7 && evIn(x.event) ? ', ' + evIn(x.event) : '') + '</span>' : '';
 const seal = (x, s) => x.phone_ok ? '<span class="seal" title="Die Person hat ihre Nummer mit einem Code aus einer SMS bestätigt">' + I('shield', s || 14) + 'Nummer bestätigt</span>' : '';
 
 let sb = null, call = null, seen = null, pollT = null;
@@ -3284,17 +3427,19 @@ function balance(to){
 /* ---------- Marktplatz ---------- */
 const PHONE = matchMedia('(max-width: 760px)'), list = () => S.lay === 'liste' && !PHONE.matches; /* auf dem Handy immer Karten */
 function shown(){
-  const by = {neu:(a, b) => Date.parse(b.created_at) - Date.parse(a.created_at), score:(a, b) => b.score - a.score, preis:(a, b) => a.price - b.price}[S.sort];
-  return S.feed.filter(o => (S.flt === 'alle' || (S.flt === 'top' ? o.score >= 80 : S.flt === 'heute' ? day(o.created_at) : o.max === 1)) && hit([o.branch, place(o.zip), o.zip, ...o.preview.map(x => x.value)])).sort(by);
+  const by = {neu:(a, b) => Date.parse(b.created_at) - Date.parse(a.created_at), score:(a, b) => b.score - a.score, preis:(a, b) => a.price - b.price, termin:(a, b) => (a.event || '9').localeCompare(b.event || '9')}[S.sort];
+  return S.feed.filter(o => (S.flt === 'alle' || (S.flt === 'top' ? o.score >= 80 : S.flt === 'heute' ? day(o.created_at) : o.max === 1)) && hit([o.branch, place(o.zip), o.zip, o.event ? evT(o.event) : '', ...o.preview.map(x => x.value)])).sort(by);
 }
+/* Belegte Tage braucht nur, wer Anfragen mit Termin bekommt */
+const hasEv = () => buyer().branches.includes(EV) || S.feed.some(o => o.event) || (buyer().busy || []).length > 0;
 function vMarkt(){
   const b = buyer(), f = S.feed, l = shown(), avg = f.length ? Math.round(f.reduce((n, o) => n + o.score, 0) / f.length) : 0;
   const area = b.zips.length ? 'PLZ ' + b.zips.slice(0, 4).join(', ') + (b.zips.length > 4 ? ' und mehr' : '') : 'ganz Deutschland';
   return ph('Marktplatz', esc(b.branches.length ? b.branches.join(', ') : 'Alle Branchen') + ' aus ' + esc(area) + '. Du zahlst nur, was du freischaltest.')
     + pushCard() + '<section class="hks mhide">' + card('hi', 'brand', 'inbox', 'Verfügbar', '0', 'passend zu deinem Gebiet', num(f.length)) + card('', 'sky', 'clock', 'Neu heute', '0', 'in den letzten 24 Stunden', num(f.filter(o => day(o.created_at)).length)) + card('', 'mint', 'star', 'Ø Score', '0', f.filter(o => o.score >= 80).length + ' davon sehr gut', num(avg)) + card('', 'apri', 'wallet', 'Guthaben', eur(b.balance), S.mine.sales.length + ' Leads freigeschaltet') + '</section>'
     + '<div class="' + (list() ? 'card ctl' : 'ocw') + ' hrv"><div class="ctb">' + seg('flt', S.flt, [['alle', 'Alle', f.length], ['heute', 'Neu', f.filter(o => day(o.created_at)).length], ['top', 'Score ab 80', f.filter(o => o.score >= 80).length], ['ex', 'Exklusiv', f.filter(o => o.max === 1).length]])
-    + '<select class="inp" data-sort aria-label="Sortierung">' + [['neu', 'Neueste zuerst'], ['score', 'Bester Score'], ['preis', 'Günstigste zuerst']].map(x => '<option value="' + x[0] + '"' + (S.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>' + search('Ort, PLZ, Angabe …') + '<span class="layt" role="group" aria-label="Darstellung">' + [['karten', 'grid', 'Karten'], ['liste', 'list', 'Liste']].map(x => '<button data-a="lay" data-v="' + x[0] + '" aria-pressed="' + (S.lay === x[0]) + '" title="' + x[2] + '" aria-label="' + x[2] + '">' + I(x[1], 16) + '</button>').join('') + '</span></div>'
-    + (l.length ? !list() ? '<div class="ocs">' + l.map(offerCard).join('') + '</div>' : table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], l.map(o => '<tr data-a="open" data-id="' + esc(o.id) + '"' + (S.fresh && S.fresh.has(o.id) ? ' class="fresh"' : '') + '><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</small><span class="wm">' + ways(o) + '</span></div></div></td>'
+    + '<select class="inp" data-sort aria-label="Sortierung">' + [['neu', 'Neueste zuerst'], ['score', 'Bester Score'], ['preis', 'Günstigste zuerst']].concat(hasEv() ? [['termin', 'Nächster Termin']] : []).map(x => '<option value="' + x[0] + '"' + (S.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>' + (hasEv() ? '<button class="btn bdy" data-a="days2">' + I('calendar', 15) + 'Belegte Tage' + ((b.busy || []).length ? '<span>' + b.busy.length + '</span>' : '') + '</button>' : '') + search('Ort, PLZ, Angabe …') + '<span class="layt" role="group" aria-label="Darstellung">' + [['karten', 'grid', 'Karten'], ['liste', 'list', 'Liste']].map(x => '<button data-a="lay" data-v="' + x[0] + '" aria-pressed="' + (S.lay === x[0]) + '" title="' + x[2] + '" aria-label="' + x[2] + '">' + I(x[1], 16) + '</button>').join('') + '</span></div>'
+    + (l.length ? !list() ? '<div class="ocs">' + l.map(offerCard).join('') + '</div>' : table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], l.map(o => '<tr data-a="open" data-id="' + esc(o.id) + '"' + (S.fresh && S.fresh.has(o.id) ? ' class="fresh"' : '') + '><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</small>' + evHtml(o) + '<span class="wm">' + ways(o) + '</span></div></div></td>'
       + '<td class="hm cans"><span class="csum two">' + o.preview.slice(0, 4).map(x => esc(x.value)).join(' · ') + '</span></td><td class="hm">' + ways(o) + '</td>'
       + '<td class="pr"><div class="mprice"><span><b>' + eur(o.price) + '</b><small>' + slots(o) + '</small></span><button class="btn pri sm" data-a="open" data-id="' + esc(o.id) + '" aria-label="' + esc(o.branch + ', ' + place(o.zip)) + ' freischalten">Freischalten</button></div></td></tr>'))
       : empty('inbox', f.length ? 'Nichts gefunden' : 'Gerade ist nichts Neues da', f.length ? 'Probier einen anderen Filter.' : 'Sobald eine passende Anfrage eingeht, erscheint sie hier von selbst.')) + '</div>';
@@ -3302,14 +3447,14 @@ function vMarkt(){
 /* Angebot als Karte: Bild, Ort, drei Angaben, Erreichbarkeit, Preis */
 function offerCard(o){
   return '<article class="oc' + (S.fresh && S.fresh.has(o.id) ? ' fresh' : '') + '" data-a="open" data-id="' + esc(o.id) + '">' + '<div class="och">' + pic(o.branch, 'wide') + '<span class="oct">' + (Date.now() - Date.parse(o.created_at) < 36e5 ? '<em class="new">Neu</em>' : '') + (o.max === 1 ? '<em>Exklusiv</em>' : '<em>' + slots(o) + '</em>') + '</span></div>'
-    + '<div class="ocb"><div class="ocn"><div><h3><button data-a="open" data-id="' + esc(o.id) + '">' + esc(o.branch) + '</button></h3><p class="ocp">' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</p></div>' + ring(o.score) + '</div><ul>' + o.preview.slice(0, 3).map(x => '<li><span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></li>').join('') + '</ul></div>'
+    + '<div class="ocb"><div class="ocn"><div><h3><button data-a="open" data-id="' + esc(o.id) + '">' + esc(o.branch) + '</button></h3><p class="ocp">' + esc(place(o.zip)) + ' · ' + ago(o.created_at) + '</p>' + evHtml(o) + '</div>' + ring(o.score) + '</div><ul>' + o.preview.slice(0, 3).map(x => '<li><span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></li>').join('') + '</ul></div>'
     + '<div class="ocr">' + (seal(o) || ways(o)) + reachHtml(o) + '</div><div class="ocf"><b>' + eur(o.price) + '</b><span class="btn pri">Ansehen</span></div></article>';
 }
 const hero = (av, title, meta, more) => '<div class="ldhero" style="--d:0">' + av + '<h2>' + esc(title) + '</h2><div class="ldmeta">' + meta.join('<span class="dot"></span>') + '</div>' + (more || '') + '</div>';
 function openOffer(id){
   const o = S.feed.find(x => x.id === id); if(!o) return;
   const b = buyer(), g = grade(o.score), ok = b.balance >= o.price;
-  const d = drawer(hero('<span class="hpic">' + pic(o.branch, 'big') + ring(o.score, true) + '</span>', o.branch, ['<span class="ldk t-brand">' + I('lock', 12) + slots(o) + '</span>', '<span>' + esc(place(o.zip)) + '</span>', '<span>' + ago(o.created_at) + '</span>', '<span>' + left(o.expires_at) + '</span>'], '<div id="ct">' + veil(o) + '</div>' + (o.phone_ok || o.callback ? '<div class="trust">' + seal(o, 16) + reachHtml(o, 16) + '</div>' : '') + gline(o))
+  const d = drawer(hero('<span class="hpic">' + pic(o.branch, 'big') + ring(o.score, true) + '</span>', o.branch, ['<span class="ldk t-brand">' + I('lock', 12) + slots(o) + '</span>', '<span>' + esc(place(o.zip)) + '</span>', '<span>' + ago(o.created_at) + '</span>', '<span>' + left(o.expires_at) + '</span>'], '<div id="ct">' + veil(o) + '</div>' + (o.phone_ok || o.callback || o.event ? '<div class="trust">' + evHtml(o, 16) + seal(o, 16) + reachHtml(o, 16) + '</div>' : '') + gline(o))
     + sec('Angaben', answers(o.preview), 1, o.preview.length) + sec('Score ' + o.score + ' · ' + g[0], parts(o.parts) + (o.by_score ? '<p class="ldnone" style="margin-top:6px">Der Preis richtet sich nach dem Score: je besser die Daten, desto höher.</p>' : ''), 2), {id, ids:shown().map(x => x.id), open:openOffer, label:o.branch + ', ' + place(o.zip),
     foot:'<div><b>' + eur(o.price) + '</b><small>' + (ok ? 'Danach noch ' + eur(b.balance - o.price) : 'Guthaben: ' + eur(b.balance)) + '</small></div>' + (ok && TOUCH.matches ? '<div class="slide" id="go" role="button" tabindex="0" aria-label="Für ' + eur(o.price) + ' freischalten"><span class="sll">Zum Freischalten schieben</span><span class="slk">' + I('right', 22) + '</span></div>' : '<button class="btn mgo" id="go"' + (ok ? '' : ' disabled') + '>' + I('lock', 16) + (ok ? 'Freischalten' : 'Guthaben reicht nicht') + '</button>')});
   const btn = $('#go', d), slid = btn.classList.contains('slide') ? slider(btn, () => go()) : null; if(!slid) btn.onclick = () => go();
@@ -3370,7 +3515,7 @@ function vMine(){
   const l = S.mine.sales, c = s => l.filter(x => x.status === s).length, ls = mineList(), real = l.filter(x => x.claim !== 'accepted'), spent = real.reduce((n, x) => n + x.price, 0), won = real.filter(x => x.status === 'gewonnen'), worth = won.reduce((n, x) => n + (x.value || 0), 0);
   return ph('Meine Leads', 'Alle freigeschalteten Anfragen, mit Kontakt und Status.') + '<section class="hks">' + card('hi', 'brand', 'inbox', 'Leads gekauft', '0', 'für ' + eur(spent) + ', ohne Erstattungen', num(real.length)) + card('', 'mint', 'check', 'Aufträge', '0', won.length ? Math.round(won.length / real.length * 100) + ' von 100 Leads' : 'Status auf „Gewonnen“ setzen', num(won.length)) + card('', 'sky', 'target', 'Kosten pro Auftrag', won.length ? eur(Math.round(spent / won.length / 100) * 100) : '–', 'alle Leads eingerechnet') + card('', 'apri', 'trendUp', 'Auftragswert', worth ? eur(worth) : '–', worth && spent ? Math.round(worth / spent) + ' € Auftrag je 1 € für Leads' : 'beim Lead eintragen') + '</section>'
     + '<div class="card ctl hrv"><div class="ctb">' + seg('st', S.st, [['all', 'Alle', l.length]].concat(STATUS.map(s => [s[0], s[1], c(s[0])]))) + search('Name, Telefon, Ort …') + '</div>'
-    + (ls.length ? table([['Kontakt'], ['Anfrage', 'hm'], ['Score', 'hm'], ['Status']], ls.map(x => '<tr data-a="sale" data-id="' + esc(x.id) + '"><td><div class="hwho">' + avatar(x.contact ? x.contact.name || x.contact.email : x.id) + '<div><b>' + esc(x.contact ? x.contact.name || 'Ohne Namen' : 'Gesperrt') + '</b><small>' + esc(x.contact ? x.contact.phone || x.contact.email || '' : 'Kontaktdaten nicht mehr verfügbar') + '</small>' + (x.status === 'neu' && x.contact ? reachHtml(x) : '') + '</div></div></td><td class="hm"><span class="hfn">' + esc(x.branch) + '</span><span class="horg">' + I('pin', 12) + esc(place(x.zip)) + '</span></td><td class="hm">' + ring(x.score) + '</td><td data-stop>'
+    + (ls.length ? table([['Kontakt'], ['Anfrage', 'hm'], ['Score', 'hm'], ['Status']], ls.map(x => '<tr data-a="sale" data-id="' + esc(x.id) + '"><td><div class="hwho">' + avatar(x.contact ? x.contact.name || x.contact.email : x.id) + '<div><b>' + esc(x.contact ? x.contact.name || 'Ohne Namen' : 'Gesperrt') + '</b><small>' + esc(x.contact ? x.contact.phone || x.contact.email || '' : 'Kontaktdaten nicht mehr verfügbar') + '</small>' + evHtml(x) + (x.status === 'neu' && x.contact ? reachHtml(x) : '') + '</div></div></td><td class="hm"><span class="hfn">' + esc(x.branch) + '</span><span class="horg">' + I('pin', 12) + esc(place(x.zip)) + '</span></td><td class="hm">' + ring(x.score) + '</td><td data-stop>'
       + (x.claim ? pill(tone(CL[x.claim][1]), CL[x.claim][0]) : '<select class="hst hsel s-' + x.status + '" data-sst="' + esc(x.id) + '" aria-label="Status">' + STATUS.map(s => '<option value="' + s[0] + '"' + (x.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select>') + '<small class="hwhen">' + ago(x.created_at) + '</small>' + (x.contact && x.contact.phone ? '<a class="qcall" data-a="call" data-id="' + esc(x.id) + '" data-k="call" href="tel:' + esc(tel(x.contact.phone)) + '" aria-label="' + esc(x.contact.name || 'Lead') + ' anrufen">' + I('tel', 18) + '</a>' : '') + '</td></tr>'))
       : l.length ? empty('inbox', 'Nichts gefunden', 'Probier einen anderen Filter.') : empty('lock', 'Noch nichts freigeschaltet', 'Such dir auf dem Marktplatz eine passende Anfrage aus.', '<button class="btn pri" style="margin-top:10px" data-a="tab" data-v="markt">Zum Marktplatz</button>')) + '</div>';
 }
@@ -3421,7 +3566,7 @@ function openSale(id){
   const x = S.mine.sales.find(y => y.id === id); if(!x) return;
   const can = !x.claim && x.contact && Date.parse(x.claim_until) > Date.now(); let t = null;
   const flds = x.fields.filter(y => !x.contact || ![x.contact.email, x.contact.phone, x.contact.name].includes(y.value)), ct = x.contact;
-  const d = drawer(hero(avatar(ct ? ct.name || ct.email : x.id), ct ? ct.name || 'Ohne Namen' : 'Gesperrt', ['<span class="ldk t-brand">' + esc(x.branch) + '</span>', '<span>' + esc([x.zip, region(x.zip)].filter(Boolean).join(' ')) + '</span>', '<span>' + ago(x.created_at) + '</span>', '<b>' + eur(x.price) + '</b>'], contact(x) + (ct && (x.phone_ok || x.callback) ? '<div class="trust">' + seal(x, 16) + reachHtml(x, 16) + '</div>' : ''))
+  const d = drawer(hero(avatar(ct ? ct.name || ct.email : x.id), ct ? ct.name || 'Ohne Namen' : 'Gesperrt', ['<span class="ldk t-brand">' + esc(x.branch) + '</span>', '<span>' + esc([x.zip, region(x.zip)].filter(Boolean).join(' ')) + '</span>', '<span>' + ago(x.created_at) + '</span>', '<b>' + eur(x.price) + '</b>'], contact(x) + (ct && (x.phone_ok || x.callback || x.event) ? '<div class="trust">' + evHtml(x, 16) + seal(x, 16) + reachHtml(x, 16) + '</div>' : ''))
     + (x.claim ? sec('Deine Meldung', claimBox(x), 1) : '')
     + (ct && (ct.phone || ct.email) ? sec('Erreichbarkeit', tries(x), 1) : '')
     + (ct ? sec('Status', '<div class="ldst" role="radiogroup" aria-label="Status">' + STATUS.map(s => '<button role="radio" aria-checked="' + (x.status === s[0]) + '" data-st="' + s[0] + '" class="' + (x.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>').join('') + '</div>' + (x.status === 'gewonnen' ? '<button class="btn oval" data-a="value" data-id="' + esc(x.id) + '">' + (x.value ? 'Auftragswert: ' + eur(x.value) : I('plus', 15) + 'Auftragswert eintragen') + '</button>' : ''), 1)
@@ -3439,9 +3584,39 @@ function openSale(id){
 
 /* ---------- Guthaben ---------- */
 const KIND = {topup:'Aufladung', purchase:'Lead freigeschaltet', refund:'Erstattung'};
+/* ---------- Belegte Tage: Kalender zum Antippen. Anfragen für diese Tage blendet der Server aus ---------- */
+function days2(){
+  const set = new Set(buyer().busy || []), now = new Date(); let y = now.getFullYear(), m = now.getMonth(), k = 0;
+  const bg = dialog({title:'Belegte Tage', sub:'Tippe an, wann du ausgebucht bist. Anfragen für diese Tage zeigen wir dir nicht.', ok:'Speichern', body:'<div class="bcal"></div>', run:async () => {
+    buyer().busy = await call('market_busy_save', Object.assign({p_days:[...set].sort()}, asArg())); await load(); toast('Gespeichert');
+  }}), el = $('.bcal', bg), today = ymd(Date.now());
+  const draw = () => {
+    const first = new Date(y, m, 1, 12), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), pre = y + '-' + String(m + 1).padStart(2, '0') + '-', cnt = [...set].filter(d => d >= today).length;
+    el.innerHTML = '<div class="bch"><button type="button" class="btn ghost sm ic" data-m="-1" aria-label="Voriger Monat"' + (k ? '' : ' disabled') + '>' + I('left') + '</button><b aria-live="polite">' + first.toLocaleDateString('de-DE', {month:'long', year:'numeric'}) + '</b><button type="button" class="btn ghost sm ic" data-m="1" aria-label="Nächster Monat"' + (k < 23 ? '' : ' disabled') + '>' + I('right') + '</button></div><div class="bcg">'
+      + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => '<i>' + x + '</i>').join('') + '<span></span>'.repeat(lead) + Array.from({length:n}, (_, i) => { const d = pre + String(i + 1).padStart(2, '0'); return '<button type="button" data-d="' + d + '" aria-pressed="' + set.has(d) + '" aria-label="' + esc(evT(d)) + '"' + (d < today ? ' disabled' : '') + '>' + (i + 1) + '</button>'; }).join('') + '</div><p class="bcn">' + (cnt ? cnt === 1 ? '1 Tag belegt' : cnt + ' Tage belegt' : 'Noch kein Tag belegt') + '</p>';
+  };
+  el.onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.m){ k += +b.dataset.m; m += +b.dataset.m; if(m > 11){ m = 0; y++; } if(m < 0){ m = 11; y--; } draw(); const f = $('[data-m="' + b.dataset.m + '"]', el); (f.disabled ? $('[data-m]:not([disabled])', el) : f).focus(); return; }
+    const d = b.dataset.d; set.has(d) ? set.delete(d) : set.add(d); b.setAttribute('aria-pressed', set.has(d)); const c = [...set].filter(x => x >= today).length; $('.bcn', el).textContent = c ? c === 1 ? '1 Tag belegt' : c + ' Tage belegt' : 'Noch kein Tag belegt';
+  };
+  draw();
+}
+/* ---------- Selbst aufladen: Bezahlung und Rechnung laufen bei Stripe, gutgeschrieben wird erst nach bestätigter Zahlung ---------- */
+const PAY = [5000, 10000, 25000, 50000];
+function payIn(){
+  let a = 10000;
+  const bg = dialog({title:'Guthaben aufladen', sub:'Du bezahlst sicher bei Stripe und bekommst die Rechnung per E-Mail.', ok:'Weiter zur Zahlung', body:'<div class="mkch payc">' + PAY.map(x => '<button type="button" data-p="' + x + '" aria-pressed="' + (x === a) + '">' + eur(x) + '</button>').join('') + '</div>', run:async () => {
+    if(DEMO){ toast('In der Demo wird nichts bezahlt'); return; }
+    const r = await sb.functions.invoke('market-pay', {body:{action:'start', amount:a}}); if(r.error || !r.data || !r.data.url) throw new Error('Online-Zahlung ist gerade nicht möglich. Dein Ansprechpartner lädt dich gern auf.');
+    location.href = r.data.url; return false;
+  }});
+  bg.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if(!b) return; a = +b.dataset.p; $$('[data-p]', bg).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+}
+const canPay = () => S.me.pay && (!S.as || DEMO);
 function vKonto(){
   const b = buyer(), l = S.mine.ledger, sum = k => l.filter(x => x.kind === k).reduce((n, x) => n + Math.abs(x.amount), 0);
-  return ph('Guthaben', 'Aufladen und Gebiet ändern übernimmt während der Beta dein Ansprechpartner bei TapTell.') + '<section class="hks">' + card('hi', 'brand', 'wallet', 'Verfügbar', eur(b.balance), 'für neue Leads') + card('', 'sky', 'receipt', 'Ausgegeben', eur(sum('purchase')), l.filter(x => x.kind === 'purchase').length + ' Leads') + card('', 'mint', 'undo', 'Erstattet', eur(sum('refund')), 'aus Reklamationen') + card('', 'apri', 'pin', 'Dein Gebiet', b.zips.length ? esc(b.zips.slice(0, 3).join(', ')) + (b.zips.length > 3 ? ' …' : '') : 'Bundesweit', esc(b.branches.join(', ') || 'Alle Branchen')) + '</section>'
+  return ph('Guthaben', canPay() ? 'Lade dein Guthaben jederzeit selbst auf. Dein Gebiet ändert dein Ansprechpartner bei TapTell.' : 'Aufladen und Gebiet ändern übernimmt während der Beta dein Ansprechpartner bei TapTell.', canPay() ? '<button class="btn pri" data-a="payIn">' + I('plus') + 'Aufladen</button>' : '') + '<section class="hks">' + card('hi', 'brand', 'wallet', 'Verfügbar', eur(b.balance), 'für neue Leads') + card('', 'sky', 'receipt', 'Ausgegeben', eur(sum('purchase')), l.filter(x => x.kind === 'purchase').length + ' Leads') + card('', 'mint', 'undo', 'Erstattet', eur(sum('refund')), 'aus Reklamationen') + card('', 'apri', 'pin', 'Dein Gebiet', b.zips.length ? esc(b.zips.slice(0, 3).join(', ')) + (b.zips.length > 3 ? ' …' : '') : 'Bundesweit', esc(b.branches.join(', ') || 'Alle Branchen')) + '</section>'
     + '<div class="card hrv npush" id="npush">' + pushPanel() + '</div><div class="card ctl hrv"><div class="hch" style="padding-bottom:14px"><h2>Bewegungen</h2></div>' + (l.length ? table([['Buchung'], ['Datum', 'hm'], ['Betrag', 'r']], l.map(x => '<tr class="still"><td><div class="hwho"><div><b>' + (KIND[x.kind] || '') + '</b><small>' + esc(x.note || '') + '</small></div></div></td><td class="hm">' + date(x.at) + '</td><td class="r"><span class="hval' + (x.amount > 0 ? ' pos' : '') + '">' + (x.amount > 0 ? '+' : '') + eur(x.amount) + '</span></td></tr>')) : empty('wallet', 'Noch keine Bewegungen', 'Aufladungen und Käufe stehen dann hier.')) + '</div>';
 }
 
@@ -3502,13 +3677,14 @@ function vaFunnels(){
 /* Lead von Hand eintragen. Eine Vorlage bringt Fragen, Preis und Score-Regeln eines Funnels mit, damit er wie jeder andere Lead aussieht. */
 async function manual(el){
   el.disabled = true; let T; try{ T = await call('market_manual_form', {}); }catch(e){ return oops(e); }finally{ el.disabled = false; }
-  const v = {template:T.length ? T[0].id : '', ans:{}, rows:[['', ''], ['', ''], ['', '']], max:T.length ? T[0].max : 1, days:T.length ? T[0].days : 7, branch:'', name:'', phone:'', email:'', zip:'', price:'', callback:'', how:'', day:ymd(Date.now()), note:''};
+  const v = {template:T.length ? T[0].id : '', ans:{}, rows:[['', ''], ['', ''], ['', '']], max:T.length ? T[0].max : 1, days:T.length ? T[0].days : 7, branch:'', name:'', phone:'', email:'', zip:'', price:'', callback:'', event:'', how:'', day:ymd(Date.now()), note:''};
   const tp = () => T.find(t => t.id === v.template), clean = s => String(s).replace(/\{[^}]*\}|\*\*|==/g, '').trim();
   const inp = (k, l, x) => '<div class="fld"><label for="m-' + k + '">' + l + '</label><input class="inp" id="m-' + k + '" data-m="' + k + '" value="' + esc(v[k]) + '" ' + (x || '') + '></div>';
   const sel = (k, l, o) => '<div class="fld"><label for="m-' + k + '">' + l + '</label><select class="inp" id="m-' + k + '" data-m="' + k + '">' + o.map(x => '<option value="' + esc(x[0]) + '"' + (String(v[k]) === String(x[0]) ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select></div>';
   const quest = q => '<div class="fld"><label>' + esc(clean(q.label)) + (q.unit ? ' (' + esc(q.unit) + ')' : '') + '</label>' + (q.type === 'choice' ? '<div class="mkch">' + q.options.map(o => '<button type="button" data-q="' + esc(q.key) + '" data-o="' + esc(o) + '" aria-pressed="' + (v.ans[q.key] || []).includes(o) + '">' + esc(clean(o)) + '</button>').join('') + '</div>' : '<input class="inp" inputmode="decimal" data-n="' + esc(q.key) + '" aria-label="' + esc(clean(q.label)) + '" value="' + esc(v.ans[q.key] || '') + '">') + '</div>';
   const body = () => { const t = tp(); return (T.length ? sel('template', 'Vorlage', T.map(x => [x.id, x.name + ' · ' + x.branch]).concat([['', 'Ohne Vorlage']])) : '') + (t ? '' : sel('branch', 'Branche', [['', 'Bitte wählen']].concat(INDUSTRIES.map(x => [x, x]))))
     + '<div class="dsec">Kontakt</div><div class="row2">' + inp('name', 'Vor- und Nachname', 'maxlength="200"') + inp('zip', 'PLZ', 'inputmode="numeric" maxlength="5"') + '</div><div class="row2">' + inp('phone', 'Telefon', 'type="tel"') + inp('email', 'E-Mail', 'type="email" autocapitalize="none"') + '</div>' + sel('callback', 'Am besten erreichbar', [['', 'Nicht bekannt']].concat(['Jederzeit', '8 bis 12 Uhr', '12 bis 14 Uhr', '14 bis 17 Uhr', '17 bis 19 Uhr', '19 bis 21 Uhr'].map(x => [x, x])))
+    + ((t ? t.date || t.branch === EV : v.branch === EV) ? inp('event', 'Tag der Veranstaltung', 'type="date" min="' + ymd(Date.now() + 864e5) + '"') : '')
     + '<div class="dsec">Angaben</div>' + (t ? t.questions.map(quest).join('') || '<div class="hint">Dieser Funnel hat keine Auswahlfragen.</div>' : v.rows.map((r, i) => '<div class="row2" style="margin-bottom:10px"><input class="inp" data-r="' + i + '" data-c="0" aria-label="Frage ' + (i + 1) + '" placeholder="z. B. Dachform" maxlength="120" value="' + esc(r[0]) + '"><input class="inp" data-r="' + i + '" data-c="1" aria-label="Antwort ' + (i + 1) + '" placeholder="z. B. Satteldach" maxlength="160" value="' + esc(r[1]) + '"></div>').join('') + '<button type="button" class="btn sm" data-row>' + I('plus') + 'Weitere Angabe</button><div class="hint">Vor dem Kauf sichtbar, also bitte keine Kontaktdaten eintragen.</div>')
     + '<div class="dsec">Angebot</div><div class="row2">' + inp('price', 'Preis (€)' + (t ? ', leer: ' + (t.min ? 'nach Score ' + eur(t.min) + ' bis ' : '') + eur(t.price) : ''), 'inputmode="decimal"') + sel('max', 'Käufer pro Lead', [[1, 'Exklusiv, ein Käufer'], [2, 'Bis zu 2'], [3, 'Bis zu 3']]) + '</div>' + sel('days', 'Im Angebot für', [[1, '1 Tag'], [3, '3 Tage'], [7, '7 Tage'], [14, '14 Tage'], [30, '30 Tage']])
     + '<div class="dsec">Einwilligung zur Weitergabe</div><div class="row2">' + sel('how', 'Wie erteilt?', [['', 'Bitte wählen'], ['Telefonisch', 'Telefonisch'], ['Persönlich', 'Persönlich'], ['Schriftlich', 'Schriftlich'], ['Online', 'Online']]) + inp('day', 'Wann?', 'type="date" max="' + ymd(Date.now()) + '"') + '</div><div class="hint">Nur eintragen, wenn die Person der Weitergabe an Betriebe wirklich zugestimmt hat. Käufer sehen diese Angabe nach dem Kauf.</div>'
@@ -3517,12 +3693,12 @@ async function manual(el){
     const t = tp(), err = m => { $('.lerr', bg).textContent = m; $('.lerr', bg).scrollIntoView({block:'nearest'}); return false; };
     const answers = t ? t.questions.map(q => { const a = v.ans[q.key], val = Array.isArray(a) ? a.join(', ') : a ? a + (q.type === 'slider' && q.unit ? ' ' + q.unit : '') : ''; return {key:q.key, label:clean(q.label), value:val, type:q.type}; }).filter(a => a.value) : v.rows.map((r, i) => ({key:'angabe' + (i + 1), label:r[0].trim(), value:r[1].trim(), type:'choice'})).filter(a => a.label && a.value);
     const price = v.price.trim() ? cents(v.price) : null; if(price !== null && !(price > 0)) return err('Bitte einen gültigen Preis eingeben.');
-    let r; try{ r = await call('market_manual_save', {p:{template:v.template, branch:v.branch, name:v.name, phone:v.phone, email:v.email, zip:v.zip.trim(), answers, price_cents:price, max_buyers:+v.max, days:+v.days, callback:v.callback, consent_how:v.how, consent_day:v.day, note:v.note}}); }catch(e){ return err(e.message); }
+    let r; try{ r = await call('market_manual_save', {p:{template:v.template, branch:v.branch, name:v.name, phone:v.phone, email:v.email, zip:v.zip.trim(), answers, price_cents:price, max_buyers:+v.max, days:+v.days, callback:v.callback, event_day:v.event || null, consent_how:v.how, consent_day:v.day, note:v.note}}); }catch(e){ return err(e.message); }
     S.ast = 'all'; S.q = ''; await load().catch(() => {}); toast('Im Angebot: Score ' + r.score + ', ' + eur(r.price));
   }});
   const draw = () => { $('#mf', bg).innerHTML = body(); };
   bg.addEventListener('input', e => { const x = e.target, d = x.dataset; if(d.m) v[d.m] = x.value; else if(d.n) v.ans[d.n] = x.value.trim(); else if(d.r) v.rows[d.r][d.c] = x.value; });
-  bg.addEventListener('change', e => { if(e.target.dataset.m === 'template'){ const t = tp(); v.ans = {}; if(t){ v.max = t.max; v.days = t.days; } draw(); $('#m-template', bg).focus(); } });
+  bg.addEventListener('change', e => { if(e.target.dataset.m === 'template'){ const t = tp(); v.ans = {}; if(t){ v.max = t.max; v.days = t.days; } draw(); $('#m-template', bg).focus(); } if(e.target.dataset.m === 'branch'){ draw(); $('#m-branch', bg).focus(); } });
   bg.addEventListener('click', e => {
     const b = e.target.closest('[data-q]'); if(e.target.closest('[data-row]')){ v.rows.push(['', '']); draw(); $('[data-r="' + (v.rows.length - 1) + '"]', bg).focus(); } if(!b) return;
     const q = tp().questions.find(x => x.key === b.dataset.q), o = b.dataset.o, a = v.ans[q.key] || []; v.ans[q.key] = a.includes(o) ? a.filter(x => x !== o) : q.multi ? q.options.filter(x => x === o || a.includes(x)) : [o];
@@ -3581,7 +3757,8 @@ function vaRules(){
   return ph('Regeln', 'Gilt für den ganzen Marktplatz. Änderungen sind sofort gespeichert.') + '<div class="rules">'
     + box('undo', 'Erreichbarkeits-Garantie', 'Käufer tragen ihre Versuche ein. Erreichen sie niemanden, kommt das Guthaben zurück.', on('guarantee', 'Garantie anbieten') + (s.guarantee ? '<div class="rrow">' + pick('g_tries', 'Anrufe', n([2, 3, 4, 5], 'Anrufe')) + pick('g_days', 'Verteilt auf', [[1, '1 Tag']].concat(n([2, 3], 'Tage')).filter(x => x[0] <= s.g_tries)) + pick('g_window', 'Frist nach dem Kauf', n([7, 14, 21, 30], 'Tage')) + '</div>' + on('g_mail', 'Auch für Anfragen nur mit E-Mail') + '<div class="hint">2 Mails mit 3 Tagen Abstand. Guthaben zurück, wenn nach der Frist keine Antwort da ist.</div>' + on('g_auto', 'Sofort erstatten, ohne meine Prüfung') + '<div class="hint">' + (s.g_auto ? 'Das Guthaben geht automatisch zurück, sobald die Bedingungen erfüllt sind.' : 'Du siehst die Versuche unter „Verkäufe“ und entscheidest selbst.') + ' Geänderte Bedingungen gelten ab dem nächsten Kauf.</div>' : ''))
     + box('bell', 'Mitteilungen an Käufer', 'Passt ein neuer Lead, meldet sich das Handy des Käufers sofort.', on('push', 'Mitteilungen senden') + '<div class="hint">' + (buyers === 1 ? '1 Gerät ist' : buyers + ' Geräte sind') + ' angemeldet. Jeder Käufer schaltet das selbst ein.</div>')
-    + box('shield', 'Nummern per SMS bestätigen', 'Nach dem Absenden bekommt die Person einen Code. Bestätigte Leads tragen ein Siegel.', on('sms', 'SMS-Codes senden') + (s.sms ? '<div class="rrow">' + pick('sms_day', 'Höchstens in 24 Stunden', n([20, 50, 100, 200, 500], 'SMS')) + '</div>' : '') + '<div class="hint">In den letzten 24 Stunden: ' + (S.adm.sms_24h || 0) + ' SMS. Je Funnel einschalten unter Editor → „Marktplatz“. Ohne hinterlegten SMS-Anbieter wird nichts verschickt.</div>') + '</div>';
+    + box('shield', 'Nummern per SMS bestätigen', 'Nach dem Absenden bekommt die Person einen Code. Bestätigte Leads tragen ein Siegel.', on('sms', 'SMS-Codes senden') + (s.sms ? '<div class="rrow">' + pick('sms_day', 'Höchstens in 24 Stunden', n([20, 50, 100, 200, 500], 'SMS')) + '</div>' : '') + '<div class="hint">In den letzten 24 Stunden: ' + (S.adm.sms_24h || 0) + ' SMS. Je Funnel einschalten unter Editor → „Marktplatz“. Ohne hinterlegten SMS-Anbieter wird nichts verschickt.</div>')
+    + box('wallet', 'Online aufladen', 'Käufer laden ihr Guthaben selbst auf und bekommen die Rechnung automatisch.', on('pay', 'Zahlung über Stripe') + '<div class="hint">Erst einschalten, wenn dein Stripe-Konto hinterlegt ist. Bis dahin lädst du Guthaben unter „Käufer“ auf.</div>') + '</div>';
 }
 
 /* ---------- App auf dem Handy und Mitteilungen ---------- */
@@ -3669,6 +3846,7 @@ function login(){
   $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#lf .btn'); b.disabled = true; const r = await sb.auth.signInWithPassword({email:$('#lm').value.trim().toLowerCase(), password:$('#lp').value}); if(r.error){ b.disabled = false; $('.lerr').textContent = /Invalid login/.test(r.error.message) ? 'E-Mail oder Passwort falsch.' : r.error.message; return; } start(); };
 }
 async function start(){
+  if(/[?&]pay=ok/.test(location.search)){ history.replaceState(null, '', location.pathname); S.tab = 'konto'; setTimeout(() => toast('Danke, deine Zahlung wird gutgeschrieben'), 600); }
   try{ const als = /^#als=(.+)/.exec(location.hash); if(als){ S.as = decodeURIComponent(als[1]); history.replaceState(null, '', location.pathname); } await load(); poll(); appStart(); fromHash(); }
   catch(e){ gate('<h2>Gerade nicht erreichbar</h2><p class="lsub">' + (/market_me|schema cache/i.test(e.message) ? 'Der Marktplatz ist noch nicht eingerichtet.' : 'Bitte versuche es gleich noch einmal.') + '</p>' + toApp); }
 }
@@ -3702,7 +3880,7 @@ const ACT = {
   open(el){ openOffer(el.dataset.id); }, sale(el){ openSale(el.dataset.id); },
   theme(){ const d = document.documentElement, t = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = t; try{ localStorage.setItem('tt-theme', t); }catch(e){} S.pv ? preview() : paint(); },
   as(el){ show(el.dataset.id); }, asEnd(){ show(); }, top0(el){ topup(el.dataset.id); },
-  newLink, cost, manual, copyLink(el){ copy(new URL(linkUrl(el.dataset.id), location.href).href); }, join(el){ join(el.dataset.v); },
+  newLink, cost, manual, days2, payIn, copyLink(el){ copy(new URL(linkUrl(el.dataset.id), location.href).href); }, join(el){ join(el.dataset.v); },
   async days(el){ S.days = +el.dataset.v; try{ S.mar = await call('market_margin', {p_days:S.days}); paint(); }catch(e){ oops(e); } },
   pub(el){ act(el, 'market_funnel_public', {p_funnel:el.dataset.id, p_on:!!el.dataset.v}); },
   linkOn(el){ act(el, 'market_link_set', {p_id:el.dataset.id, p_on:!!el.dataset.v}); },
@@ -3740,7 +3918,7 @@ function preview(first){
   const title = '<div class="pvt hrv"><h1>Anfragen aus deiner Region</h1><p>' + esc((v.branch || 'Alle Branchen') + ' · ' + areaOf(v.zips)) + '</p></div>';
   const body = v.few ? '<div class="card hrv">' + empty('bell', 'Hier kommen bald Anfragen', 'Wir sammeln gerade die ersten für dein Gebiet. Wir sagen dir Bescheid, sobald es losgeht.', S.sent ? '' : '<button class="btn pri" style="margin-top:12px" data-a="join" data-v="few">Sag mir Bescheid</button>') + '</div>'
     : '<section class="hks">' + card('hi', 'brand', 'inbox', 'Im Angebot', v.open, 'jetzt verfügbar', num(v.open)) + card('', 'sky', 'calendar', 'In 30 Tagen', v.month, 'eingegangene Anfragen', num(v.month)) + card('', 'mint', 'star', 'Ø Score', v.score, 'Qualität der Daten bis 100', num(v.score)) + card('', 'apri', 'wallet', 'Preis pro Lead', 'ab ' + eur(v.from), 'du zahlst nur, was du freischaltest') + '</section>'
-      + '<div class="card ctl hrv">' + table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], v.offers.map(o => '<tr data-a="join"><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + when(o.day) + '</small><span class="wm">' + ways(o) + '</span></div></div></td><td class="hm cans"><span class="csum two">' + o.preview.map(x => esc(x.value)).join(' · ') + '</span></td><td class="hm">' + ways(o) + '</td><td class="pr"><div class="mprice"><span><b>' + eur(o.price) + '</b><small>' + slots(o) + '</small></span><button class="btn pri sm" data-a="join" aria-label="' + esc(o.branch + ', ' + place(o.zip)) + ' freischalten">Freischalten</button></div></td></tr>')) + (v.open > v.offers.length ? '<div class="pvm">und ' + (v.open - v.offers.length) + ' weitere mit deinem Zugang</div>' : '') + '</div>'
+      + '<div class="card ctl hrv">' + table([['Anfrage'], ['Angaben', 'hm cans'], ['Kontakt', 'hm'], ['Preis', 'pr']], v.offers.map(o => '<tr data-a="join"><td><div class="hwho">' + ring(o.score) + '<div><b>' + esc(o.branch) + '</b><small>' + esc(place(o.zip)) + ' · ' + when(o.day) + '</small>' + evHtml(o) + '<span class="wm">' + ways(o) + '</span></div></div></td><td class="hm cans"><span class="csum two">' + o.preview.map(x => esc(x.value)).join(' · ') + '</span></td><td class="hm">' + ways(o) + '</td><td class="pr"><div class="mprice"><span><b>' + eur(o.price) + '</b><small>' + slots(o) + '</small></span><button class="btn pri sm" data-a="join" aria-label="' + esc(o.branch + ', ' + place(o.zip)) + ' freischalten">Freischalten</button></div></td></tr>')) + (v.open > v.offers.length ? '<div class="pvm">und ' + (v.open - v.offers.length) + ' weitere mit deinem Zugang</div>' : '') + '</div>'
       + '<section class="pvs hrv">' + [['star', 'Anfrage aussuchen', 'Score, Region und Angaben siehst du vor dem Kauf.'], ['lock', 'Freischalten', 'Danach hast du Name und Kontaktdaten. Ohne Abo.'], ['undo', v.guarantee ? 'Niemand erreicht?' : 'Falsche Daten?', v.guarantee ? 'Nach ' + v.guarantee + ' Anrufen' + (v.guarantee_mail ? ' oder, ohne Nummer, 2 Mails' : '') + ' ohne Erfolg bekommst du dein Guthaben zurück. Falsche Daten erstatten wir ebenfalls.' : 'Innerhalb von 3 Tagen reklamieren, berechtigte Fälle erstatten wir.']].map(x => '<div><span class="hic t-brand">' + I(x[0], 20) + '</span><b>' + x[1] + '</b><p>' + x[2] + '</p></div>').join('') + '</section>'
       + (S.sent ? '' : '<div class="pvc hrv"><button class="btn mgo" data-a="join">Zugang anfragen</button></div>');
   $('#app').innerHTML = '<div class="pv">' + head + '<main class="page v3 cts">' + note + sent + title + body + '</main><footer class="pvf"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></footer></div>';

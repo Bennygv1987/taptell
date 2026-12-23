@@ -46,6 +46,11 @@
       "permanent": true
     },
     {
+      "source": "/recruiting",
+      "destination": "/mitarbeiter-gewinnen",
+      "permanent": false
+    },
+    {
       "source": "/dashboard",
       "destination": "/app",
       "permanent": false
@@ -115,6 +120,10 @@
       "destination": "/leads.html"
     },
     {
+      "source": "/mitarbeiter-gewinnen",
+      "destination": "/landing/mitarbeiter-gewinnen.html"
+    },
+    {
       "source": "/leads-kaufen",
       "destination": "/landing/leads-kaufen.html"
     },
@@ -155,7 +164,7 @@
       "destination": "/api/f?slug=:slug"
     },
     {
-      "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|use-cases|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public|fuer|branchen|lead|leads|leads-demo|leads-kaufen)$)[a-z0-9][a-z0-9-]*)",
+      "source": "/:slug((?!(?:index|f|src|assets|landing|design|docs|supabase|app|api|admin|auth|login|logout|signup|register|account|settings|dashboard|embed|config|www|impressum|gf|case-studies|use-cases|datenschutz|agb|kontakt|preise|hilfe|support|status|static|public|fuer|branchen|lead|leads|leads-demo|leads-kaufen|mitarbeiter-gewinnen|recruiting)$)[a-z0-9][a-z0-9-]*)",
       "destination": "/api/f?slug=:slug"
     }
   ],

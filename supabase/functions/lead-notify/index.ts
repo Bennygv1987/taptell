@@ -186,7 +186,7 @@ async function pushMarket(admin: any, offerId: string) {
     const t: any = by.get(uid), place = REGION[t.zip];
     return {
       title: t.branch + (place ? ' · Raum ' + place : ''),
-      body: [`Score ${t.score}`, money(t.price / 100), t.max === 1 ? 'nur für dich' : '', t.callback ? `Rückruf: ${t.callback}` : ''].filter(Boolean).join(' · '),
+      body: [t.event ? new Date(t.event + 'T12:00:00Z').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' }) : '', `Score ${t.score}`, money(t.price / 100), t.max === 1 ? 'nur für dich' : '', t.callback ? `Rückruf: ${t.callback}` : ''].filter(Boolean).join(' · '),
       url: `/leads#angebot=${offerId}`, offer: offerId, tag: `markt-${offerId}`, ts: Date.now(),
     };
   }, 'markt');

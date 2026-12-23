@@ -21,7 +21,7 @@ function renderRight(){
 var PANEL_GROUPS = {
   page:[['', ['Seite', 'Weiterleitung', 'Hintergrund']]],
   design:[['Grundlagen', ['Gegenüber', 'Farbwelt', 'Eigene Farben', 'Schrift', 'Verhalten', 'Stil-Pakete', 'Themes', 'Farben', 'Schnellfarben', 'Typografie']], ['Elemente', ['Buttons', 'Felder & Antwortkarten', 'Tipp-Effekte']], ['Layout', ['Header & Navigation', 'Abstände', 'Desktop', 'Animation & Hintergrund']], ['Extras', ['Kontakt-Knopf', 'Chat-Modus', 'Eigenes CSS']]],
-  set:[['Funnel', ['Allgemein', 'KI-Assistenz', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Besucherdaten', 'Automationen', 'Integrationen']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
+  set:[['Funnel', ['Allgemein', 'KI-Assistenz', 'Ladezeit', 'Kunde & Freigabe', 'Personalisierung']], ['Anfragen', ['Preisberechnung', 'Besucherdaten', 'Automationen', 'Integrationen', 'Google-Jobsuche', 'Marktplatz']], ['Rechtliches & Code', ['Cookie-Banner', 'Eigenes CSS']]]
 };
 var PANEL_OPEN = {page:{'Seite':1}, design:{'Gegenüber':1, 'Farbwelt':1, 'Stil-Pakete':1, 'Farben':1, 'Tipp-Effekte':1}, set:{'Allgemein':1, 'KI-Assistenz':1, 'Ladezeit':1}, beta:{'Absende-Moment':1, 'Konfetti':1, 'Mikroanimationen':1, 'Eingabefelder':1, 'Fortschrittsbalken':1, 'Weiter-Button':1, 'Animiertes Icon':1}};
 function enhancePanel(rp, tab){
