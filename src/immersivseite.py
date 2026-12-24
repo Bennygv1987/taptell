@@ -27,12 +27,13 @@ IDEAS = [('Küche', 'Fronten, Griffe und Arbeitsplatte wechseln mit jeder Auswah
   ('Carport', 'Breite, Dach und Holzart stehen sofort vor dem Haus.'),
   ('Heizung', 'Die Wärmepumpe zieht ein, das Haus wird warm.')]
 FAQ = [
-  ('Was ist ein immersiver Funnel?', 'Ein Funnel, bei dem ein 3D-Bild über alle Seiten stehen bleibt und auf jede Antwort reagiert. Dein Kunde beantwortet normale Fragen, sieht aber sofort, was seine Antwort bedeutet: mehr Module, ein Speicher an der Wand, ein Auto an der Wallbox.'),
+  ('Was ist ein immersiver Funnel?', 'Ein Funnel, bei dem ein 3D-Bild über alle Seiten stehen bleibt und auf jede Antwort reagiert. Dein Kunde beantwortet normale Fragen, sieht aber sofort, was seine Antwort bedeutet: mehr Module, ein Speicher an der Wand, ein Gerüst vor dem Haus.'),
   ('Läuft das auf jedem Handy?', 'Ja, direkt im Browser und ohne App. Die 3D-Bilder sind fertig berechnet, dein Kunde braucht also kein besonders starkes Gerät.'),
+  ('Was passiert mit Mietern?', 'Sie bekommen einen freundlichen Hinweis, dass der Eigentümer entscheidet, und landen nicht in deinen Anfragen. Mehrfamilienhäuser und Gewerbe gehen einen kürzeren Weg direkt zum Kontakt.'),
   ('Kann ich die Fragen ändern?', 'Ja. Texte, Antworten, Farben und Logo passen wir an deinen Betrieb an, auch später noch. Neue Dinge im Bild, zum Beispiel ein Walmdach, modellieren wir dir dazu.'),
   ('Gibt es das auch für meine Branche?', 'Fertig ist die Solar-Szene. Für andere Branchen modellieren wir eine eigene Szene. Im Erstgespräch sagen wir dir ehrlich, ob sich das für dich lohnt oder ob ein normaler Funnel reicht.'),
   ('Wie kommt der Funnel zu meinen Kunden?', 'Als eigener Link, hinter einer Anzeige, auf deiner Website oder als QR-Code auf Transporter und Bauzaun. Auf dem Tablet kannst du ihn auch beim Kunden gemeinsam durchgehen.'),
-  ('Was kommt am Ende bei mir an?', 'Eine vollständige Anfrage: Dachform, Verbrauch, Speicher, E-Auto und Kontaktdaten. Du bekommst sie per E-Mail und findest sie in deinem Dashboard.'),
+  ('Was kommt am Ende bei mir an?', 'Eine vollständige Anfrage: Gebäude, Eigentümer oder Mieter, Dachform, Verbrauch, Speicher, E-Auto, Wärmepumpe, Zeitpunkt, eine erste Schätzung der Anlage und die Kontaktdaten mit Telefonnummer. Du bekommst sie per E-Mail und findest sie in deinem Dashboard.'),
   ('Ersetzt das meine Planung?', 'Nein. Der Funnel zeigt eine erste Vorstellung mit einem Richtwert. Die genaue Auslegung machst weiterhin du, nur mit einem Kunden, der schon weiß, was er will.'),
   ('Was kostet das?', 'Das hängt davon ab, ob wir die Solar-Szene für dich anpassen oder eine neue bauen. Im kostenlosen Erstgespräch bekommst du ein festes Angebot.')]
 
@@ -143,7 +144,7 @@ def build():
   <div class="wrap try-g">
     <div class="try-t">
       <h2 class="h2">Bau dir deine Anlage.</h2>
-      <p class="lead">Tipp dich durch und zieh den Regler ganz nach rechts. Der Himmel hier draußen macht mit.</p>
+      <p class="lead">Sieben Fragen, und jede verändert das Haus. Der Himmel hier draußen macht mit.</p>
       <p class="demo-n"><i></i>Demo: Es wird nichts gesendet.</p>
     </div>
     <div class="try-p"><div class="devw">{phone("live3d", '<span class="home" aria-hidden="true"></span>')}</div></div>
@@ -151,11 +152,14 @@ def build():
       <header><span>Das siehst du</span><em id="inS">Füllt sich live</em></header>
       <h3 id="inN">Neue Anfrage</h3>
       <dl>
+        <div data-f="home"><dt>Gebäude</dt><dd>offen</dd></div>
+        <div data-f="own"><dt>Eigentümer</dt><dd>offen</dd></div>
         <div data-f="roof"><dt>Dach</dt><dd>offen</dd></div>
         <div data-f="use"><dt>Verbrauch</dt><dd>offen</dd></div>
         <div data-f="mod"><dt>Module</dt><dd>offen</dd></div>
         <div data-f="batt"><dt>Speicher</dt><dd>offen</dd></div>
-        <div data-f="car"><dt>E-Auto</dt><dd>offen</dd></div>
+        <div data-f="car"><dt>Zusätzlich</dt><dd>offen</dd></div>
+        <div data-f="when"><dt>Zeitpunkt</dt><dd>offen</dd></div>
       </dl>
       <button type="button" class="btn line" id="again">Noch mal von vorn</button>
     </aside>
@@ -194,7 +198,7 @@ def build():
     <div class="ben">
       <article class="big" data-r><div class="pic noon"><img src="/assets/immersive/q050.webp" width="1600" height="900" alt="3D-Haus mit voll belegtem Solardach" loading="lazy" decoding="async"></div><div class="tx"><h3>Dein Kunde versteht sofort, worum es geht</h3><p>Kilowattstunden sagen den meisten nichts. Ein Dach, das sich mit Modulen füllt, versteht jeder.</p></div></article>
       <article data-r style="--d:60ms"><div class="pic night"><img src="/assets/immersive/q070.webp" width="1600" height="900" alt="Terrasse am Abend, die Fenster leuchten" loading="lazy" decoding="async"></div><div class="tx"><h3>Du bleibst im Kopf</h3><p>Wer mehrere Betriebe anfragt, sieht mehrere Formulare. Und einmal dich.</p></div></article>
-      <article data-r style="--d:120ms"><div class="pic night"><img src="/assets/immersive/q108.webp" width="1600" height="900" alt="Elektroauto an der Wallbox vor dem 3D-Haus" loading="lazy" decoding="async"></div><div class="tx"><h3>Du startest vorbereitet</h3><p>Dach, Verbrauch, Speicher und Auto stehen in der Anfrage. Ihr sprecht direkt über die Anlage.</p></div></article>
+      <article data-r style="--d:120ms"><div class="pic night"><img src="/assets/immersive/q108.webp" width="1600" height="900" alt="Elektroauto an der Wallbox vor dem 3D-Haus" loading="lazy" decoding="async"></div><div class="tx"><h3>Du startest vorbereitet</h3><p>Gebäude, Dach, Verbrauch und Zeitpunkt stehen in der Anfrage. Ihr sprecht direkt über die Anlage.</p></div></article>
     </div>
   </div>
 </section>
@@ -249,7 +253,7 @@ def build():
 {pop}
 <script>window.TT_BRANCHE = {cfg};</script>
 <script src="/landing/branche.js?v=4" defer></script>
-<script src="/landing/immersive.js?v=2" defer></script>
+<script src="/landing/immersive.js?v=3" defer></script>
 </body>
 </html>
 '''

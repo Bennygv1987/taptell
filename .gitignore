@@ -12,3 +12,4 @@ src/funnel-studio.html
 # lokale Demo des Marktplatzes mit Beispieldaten
 /leads-demo.html
 /src/scenes/*/raw/
+/src/scenes/*/raw2/

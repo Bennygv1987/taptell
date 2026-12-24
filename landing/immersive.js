@@ -120,9 +120,9 @@
     var st = live.state, a = st.answers || {}, p = liveF.pages[st.i], o = FP.scState(liveF, st.i, a), pick = function(k){
       var v = a[k]; if(v == null) return ''; var b; liveF.pages.forEach(function(pg){ pg.blocks.forEach(function(x){ if(x.props && x.props.key === k) b = x; }); });
       var os = (b && b.props.options) || [], h = os.filter(function(q){ return q.id === v || q.label === v || (v && (q.id === v.id || q.label === v.label)); })[0]; return h ? h.label : val(v); };
-    put('roof', pick('dachform')); var u = a.verbrauch, on = u != null || st.i > 2; u = u == null ? 4400 : +(u.value != null ? u.value : u);
-    put('use', on ? num(u) + ' kWh' : ''); put('mod', on ? o.p + ' Stück' : '');
-    put('batt', pick('speicher').split(',')[0]); put('car', pick('eauto').split(',')[0]);
+    put('home', pick('haustyp')); put('own', pick('eigentum').split(',')[0]); put('roof', pick('dachform')); var u = a.verbrauch, on = u != null && o.h !== 'mfh' && o.h !== 'halle'; u = u == null ? 4400 : +(u.value != null ? u.value : u);
+    put('use', on ? num(u) + ' kWh' : ''); put('mod', on ? 'rund ' + (FP.scCalc(liveF, a) || o).module : '');
+    put('batt', pick('speicher').split(',')[0]); put('car', pick('mitlaufen')); put('when', pick('zeitpunkt'));
     var nm = val(a.name).trim(); $('inN').textContent = nm || 'Neue Anfrage';
     sent = st.i === liveF.pages.length - 1; inq.classList.toggle('done', sent); $('inS').textContent = sent ? 'Eingegangen' : 'Füllt sich live'; void p;
   }

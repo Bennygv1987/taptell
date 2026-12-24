@@ -2105,10 +2105,35 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
 .sc-chip{position:absolute;right:max(16px,calc(50% - min(46cqw,320px)));top:9%;display:flex;align-items:baseline;gap:6px;padding:9px 14px 9px 12px;border-radius:99px;background:rgba(255,255,255,.88);box-shadow:0 0 0 1px rgba(255,255,255,.75),0 10px 26px -10px rgba(40,56,96,.38);color:#17203a;font:600 13px/1 var(--ff)}
 .sc-chip b{min-width:1.25em;text-align:right;font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 /* Text und Karten auf Abendhimmel */
+/* Zwei Spalten ohne Bild: Rahmen und Farbe zeigen die Wahl, der Kreis hätte neben langen Wörtern keinen Platz */
+.fp.has-sc .fp-opts.grid .fp-opt:not(:has(.ico,.im)){padding:16px 8px;justify-content:center;min-height:56px}.fp.has-sc .fp-opts.grid .fp-opt:not(:has(.ico,.im)) .chk{display:none}
+.fp.has-sc .fp-facts b{color:var(--tx)}.fp.has-sc:not(.sc-n) .fp-facts.fa-card{--sf:rgba(255,255,255,.82)}
 .fp.has-sc .fp-body{padding-top:8px}
 .fp.sc-n{--tx:#fff;--mt:#c3cae8;--sf:rgba(255,255,255,.10);--bg:#1c2550;color:var(--tx)}
 .fp.has-sc:not(.sc-n) .fp-opt:not(.sel){--sf:rgba(255,255,255,.78)}
-@media (prefers-reduced-motion:reduce){.fp-sc,.sc-v{transition:none}.sc-sun .r img,.sc-sky .c b{animation:none}.sc-f{display:none}}
+/* Lüfter der Wärmepumpe: sechs Stellungen, die Grafikkarte schiebt den Streifen */
+.sc-fan{overflow:hidden;opacity:0;visibility:hidden;transition:opacity 300ms ease,visibility 0s 300ms}
+.sc-fan img{position:absolute;left:0;top:0;width:600%;height:100%;max-width:none;animation:scFan .42s steps(6) infinite paused}.sc-fan .fn,.fp-sc.nt .sc-fan .fd{opacity:0}.fp-sc.nt .sc-fan .fn{opacity:1}
+.fp-sc.e4 .sc-fan{opacity:1;visibility:visible;transition-delay:0s}.fp-sc.e4 .sc-fan img{animation-play-state:running}
+@keyframes scFan{to{transform:translateX(-100%)}}
+.fp-sc.e4.e1 .f4,.fp-sc.e4.e2 .f4,.fp-sc.e4.nt .f4{opacity:1;visibility:visible;transition-delay:0s}.fp-sc.e4 .f4 i{animation-play-state:running}
+/* Schlüssel: schwebt vor dem Haus, fliegt zum Schloss oder verschwindet nach oben */
+.sc-key{left:57%;top:43%;width:13%;opacity:0;visibility:hidden;transform:translateY(8%) scale(.92);transition:transform 420ms var(--ease-out),opacity 220ms ease,visibility 0s 420ms}
+.sc-key canvas{display:block;width:100%;height:auto;animation:scHov 3.4s ease-in-out infinite alternate}
+.sc-key i{position:absolute;left:8%;bottom:-9%;width:84%;aspect-ratio:3.2;border-radius:50%;background:radial-gradient(closest-side,rgba(30,24,40,.42),rgba(30,24,40,.16) 55%,transparent)}
+.sc-key.a{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.sc-key.in{opacity:0;visibility:hidden;transform:translate(-150%,-4%) scale(.3);transition:transform 560ms var(--ease-in-out),opacity 140ms ease 440ms,visibility 0s 600ms}
+.sc-key.weg{transform:translateY(-34%) scale(.94);transition:transform 420ms var(--ease-out),opacity 280ms ease,visibility 0s 420ms}
+@keyframes scHov{from{transform:translateY(-3%)}to{transform:translateY(3%)}}
+/* Schnellwahl über dem Regler */
+.fp-mrl{font-size:13px;color:var(--mt);margin:0 0 8px;text-align:center}
+.fp-mrk{display:flex;gap:8px;margin:0 0 14px}
+.fp-mrk button{flex:1;min-width:0;height:44px;border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:calc(var(--r)*.8);background:var(--sf);color:var(--tx);font:600 15px/1 var(--ff);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 140ms var(--ease-out),background-color 160ms ease,border-color 160ms ease}
+.fp-mrk button[aria-pressed=true]{background:color-mix(in srgb,var(--p) 26%,#fff);border-color:var(--p)}
+.fp-mrk button:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.fp-mrk button:hover{border-color:var(--p)}}
+.fp.has-sc:not(.sc-n) .fp-mrk button:not([aria-pressed=true]){--sf:rgba(255,255,255,.78)}
+@media (prefers-reduced-motion:reduce){.fp-sc,.sc-v{transition:none}.sc-sun .r img,.sc-sky .c b,.sc-fan img,.sc-key canvas{animation:none}.sc-f{display:none}.sc-key,.sc-key.in,.sc-key.weg{transform:none;transition:opacity 250ms ease,visibility 0s 250ms}}
 
 </style>
 <script>window.FS_CONFIG={"supabaseUrl": "https://ounjoeqznxlnnvcvyaoj.supabase.co", "supabaseAnonKey": "sb_publishable_5kz1mHsR5VuaCPaVDeS_GQ_oFogNWXb"};</script>
@@ -2627,6 +2652,8 @@ FP.readable = function(f, answers){
     out.push({key:k, label:stripInk(label).replace(/\*\*|==/g,''), value:String(val), type:b.type, image:extra, inputType:p.inputType, file:b.type === 'upload' && v.path || undefined});
     if(b.type === 'choice' && p.layout === 'swipe'){ var swt = FP.swTags(p, [].concat(v)); if(swt.length) out.push({key:k + '_stil', label:'Stil', value:swt.join(', '), type:'choice', image:null}); }
   }); });
+  /* 3D-Szene: die Schätzung aus dem Ergebnis steht auch in der Anfrage */
+  var sq = FP.scCalc(f, answers), si = -1; if(sq){ out.forEach(function(x, i){ if(x.key === f.settings.scene.use) si = i; }); if(si >= 0) out.splice(si + 1, 0, {key:'anlage', label:'Schätzung', value:sq.module+' Module, '+sq.kwp+' kWp, rund '+sq.ertrag+' kWh im Jahr', type:'choice', image:null}); }
   return out;
 };
 
@@ -2718,6 +2745,7 @@ FP.vars = function(f){
     add(p.key, stripInk(p.label || p.question || pg.name || p.key).replace(/\*\*|==|__|\[\[|\]\]/g,'').replace(/\{\{[^}]*\}\}/g,'…').trim(), b.type);
   }); });
   if(seen.name && !seen.vorname) add('vorname', 'Vorname (aus Name)', 'input');
+  if((f.settings || {}).scene){ add('module', 'Anzahl Module (Schätzung)', 'calc'); add('ertrag', 'kWh im Jahr (Schätzung)', 'calc'); add('kwp', 'Leistung in kWp (Schätzung)', 'calc'); }
   add('antworten', 'Alle Antworten (Liste)', 'calc');
   add('total', 'Gesamtpreis (wie angezeigt)', 'calc'); add('total_exakt', 'Gesamtpreis (exakt)', 'calc'); add('score', 'Punktzahl', 'calc');
   return out;
@@ -2727,6 +2755,7 @@ FP.varValue = function(k, f, answers, map){
   if(k === 'total_exakt') return FP.money(FP.computeTotal(f, answers).total, (f.settings||{}).currency);
   if(k === 'score') return String(FP.computeTotal(f, answers).score);
   if(k === 'vorname' && !map.vorname && map.name) return String(map.name).split(' ')[0];
+  if(/^(module|ertrag|kwp)$/.test(k) && !map[k]){ var sq = FP.scCalc(f, answers); return sq ? sq[k] : ''; }
   if(k === 'antworten' && !map.antworten) return FP.answerList(f, answers);
   return map[k] != null ? String(map[k]) : '';
 };
@@ -3243,6 +3272,7 @@ FP.renderBlock = function(b, ctx){
       h = label(p.label) + '<div class="fp-rv"><span data-rv="'+b.id+'">'+sv.toLocaleString('de-DE')+'</span><small>'+esc(p.unit)+'</small></div>'
         + '<input type="range" class="fp-range" data-key="'+esc(k)+'" data-bid="'+b.id+'" min="'+p.min+'" max="'+p.max+'" step="'+(p.step||1)+'" value="'+sv+'" style="--fill:'+pct+'%">'
         + '<div class="fp-rl"><span>'+(+p.min).toLocaleString('de-DE')+' '+esc(p.unit)+'</span><span>'+(+p.max).toLocaleString('de-DE')+' '+esc(p.unit)+'</span></div>';
+      var mk = FP.marks(p); if(mk.length) h = label(p.label) + (p.marksLabel ? '<div class="fp-mrl">'+esc(p.marksLabel)+'</div>' : '') + '<div class="fp-mrk" role="group"'+(p.marksLabel ? ' aria-label="'+esc(p.marksLabel)+'"' : '')+'>'+mk.map(function(x, i){ return '<button type="button" data-act="mark" data-bid="'+b.id+'" data-v="'+x.v+'" aria-pressed="'+(i === FP.markAt(mk, sv))+'">'+esc(x.l)+'</button>'; }).join('')+'</div>' + h.slice(label(p.label).length);
       break;
     case 'rating':
       if(p.style === 'nps'){
@@ -3485,26 +3515,44 @@ FP.hasButton = function(page){ return (page.blocks||[]).some(function(b){ return
    Welche Antwort was auslöst, steht an der Option: o.sc = 'sattel' | 'pult' | 'flach' | 'ja'.
    Bilder: assets/scenes/solar (Quelle und Ablauf: src/scenes/solar). Alles liegt deckungsgleich in einer Leinwand von W x H,
    deshalb lassen sich Licht, Speicher und Auto einzeln ein- und ausblenden. */
-FP.SC = {solar:{W:1200, H:984, max:20, dir:'/assets/scenes/solar/', pts:{"box":{"bd":[727,418,127,247],"bn":[726,417,123,247],"cd":[529,0,671,857],"cn":[514,0,686,936],"cl":[54,22,1091,845]},"move":[-258,133],"flow":{"sattel":[[614,491],[763,368],[777,546]],"pult":[[667,446],[763,389],[777,546]],"flach":[[627,411],[763,411],[777,546]],"wb":[[777,631],[765,625],[694,662],[696,606]]},"cable":"M696 606C702 699 666 733 700 674"}}};
-FP.SC_STATES = [['','Keine Szene'],['start','Start (alles in Betrieb)'],['roof','Dachform'],['use','Verbrauch und Sonne'],['batt','Abend, Speicher'],['car','Abend, E-Auto'],['night','Abend, ruhig (klein)'],['end','Neuer Morgen']];
+FP.SC = {solar:{W:1200, H:984, max:20, dir:'/assets/scenes/solar/', pts:{"box":{"bd":[727,418,127,247],"bn":[726,417,123,247],"cd":[529,0,671,857],"cn":[514,0,686,936],"cl":[54,22,1091,845],"nb-sattel-0":[150,101,439,501],"nb-sattel-1":[187,109,413,445],"nb-sattel-2":[187,109,412,487],"nb-sattel-3":[187,101,374,652],"nb-pult-0":[150,37,427,565],"nb-pult-1":[187,37,387,513],"nb-pult-2":[187,37,387,559],"nb-pult-3":[187,37,391,717],"nb-flach-0":[151,113,402,448],"nb-flach-1":[209,113,359,437],"nb-flach-2":[209,100,361,499],"nb-flach-3":[204,108,346,663],"t1":[458,527,229,222],"t2":[458,527,229,222],"t3":[458,527,229,222],"t4":[458,527,229,222],"wd":[786,491,137,156],"wn":[786,491,137,205],"p0-0":[395,526,256,209],"p0-1":[395,526,217,161],"p1-0":[424,567,203,188],"p1-1":[424,567,202,152],"p2-0":[363,611,240,160],"p2-1":[363,611,148,111],"p3-0":[414,662,173,127],"p3-1":[414,662,123,95],"p4-0":[318,559,308,187],"p4-1":[318,559,171,128],"hund-0":[272,621,180,128],"hund-1":[273,621,104,99],"g0-0":[221,394,414,370],"g0-1":[221,394,579,366],"g1-0":[231,398,385,210],"g1-1":[231,398,561,350],"g2-0":[228,345,351,419],"g2-1":[228,345,609,405]},"move":[-258,133],"flow":{"sattel":[[614,491],[763,368],[777,546]],"pult":[[667,446],[763,389],[777,546]],"flach":[[627,411],[763,411],[777,546]],"wb":[[777,631],[765,625],[694,662],[696,606]],"wp":[[777,631],[790,640],[806,618]]},"cable":"M696 606C702 699 666 733 700 674","fan":[826,533,80,104],"key":[150,309,60,10]}}};
+FP.SC_STATES = [['','Keine Szene'],['start','Start (alles in Betrieb)'],['home','Haustyp'],['own','Schlüssel und Haustür'],['roof','Dachform'],['use','Verbrauch und Sonne'],['batt','Abend, Speicher'],['car','Abend, E-Auto und Wärmepumpe'],['when','Morgen, Gerüst und Montage'],['calc','Fertige Anlage am Tag'],['night','Abend, ruhig (klein)'],['end','Neuer Morgen']];
 FP.scUrl = function(id, n){ var h = typeof location === 'undefined' ? '' : location.hostname; return (/(^|\.)taptell\.de$|^localhost$|^127\.|^$/.test(h) && !(typeof location !== 'undefined' && location.protocol === 'file:') ? '' : 'https://taptell.de') + FP.SC[id].dir + n + '.webp'; };
 FP.scOn = function(f, idx){ var s = (f.settings || {}).scene, pg = (f.pages || [])[idx]; return !!(s && FP.SC[s.id] && pg && pg.sc && !(f.theme || {}).chat && !FP.isDlg(f)); };
+/* Schnellwahl am Regler: „1=2000, 2=2800“; markiert ist die letzte erreichte Stufe */
+FP.marks = function(p){ return String(p.marks || '').split(',').map(function(x){ var q = x.split('='); return {l:(q[0] || '').trim(), v:parseFloat(q[1])}; }).filter(function(x){ return x.l && !isNaN(x.v); }); };
+FP.markAt = function(mk, v){ var r = 0; mk.forEach(function(x, i){ if(v >= x.v) r = i; }); return r; };
 FP.scCount = function(f, v){ var s = f.settings.scene; return Math.max(1, Math.min(FP.SC[s.id].max, Math.round((+v || 0) / (+s.per || 400)))); };
+/* Zustand aus Seite und Antworten. h Haustyp, roof Dach, p Module, n Abend, b Speicher, l Licht, c Auto, w Wärmepumpe, y Schlüssel ('a' schwebt, 'in' sperrt auf, 'weg'),
+   d Haustür offen, m Bewohner, g Gerüst (Lagen), z Module auf Mehrfamilienhaus und Halle */
 FP.scState = function(f, idx, a){
   var s = f.settings.scene, k = f.pages[idx].sc, all = FP.allBlocks(f); a = a || {};
   function by(key){ return all.filter(function(b){ return key && keyOf(b) === key; })[0]; }
   function pick(key){ var b = by(key), v = a[key]; if(!b || v == null) return ''; var o = (b.props.options || []).filter(function(x){ return [].concat(v).indexOf(x.id) >= 0; })[0]; return o ? o.sc || 'x' : ''; }
-  var ub = by(s.use), u = a[s.use] != null ? a[s.use] : ub ? (ub.props.def != null ? ub.props.def : ub.props.min) : 4400, r = pick(s.roof), m = FP.scCount(f, u);
-  var o = {k:k, roof:/^(sattel|pult|flach)$/.test(r) ? r : 'sattel', p:m, n:0, b:0, l:0, c:0};
-  if(k === 'start'){ o.roof = 'sattel'; o.p = 17; o.b = o.c = 1; return o; }
+  var ub = by(s.use), u = a[s.use] != null ? a[s.use] : ub ? (ub.props.def != null ? ub.props.def : ub.props.min) : 4400, r = pick(s.roof), h = pick(s.home), e = pick(s.car), plus = s.plus || {}, late = /^(car|when|calc|night|end)$/.test(k);
+  var car = /^(ja|auto|beide)$/.test(e), wp = /^(wp|beide)$/.test(e), big = h === 'mfh' || h === 'halle';
+  var m = FP.scCount(f, +u + (late && !big ? (car ? +plus.auto || 0 : 0) + (wp ? +plus.wp || 0 : 0) : 0));
+  var o = {k:k, h:/^(dhh|mfh|halle)$/.test(h) ? h : 'efh', roof:/^(sattel|pult|flach)$/.test(r) ? r : 'sattel', p:m, n:0, b:0, l:0, c:0, w:0, y:'', d:0, m:0, g:0, z:0};
+  if(k === 'start'){ o.h = 'efh'; o.roof = 'sattel'; o.p = 17; o.b = o.c = 1; return o; }
+  if(k === 'home'){ o.roof = 'sattel'; o.p = 0; return o; }
+  if(k === 'own'){ var w = pick(s.own); o.roof = 'sattel'; o.p = 0; o.y = w === 'ja' ? 'in' : w ? 'weg' : 'a'; o.d = w === 'ja' ? 1 : 0; return o; }
   if(k === 'roof'){ o.p = 0; return o; }
-  if(k === 'use') return o;
-  o.b = pick(s.batt) === 'ja' ? 1 : 0; o.c = k === 'batt' ? 0 : pick(s.car) === 'ja' ? 1 : 0;
-  if(k === 'end') return o;
+  if(big){ var t = pick(s.when); o.p = m; o.z = k === 'when' && !t ? 0 : 1; if(k === 'night' || k === 'batt' || k === 'car') o.n = 1; return o; }
+  if(k === 'use'){ if(s.people) o.m = [0, 2800, 3600, 4400, 5400, 6600].filter(function(x){ return +u >= x; }).length; return o; }
+  o.b = pick(s.batt) === 'ja' ? 1 : 0; if(k !== 'batt'){ o.c = car ? 1 : 0; o.w = wp ? 1 : 0; }
+  if(k === 'when'){ var q = pick(s.when); o.g = q === 'bald' || q === 'spaeter' ? 3 : 0; if(!q || q === 'spaeter') o.p = 0; return o; }
+  if(k === 'end' || k === 'calc') return o;
   o.n = 1; o.l = o.b; return o;
 };
+/* Schätzung aus der Szene für Ergebnis und Anfrage: Module, Ertrag, Leistung. Bei Mehrfamilienhaus und Gewerbe bewusst keine Zahl */
+FP.scCalc = function(f, a){
+  var s = (f.settings || {}).scene; if(!s || !FP.SC[s.id] || !a || a[s.use] == null) return null;
+  var o = FP.scState({settings:f.settings, pages:[{sc:'calc', blocks:FP.allBlocks(f)}]}, 0, a); if(o.h === 'mfh' || o.h === 'halle') return null;
+  var nf = function(x, d){ return x.toLocaleString('de-DE', {maximumFractionDigits:d || 0}); };
+  return {n:o.p, module:String(o.p), ertrag:nf(o.p * (+s.per || 400)), kwp:nf(Math.round(o.p * (+s.watt || 440) / 500) / 2, 1)};
+};
 /* Kamera je Zustand: Maßstab und Blickpunkt (Anteil von Breite und Höhe) */
-FP.SC_CAM = {start:[1,.5,.5], roof:[1.03,.5,.51], use:[1,.5,.5], batt:[1.34,.58,.5], car:[1.16,.55,.58], night:[1,.5,.5], end:[1,.5,.5]};
+FP.SC_CAM = {start:[1,.5,.5], home:[1,.5,.5], own:[1.3,.47,.57], when:[1.06,.48,.5], calc:[1,.5,.5], roof:[1.03,.5,.51], use:[1,.5,.5], batt:[1.34,.58,.5], car:[1.16,.55,.58], night:[1,.5,.5], end:[1,.5,.5]};
 FP.scCam = function(k){ var c = FP.SC_CAM[k] || FP.SC_CAM.start; return 'translate('+((.5 - c[1]) * c[0] * 100).toFixed(2)+'%,'+((.5 - c[2]) * c[0] * 100).toFixed(2)+'%) scale('+c[0]+')'; };
 /* Himmel, Sonne, Mond und Wolken zu Sonnenstand s (0 früh, 1 volle Sonne) und Abend n; gilt für Standbild und laufende Szene */
 FP.scAir = function(s, n){
@@ -3514,37 +3562,39 @@ FP.scAir = function(s, n){
     moon:[W + '0,' + x((1 - n) * 90, 1) + '%)', x(Math.max(0, n * 1.6 - .6))],
     w1:[W + x(-s * 46, 1) + '%,' + x(-s * 14, 1) + '%)', ca], w2:[W + x(s * 52, 1) + '%,' + x(-s * 10, 1) + '%)', ca]};
 };
-FP.scSun = function(o){ return o.k === 'roof' ? .04 : o.k === 'end' ? Math.max(.6, o.p / 20) : o.p / 20; };
+FP.scSun = function(o){ return o.k === 'roof' ? .04 : /^(home|own)$/.test(o.k) ? (o.d ? .14 : .02) : /^(end|calc)$/.test(o.k) ? Math.max(.6, o.p / 20) : /^(mfh|halle)$/.test(o.h) ? (o.z ? .8 : .1) : o.p / 20; };
 FP.scTop = function(o){ return o.n ? '#0f1533' : FP.scSun(o) < .3 ? '#b9cef5' : '#97ccff'; };
 /* Strom: vier Lichtpunkte je Leitung laufen als reine Verschiebung, das übernimmt die Grafikkarte */
 FP.scFlow = function(id){
   var S = FP.SC[id], P = S.pts || {}, L = {}, css = '', html = ''; if(!P.flow) return ''; if(S.fl) return S.fl;
-  ['sattel','pult','flach'].forEach(function(k){ L[k] = P.flow[k]; }); L.wb = P.flow.wb;
+  ['sattel','pult','flach'].forEach(function(k){ L[k] = P.flow[k]; }); L.wb = P.flow.wb; if(P.flow.wp) L.wp = P.flow.wp;
   var c = (P.cable || '').match(/[\d.]+/g); if(c){ c = c.map(Number); L.kb = []; for(var i = 0; i <= 12; i++){ var t = i / 12, u = 1 - t, q = function(j){ return u*u*u*c[j] + 3*u*u*t*c[j+2] + 3*u*t*t*c[j+4] + t*t*t*c[j+6]; }; L.kb.push([q(0), q(1)]); } }
   Object.keys(L).forEach(function(k){
     var a = L[k], d = [0], n; if(!a) return; for(n = 1; n < a.length; n++) d[n] = d[n-1] + Math.hypot(a[n][0] - a[n-1][0], a[n][1] - a[n-1][1]);
     css += '@keyframes scf-'+k+'{'+a.map(function(p, j){ return (d[j] / d[a.length-1] * 100).toFixed(2)+'%{transform:translate('+(p[0] / S.W * 100).toFixed(3)+'%,'+(p[1] / S.H * 100).toFixed(3)+'%)}'; }).join('')+'}';
-    html += '<span class="fl '+(k === 'wb' ? 'f2' : k === 'kb' ? 'f3' : 'f1 '+k)+'">'+[0,1,2,3].map(function(j){ return '<i style="animation-name:scf-'+k+';animation-delay:-'+(j * 1.5)+'s"></i>'; }).join('')+'</span>';
+    html += '<span class="fl '+(k === 'wb' ? 'f2' : k === 'kb' ? 'f3' : k === 'wp' ? 'f4' : 'f1 '+k)+'">'+(k === 'wp' ? [0,2] : [0,1,2,3]).map(function(j){ return '<i style="animation-name:scf-'+k+';animation-delay:-'+(j * 1.5)+'s"></i>'; }).join('')+'</span>';
   });
   return S.fl = '<style>'+css+'</style><div class="sc-f">'+html+'</div>';
 };
 FP.scHtml = function(f, idx, ctx){
   if(!FP.scOn(f, idx)) return '';
-  var id = f.settings.scene.id, S = FP.SC[id], P = S.pts || {}, o = FP.scState(f, idx, ctx.answers), still = {start:'s-start', roof:'s-roof', use:'s-use', batt:'s-batt', car:'s-car', night:'s-night', end:'s-start'}[o.k];
+  var id = f.settings.scene.id, S = FP.SC[id], P = S.pts || {}, o = FP.scState(f, idx, ctx.answers), still = {start:'s-start', roof:'s-roof', use:'s-use', batt:'s-batt', car:'s-car', night:'s-night', end:'s-start', home:'s-roof', own:'s-roof', when:'s-roof', calc:'s-start'}[o.k]; if(o.h === 'mfh' || o.h === 'halle') still = 'h-'+o.h+(o.n ? '-n' : o.z ? '-1' : '-0');
   /* Im Funnel zeichnet die Leinwand; das Standbild ist nur der erste sichtbare Moment. Editor und Vorschau bleiben beim Standbild. */
   var d = P.cable || '', star = ['','',''], pic = function(c, n, a){ return '<img class="'+c+'" alt="" src="'+esc(FP.scUrl(id, n))+'" decoding="async"'+(a || '')+'>'; };
   for(var i = 0; i < 26; i++){ var x = (i * 61.8) % 100, y = (i * 37.3) % 33; star[i % 3] += '<i style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'svh;--z:'+(i % 5 === 0 ? 3 : i % 2 ? 1.5 : 2)+'px"></i>'; }
   var A = FP.scAir(FP.scSun(o), o.n), st = function(x){ return ' style="transform:'+x[0]+';opacity:'+x[1]+'"'; }, op = function(x){ return ' style="opacity:'+x+'"'; };
   return '<div class="sc-sky" data-scsky aria-hidden="true"><i class="a"'+op(A.sky[0])+'></i><i class="b"'+op(A.sky[1])+'></i><i class="c"'+op(A.sky[2])+'>'+star.map(function(x){ return '<b>'+x+'</b>'; }).join('')+'</i></div>'
-    + '<div class="fp-sc'+(o.k === 'night' ? ' sm' : '')+(o.b && !o.n ? ' e1' : '')+(o.b && o.c ? ' e2' : '')+(o.c ? ' cbl e3' : '')+(o.n ? ' nt' : '')+'" data-roof="'+o.roof+'" data-sc="'+id+'" aria-hidden="true"><div class="sc-v" style="transform:'+FP.scCam(o.k)+'">'
+    + '<div class="fp-sc'+(o.k === 'night' ? ' sm' : '')+(o.b && !o.n && o.p ? ' e1' : '')+(o.b && o.c ? ' e2' : '')+(o.c ? ' cbl e3' : '')+(o.w ? ' e4' : '')+(o.n ? ' nt' : '')+'" data-roof="'+o.roof+'" data-sc="'+id+'" aria-hidden="true"><div class="sc-v" style="transform:'+FP.scCam(o.k)+'">'
     + '<div class="sc-sun" style="transform:'+A.sun[0]+';opacity:'+A.sun[1]+'"><i class="h"></i><i class="r"'+op(A.rays)+'>'+pic('', 'ray')+'</i><i class="d"></i><i class="d w"'+op(A.warm)+'></i></div><div class="sc-moon"'+st(A.moon)+'></div>'
     + pic('sc-sh', 'sh')+pic('sc-sh n', 'shn')
     + '<img class="sc-i" alt="" width="'+S.W+'" height="'+S.H+'" src="'+esc(FP.scUrl(id, still))+'"'+(idx === 0 ? ' fetchpriority="high"' : '')+' decoding="async">'
     + (ctx.edit || ctx.noAnim ? '' : '<canvas class="sc-c" width="'+S.W+'" height="'+S.H+'"></canvas>')
     + (d ? '<svg class="sc-k" viewBox="0 0 '+S.W+' '+S.H+'" fill="none"><path class="cb" pathLength="100" d="'+d+'"/></svg>' : '')+FP.scFlow(id)
     + pic('sc-w w1', 'w1h', st(A.w1))+pic('sc-w w2', 'w2h', st(A.w2))
+    + (P.fan ? '<div class="sc-fan" style="left:'+(P.fan[0] / S.W * 100).toFixed(3)+'%;top:'+(P.fan[1] / S.H * 100).toFixed(3)+'%;width:'+(P.fan[2] / S.W * 100).toFixed(3)+'%;height:'+(P.fan[3] / S.H * 100).toFixed(3)+'%">'+(ctx.edit || ctx.noAnim ? '' : pic('fd', 'fd')+pic('fn', 'fn'))+'</div>' : '')
+    + (P.key && !ctx.edit ? '<div class="sc-key'+(o.y === 'a' && !ctx.noAnim ? ' pre' : o.y ? ' '+o.y : '')+'"><i></i><canvas width="'+P.key[0]+'" height="'+P.key[1]+'"></canvas></div>' : '')
     + '<div class="sc-gl"'+op(A.glow)+'></div></div>'
-    + (o.k === 'use' ? '<div class="sc-chip"><b data-scn>'+o.p+'</b><span>'+esc(f.settings.scene.chip || 'Module')+'</span></div>' : '')+'</div>';
+    + (o.k === 'use' || (o.k === 'car' && o.h !== 'mfh' && o.h !== 'halle') ? '<div class="sc-chip"><b data-scn>'+o.p+'</b><span>'+esc(f.settings.scene.chip || 'Module')+'</span></div>' : '')+'</div>';
 };
 /* Bilder in einem Nebenprozess laden und entpacken: Beim Zeichnen liegt alles fertig bereit, die Bewegung stockt nicht. Klappt das nicht, normales Bild. */
 FP.bmp = function(u, done, fail){
@@ -3563,13 +3613,13 @@ FP.bmp = function(u, done, fail){
 };
 /* Laufende Szene: alle Werte gleiten zu ihrem Ziel und lassen sich jederzeit umlenken */
 FP.scene = function(sky, el, f, opts){
-  var id = f.settings.scene.id, S = FP.SC[id], P = S.pts || {}, cv = el.querySelector('canvas'), g = cv && cv.getContext('2d'), view = el.querySelector('.sc-v'), im = {}, raf = 0, last = 0, T = null, tm = [], ready = false, old = null, oa = 0, hiT = 0, seq = '', use = 0, dead = false, dirty = true, drawn = '';
+  var id = f.settings.scene.id, S = FP.SC[id], P = S.pts || {}, cv = el.querySelector('canvas'), g = cv && cv.getContext('2d'), view = el.querySelector('.sc-v'), im = {}, raf = 0, last = 0, T = null, tm = [], ready = false, old = null, oa = 0, hiT = 0, ident = '', nc = '', keyC = el.querySelector('.sc-key canvas'), keyG = keyC && keyC.getContext('2d'), kr = 0, ka = 0, kv = 0, kl = 0, kf = -1, seq = '', use = 0, dead = false, dirty = true, drawn = '';
   var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var v = {p:0, n:0, b:0, l0:0, l1:0, l2:0, c:0, s:0}, to = {}, TAU = {p:.13, n:.30, b:.16, l0:.16, l1:.16, l2:.16, c:.42, s:.4};
+  var v = {p:0, n:0, b:0, l0:0, l1:0, l2:0, c:0, s:0, w:0, d:0, m:0, g:0, z:0, nb:0}, to = {}, TAU = {p:.13, n:.30, b:.16, l0:.16, l1:.16, l2:.16, c:.42, s:.4, w:.2, d:.24, m:.22, g:.42, z:.35, nb:.2};
   var sun = el.querySelector('.sc-sun'), moon = el.querySelector('.sc-moon'), rays = el.querySelector('.r'), warm = el.querySelector('.d.w'), gl = el.querySelector('.sc-gl'), w1 = el.querySelector('.w1'), w2 = el.querySelector('.w2'), sk = [].slice.call(sky.querySelectorAll('.sc-sky > i, :scope > i'));
   /* im[n] = {ok, pic, t}: große Bilder bleiben nur, solange sie gebraucht werden (je 5 MB Arbeitsspeicher) */
   function img(n){ var x = im[n]; if(x){ x.t = ++use; return x.ok ? x.pic : null; } x = im[n] = {t:++use}; FP.bmp(FP.scUrl(id, n), function(p){ if(dead){ if(p.close) p.close(); return; } x.pic = p; x.ok = true; trim(); dirty = true; kick(); }, function(){ delete im[n]; }); return null; }
-  function trim(){ var k = Object.keys(im).filter(function(n){ return im[n].ok && /^[dn]-/.test(n); }); if(k.length <= 9) return; k.sort(function(a, b){ return im[a].t - im[b].t; }).slice(0, k.length - 9).forEach(function(n){ if(im[n].pic.close) im[n].pic.close(); delete im[n]; }); }
+  function trim(){ var k = Object.keys(im).filter(function(n){ return im[n].ok && /^[dnh]-/.test(n); }); if(k.length <= 9) return; k.sort(function(a, b){ return im[a].t - im[b].t; }).slice(0, k.length - 9).forEach(function(n){ if(im[n].pic.close) im[n].pic.close(); delete im[n]; }); }
   function two(i){ return (i < 10 ? '0' : '') + i; }
   function dn(i){ return 'd-' + T.roof + '-' + two(i); }
   function day(i){ var x = im[dn(i)]; if(!x || !x.ok) x = im['l' + dn(i)]; if(!x || !x.ok) return null; x.t = ++use; return x.pic; }
@@ -3577,26 +3627,57 @@ FP.scene = function(sky, el, f, opts){
   function preload(roof){ if(seq === roof) return; seq = roof; for(var i = 0; i <= S.max; i++) img('ld-' + roof + '-' + two(i)); }
   function near(x){ for(var d = 0; d <= S.max; d++){ if(day(x - d)) return x - d; if(day(x + d)) return x + d; } return -1; }
   function snap(){ if(!ready) return; old = old || document.createElement('canvas'); old.width = S.W; old.height = S.H; old.getContext('2d').drawImage(cv, 0, 0); oa = 1; }
-  function layer(n, a, mode, dx, dy){ var x = img(n); if(!x || a <= .003) return; g.globalAlpha = Math.min(1, a); g.globalCompositeOperation = mode || 'source-over'; g.drawImage(x, dx || 0, dy || 0, S.W, S.H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-  function patch(n, a, dx, dy, mode){ var x = img(n), r = P.box && P.box[n]; if(!x || !r || a <= .003) return; g.globalAlpha = Math.min(1, a); g.globalCompositeOperation = mode || 'source-over'; g.drawImage(x, r[0] + (dx || 0), r[1] + (dy || 0), r[2], r[3]); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  function layer(n, a, mode, dx, dy){ var x = a > .003 && img(n); if(!x) return; g.globalAlpha = Math.min(1, a); g.globalCompositeOperation = mode || 'source-over'; g.drawImage(x, dx || 0, dy || 0, S.W, S.H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  function patch(n, a, dx, dy, mode){ var x = a > .003 && img(n), r = P.box && P.box[n]; if(!x || !r) return; g.globalAlpha = Math.min(1, a); g.globalCompositeOperation = mode || 'source-over'; g.drawImage(x, r[0] + (dx || 0), r[1] + (dy || 0), r[2], r[3]); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   function draw(){
     if(!T || !g) return;
     /* Nur zeichnen, wenn sich am Haus etwas ändert; Himmel und Sonne laufen ohne die Leinwand */
-    var now = T.roof + T.p + T.n + [v.p, v.n, v.b, v.l0, v.l1, v.l2, v.c, oa].map(function(x){ return x.toFixed(3); }).join(); if(now === drawn && !dirty) return; drawn = now; dirty = false;
-    var i = Math.floor(v.p + 1e-4), fr = v.p - i, a = day(i), b = fr > .01 ? day(i + 1) : null, nn = 'n-' + T.roof + '-' + two(Math.max(5, Math.min(S.max, T.p))), nx = v.n > .003 || T.n ? img(nn) : null;
+    var now = T.h + T.roof + T.p + T.n + [v.p, v.n, v.b, v.l0, v.l1, v.l2, v.c, v.w, v.d, v.m, v.g, v.z, v.nb, oa].map(function(x){ return x.toFixed(3); }).join(); if(now === drawn && !dirty) return; drawn = now; dirty = false;
+    var big = T.h === 'mfh' || T.h === 'halle', i = Math.floor(v.p + 1e-4), fr = v.p - i, a, b, nn, nx, id2 = big ? T.h : T.roof;
+    if(big){ a = img('h-' + T.h + '-0'); b = null; nn = 'h-' + T.h + '-n'; nx = v.n > .003 || T.n ? img(nn) : null; if(!a && T.n && nx) v.n = 1; if(!a && !(v.n > .99 && nx)) return; }
+    else {
+      a = day(i); b = fr > .01 ? day(i + 1) : null; nn = 'n-' + T.roof + '-' + two(Math.max(5, Math.min(S.max, T.p))); nx = v.n > .003 || T.n ? img(nn) : null;
+      /* Kommen abends Module dazu, bleibt das bisherige Bild stehen, bis das neue da ist */
+      if(!nx && nc && nc.indexOf('n-' + T.roof) === 0 && im[nc] && im[nc].ok){ nn = nc; nx = img(nc); }
+      if(!a && T.n && nx && near(i) < 0) v.n = 1; /* direkt am Abend eingestiegen: kein Tagbild nötig */
+      if(!a && !(v.n > .99 && nx)){ var q = near(i); if(q < 0){ img(dn(Math.round(to.p))); return; } a = day(q); b = null; }
+    }
     if(T.n && !nx) v.n = Math.min(v.n, .001); /* Abendbild lädt noch: Tag stehen lassen */
-    if(!a && !(v.n > .99 && nx)){ var q = near(i); if(q < 0){ img(dn(Math.round(to.p))); return; } a = day(q); b = null; }
+    if(ident && ident !== id2){ snap(); pop(); } ident = id2;
+    if(nx){ if(nc && nc !== nn && v.n > .9) snap(); nc = nn; }
     g.clearRect(0, 0, S.W, S.H);
-    if(v.n < .995 || !nx){ g.drawImage(a, 0, 0, S.W, S.H); if(b){ g.globalAlpha = fr; g.drawImage(b, 0, 0, S.W, S.H); g.globalAlpha = 1; } }
+    if(a && (v.n < .995 || !nx)){ g.drawImage(a, 0, 0, S.W, S.H); if(b){ g.globalAlpha = fr; g.drawImage(b, 0, 0, S.W, S.H); g.globalAlpha = 1; } }
+    if(big){ layer('h-' + T.h + '-l', v.d * (1 - v.z), 'lighter'); layer('h-' + T.h + '-1', v.z * (v.n > .995 ? 0 : 1)); if(nx) layer(nn, v.n); fin(); return; }
+    /* Haustür: vier Stellungen */
+    if(v.d > .01){ var dv = v.d * 4, d0 = Math.min(4, Math.floor(dv + 1e-3)); if(d0) patch('t' + d0, 1); if(d0 < 4) patch('t' + (d0 + 1), dv - d0); }
     if(nx) layer(nn, v.n);
+    /* Nachbarhaus fährt von links an, sein Licht folgt der Sonne */
+    if(v.nb > .003){ var nk = 'nb-' + T.roof + '-', nl = v.p / 10, n0 = Math.min(2, Math.floor(nl + 1e-3)), ox = -64 * (1 - v.nb), oy = -37 * (1 - v.nb), na = Math.min(1, v.nb * 1.5);
+      if(v.n < .995){ patch(nk + n0, na, ox, oy); if(n0 < 2) patch(nk + (n0 + 1), na * (nl - n0), ox, oy); } patch(nk + 3, na * v.n, ox, oy); }
+    /* Bewohner kommen einer nach dem anderen dazu, von hinten nach vorn gezeichnet */
+    if(v.m > .003) [0, 4, 5, 1, 2, 3].forEach(function(j){ var e = Math.max(0, Math.min(1, v.m - j)), nm = j === 5 ? 'hund' : 'p' + j, y = -30 * (1 - e), a = Math.min(1, e * 2) * (1 - v.n); patch(nm + '-0', a, 0, y); patch(nm + '-1', a * Math.min(1, v.p / 16), 0, y); });
     var dy = -26 * (1 - v.b);
     patch('bd', v.b * (1 - v.n), 0, dy); patch('bn', v.b * v.n, 0, dy);
     for(var j = 0; j < 3; j++) layer('l-' + T.roof + '-' + j, v['l' + j] * v.n, 'lighter');
+    patch('wd', v.w * (1 - v.n), 0, -26 * (1 - v.w)); patch('wn', v.w * v.n, 0, -26 * (1 - v.w));
+    /* Gerüst: Rahmen, Beläge, Geländer */
+    if(v.g > .003) for(var gi = 0; gi < 3; gi++){ var ge = Math.max(0, Math.min(1, v.g - gi)), ga = Math.min(1, ge * 1.8) * (1 - v.n), gy = -46 * (1 - ge); patch('g' + gi + '-0', ga, 0, gy); patch('g' + gi + '-1', ga * Math.min(1, v.p / 16), 0, gy); }
     if(v.c > .002){ var e = 1 - v.c, m = P.move || [0, 0], ca = Math.min(1, v.c * 2.6);
       patch('cd', ca * (1 - v.n), m[0] * e, m[1] * e); patch('cn', ca * v.n, m[0] * e, m[1] * e); patch('cl', ca * v.n, m[0] * e, m[1] * e, 'lighter'); }
-    if(oa > .004){ g.globalAlpha = oa; g.drawImage(old, 0, 0); g.globalAlpha = 1; }
-    if(!ready){ ready = true; el.classList.add('on'); }
+    fin();
   }
+  function fin(){ if(oa > .004){ g.globalAlpha = oa; g.drawImage(old, 0, 0); g.globalAlpha = 1; } if(!ready){ ready = true; el.classList.add('on'); } }
+  /* Haus- oder Dachwechsel: kurz einsinken und wieder hochkommen */
+  function pop(){ if(view.animate && !RM && T) view.animate([{transform:FP.scCam(T.k)}, {transform:FP.scCam(T.k) + ' translateY(1.1%) scale(.985)', offset:.3}, {transform:FP.scCam(T.k)}], {duration:420, easing:'cubic-bezier(.23,1,.32,1)'}); }
+  /* Schlüssel: eigene kleine Leinwand, dreht sich ruhig und beim Aufsperren schneller */
+  function turn(t){
+    kr = 0; if(!keyG || !T || (T.k !== 'own' && kv < .02)) return; var x = img('key'); if(!x){ kr = requestAnimationFrame(turn); return; }
+    var dt = kl ? Math.min(.05, (t - kl) / 1000) : .016, K = P.key, goal = T.y === 'in' ? 1.5 : T.y === 'a' && T.k === 'own' ? .26 : 0; kl = t; kv += (goal - kv) * (1 - Math.exp(-dt / .25)); if(!RM) ka += kv * dt;
+    var i = Math.floor(ka * K[2]) % K[2]; if(i !== kf){ kf = i; keyG.clearRect(0, 0, K[0], K[1]); keyG.drawImage(x, i % K[3] * K[0], Math.floor(i / K[3]) * K[1], K[0], K[1], 0, 0, K[0], K[1]); }
+    if(T.y === 'a') key('a');
+    if(goal || kv > .02) kr = requestAnimationFrame(turn); else kl = 0;
+  }
+  function key(c){ var e = keyC && keyC.parentNode, w = 'sc-key' + (c ? ' ' + c : ''); if(e && e.className !== w) e.className = w; }
   /* Himmel, Sonne, Wolken: nur transform und opacity */
   function air(){
     var a = FP.scAir(v.s, v.n), fade = function(e, o){ if(e._o === o) return; e._o = o; e.style.opacity = o; e.style.visibility = +o < .004 ? 'hidden' : ''; }, put = function(e, x){ if(e._t !== x[0]) e.style.transform = e._t = x[0]; fade(e, x[1]); };
@@ -3608,27 +3689,41 @@ FP.scene = function(sky, el, f, opts){
     var dt = last ? Math.min(.12, (t - last) / 1000) : .016, go = false; last = t;
     Object.keys(to).forEach(function(k){ var d = to[k] - v[k]; if(Math.abs(d) < .002 || RM){ v[k] = to[k]; return; } v[k] += d * (1 - Math.exp(-dt / TAU[k])); go = true; });
     if(oa > 0){ oa = RM ? Math.max(0, oa - dt / .25) : oa * Math.exp(-dt / .11); if(oa < .004) oa = 0; go = true; }
-    draw(); air();
+    draw(); air(); if(oa > .004 || !ready) go = go || oa > .004;
     if(go) raf = requestAnimationFrame(tick); else { last = 0; }
   }
   function later(fn, ms){ tm.push(setTimeout(fn, RM ? 0 : ms)); }
   function set(o, first){
     var was = T; tm.forEach(clearTimeout); tm = []; clearTimeout(hiT);
-    if(was && (was.roof !== o.roof || RM)) snap();
+    if(was && RM) snap();
     T = o; var isNew = !was || was.k !== o.k;
-    if(was && was.roof !== o.roof && view.animate && !RM) view.animate([{transform:FP.scCam(o.k)}, {transform:FP.scCam(o.k) + ' translateY(1.1%) scale(.985)', offset:.3}, {transform:FP.scCam(o.k)}], {duration:420, easing:'cubic-bezier(.23,1,.32,1)'});
-    to.p = o.p; to.n = o.n; to.c = o.c; to.s = FP.scSun(o);
+    to.p = o.p; to.n = o.n; to.c = o.c; to.s = FP.scSun(o); to.m = o.m; to.z = o.z; to.nb = o.h === 'dhh' ? 1 : 0; to.d = o.d && was && !was.d ? to.d || 0 : o.d; to.w = o.w && was && !was.w ? 0 : o.w; to.g = o.g;
+    TAU.m = was && was.m && o.m ? .16 : .3; TAU.g = o.g ? .42 : .16; TAU.d = o.d ? .24 : .12; var bigH = o.h === 'mfh' || o.h === 'halle';
+    if(o.d && was && !was.d) later(function(){ to.d = 1; kick(); }, 520); /* erst der Schlüssel, dann die Tür */
+    if(o.w && was && !was.w) later(function(){ to.w = 1; kick(); }, o.c && !was.c ? 420 : 0);
     TAU.c = o.c ? .42 : .14; /* wegfahren geht schnell, ankommen darf man sehen */
-    TAU.p = was && was.k === 'use' && o.k === 'use' ? .09 : .42; TAU.s = was && was.k === 'use' && o.k === 'use' ? .14 : .5;
+    TAU.p = was && was.k === 'use' && o.k === 'use' ? .09 : o.k === 'when' && o.p ? .75 : .42; TAU.s = was && was.k === 'use' && o.k === 'use' ? .14 : .5;
     /* Speicher: erst rastet das Gerät ein, dann geht Zimmer für Zimmer das Licht an */
     to.b = o.b; var lit = o.n && o.l;
     if(lit && !(was && was.l && was.n)){ [0, 2, 1].forEach(function(r, i){ later(function(){ to['l' + r] = 1; kick(); }, 260 + i * 170); }); }
     else { to.l0 = lit ? 1 : 0; to.l1 = lit ? 1 : 0; to.l2 = lit ? 1 : 0; }
+    if(o.k === 'when' && o.g && o.p && was){ to.p = 0; later(function(){ to.p = o.p; kick(); }, 700); } /* Module folgen dem Gerüst */
     if(first){ Object.keys(to).forEach(function(k){ v[k] = to[k]; }); }
     if(isNew){ view.style.transform = FP.scCam(o.k); el.classList.toggle('sm', o.k === 'night'); }
-    el.classList.toggle('nt', !!o.n); el.setAttribute('data-roof', o.roof);
-    el.classList.toggle('e1', !!(o.b && !o.n)); el.classList.toggle('e2', !!(o.b && o.c)); el.classList.toggle('e3', false); el.classList.toggle('cbl', false);
+    el.classList.toggle('nt', !!o.n); el.setAttribute('data-roof', o.roof); key(o.k === 'own' ? (o.y === 'a' && kf < 0 ? 'pre' : o.y) : ''); if(o.k === 'own' && !kr){ kl = 0; kr = requestAnimationFrame(turn); }
+    el.classList.toggle('e1', !!(o.b && !o.n && o.p && !bigH)); el.classList.toggle('e4', !!(o.w && was && was.w)); if(o.w && !(was && was.w)) later(function(){ el.classList.add('e4'); }, was ? 1000 : 0); el.classList.toggle('e2', !!(o.b && o.c)); el.classList.toggle('e3', false); el.classList.toggle('cbl', false);
     if(o.c) later(function(){ el.classList.add('cbl'); later(function(){ el.classList.add('e3'); }, 420); }, was && was.c ? 0 : 1050);
+    /* Haustyp, Tür, Bewohner, Gerüst: Bilder für diese und die nächste Frage */
+    var need = function(l, ms){ later(function(){ l.forEach(img); }, ms); };
+    if(o.k === 'start' && P.key) need(['d-sattel-00','h-mfh-0','h-halle-0','nb-sattel-0'], 900);
+    if(o.k === 'home'){ need(['d-sattel-00','h-mfh-0','h-halle-0','nb-sattel-0'], 0); need(['key','t1','t2','t3','t4'], 500); if(bigH) need(['h-' + o.h + '-l'], 300); }
+    if(o.k === 'own'){ need(bigH ? ['key','h-' + o.h + '-l'] : ['key','t1','t2','t3','t4'], 0); if(bigH) need(['h-' + o.h + '-1','h-' + o.h + '-n'], 600); }
+    if(o.h === 'dhh' && P.key){ if(o.k === 'roof') need(['nb-sattel-0','nb-pult-0','nb-flach-0'], 0); if(!/^(home|own)$/.test(o.k)) need([0,1,2,3].map(function(j){ return 'nb-' + o.roof + '-' + j; }), o.n || o.k === 'use' ? 0 : 500); }
+    if((o.k === 'roof' && f.settings.scene.people) || o.m) need([0,1,2,3,4].map(function(j){ return 'p' + j + '-0'; }).concat([0,1,2,3,4].map(function(j){ return 'p' + j + '-1'; }), ['hund-0','hund-1']), o.m ? 0 : 600);
+    if(o.k === 'batt' || o.w) need(['wn','wd'], o.w ? 0 : 800);
+    if((o.k === 'car' && P.key) || o.g){ need(['g0-0','g1-0','g2-0','g0-1','g1-1','g2-1'], o.g ? 0 : 700); }
+    if((o.k === 'car' || o.k === 'when') && P.key && !bigH) preload(o.roof);
+    if(bigH){ kick(); return; }
     if(o.k === 'roof') ['sattel','pult','flach'].forEach(function(r){ img('d-' + r + '-00'); });
     if(o.k === 'use') preload(o.roof);
     /* Schon während der Frage davor holen, was der nächste Schritt braucht */
@@ -3644,7 +3739,7 @@ FP.scene = function(sky, el, f, opts){
   }
   if(first0()) air();
   function first0(){ return !!sk.length; }
-  return {el:el, sky:sky, set:set, get:function(){ return T; }, stop:function(){ cancelAnimationFrame(raf); tm.forEach(clearTimeout); T = null; dead = true; Object.keys(im).forEach(function(n){ var p = im[n].pic; if(p && p.close) p.close(); }); im = {}; }};
+  return {el:el, sky:sky, set:set, get:function(){ return T; }, stop:function(){ cancelAnimationFrame(raf); cancelAnimationFrame(kr); tm.forEach(clearTimeout); T = null; dead = true; Object.keys(im).forEach(function(n){ var p = im[n].pic; if(p && p.close) p.close(); }); im = {}; }};
 };
 
 FP.renderShell = function(f, idx, inner, opts){
@@ -4977,7 +5072,7 @@ FP.mount = function(root, f, opts){
   function sceneTop(o){ var m = document.documentElement.classList.contains('tt-live') && document.querySelector('meta[name=theme-color]:not([id])'); if(m) m.content = FP.scTop(o); }
   function sceneSync(){
     if(!st.sc || !st.sc.el.isConnected || !FP.scOn(f, st.i)) return;
-    var o = FP.scState(f, st.i, shown()), w = st.sc.get(); if(w && ['k','roof','p','n','b','l','c'].every(function(k){ return w[k] === o[k]; })) return;
+    var o = FP.scState(f, st.i, shown()), w = st.sc.get(); if(w && ['k','h','roof','p','n','b','l','c','w','y','d','m','g','z'].every(function(k){ return w[k] === o[k]; })) return;
     var n = st.sc.el.querySelector('[data-scn]'); if(n && n.textContent !== String(o.p)){ n.textContent = o.p; if(n.animate && !fxRM()) n.animate([{transform:'translateY(5px)', opacity:.35}, {transform:'none', opacity:1}], {duration:180, easing:'cubic-bezier(.23,1,.32,1)'}); fxBuzz(6); }
     st.sc.set(o); sceneTop(o);
   }
@@ -5106,6 +5201,7 @@ FP.mount = function(root, f, opts){
     if(DLG && dlgAct(act, el, b, e)) return;
     if(act === 'next') go();
     else if(act === 'back') back();
+    else if(act === 'mark'){ var mr = root.querySelector('input[type=range][data-bid="'+el.getAttribute('data-bid')+'"]'); if(mr){ mr.value = el.getAttribute('data-v'); mr.dispatchEvent(new Event('input', {bubbles:true})); } }
     else if(act === 'logo') toStart();
     else if(act === 'dkt' || act === 'dkx'){ if(st.dkMoved) return; var dkd = el.closest('[data-dock]'); FP.dockSet(dkd, act === 'dkt' && !dkd.classList.contains('open')); }
     else if(act === 'dkgo') dockGo(+el.getAttribute('data-i'));
@@ -5279,6 +5375,7 @@ FP.mount = function(root, f, opts){
       var v = +el.value; st.answers[k] = v;
       var pct = ((v - b.props.min) / ((b.props.max - b.props.min)||1)) * 100; el.style.setProperty('--fill', pct+'%');
       var rv = root.querySelector('[data-rv="'+b.id+'"]'); if(rv) rv.textContent = v.toLocaleString('de-DE');
+      var mks = root.querySelectorAll('[data-act=mark][data-bid="'+b.id+'"]'), mon = mks.length ? FP.markAt(FP.marks(b.props), v) : -1; [].forEach.call(mks, function(x, i){ x.setAttribute('aria-pressed', i === mon); });
       refreshSums(); sceneSync();
     } else {
       st.answers[k] = el.value;

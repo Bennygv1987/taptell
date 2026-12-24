@@ -2095,7 +2095,32 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
 .sc-chip{position:absolute;right:max(16px,calc(50% - min(46cqw,320px)));top:9%;display:flex;align-items:baseline;gap:6px;padding:9px 14px 9px 12px;border-radius:99px;background:rgba(255,255,255,.88);box-shadow:0 0 0 1px rgba(255,255,255,.75),0 10px 26px -10px rgba(40,56,96,.38);color:#17203a;font:600 13px/1 var(--ff)}
 .sc-chip b{min-width:1.25em;text-align:right;font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 /* Text und Karten auf Abendhimmel */
+/* Zwei Spalten ohne Bild: Rahmen und Farbe zeigen die Wahl, der Kreis hätte neben langen Wörtern keinen Platz */
+.fp.has-sc .fp-opts.grid .fp-opt:not(:has(.ico,.im)){padding:16px 8px;justify-content:center;min-height:56px}.fp.has-sc .fp-opts.grid .fp-opt:not(:has(.ico,.im)) .chk{display:none}
+.fp.has-sc .fp-facts b{color:var(--tx)}.fp.has-sc:not(.sc-n) .fp-facts.fa-card{--sf:rgba(255,255,255,.82)}
 .fp.has-sc .fp-body{padding-top:8px}
 .fp.sc-n{--tx:#fff;--mt:#c3cae8;--sf:rgba(255,255,255,.10);--bg:#1c2550;color:var(--tx)}
 .fp.has-sc:not(.sc-n) .fp-opt:not(.sel){--sf:rgba(255,255,255,.78)}
-@media (prefers-reduced-motion:reduce){.fp-sc,.sc-v{transition:none}.sc-sun .r img,.sc-sky .c b{animation:none}.sc-f{display:none}}
+/* Lüfter der Wärmepumpe: sechs Stellungen, die Grafikkarte schiebt den Streifen */
+.sc-fan{overflow:hidden;opacity:0;visibility:hidden;transition:opacity 300ms ease,visibility 0s 300ms}
+.sc-fan img{position:absolute;left:0;top:0;width:600%;height:100%;max-width:none;animation:scFan .42s steps(6) infinite paused}.sc-fan .fn,.fp-sc.nt .sc-fan .fd{opacity:0}.fp-sc.nt .sc-fan .fn{opacity:1}
+.fp-sc.e4 .sc-fan{opacity:1;visibility:visible;transition-delay:0s}.fp-sc.e4 .sc-fan img{animation-play-state:running}
+@keyframes scFan{to{transform:translateX(-100%)}}
+.fp-sc.e4.e1 .f4,.fp-sc.e4.e2 .f4,.fp-sc.e4.nt .f4{opacity:1;visibility:visible;transition-delay:0s}.fp-sc.e4 .f4 i{animation-play-state:running}
+/* Schlüssel: schwebt vor dem Haus, fliegt zum Schloss oder verschwindet nach oben */
+.sc-key{left:57%;top:43%;width:13%;opacity:0;visibility:hidden;transform:translateY(8%) scale(.92);transition:transform 420ms var(--ease-out),opacity 220ms ease,visibility 0s 420ms}
+.sc-key canvas{display:block;width:100%;height:auto;animation:scHov 3.4s ease-in-out infinite alternate}
+.sc-key i{position:absolute;left:8%;bottom:-9%;width:84%;aspect-ratio:3.2;border-radius:50%;background:radial-gradient(closest-side,rgba(30,24,40,.42),rgba(30,24,40,.16) 55%,transparent)}
+.sc-key.a{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.sc-key.in{opacity:0;visibility:hidden;transform:translate(-150%,-4%) scale(.3);transition:transform 560ms var(--ease-in-out),opacity 140ms ease 440ms,visibility 0s 600ms}
+.sc-key.weg{transform:translateY(-34%) scale(.94);transition:transform 420ms var(--ease-out),opacity 280ms ease,visibility 0s 420ms}
+@keyframes scHov{from{transform:translateY(-3%)}to{transform:translateY(3%)}}
+/* Schnellwahl über dem Regler */
+.fp-mrl{font-size:13px;color:var(--mt);margin:0 0 8px;text-align:center}
+.fp-mrk{display:flex;gap:8px;margin:0 0 14px}
+.fp-mrk button{flex:1;min-width:0;height:44px;border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:calc(var(--r)*.8);background:var(--sf);color:var(--tx);font:600 15px/1 var(--ff);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 140ms var(--ease-out),background-color 160ms ease,border-color 160ms ease}
+.fp-mrk button[aria-pressed=true]{background:color-mix(in srgb,var(--p) 26%,#fff);border-color:var(--p)}
+.fp-mrk button:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.fp-mrk button:hover{border-color:var(--p)}}
+.fp.has-sc:not(.sc-n) .fp-mrk button:not([aria-pressed=true]){--sf:rgba(255,255,255,.78)}
+@media (prefers-reduced-motion:reduce){.fp-sc,.sc-v{transition:none}.sc-sun .r img,.sc-sky .c b,.sc-fan img,.sc-key canvas{animation:none}.sc-f{display:none}.sc-key,.sc-key.in,.sc-key.weg{transform:none;transition:opacity 250ms ease,visibility 0s 250ms}}

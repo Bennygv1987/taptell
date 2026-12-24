@@ -18,3 +18,17 @@ Die Bilder sind freigestellt, den Himmel zeichnet der Browser. Zeitpunkte (Modul
 ## Fertige Beigaben
 
 `sh`, `shn` (Schatten Tag/Nacht), `ray` (Sonnenstrahlen), `w1h`, `w2h` (Wolken) entstehen aus `zusatz.js` in der Browser-Konsole. Sie ersetzen Filter und Masken, die Handys sonst in jedem Bild neu rechnen müssten.
+
+## Zusatzteile (Haustypen, Tür, Schlüssel, Bewohner, Wärmepumpe, Gerüst)
+
+- `extra.py` enthält die Modelle, `extrascene.py` baut die Szene daraus und schaltet Teile sichtbar.
+- `batch2.py` rendert alles nach `raw2/` (rund 5 Minuten, `-- probe` für eine schnelle Vorschau), `schluessel.py` die 60 Bilder des Schlüssels.
+- `post2.py` schneidet zu und schreibt nach `assets/scenes/solar/`. Es braucht numpy, also Blenders eigenes Python. Die Lagen stehen danach in `szene2.json` und gehören in `FP.SC.solar.pts.box` (`src/player.js`), die Datei danach löschen.
+- Bilder ohne Eintrag in `box` sind volle Bilder in 1200 × 984.
+
+```bash
+BL=~/Applications/Blender.app/Contents
+$BL/MacOS/Blender -b --factory-startup -P batch2.py
+$BL/MacOS/Blender -b --factory-startup -P schluessel.py
+$BL/Resources/5.2/python/bin/python3.13 post2.py raw2/ ../../../assets/scenes/solar/
+```

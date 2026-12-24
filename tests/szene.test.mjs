@@ -42,6 +42,12 @@ test('Alle Bilder der Szene liegen bereit', () => {
     for (let i = 0; i <= 20; i++) { need.push(`d-${r}-${two(i)}`, `ld-${r}-${two(i)}`); if (i >= 5) need.push(`n-${r}-${two(i)}`); }
     for (let i = 0; i < 3; i++) need.push(`l-${r}-${i}`);
   }
+  /* Zusatzteile: Haustypen, Tür, Schlüssel, Wärmepumpe, Bewohner, Gerüst */
+  for (const r of ['sattel', 'pult', 'flach']) for (let i = 0; i < 4; i++) need.push(`nb-${r}-${i}`);
+  for (const h of ['mfh', 'halle']) for (const x of ['0', '1', 'n', 'l']) need.push(`h-${h}-${x}`);
+  need.push('t1', 't2', 't3', 't4', 'wd', 'wn', 'fd', 'fn', 'key');
+  for (const p of ['p0', 'p1', 'p2', 'p3', 'p4', 'hund', 'g0', 'g1', 'g2']) need.push(p + '-0', p + '-1');
+  for (const n of need) if (/^(nb|t\d|p\d|hund|g\d|w[dn]$)/.test(n)) assert.equal(FP.SC.solar.pts.box[n]?.length, 4, 'Lage fehlt: ' + n);
   need.forEach(n => { if (!existsSync(dir + n + '.webp')) miss.push(n); });
   assert.deepEqual(miss, []);
   assert.equal(readdirSync(dir).filter(n => n.endsWith('.webp')).length, need.length);
@@ -51,4 +57,42 @@ test('Standbild zeigt schon den richtigen Himmel', () => {
   const x = f(), start = FP.renderPage(x, 0, {}), abend = FP.renderPage(x, 3, {});
   assert.match(start, /<i class="b" style="opacity:1\.000"/); assert.match(abend, /<i class="c" style="opacity:1\.000"/);
   assert.equal(FP.scTop(FP.scState(x, 3, {})), '#0f1533'); assert.equal(FP.scTop(FP.scState(x, 1, {})), '#b9cef5');
+});
+
+/* Die Vorlage: Jede Frage hat ihre eigene Reaktion, Kurzwege für Mieter, Mehrfamilienhaus und Gewerbe */
+const T = vm.runInNewContext(readFileSync('src/templates.js', 'utf8') + '\nwindow', { window: { FP }, FP }).FS_T.newFunnel('solar-3d');
+const page = n => T.pages.findIndex(p => p.name === n), q = k => FP.allBlocks(T).find(b => b.props.key === k);
+const ans = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' && q(k).type === 'choice' ? q(k).props.options[v].id : v]));
+const at = (n, o) => FP.scState(T, page(n), ans(o));
+
+test('Solar-Vorlage: jede Antwort ändert das Bild', () => {
+  for (const p of T.pages) for (const b of p.blocks.filter(b => b.type === 'choice')) {
+    const base = JSON.stringify(FP.scState(T, T.pages.indexOf(p), {})), seen = b.props.options.map(o => JSON.stringify(FP.scState(T, T.pages.indexOf(p), { [b.props.key]: o.id })));
+    assert.ok(p.sc, p.name + ' ohne Szene'); assert.ok(new Set([base, ...seen]).size >= Math.min(3, b.props.options.length) - (p.name === 'Speicher' ? 1 : 0), p.name);
+  }
+  assert.equal(at('Haustyp', { haustyp: 2 }).h, 'mfh'); assert.deepEqual([at('Eigentum', {}).y, at('Eigentum', { eigentum: 0 }).y, at('Eigentum', { eigentum: 2 }).y], ['a', 'in', 'weg']);
+  assert.deepEqual([2000, 2800, 4400, 8000].map(v => at('Verbrauch', { verbrauch: v }).m), [1, 2, 4, 6]);
+  assert.deepEqual([at('Zeitpunkt', { zeitpunkt: 0, verbrauch: 4400 }).g, at('Zeitpunkt', { zeitpunkt: 1 }).p, at('Zeitpunkt', { zeitpunkt: 2 }).g], [3, 0, 0]);
+});
+
+test('Solar-Vorlage: Wege und Pflichtfelder', () => {
+  const id = n => T.pages[page(n)].id, own = T.pages[page('Eigentum')], when = T.pages[page('Zeitpunkt')];
+  assert.equal(FP.routeOf(T, own, ans({ haustyp: 0, eigentum: 0 })), null); assert.equal(FP.routeOf(T, own, ans({ haustyp: 0, eigentum: 2 })), id('Zur Miete')); assert.equal(FP.routeOf(T, own, ans({ haustyp: 2, eigentum: 2 })), id('Zur Miete'));
+  assert.equal(FP.routeOf(T, own, ans({ haustyp: 3, eigentum: 0 })), id('Zeitpunkt')); assert.equal(FP.routeOf(T, when, ans({ haustyp: 3, zeitpunkt: 0 })), id('Kontakt')); assert.equal(FP.routeOf(T, when, ans({ haustyp: 1, zeitpunkt: 0 })), null);
+  const mi = page('Zur Miete'); assert.equal(FP.isEnd(T, mi), false); assert.ok(!T.pages[mi].submitOnEnter && T.pages[mi].blocks.at(-1).props.action === 'page'); /* Mieter lösen keine Anfrage aus */
+  assert.equal(q('telefon').props.required, true); assert.equal(T.pages[page('Kontakt')].blocks.at(-1).props.target, id('Danke'));
+});
+
+test('Schätzung: E-Auto und Wärmepumpe zählen mit, für große Gebäude keine Zahl', () => {
+  const c = o => FP.scCalc(T, ans(o));
+  assert.deepEqual({ ...c({ haustyp: 0, verbrauch: 4400 }) }, { n: 11, module: '11', ertrag: '4.400', kwp: '5' });
+  assert.equal(c({ verbrauch: 4400, mitlaufen: 0 }).n, 16); assert.equal(c({ verbrauch: 2000, mitlaufen: 2 }).n, 18); assert.equal(c({ verbrauch: 8000, mitlaufen: 2 }).n, 20);
+  assert.equal(c({ haustyp: 2, verbrauch: 4400 }), null); assert.equal(FP.scCalc(T, {}), null);
+  assert.match(FP.readable(T, ans({ haustyp: 0, verbrauch: 4400 })).find(x => x.key === 'anlage').value, /^11 Module, 5 kWp, rund 4\.400 kWh/);
+});
+
+test('Schnellwahl am Regler', () => {
+  const h = FP.renderPage(T, page('Verbrauch'), { answers: { verbrauch: 3700 } });
+  assert.equal((h.match(/data-act="mark"/g) || []).length, 5); assert.match(h, /data-v="3600" aria-pressed="true"/);
+  assert.equal(FP.marks({}).length, 0); assert.equal(FP.marks({ marks: 'a, b=3' }).length, 1);
 });

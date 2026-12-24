@@ -1331,17 +1331,34 @@ function tRubbel(){
 /* Stil-Finder: Bilder wischen, daraus wird der Stil, der auch in der Anfrage steht */
 /* Solar mit lebendiger Szene: Das Diorama reagiert auf jede Antwort (FP.scene im Player, Bilder in assets/scenes/solar) */
 function tSolarSzene(){
-  return {name:'Solar-Planer in 3D', desc:'Ein 3D-Haus baut sich mit jeder Antwort weiter auf: Dach, Module, Speicher, E-Auto.', cats:['Konfigurator','Anfragen','Handwerk'],
+  var tel = function(l){ l.forEach(function(b){ if(b.props.key === 'telefon') b.props.required = true; }); return l; };
+  var haus = B('choice',{question:'Welches Gebäude soll Strom erzeugen?', key:'haustyp', layout:'grid', options:[O('Einfamilienhaus','',{sc:'efh'}), O('Doppel- oder Reihenhaus','',{sc:'dhh'}), O('Mehrfamilienhaus','',{sc:'mfh'}), O('Gewerbe','',{sc:'halle'})]});
+  var gross = [2, 3].map(function(i){ return {bid:haus.id, op:'is', val:haus.props.options[i].id}; });
+  var kontakt = P('Kontakt', tel(contact('Wohin dürfen wir deine Planung schicken?', '', 'Planung anfordern', [B('input',{label:'Postleitzahl', placeholder:'41516', key:'plz', inputType:'number'})])), {sc:'night'});
+  var wann = P('Zeitpunkt', [B('choice',{question:'Wann soll die Anlage aufs Dach?', key:'zeitpunkt', options:[O('So bald wie möglich','',{sc:'bald'}), O('In den nächsten Monaten','',{sc:'spaeter'}), O('Ich informiere mich nur','',{sc:'info'})]})], {sc:'when', hold:2300, logic:[{id:uid(), join:'or', cond:gross, goto:kontakt.id}]});
+  var besitz = P('Eigentum', [B('choice',{question:'Gehört dir das Gebäude?', key:'eigentum', options:[O('Ja, mir oder uns','',{sc:'ja'}), O('Wird gerade gekauft oder gebaut','',{sc:'ja'}), O('Nein, zur Miete','',{sc:'nein'})]})], {sc:'own', hold:1500});
+  var miete = P('Zur Miete', [B('heading',{text:'Hier entscheidet der Eigentümer', align:'center', level:2, mb:8}), B('text',{text:'Für eine Anlage auf dem Dach brauchen wir seine Zustimmung. Sprich ihn an und plant sie dann gemeinsam hier.', align:'center', mb:20}), B('button',{label:'Antwort ändern', action:'page', target:besitz.id})], {sc:'home', hideProgress:true}); /* keine Ende-Seite: die würde beim Öffnen eine Anfrage speichern */
+  besitz.blocks[0].props.options[2].goto = miete.id;
+  besitz.logic = [{id:uid(), join:'and', cond:[{bid:besitz.blocks[0].id, op:'is', val:besitz.blocks[0].props.options[2].id}], goto:miete.id}, {id:uid(), join:'or', cond:gross, goto:wann.id}];
+  var danke = P('Danke', [B('heading',{text:'Danke, {{vorname|dir}}!', align:'center', level:2, mb:8}), B('text',{text:'Deine Angaben sind da. Wir melden uns persönlich bei dir.', align:'center', mb:20}), B('recap',{title:'Deine Anlage', mb:22}), B('steps',{title:'', items:['Anfrage eingegangen | Gerade eben','Wir prüfen Dach und Verbrauch | In den nächsten Tagen','Dein persönliches Angebot | Mit Preis und Ertrag']})], {sc:'end', hideProgress:true, allowBack:false});
+  kontakt.blocks[kontakt.blocks.length - 1].props.target = danke.id;
+  return {name:'Solar-Planer in 3D', desc:'Ein 3D-Haus reagiert auf jede Antwort: Haustyp, Dach, Module, Speicher, E-Auto, Wärmepumpe, Montage.', cats:['Konfigurator','Anfragen','Handwerk'],
     theme:modern({primary:'#ffb91f', primaryText:'#1d1500', logoText:'Dein Logo', morph:false, bg:'#fffaf4', text:'#17203a', muted:'#5d6580', radius:14, btnRadius:14, animation:'up'}),
-    settings:{currency:'EUR', scene:{id:'solar', roof:'dachform', use:'verbrauch', batt:'speicher', car:'eauto', per:400, chip:'Module'}},
+    /* per = kWh je Modul und Jahr, watt = Leistung je Modul, plus = Mehrverbrauch in kWh für E-Auto und Wärmepumpe */
+    settings:{currency:'EUR', scene:{id:'solar', home:'haustyp', own:'eigentum', roof:'dachform', use:'verbrauch', batt:'speicher', car:'mitlaufen', when:'zeitpunkt', people:true, per:400, watt:440, plus:{auto:2000, wp:3000}, chip:'Module'}},
     pages:[
-      P('Start', [B('heading',{text:'Was bringt Solar auf deinem Dach?', align:'center', mb:8}), B('text',{text:'Bau dir in einer Minute deine Anlage zusammen und schau, was sie kann.', align:'center', mb:20}), B('button',{label:'Anlage planen'})], {sc:'start'}),
+      P('Start', [B('heading',{text:'Was bringt Solar auf deinem Dach?', align:'center', mb:8}), B('text',{text:'Beantworte ein paar kurze Fragen und sieh zu, wie deine Anlage entsteht.', align:'center', mb:20}), B('button',{label:'Anlage planen'})], {sc:'start'}),
+      P('Haustyp', [haus], {sc:'home', hold:900}),
+      besitz,
       P('Dachform', [B('choice',{question:'Welches Dach hast du?', key:'dachform', layout:'grid', options:[O('Satteldach','',{sc:'sattel'}), O('Pultdach','',{sc:'pult'}), O('Flachdach','',{sc:'flach'}), O('Ein anderes','',{sc:'sattel'})]})], {sc:'roof', hold:620}),
-      P('Verbrauch', [B('heading',{text:'Wie viel Strom brauchst du im Jahr?', level:2, mb:6}), B('text',{text:'Mehr Verbrauch, mehr Module. Eine Schätzung reicht.', mb:16}), B('slider',{label:'', min:2000, max:8000, step:100, def:4400, unit:'kWh', key:'verbrauch', mb:22}), B('button',{label:'Weiter'}), B('text',{text:'Richtwert: rund 400 kWh pro Modul und Jahr.', align:'center', size:12, mt:10})], {sc:'use'}),
+      P('Verbrauch', [B('heading',{text:'Wie viel Strom braucht ihr im Jahr?', level:2, mb:12}), B('slider',{label:'', min:2000, max:8000, step:100, def:4400, unit:'kWh', key:'verbrauch', marks:'1=2000, 2=2800, 3=3600, 4=4400, 5+=5400', marksLabel:'Zahl nicht zur Hand? Wie viele wohnen bei euch?', mb:22}), B('button',{label:'Weiter'})], {sc:'use'}),
       P('Speicher', [B('choice',{question:'Soll dein Strom auch abends reichen?', key:'speicher', options:[O('Ja, mit Speicher','',{sc:'ja'}), O('Nein, ohne Speicher'), O('Weiß ich noch nicht')]})], {sc:'batt', hold:1250}),
-      P('E-Auto', [B('choice',{question:'Möchtest du ein E-Auto zu Hause laden?', key:'eauto', options:[O('Ja, ich habe schon eins','',{sc:'ja'}), O('Ja, ist geplant','',{sc:'ja'}), O('Nein')]})], {sc:'car', hold:1700}),
-      P('Kontakt', contact('Deine Anlage steht. Wohin dürfen wir die Planung schicken?', '', 'Planung anfordern', [B('input',{label:'Postleitzahl', placeholder:'41516', key:'plz', inputType:'number'})]), {sc:'night'}),
-      P('Danke', [B('heading',{text:'Danke, {{vorname|dir}}!', align:'center', level:2, mb:8}), B('text',{text:'Deine Angaben sind da. Wir planen deine Anlage und melden uns persönlich bei dir.', align:'center', mb:20}), B('recap',{title:'Deine Anlage', mb:22}), B('steps',{title:'', items:['Anfrage eingegangen | Gerade eben','Wir prüfen Dach und Verbrauch | In den nächsten Tagen','Dein persönliches Angebot | Mit Preis und Ertrag']})], {sc:'end', hideProgress:true, allowBack:false})
+      P('E-Auto und Wärmepumpe', [B('choice',{question:'Was soll dein Solarstrom noch antreiben?', key:'mitlaufen', layout:'grid', options:[O('E-Auto','',{sc:'auto'}), O('Wärmepumpe','',{sc:'wp'}), O('E-Auto und Wärmepumpe','',{sc:'beide'}), O('Nur den Haushalt')]})], {sc:'car', hold:2000}),
+      wann,
+      P('Ergebnis', [B('heading',{text:'So könnte deine Anlage aussehen', align:'center', level:2, mb:14}), B('facts',{view:'card', mb:12, items:[{v:'{{module}}', l:'Module'},{v:'{{kwp}}', l:'kWp Leistung'},{v:'{{ertrag}}', l:'kWh im Jahr'}]}), B('text',{text:'Erste Schätzung aus deinen Angaben. Ausrichtung, Schatten und Statik prüfen wir persönlich.', align:'center', size:13, mb:18}), B('button',{label:'Genaue Planung anfordern'})], {sc:'calc'}),
+      kontakt,
+      miete,
+      danke
     ]};
 }
 function tStilFinder(){
