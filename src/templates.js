@@ -1329,6 +1329,27 @@ function tRubbel(){
   return d;
 }
 /* Stil-Finder: Bilder wischen, daraus wird der Stil, der auch in der Anfrage steht */
+/* Terrasse mit lebendiger Szene: Diele für Diele entsteht die eigene Terrasse (Bilder in assets/scenes/terrasse) */
+function tTerrasse3d(){
+  var tel = function(l){ l.forEach(function(b){ if(b.props.key === 'telefon') b.props.required = true; }); return l; };
+  var frage = function(q, key, opts, grid){ return B('choice', {question:q, key:key, layout:grid ? 'grid' : 'list', options:opts}); };
+  return {name:'Terrassen-Planer in 3D', desc:'Eine 3D-Terrasse entsteht mit jeder Antwort: Größe, Belag, Dach, Sichtschutz, Licht, Montage.', cats:['Konfigurator','Anfragen','Handwerk'],
+    theme:modern({primary:'#ffb91f', primaryText:'#1d1500', logoText:'Dein Logo', morph:false, bg:'#fffaf4', text:'#17203a', muted:'#5d6580', radius:14, btnRadius:14, animation:'up'}),
+    settings:{currency:'EUR', scene:{id:'terrasse', ground:'untergrund', use:'flaeche', deck:'belag', roof:'dach', extra:'extras', build:'montage', when:'zeitpunkt', chip:'m Dielen'}},
+    pages:[
+      P('Start', [B('heading',{text:'Sieh deine neue Terrasse, bevor sie gebaut ist', align:'center', mb:8}), B('text',{text:'Stell sie dir in einer Minute zusammen. Du siehst sofort, wie viel Material du brauchst, und bekommst auf Wunsch dein persönliches Angebot.', align:'center', mb:20}), B('button',{label:'Meine Terrasse planen', mb:12}), B('text',{text:'Kostenlos und unverbindlich', align:'center', size:13})], {sc:'start'}),
+      P('Untergrund', [frage('Was ist da, wo sie hin soll?', 'untergrund', [O('Wiese oder Garten','',{sc:'wiese'}), O('Eine alte Terrasse','',{sc:'alt'}), O('Offener Boden, wir bauen neu','',{sc:'neu'})])], {sc:'tbo', hold:1100}),
+      P('Größe', [B('heading',{text:'Wie groß soll sie werden?', level:2, mb:12}), B('slider',{label:'', min:15, max:40, step:1, def:24, unit:'m²', key:'flaeche', marks:'Klein=15, Mittel=24, Groß=30, XL=36', marksLabel:'Noch nicht gemessen? Such dir eine Größe aus.', mb:22}), B('button',{label:'Weiter'})], {sc:'tgr'}),
+      P('Belag', [frage('Worauf möchtest du laufen?', 'belag', [O('Helles Holz','',{sc:'hell'}), O('Dunkles Holz','',{sc:'dunkel'}), O('WPC','',{sc:'wpc'}), O('Zeigt mir Muster','',{sc:'mix'})], true)], {sc:'tma', hold:1150}),
+      P('Dach', [frage('Soll ein Dach darüber?', 'dach', [O('Lamellendach','',{sc:'lam'}), O('Glasdach','',{sc:'glas'}), O('Nein, ein Schirm reicht','',{sc:'offen'})])], {sc:'tda', hold:1900}),
+      P('Extras', [B('choice',{question:'Was darf nicht fehlen?', desc:'Mehrere möglich', key:'extras', multi:true, autoNext:false, required:false, options:[O('Sichtschutz','',{sc:'sicht'}), O('Stufen in den Garten','',{sc:'stufen'}), O('Licht am Abend','',{sc:'licht'})]}), B('button',{label:'Weiter'})], {sc:'tex'}),
+      P('Montage', [frage('Wer baut die Terrasse?', 'montage', [O('Ihr, mit Montage','',{sc:'mont'}), O('Wir selbst, nur Material','',{sc:'mat'}), O('Noch offen')])], {sc:'tmo', hold:1300}),
+      P('Zeitpunkt', [frage('Wann soll sie fertig sein?', 'zeitpunkt', [O('So bald wie möglich','',{sc:'bald'}), O('In den nächsten Monaten','',{sc:'spaeter'}), O('Ich informiere mich nur','',{sc:'info'})])], {sc:'twa', hold:2700}),
+      P('Ergebnis', [B('heading',{text:'Das ist deine Terrasse', align:'center', level:2, mb:14}), B('facts',{view:'card', mb:12, items:[{v:'{{flaeche}}', l:'Fläche'},{v:'{{dielen}}', l:'m Dielen'},{v:'{{unterbau}}', l:'m Unterbau'}]}), B('text',{text:'Fehlt nur noch der Preis. Den rechnen wir persönlich für dich aus, passend zu deinem Untergrund.', align:'center', mb:18}), B('button',{label:'Meinen Preis erfahren', mb:12}), B('text',{text:'Mengen sind eine erste Schätzung mit 10 % Verschnitt.', align:'center', size:13})], {sc:'calc'}),
+      P('Kontakt', tel(contact('Dein Preis für {{flaeche}} Terrasse', 'Wohin dürfen wir dein Angebot schicken? Kostenlos und unverbindlich.', 'Angebot kostenlos anfordern', [B('input',{label:'Postleitzahl', placeholder:'41516', key:'plz', inputType:'number'})])), {sc:'night'}),
+      P('Danke', [B('heading',{text:'Danke, {{vorname|dir}}!', align:'center', level:2, mb:8}), B('text',{text:'Deine Angaben sind da. Wir rechnen deinen Preis aus und melden uns persönlich.', align:'center', mb:20}), B('recap',{title:'Deine Terrasse', mb:22}), B('steps',{title:'', items:['Anfrage eingegangen | Gerade eben','Wir prüfen Maße und Untergrund | In den nächsten Tagen','Dein persönliches Angebot | Mit Preis und Termin']})], {sc:'end', hideProgress:true, allowBack:false})
+    ]};
+}
 /* Solar mit lebendiger Szene: Das Diorama reagiert auf jede Antwort (FP.scene im Player, Bilder in assets/scenes/solar) */
 function tSolarSzene(){
   var tel = function(l){ l.forEach(function(b){ if(b.props.key === 'telefon') b.props.required = true; }); return l; };
@@ -1433,6 +1454,7 @@ function tChatLeer(){
 
 var TEMPLATES = [
   {id:'solar-3d', make:tSolarSzene},
+  {id:'terrasse-3d', make:tTerrasse3d},
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
   {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'rubbelkarte', make:tRubbel}, {id:'stil-finder', make:tStilFinder}, {id:'blank', make:tBlank},

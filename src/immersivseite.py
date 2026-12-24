@@ -6,7 +6,7 @@ Grundstile, Fußzeile und Popup aus landing/index.html, Abschnitte aus src/landi
 src/landing-immersive.css, Skripte landing/branche.js (Popup, Einblenden) und landing/immersive.js (Film, Funnel, Vergleich).
 Ergebnis: landing/immersive-funnels.html – nicht von Hand bearbeiten.
 
-Nur versprechen, was es gibt: Fertig ist nur die Solar-Szene, andere Branchen sind Ideen und werden neu modelliert.
+Nur versprechen, was es gibt: Fertig sind die Solar- und die Terrassen-Szene, andere Branchen sind Ideen und werden neu modelliert.
 Keine Zusage über mehr Anfragen oder bessere Abschlussquoten.
 """
 import json, re
@@ -23,7 +23,7 @@ LR = ico('<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>', '2.2')
 
 IDEAS = [('Küche', 'Fronten, Griffe und Arbeitsplatte wechseln mit jeder Auswahl.'),
   ('Bad', 'Aus der alten Wanne wird die bodengleiche Dusche.'),
-  ('Garten', 'Terrasse, Beete und Licht wachsen Schritt für Schritt.'),
+  ('Garten', 'Beete, Wege und Licht wachsen Schritt für Schritt.'),
   ('Carport', 'Breite, Dach und Holzart stehen sofort vor dem Haus.'),
   ('Heizung', 'Die Wärmepumpe zieht ein, das Haus wird warm.')]
 FAQ = [
@@ -31,11 +31,11 @@ FAQ = [
   ('Läuft das auf jedem Handy?', 'Ja, direkt im Browser und ohne App. Die 3D-Bilder sind fertig berechnet, dein Kunde braucht also kein besonders starkes Gerät.'),
   ('Was passiert mit Mietern?', 'Sie bekommen einen freundlichen Hinweis, dass der Eigentümer entscheidet, und landen nicht in deinen Anfragen. Mehrfamilienhäuser und Gewerbe gehen einen kürzeren Weg direkt zum Kontakt.'),
   ('Kann ich die Fragen ändern?', 'Ja. Texte, Antworten, Farben und Logo passen wir an deinen Betrieb an, auch später noch. Neue Dinge im Bild, zum Beispiel ein Walmdach, modellieren wir dir dazu.'),
-  ('Gibt es das auch für meine Branche?', 'Fertig ist die Solar-Szene. Für andere Branchen modellieren wir eine eigene Szene. Im Erstgespräch sagen wir dir ehrlich, ob sich das für dich lohnt oder ob ein normaler Funnel reicht.'),
+  ('Gibt es das auch für meine Branche?', 'Fertig sind Solar und Terrasse. Für andere Branchen modellieren wir eine eigene Szene. Im Erstgespräch sagen wir dir ehrlich, ob sich das für dich lohnt oder ob ein normaler Funnel reicht.'),
   ('Wie kommt der Funnel zu meinen Kunden?', 'Als eigener Link, hinter einer Anzeige, auf deiner Website oder als QR-Code auf Transporter und Bauzaun. Auf dem Tablet kannst du ihn auch beim Kunden gemeinsam durchgehen.'),
   ('Was kommt am Ende bei mir an?', 'Eine vollständige Anfrage: Gebäude, Eigentümer oder Mieter, Dachform, Verbrauch, Speicher, E-Auto, Wärmepumpe, Zeitpunkt, eine erste Schätzung der Anlage und die Kontaktdaten mit Telefonnummer. Du bekommst sie per E-Mail und findest sie in deinem Dashboard.'),
   ('Ersetzt das meine Planung?', 'Nein. Der Funnel zeigt eine erste Vorstellung mit einem Richtwert. Die genaue Auslegung machst weiterhin du, nur mit einem Kunden, der schon weiß, was er will.'),
-  ('Was kostet das?', 'Das hängt davon ab, ob wir die Solar-Szene für dich anpassen oder eine neue bauen. Im kostenlosen Erstgespräch bekommst du ein festes Angebot.')]
+  ('Was kostet das?', 'Das hängt davon ab, ob wir eine fertige Szene für dich anpassen oder eine neue bauen. Im kostenlosen Erstgespräch bekommst du ein festes Angebot.')]
 
 
 def build():
@@ -207,7 +207,7 @@ def build():
 <section class="bsec ideas" id="ideen">
   <div class="wrap">
     <div class="id-g">
-      <div data-r><h2 class="h2">Solar steht. Was verkaufst du?</h2><p class="lead">Jede Szene modellieren wir neu, passend zu deinem Produkt. Diese Ideen liegen nahe, deine kennen wir noch nicht.</p><div class="ctas">{cta}</div></div>
+      <div data-r><h2 class="h2">Solar und Terrasse stehen. Was verkaufst du?</h2><p class="lead">Jede weitere Szene modellieren wir neu, passend zu deinem Produkt. Diese Ideen liegen nahe, deine kennen wir noch nicht.</p><div class="ctas">{cta}</div></div>
       <ul class="idl">{ideas}</ul>
     </div>
   </div>
