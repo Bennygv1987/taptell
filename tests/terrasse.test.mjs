@@ -12,7 +12,8 @@ const at = (n, o = {}) => FP.scState(T, page(n), ans(o));
 test('Terrasse: jede Antwort ändert das Bild', () => {
   for (const p of T.pages) { assert.ok(p.sc && FP.scStates(T).some(x => x[0] === p.sc), p.name);
     for (const b of p.blocks.filter(b => b.type === 'choice')) { const l = b.props.options.map(o => JSON.stringify(FP.scState(T, T.pages.indexOf(p), { [b.props.key]: o.id }))); assert.equal(new Set(l).size, l.length, p.name); } }
-  assert.deepEqual([15, 24, 30, 36].map(v => at('Größe', { flaeche: v }).f), [1, 2, 3, 4]); assert.deepEqual([15, 24, 40].map(v => at('Größe', { flaeche: v }).p), [11, 17, 28]);
+  assert.deepEqual([15, 24, 30, 36].map(v => at('Größe', { flaeche: v }).f), [1, 2, 3, 4]); assert.deepEqual([15, 24, 35, 50, 80].map(v => at('Größe', { flaeche: v }).p), [11, 17, 25, 27, 28]);
+  assert.deepEqual([40, 50].map(v => at('Größe', { flaeche: v }).pe), [0, 1]);
   assert.equal(at('Größe', { flaeche: 15 }).g, 'k'); assert.equal(at('Größe', {}).g, 'g');
   const x = at('Extras', { extras: [0, 2], belag: 1 }); assert.deepEqual([x.si, x.st, x.li, x.n, x.m], [1, 0, 1, 1, 'dunkel']);
   assert.equal(FP.SC.terrasse.state('glas', { num: () => 24, pick: () => '', all: () => [] }, {}).d, 'glas');
