@@ -2100,6 +2100,8 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
 .fp.has-sc .fp-facts b{color:var(--tx)}.fp.has-sc:not(.sc-n) .fp-facts.fa-card{--sf:rgba(255,255,255,.82)}
 .fp.has-sc .fp-body{padding-top:8px}
 .fp.sc-n{--tx:#fff;--mt:#c3cae8;--sf:rgba(255,255,255,.10);--bg:#1c2550;color:var(--tx)}
+/* Abendseiten: Bild-Logos sind meist für hellen Grund gemacht, eine helle Fläche hält sie lesbar */
+.fp.sc-n .fp-logo img{background:#fff;border-radius:2px;box-shadow:0 0 0 7px #fff}
 .fp.has-sc:not(.sc-n) .fp-opt:not(.sel){--sf:rgba(255,255,255,.78)}
 /* Lüfter der Wärmepumpe: sechs Stellungen, die Grafikkarte schiebt den Streifen */
 .sc-fan{overflow:hidden;opacity:0;visibility:hidden;transition:opacity 300ms ease,visibility 0s 300ms}

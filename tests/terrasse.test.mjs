@@ -15,6 +15,7 @@ test('Terrasse: jede Antwort ändert das Bild', () => {
   assert.deepEqual([15, 24, 30, 36].map(v => at('Größe', { flaeche: v }).f), [1, 2, 3, 4]); assert.deepEqual([15, 24, 40].map(v => at('Größe', { flaeche: v }).p), [11, 17, 28]);
   assert.equal(at('Größe', { flaeche: 15 }).g, 'k'); assert.equal(at('Größe', {}).g, 'g');
   const x = at('Extras', { extras: [0, 2], belag: 1 }); assert.deepEqual([x.si, x.st, x.li, x.n, x.m], [1, 0, 1, 1, 'dunkel']);
+  assert.equal(FP.SC.terrasse.state('glas', { num: () => 24, pick: () => '', all: () => [] }, {}).d, 'glas');
   assert.equal(at('Belag', { belag: 3 }).m, 'mix'); assert.equal(at('Dach', { belag: 3 }).m, 'hell');
   assert.deepEqual([at('Zeitpunkt', { zeitpunkt: 1 }).p, at('Zeitpunkt', { zeitpunkt: 1 }).s, at('Zeitpunkt', { zeitpunkt: 0 }).x], [0, 17, 1]);
 });
@@ -24,7 +25,7 @@ test('Terrasse: Schätzung in Ergebnis und Anfrage', () => {
   assert.equal(q('telefon').props.required, true); assert.match(FP.renderPage(T, page('Größe'), {}), /data-sc="terrasse"[\s\S]*data-scn>175</); assert.match(FP.renderPage(T, page('Extras'), {}), /sc-n/);
 });
 test('Terrasse: alle Bilder liegen bereit, keins zu viel', () => {
-  const need = ['b-d', 'b-n', 'alt', 'neu', 'wiese', 'uk', 'l1', 'l2', 's-start', 's-tbo', 's-tgr', 's-tex'];
+  const need = ['b-d', 'b-n', 'alt', 'neu', 'wiese', 'uk', 'l1', 'l2', 's-start', 's-glas', 's-tbo', 's-tgr', 's-tex'];
   for (const t of 'dn') { for (const q of ['deck', 'front', 'stufe']) for (const m of ['hell', 'dunkel', 'wpc']) need.push(`${q}-${m}-${t}`);
     for (const n of ['m1', 'm2', 'm3', 'm4', 'glas-k', 'glas-g', 'sicht-k', 'sicht-g', 'schirm', 'laternen', 'montage', 'monteur', 'palette', 'leut1', 'leut2']) need.push(n + '-' + t); }
   for (const g of 'kg') need.push(`lam-${g}0-d`, `lam-${g}1-d`, `lam-${g}2-d`, `lam-${g}2-n`);

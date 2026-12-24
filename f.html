@@ -2110,6 +2110,8 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
 .fp.has-sc .fp-facts b{color:var(--tx)}.fp.has-sc:not(.sc-n) .fp-facts.fa-card{--sf:rgba(255,255,255,.82)}
 .fp.has-sc .fp-body{padding-top:8px}
 .fp.sc-n{--tx:#fff;--mt:#c3cae8;--sf:rgba(255,255,255,.10);--bg:#1c2550;color:var(--tx)}
+/* Abendseiten: Bild-Logos sind meist für hellen Grund gemacht, eine helle Fläche hält sie lesbar */
+.fp.sc-n .fp-logo img{background:#fff;border-radius:2px;box-shadow:0 0 0 7px #fff}
 .fp.has-sc:not(.sc-n) .fp-opt:not(.sel){--sf:rgba(255,255,255,.78)}
 /* Lüfter der Wärmepumpe: sechs Stellungen, die Grafikkarte schiebt den Streifen */
 .sc-fan{overflow:hidden;opacity:0;visibility:hidden;transition:opacity 300ms ease,visibility 0s 300ms}
@@ -3752,8 +3754,8 @@ FP.scene = function(sky, el, f, opts){
    Zustand: gr Untergrund, p verlegte Reihen, u Unterbau sichtbar, m Belag ('mix' = Muster), f Möbel, d Dach, g Dachgröße, si Sichtschutz, st Stufen, li Licht,
    w Montage oder Palette, s Schnüre im Garten, pe Leute, q laufende Meter Dielen (kleine Anzeige) */
 FP.SC.terrasse = {W:1200, H:984, dir:'/assets/scenes/terrasse/', share:'solar', pts:{"o":[459.6,411.5],"x":[58.519,30.14],"y":[-58.519,30.14],"z":[0.0,-70.938],"w":7.0,"r":0.2,"n":28,"h":0.34,"box":{"alt":[268,274,804,434],"neu":[84,288,988,542],"wiese":[142,319,930,502],"uk":[130,415,758,398],"front-dunkel-d":[127,580,438,234],"front-wpc-d":[127,580,438,234],"deck-dunkel-d":[130,410,765,404],"front-hell-d":[127,580,438,234],"stufe-hell-d":[202,648,213,119],"stufe-dunkel-d":[202,648,213,119],"deck-hell-d":[130,410,765,404],"deck-wpc-d":[130,410,765,404],"stufe-wpc-d":[202,648,213,119],"m2-d":[552,470,299,211],"m1-d":[396,372,295,215],"m4-d":[330,547,293,172],"m3-d":[227,404,534,341],"glas-k-d":[341,242,532,448],"sicht-k-d":[333,279,246,228],"glas-g-d":[285,242,588,476],"sicht-g-d":[273,279,314,244],"laternen-d":[348,431,490,252],"schirm-d":[501,353,284,249],"monteur-d":[750,587,161,164],"montage-d":[616,683,248,157],"palette-d":[627,682,251,145],"leut2-d":[532,471,193,148],"leut1-d":[495,436,204,151],"lam-k0-d":[341,249,532,441],"lam-k1-d":[341,250,532,440],"lam-k2-d":[340,250,533,440],"lam-g1-d":[286,251,587,465],"lam-g0-d":[286,250,587,464],"lam-g2-d":[285,250,588,467],"deck-hell-n":[130,410,743,404],"deck-dunkel-n":[130,410,744,404],"deck-wpc-n":[130,410,744,404],"front-hell-n":[127,580,427,234],"front-dunkel-n":[127,580,443,234],"front-wpc-n":[127,580,435,234],"stufe-hell-n":[202,647,224,120],"stufe-dunkel-n":[202,645,225,122],"m1-n":[407,348,276,278],"stufe-wpc-n":[202,645,225,122],"m2-n":[524,452,326,230],"m3-n":[225,405,473,347],"m4-n":[323,547,235,191],"glas-k-n":[345,237,512,470],"glas-g-n":[287,237,568,486],"sicht-k-n":[333,271,310,387],"schirm-n":[501,333,206,241],"laternen-n":[352,431,486,254],"sicht-g-n":[271,270,388,412],"monteur-n":[716,587,123,164],"montage-n":[597,683,203,157],"palette-n":[597,677,257,148],"leut1-n":[485,436,94,239],"leut2-n":[509,471,92,155],"lam-k2-n":[345,244,512,471],"lam-g2-n":[287,244,570,479]}},
-  states:[['','Keine Szene'],['start','Start (fertige Terrasse)'],['tbo','Untergrund'],['tgr','Größe, Dielen legen sich aus'],['tma','Belag'],['tda','Überdachung'],['tex','Abend, Sichtschutz, Stufen, Licht'],['tmo','Montage oder Material'],['twa','Zeitpunkt, Aufbau'],['calc','Fertige Terrasse am Tag'],['night','Abend, ruhig (klein)'],['end','Neuer Morgen']],
-  still:function(o){ return {tbo:'s-tbo', tgr:'s-tgr', tma:'s-tgr', tda:'s-tgr', tmo:'s-tgr', twa:'s-tgr', tex:'s-tex', night:'s-tex'}[o.k] || 's-start'; },
+  states:[['','Keine Szene'],['start','Start (fertige Terrasse)'],['glas','Start mit Glasdach'],['tbo','Untergrund'],['tgr','Größe, Dielen legen sich aus'],['tma','Belag'],['tda','Überdachung'],['tex','Abend, Sichtschutz, Stufen, Licht'],['tmo','Montage oder Material'],['twa','Zeitpunkt, Aufbau'],['calc','Fertige Terrasse am Tag'],['night','Abend, ruhig (klein)'],['end','Neuer Morgen']],
+  still:function(o){ return {tbo:'s-tbo', tgr:'s-tgr', tma:'s-tgr', tda:'s-tgr', tmo:'s-tgr', twa:'s-tgr', tex:'s-tex', night:'s-tex', glas:'s-glas'}[o.k] || 's-start'; },
   /* 7 m breit, je Reihe 20 cm: 1,4 m² */
   rows:function(m2){ return Math.max(11, Math.min(28, Math.round(m2 / 1.4))); },
   /* 145 mm breite Dielen mit 5 mm Fuge, Unterkonstruktion alle 50 cm, beides mit 10 % Verschnitt */
@@ -3762,7 +3764,7 @@ FP.SC.terrasse = {W:1200, H:984, dir:'/assets/scenes/terrasse/', share:'solar', 
     var m2 = q.num(s.use) || 24, r = this.rows(m2), g = q.pick(s.ground), m = q.pick(s.deck), d = q.pick(s.roof), ex = q.all(s.extra), wo = q.pick(s.build), wn = q.pick(s.when), has = function(x){ return ex.indexOf(x) >= 0 ? 1 : 0; };
     var o = {k:k, gr:'', p:0, u:0, m:'hell', f:0, d:'', g:r >= 16 ? 'g' : 'k', si:0, st:0, li:0, w:'', s:0, pe:0, n:0, su:.8};
     var fit = r >= 25 ? 4 : r >= 21 ? 3 : r >= 15 ? 2 : 1;
-    if(k === 'start'){ o.p = 24; o.g = 'g'; o.f = 3; o.d = 'lam'; o.si = o.st = o.pe = 1; return o; }
+    if(k === 'start' || k === 'glas'){ o.p = 24; o.g = 'g'; o.f = 3; o.d = k === 'glas' ? 'glas' : 'lam'; o.si = o.st = o.pe = 1; return o; }
     if(k === 'tbo'){ o.gr = /^(wiese|alt|neu)$/.test(g) ? g : ''; o.su = g ? .4 : .3; return o; }
     o.p = r; o.f = fit; if(k === 'tgr'){ o.u = 1; o.su = .35 + (r - 11) / 17 * .5; o.q = +this.calc(m2).dielen.replace(/\D/g, ''); return o; }
     o.m = /^(hell|dunkel|wpc)$/.test(m) ? m : m ? 'mix' : 'hell'; if(k === 'tma') return o; if(o.m === 'mix') o.m = 'hell';
@@ -3866,7 +3868,7 @@ FP.SC.terrasse = {W:1200, H:984, dir:'/assets/scenes/terrasse/', share:'solar', 
       /* Bilder für diese und die nächste Frage; Abendbilder erst kurz bevor sie gebraucht werden */
       var need = function(l, ms){ later(function(){ l.forEach(img); }, ms); }, k = o.k, D = ['hell','dunkel','wpc'];
       if(!o.n) img('b-d');
-      if(k === 'start') need(['wiese','alt','neu'], 900);
+      if(k === 'start' || k === 'glas') need(['wiese','alt','neu'], 900);
       if(k === 'tbo'){ need(['wiese','alt','neu'], 0); need(['uk','deck-hell-d','front-hell-d','m1-d','m2-d','m3-d','m4-d'], 400); }
       if(k === 'tgr') need(['m1-d','m2-d','m3-d','m4-d'], 0), need(['deck-dunkel-d','front-dunkel-d','deck-wpc-d','front-wpc-d'], 900);
       if(k === 'tma'){ need(D.map(function(x){ return 'deck-' + x + '-d'; }).concat(D.map(function(x){ return 'front-' + x + '-d'; })), 0); need(['lam-' + lam + '0-d','lam-' + lam + '1-d','lam-' + lam + '2-d','glas-' + lam + '-d','schirm-d'], 500); }
