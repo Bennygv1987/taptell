@@ -37,7 +37,7 @@ test('Nur Seiten mit Szene zeigen sie, abends mit hellem Text', () => {
 
 test('Alle Bilder der Szene liegen bereit', () => {
   const dir = 'assets/scenes/solar/', two = i => String(i).padStart(2, '0'), miss = [];
-  const need = ['bd', 'bn', 'cd', 'cn', 'cl', 'w1', 'w2', 's-start', 's-roof', 's-use', 's-batt', 's-car', 's-night'];
+  const need = ['bd', 'bn', 'cd', 'cn', 'cl', 'w1', 'w2', 'w1h', 'w2h', 'sh', 'shn', 'ray', 's-start', 's-roof', 's-use', 's-batt', 's-car', 's-night'];
   for (const r of ['sattel', 'pult', 'flach']) {
     for (let i = 0; i <= 20; i++) { need.push(`d-${r}-${two(i)}`, `ld-${r}-${two(i)}`); if (i >= 5) need.push(`n-${r}-${two(i)}`); }
     for (let i = 0; i < 3; i++) need.push(`l-${r}-${i}`);

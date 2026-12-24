@@ -17,3 +17,8 @@ test('Immersive Funnels: alle Filmbilder da, Zahl passt zum Skript', () => {
 test('Immersive Funnels: Modulzähler nutzt dieselben Zeitpunkte wie die Kamerafahrt', () => {
   assert.match(t('src/scenes/solar/film.py'), /a=\.175\+i\*\.0098/); assert.match(t('landing/immersive.js'), /\.175 \+ n \* \.0098/);
 });
+test('Lebendige Szene: nichts Teures läuft dauernd mit, Bilder kommen fertig entpackt', () => {
+  const css = t('src/player.css'), js = t('src/player.js'), a = css.indexOf('/* ---------- Lebendige Szene'), sc = css.slice(a, css.indexOf('/* ----------', a + 20) > 0 ? css.indexOf('/* ----------', a + 20) : undefined);
+  assert.doesNotMatch(sc, /backdrop-filter|filter:|conic-gradient|stroke-dashoffset:-/); assert.match(js, /FP\.bmp\(FP\.scUrl/);
+  for (const n of ['sh', 'shn', 'ray', 'w1h', 'w2h']) assert.ok(ex(`${R}assets/scenes/solar/${n}.webp`), n);
+});

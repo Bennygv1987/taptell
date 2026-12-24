@@ -14,16 +14,36 @@
   function src(k, i){ return '/assets/immersive/' + k + ('00' + i).slice(-3) + '.webp'; }
   function choose(){
     var k = innerWidth >= innerHeight ? 'q' : 'h'; if(k === kind) return;
-    kind = k; S = SET[k]; im = []; shown = -1; cam.width = S.w; cam.height = S.h; film.classList.remove('run'); load(0); if(started) fill();
+    kind = k; S = SET[k]; im.forEach(function(x){ if(x && x.pic && x.pic.close) x.pic.close(); }); im = []; shown = -1; run = false; mid = 0; cam.width = S.w; cam.height = S.h; film.classList.remove('run'); load(0); if(started) fill();
+  }
+  /* Dateien laden früh, entpackt liegen immer nur die Bilder rund um die aktuelle Stelle (je 5 MB). Das Entpacken macht ein Nebenprozess, damit das Scrollen nie wartet. */
+  var wk = null, cb = {}, cn = 0;
+  try{ if(window.Worker && window.createImageBitmap){
+    wk = new Worker(URL.createObjectURL(new Blob(['onmessage=function(e){var d=e.data;createImageBitmap(d.f).then(function(b){postMessage({i:d.i,b:b},[b])},function(){postMessage({i:d.i})})}'], {type:'text/javascript'})));
+    wk.onmessage = function(e){ var c = cb[e.data.i]; delete cb[e.data.i]; if(c) c(e.data.b); };
+    wk.onerror = function(){ wk = null; var c = cb; cb = {}; Object.keys(c).forEach(function(k){ c[k](null); }); };
+  } }catch(e){ wk = null; }
+  function plain(f, ok){ var x = new Image(), u = URL.createObjectURL(f); x.onload = function(){ (x.decode ? x.decode() : Promise.resolve()).catch(function(){}).then(function(){ ok(x); }); }; x.src = u; }
+  function unpack(x){
+    if(x.pic || x.busy || !x.file) return; x.busy = true;
+    function ok(p){ if(!p) return plain(x.file, ok); x.busy = false; if(im[x.i] !== x || !stays(x.i, KEEP + 3)){ if(p.close) p.close(); return; } x.pic = p; x.ok = true; wake(); }
+    if(wk){ cb[++cn] = ok; wk.postMessage({i:cn, f:x.file}); } else plain(x.file, ok);
+  }
+  /* Jedes 15. Bild bleibt immer entpackt: Bei sehr schnellem Scrollen ist so stets ein nahes Bild da */
+  var mid = 0, KEEP = innerWidth < 700 ? 6 : 9;
+  function stays(i, k){ return i % 15 === 0 || Math.abs(i - mid) <= k; }
+  function around(i){
+    if(i === mid) return; mid = i;
+    im.forEach(function(x, j){ if(!x) return; if(stays(j, KEEP)) unpack(x); else if(x.pic && !stays(j, KEEP + 3)){ if(x.pic.close) x.pic.close(); x.pic = null; x.ok = false; } });
   }
   function load(i, done){
-    if(im[i]){ if(done) done(); return; } var x = im[i] = new Image(), k = kind; x.decoding = 'async';
-    x.onload = function(){ x.ok = k === kind; if(x.ok) wake(); if(done) done(); }; x.onerror = function(){ if(im[i] === x) im[i] = null; if(done) done(); }; x.src = src(k, i);
+    if(im[i]){ if(done) done(); return; } var x = im[i] = {i:i};
+    fetch(src(kind, i)).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(f){ x.file = f; if(im[i] === x && stays(i, KEEP)) unpack(x); }).catch(function(){ if(im[i] === x) im[i] = null; }).then(function(){ if(done) done(); });
   }
   function fill(){
     var list = [], seen = {}, k = kind, act = 0;
-    (slow ? [12, 6, 3] : [12, 6, 3, 1]).forEach(function(st){ for(var i = 0; i < S.n; i += st) if(!seen[i]){ seen[i] = 1; list.push(i); } });
-    (function next(){ while(act < 8 && list.length && k === kind){ act++; load(list.shift(), function(){ act--; next(); }); } })();
+    (slow ? [15, 5] : [15, 5, 3, 1]).forEach(function(st){ for(var i = 0; i < S.n; i += st) if(!seen[i]){ seen[i] = 1; list.push(i); } });
+    (function next(){ while(act < 6 && list.length && k === kind){ act++; load(list.shift(), function(){ act--; next(); }); } })();
   }
   function near(i){ for(var d = 0; d < S.n; d++){ if(im[i - d] && im[i - d].ok) return i - d; if(im[i + d] && im[i + d].ok) return i + d; } return -1; }
 
@@ -35,20 +55,23 @@
   }
 
   /* ---------- Ein Bild des Films ---------- */
-  var cur = -1, want = 0, raf = 0, last = 0, qK = $('qK'), qF = $('qF'), qN = $('qN'), qM = $('qM'), inFilm = true;
+  var cur = -1, want = 0, raf = 0, last = 0, qK = $('qK'), qF = $('qF'), qN = $('qN'), qM = $('qM'), run = false;
+  function txt(e, v){ if(e._v !== v) e.textContent = e._v = v; }
   function paint(t){
-    var i = near(Math.round(t * (S.n - 1)));
-    if(i >= 0 && i !== shown){ g.clearRect(0, 0, S.w, S.h); g.drawImage(im[i], 0, 0, S.w, S.h); shown = i; film.classList.add('run'); }
+    /* Zwischen zwei Bildern weich überblenden; stehen bleibt die Fahrt immer genau auf einem Bild */
+    var y = t * (S.n - 1), lo = Math.floor(y + 1e-3), fr = Math.max(0, y - lo); around(Math.round(y));
+    var one = im[lo] && im[lo].ok, two = fr > .02 && im[lo + 1] && im[lo + 1].ok, i = one ? lo : near(Math.round(y)), key = i + (one && two ? fr : 0);
+    if(i >= 0 && key !== shown){ g.clearRect(0, 0, S.w, S.h); g.drawImage(im[i].pic, 0, 0, S.w, S.h); if(one && two){ g.globalAlpha = fr; g.drawImage(im[lo + 1].pic, 0, 0, S.w, S.h); g.globalAlpha = 1; } shown = key; if(!run){ run = true; film.classList.add('run'); } }
     /* Quer: am Anfang und Ende etwas kleiner, damit die Überschrift Luft hat */
     cam.style.transform = kind === 'q' ? 'scale(' + (1 - .28 * (1 - sm(t / .15)) - .2 * sm((t - .945) / .055)).toFixed(4) + ')' : '';
     var a = sm((t - .10) / .26), b = sm((t - .43) / .14);
-    sky[1].style.opacity = a; sky[2].style.opacity = b; stars.style.opacity = b;
+    [[sky[1], a], [sky[2], b], [stars, b]].forEach(function(q){ var o = q[1].toFixed(3); if(q[0]._o !== o) q[0].style.opacity = q[0]._o = o; });
     var cap = false;
     beats.forEach(function(x, j){ var on = t >= x.a && t < x.b; if(on && j && j < beats.length - 1) cap = true; x.e.classList.toggle('on', on); x.e.classList.toggle('past', t >= x.b); if(x.q) x.q.classList.toggle('ok', t >= x.pick); });
     film.classList.toggle('cap', cap); film.classList.toggle('go', t > .012);
     /* Regler: gleiche Zeitpunkte wie die Module in film.py */
     var n = 0; while(n < 20 && t > .175 + n * .0098 + .022) n++;
-    var u = clamp((t - .175) / .21, 0, 1); qK.textContent = num(Math.round((2000 + u * 6000) / 100) * 100); qM.textContent = n;
+    var u = clamp((t - .175) / .21, 0, 1); txt(qK, num(Math.round((2000 + u * 6000) / 100) * 100)); txt(qM, String(n));
     qF.style.transform = 'scaleX(' + u.toFixed(4) + ')'; qN.style.transform = 'translateX(' + (u * 100).toFixed(2) + '%)';
   }
   function tick(now){
@@ -62,9 +85,9 @@
     var r = film.getBoundingClientRect(), t = clamp(-r.top / (r.height - film.firstElementChild.offsetHeight), 0, 1);
     /* Weniger Bewegung: keine Fahrt, nur die Standbilder der Stationen */
     if(RM) t = t < .13 ? 0 : t < .46 ? .42 : t < .71 ? .62 : t < .94 ? .875 : 1;
-    want = t; if(r.bottom > 0) wake();
+    want = Math.round(t * (S.n - 1)) / (S.n - 1); if(r.bottom > 0) wake();
     /* Navigation: hell über Film und Nachthimmel */
-    var tr = $('probier').getBoundingClientRect(), over = r.bottom > 40 || (tr.top <= 40 && tr.bottom > 60 && $('probier').classList.contains('dk'));
+    var tr = $('probier').getBoundingClientRect(); tUp = tr.top < innerHeight * .12; var over = r.bottom > 40 || (tr.top <= 40 && tr.bottom > 60 && $('probier').classList.contains('dk'));
     nav.classList.toggle('cine', over);
   }
   addEventListener('scroll', measure, {passive:true});
@@ -76,7 +99,7 @@
   addEventListener('scroll', begin, {passive:true, once:true});
 
   /* ---------- Echter Funnel, Player erst laden, wenn er gebraucht wird ---------- */
-  var tryS = $('probier'), tSky = $('trySky').children, live = null, liveF = null, ready = null, tryOn = false, tv = [0, 0, 1], tl = 0, traf = 0;
+  var tryS = $('probier'), tSky = $('trySky').children, live = null, liveF = null, ready = null, tryOn = false, tv = [0, 0, 1], tl = 0, traf = 0, tUp = false, cT = 0, tS = null;
   function script(u){ return new Promise(function(ok, no){ var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   function player(){
     return ready || (ready = new Promise(function(ok){ var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/src/player.css'; l.onload = l.onerror = ok; document.head.appendChild(l); })
@@ -106,12 +129,12 @@
   /* Der Himmel der Seite folgt dem Himmel im Handy */
   function step(now){
     traf = 0; if(!tryOn) return;
-    var goal = [0, 0, 1], up = tryS.getBoundingClientRect().top < innerHeight * .12, s = live && $('live3d').querySelector('.sc-sky');
-    if(up && s){ var k = s.children; goal = [1, +(k[1].style.opacity || getComputedStyle(k[1]).opacity), +(k[2].style.opacity || getComputedStyle(k[2]).opacity)]; }
+    var goal = [0, 0, 1], up = tUp, s = live && (tS && tS.isConnected ? tS : tS = $('live3d').querySelector('.sc-sky'));
+    if(up && s){ var k = s.children; goal = [1, +k[1].style.opacity, +k[2].style.opacity]; }
     var dt = tl && now ? Math.min(.1, (now - tl) / 1000) : .016; tl = now || 0;
-    for(var i = 1; i < 3; i++){ tv[i] += (goal[i] - tv[i]) * (1 - Math.exp(-dt / (up ? .22 : .1))); if(Math.abs(goal[i] - tv[i]) < .003) tv[i] = goal[i]; tSky[i].style.opacity = tv[i].toFixed(3); }
+    for(var i = 1; i < 3; i++){ tv[i] += (goal[i] - tv[i]) * (1 - Math.exp(-dt / (up ? .22 : .1))); if(Math.abs(goal[i] - tv[i]) < .003) tv[i] = goal[i]; var q = tv[i].toFixed(3); if(tSky[i]._o !== q) tSky[i].style.opacity = tSky[i]._o = q; }
     var dk = tv[2] > .5; if(dk !== tryS.classList.contains('dk')){ tryS.classList.toggle('dk', dk); measure(); }
-    if(live) card();
+    if(live && (!now || now - cT > 120)){ cT = now || 0; card(); }
     traf = requestAnimationFrame(step);
   }
   new IntersectionObserver(function(en){ if(en[0].isIntersecting){ this.disconnect(); player().then(start); } }, {rootMargin:'150% 0px'}).observe(tryS);

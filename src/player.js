@@ -1398,35 +1398,63 @@ FP.scAir = function(s, n){
 };
 FP.scSun = function(o){ return o.k === 'roof' ? .04 : o.k === 'end' ? Math.max(.6, o.p / 20) : o.p / 20; };
 FP.scTop = function(o){ return o.n ? '#0f1533' : FP.scSun(o) < .3 ? '#b9cef5' : '#97ccff'; };
+/* Strom: vier Lichtpunkte je Leitung laufen als reine Verschiebung, das übernimmt die Grafikkarte */
+FP.scFlow = function(id){
+  var S = FP.SC[id], P = S.pts || {}, L = {}, css = '', html = ''; if(!P.flow) return ''; if(S.fl) return S.fl;
+  ['sattel','pult','flach'].forEach(function(k){ L[k] = P.flow[k]; }); L.wb = P.flow.wb;
+  var c = (P.cable || '').match(/[\d.]+/g); if(c){ c = c.map(Number); L.kb = []; for(var i = 0; i <= 12; i++){ var t = i / 12, u = 1 - t, q = function(j){ return u*u*u*c[j] + 3*u*u*t*c[j+2] + 3*u*t*t*c[j+4] + t*t*t*c[j+6]; }; L.kb.push([q(0), q(1)]); } }
+  Object.keys(L).forEach(function(k){
+    var a = L[k], d = [0], n; if(!a) return; for(n = 1; n < a.length; n++) d[n] = d[n-1] + Math.hypot(a[n][0] - a[n-1][0], a[n][1] - a[n-1][1]);
+    css += '@keyframes scf-'+k+'{'+a.map(function(p, j){ return (d[j] / d[a.length-1] * 100).toFixed(2)+'%{transform:translate('+(p[0] / S.W * 100).toFixed(3)+'%,'+(p[1] / S.H * 100).toFixed(3)+'%)}'; }).join('')+'}';
+    html += '<span class="fl '+(k === 'wb' ? 'f2' : k === 'kb' ? 'f3' : 'f1 '+k)+'">'+[0,1,2,3].map(function(j){ return '<i style="animation-name:scf-'+k+';animation-delay:-'+(j * 1.5)+'s"></i>'; }).join('')+'</span>';
+  });
+  return S.fl = '<style>'+css+'</style><div class="sc-f">'+html+'</div>';
+};
 FP.scHtml = function(f, idx, ctx){
   if(!FP.scOn(f, idx)) return '';
   var id = f.settings.scene.id, S = FP.SC[id], P = S.pts || {}, o = FP.scState(f, idx, ctx.answers), still = {start:'s-start', roof:'s-roof', use:'s-use', batt:'s-batt', car:'s-car', night:'s-night', end:'s-start'}[o.k];
   /* Im Funnel zeichnet die Leinwand; das Standbild ist nur der erste sichtbare Moment. Editor und Vorschau bleiben beim Standbild. */
-  var line = function(c, a){ return a ? '<path class="fl '+c+'" pathLength="100" d="M'+a.map(function(p){ return p[0]+' '+p[1]; }).join('L')+'"/>' : ''; };
-  var d = P.cable || '', star = '';
-  for(var i = 0; i < 26; i++){ var x = (i * 61.8) % 100, y = (i * 37.3) % 33; star += '<i style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'svh;--d:'+((i * 7) % 11 / 2)+'s;--z:'+(i % 5 === 0 ? 3 : i % 2 ? 1.5 : 2)+'px"></i>'; }
+  var d = P.cable || '', star = ['','',''], pic = function(c, n, a){ return '<img class="'+c+'" alt="" src="'+esc(FP.scUrl(id, n))+'" decoding="async"'+(a || '')+'>'; };
+  for(var i = 0; i < 26; i++){ var x = (i * 61.8) % 100, y = (i * 37.3) % 33; star[i % 3] += '<i style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'svh;--z:'+(i % 5 === 0 ? 3 : i % 2 ? 1.5 : 2)+'px"></i>'; }
   var A = FP.scAir(FP.scSun(o), o.n), st = function(x){ return ' style="transform:'+x[0]+';opacity:'+x[1]+'"'; }, op = function(x){ return ' style="opacity:'+x+'"'; };
-  return '<div class="sc-sky" data-scsky aria-hidden="true"><i class="a"'+op(A.sky[0])+'></i><i class="b"'+op(A.sky[1])+'></i><i class="c"'+op(A.sky[2])+'>'+star+'</i></div>'
-    + '<div class="fp-sc'+(o.k === 'night' ? ' sm' : '')+(o.b && !o.n ? ' e1' : '')+(o.b && o.c ? ' e2' : '')+(o.c ? ' cbl e3' : '')+'" data-sc="'+id+'" aria-hidden="true"><div class="sc-v" style="transform:'+FP.scCam(o.k)+'">'
-    + '<div class="sc-sun" style="transform:'+A.sun[0]+';opacity:'+A.sun[1]+';--w:'+A.warm+'"><i class="h"></i><i class="r"'+op(A.rays)+'></i><i class="d"></i></div><div class="sc-moon"'+st(A.moon)+'></div>'
-    + '<svg class="sc-sh" viewBox="0 0 '+S.W+' '+S.H+'"><defs><filter id="scbl" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="26"/></filter></defs><path d="M70 700L600 985L1130 700L600 420Z" filter="url(#scbl)"/></svg>'
+  return '<div class="sc-sky" data-scsky aria-hidden="true"><i class="a"'+op(A.sky[0])+'></i><i class="b"'+op(A.sky[1])+'></i><i class="c"'+op(A.sky[2])+'>'+star.map(function(x){ return '<b>'+x+'</b>'; }).join('')+'</i></div>'
+    + '<div class="fp-sc'+(o.k === 'night' ? ' sm' : '')+(o.b && !o.n ? ' e1' : '')+(o.b && o.c ? ' e2' : '')+(o.c ? ' cbl e3' : '')+(o.n ? ' nt' : '')+'" data-roof="'+o.roof+'" data-sc="'+id+'" aria-hidden="true"><div class="sc-v" style="transform:'+FP.scCam(o.k)+'">'
+    + '<div class="sc-sun" style="transform:'+A.sun[0]+';opacity:'+A.sun[1]+'"><i class="h"></i><i class="r"'+op(A.rays)+'>'+pic('', 'ray')+'</i><i class="d"></i><i class="d w"'+op(A.warm)+'></i></div><div class="sc-moon"'+st(A.moon)+'></div>'
+    + pic('sc-sh', 'sh')+pic('sc-sh n', 'shn')
     + '<img class="sc-i" alt="" width="'+S.W+'" height="'+S.H+'" src="'+esc(FP.scUrl(id, still))+'"'+(idx === 0 ? ' fetchpriority="high"' : '')+' decoding="async">'
     + (ctx.edit || ctx.noAnim ? '' : '<canvas class="sc-c" width="'+S.W+'" height="'+S.H+'"></canvas>')
-    + (P.flow ? '<svg class="sc-f" viewBox="0 0 '+S.W+' '+S.H+'" fill="none">'+line('f1', P.flow[o.roof])+line('f2', P.flow.wb)+'<path class="cb" pathLength="100" d="'+d+'"/><path class="fl f3" pathLength="100" d="'+d+'"/></svg>' : '')
-    + '<img class="sc-w w1"'+st(A.w1)+' alt="" src="'+esc(FP.scUrl(id, 'w1'))+'" decoding="async"><img class="sc-w w2"'+st(A.w2)+' alt="" src="'+esc(FP.scUrl(id, 'w2'))+'" decoding="async">'
+    + (d ? '<svg class="sc-k" viewBox="0 0 '+S.W+' '+S.H+'" fill="none"><path class="cb" pathLength="100" d="'+d+'"/></svg>' : '')+FP.scFlow(id)
+    + pic('sc-w w1', 'w1h', st(A.w1))+pic('sc-w w2', 'w2h', st(A.w2))
     + '<div class="sc-gl"'+op(A.glow)+'></div></div>'
     + (o.k === 'use' ? '<div class="sc-chip"><b data-scn>'+o.p+'</b><span>'+esc(f.settings.scene.chip || 'Module')+'</span></div>' : '')+'</div>';
 };
+/* Bilder in einem Nebenprozess laden und entpacken: Beim Zeichnen liegt alles fertig bereit, die Bewegung stockt nicht. Klappt das nicht, normales Bild. */
+FP.bmp = function(u, done, fail){
+  var B = FP.bmp, abs = new URL(u, location.href).href;
+  function plain(){ var x = new Image(); x.decoding = 'async'; x.onload = function(){ (x.decode ? x.decode() : Promise.resolve()).catch(function(){}).then(function(){ done(x); }); }; x.onerror = fail; x.src = u; }
+  if(B.w === undefined){
+    B.w = null; B.q = {}; B.n = 0;
+    try{ if(window.Worker && window.createImageBitmap && location.protocol !== 'file:'){
+      B.w = new Worker(URL.createObjectURL(new Blob(['var q=[],a=0;function go(){while(a<2&&q.length){a++;one(q.shift())}}function one(d){fetch(d.u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(createImageBitmap).then(function(b){postMessage({i:d.i,b:b},[b])},function(){postMessage({i:d.i})}).then(function(){a--;go()})}onmessage=function(e){q[e.data.h?"unshift":"push"](e.data);go()}'], {type:'text/javascript'})));
+      B.w.onmessage = function(e){ var c = B.q[e.data.i]; delete B.q[e.data.i]; if(c) e.data.b ? c.ok(e.data.b) : c.no(); };
+      B.w.onerror = function(){ var q = B.q; B.w = null; B.q = {}; Object.keys(q).forEach(function(k){ q[k].no(); }); };
+    } }catch(e){ B.w = null; }
+  }
+  if(!B.w) return plain();
+  B.q[++B.n] = {ok:done, no:plain}; B.w.postMessage({i:B.n, u:abs, h:!/\/ld-/.test(u)});
+};
 /* Laufende Szene: alle Werte gleiten zu ihrem Ziel und lassen sich jederzeit umlenken */
 FP.scene = function(sky, el, f, opts){
-  var id = f.settings.scene.id, S = FP.SC[id], P = S.pts || {}, cv = el.querySelector('canvas'), g = cv && cv.getContext('2d'), view = el.querySelector('.sc-v'), im = {}, raf = 0, last = 0, T = null, tm = [], ready = false, old = null, oa = 0, hiT = 0, seq = '';
+  var id = f.settings.scene.id, S = FP.SC[id], P = S.pts || {}, cv = el.querySelector('canvas'), g = cv && cv.getContext('2d'), view = el.querySelector('.sc-v'), im = {}, raf = 0, last = 0, T = null, tm = [], ready = false, old = null, oa = 0, hiT = 0, seq = '', use = 0, dead = false, dirty = true, drawn = '';
   var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var v = {p:0, n:0, b:0, l0:0, l1:0, l2:0, c:0, s:0}, to = {}, TAU = {p:.13, n:.30, b:.16, l0:.16, l1:.16, l2:.16, c:.42, s:.4};
-  var sun = el.querySelector('.sc-sun'), moon = el.querySelector('.sc-moon'), rays = el.querySelector('.r'), gl = el.querySelector('.sc-gl'), w1 = el.querySelector('.w1'), w2 = el.querySelector('.w2'), sk = [].slice.call(sky.querySelectorAll('.sc-sky > i, :scope > i'));
-  function img(n){ var x = im[n]; if(x) return x.ok ? x : null; x = im[n] = new Image(); x.decoding = 'async'; x.onload = function(){ (x.decode ? x.decode() : Promise.resolve()).catch(function(){}).then(function(){ x.ok = true; kick(); }); }; x.onerror = function(){ delete im[n]; }; x.src = FP.scUrl(id, n); return null; }
+  var sun = el.querySelector('.sc-sun'), moon = el.querySelector('.sc-moon'), rays = el.querySelector('.r'), warm = el.querySelector('.d.w'), gl = el.querySelector('.sc-gl'), w1 = el.querySelector('.w1'), w2 = el.querySelector('.w2'), sk = [].slice.call(sky.querySelectorAll('.sc-sky > i, :scope > i'));
+  /* im[n] = {ok, pic, t}: große Bilder bleiben nur, solange sie gebraucht werden (je 5 MB Arbeitsspeicher) */
+  function img(n){ var x = im[n]; if(x){ x.t = ++use; return x.ok ? x.pic : null; } x = im[n] = {t:++use}; FP.bmp(FP.scUrl(id, n), function(p){ if(dead){ if(p.close) p.close(); return; } x.pic = p; x.ok = true; trim(); dirty = true; kick(); }, function(){ delete im[n]; }); return null; }
+  function trim(){ var k = Object.keys(im).filter(function(n){ return im[n].ok && /^[dn]-/.test(n); }); if(k.length <= 9) return; k.sort(function(a, b){ return im[a].t - im[b].t; }).slice(0, k.length - 9).forEach(function(n){ if(im[n].pic.close) im[n].pic.close(); delete im[n]; }); }
   function two(i){ return (i < 10 ? '0' : '') + i; }
   function dn(i){ return 'd-' + T.roof + '-' + two(i); }
-  function day(i){ return im[dn(i)] && im[dn(i)].ok ? im[dn(i)] : im['l' + dn(i)] && im['l' + dn(i)].ok ? im['l' + dn(i)] : null; }
+  function day(i){ var x = im[dn(i)]; if(!x || !x.ok) x = im['l' + dn(i)]; if(!x || !x.ok) return null; x.t = ++use; return x.pic; }
   /* Kleine Einzelbilder für die Fahrt des Reglers, erst wenn sie gebraucht werden */
   function preload(roof){ if(seq === roof) return; seq = roof; for(var i = 0; i <= S.max; i++) img('ld-' + roof + '-' + two(i)); }
   function near(x){ for(var d = 0; d <= S.max; d++){ if(day(x - d)) return x - d; if(day(x + d)) return x + d; } return -1; }
@@ -1435,6 +1463,8 @@ FP.scene = function(sky, el, f, opts){
   function patch(n, a, dx, dy, mode){ var x = img(n), r = P.box && P.box[n]; if(!x || !r || a <= .003) return; g.globalAlpha = Math.min(1, a); g.globalCompositeOperation = mode || 'source-over'; g.drawImage(x, r[0] + (dx || 0), r[1] + (dy || 0), r[2], r[3]); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   function draw(){
     if(!T || !g) return;
+    /* Nur zeichnen, wenn sich am Haus etwas ändert; Himmel und Sonne laufen ohne die Leinwand */
+    var now = T.roof + T.p + T.n + [v.p, v.n, v.b, v.l0, v.l1, v.l2, v.c, oa].map(function(x){ return x.toFixed(3); }).join(); if(now === drawn && !dirty) return; drawn = now; dirty = false;
     var i = Math.floor(v.p + 1e-4), fr = v.p - i, a = day(i), b = fr > .01 ? day(i + 1) : null, nn = 'n-' + T.roof + '-' + two(Math.max(5, Math.min(S.max, T.p))), nx = v.n > .003 || T.n ? img(nn) : null;
     if(T.n && !nx) v.n = Math.min(v.n, .001); /* Abendbild lädt noch: Tag stehen lassen */
     if(!a && !(v.n > .99 && nx)){ var q = near(i); if(q < 0){ img(dn(Math.round(to.p))); return; } a = day(q); b = null; }
@@ -1451,9 +1481,8 @@ FP.scene = function(sky, el, f, opts){
   }
   /* Himmel, Sonne, Wolken: nur transform und opacity */
   function air(){
-    var a = FP.scAir(v.s, v.n), put = function(e, x){ e.style.transform = x[0]; e.style.opacity = x[1]; };
-    a.sky.forEach(function(o, i){ sk[i].style.opacity = o; });
-    put(sun, a.sun); sun.style.setProperty('--w', a.warm); rays.style.opacity = a.rays; gl.style.opacity = a.glow; put(moon, a.moon); put(w1, a.w1); put(w2, a.w2);
+    var a = FP.scAir(v.s, v.n), fade = function(e, o){ if(e._o === o) return; e._o = o; e.style.opacity = o; e.style.visibility = +o < .004 ? 'hidden' : ''; }, put = function(e, x){ if(e._t !== x[0]) e.style.transform = e._t = x[0]; fade(e, x[1]); };
+    a.sky.forEach(function(o, i){ fade(sk[i], o); }); fade(warm, a.warm); fade(rays, a.rays); fade(gl, a.glow); put(sun, a.sun); put(moon, a.moon); put(w1, a.w1); put(w2, a.w2);
   }
   function kick(){ if(!raf){ last = 0; raf = requestAnimationFrame(tick); } }
   function tick(t){
@@ -1479,10 +1508,15 @@ FP.scene = function(sky, el, f, opts){
     else { to.l0 = lit ? 1 : 0; to.l1 = lit ? 1 : 0; to.l2 = lit ? 1 : 0; }
     if(first){ Object.keys(to).forEach(function(k){ v[k] = to[k]; }); }
     if(isNew){ view.style.transform = FP.scCam(o.k); el.classList.toggle('sm', o.k === 'night'); }
+    el.classList.toggle('nt', !!o.n); el.setAttribute('data-roof', o.roof);
     el.classList.toggle('e1', !!(o.b && !o.n)); el.classList.toggle('e2', !!(o.b && o.c)); el.classList.toggle('e3', false); el.classList.toggle('cbl', false);
     if(o.c) later(function(){ el.classList.add('cbl'); later(function(){ el.classList.add('e3'); }, 420); }, was && was.c ? 0 : 1050);
     if(o.k === 'roof') ['sattel','pult','flach'].forEach(function(r){ img('d-' + r + '-00'); });
-    if(o.k === 'use' || (o.k === 'roof' && was)) preload(o.roof);
+    if(o.k === 'use') preload(o.roof);
+    /* Schon während der Frage davor holen, was der nächste Schritt braucht */
+    if(o.k === 'roof' && was) later(function(){ preload(o.roof); }, 700);
+    if(o.k === 'use') later(function(){ ['bd','bn'].forEach(img); [0, 1, 2].forEach(function(j){ img('l-' + o.roof + '-' + j); }); }, 900);
+    if(o.k === 'batt') later(function(){ ['cn','cl','cd'].forEach(img); }, 700);
     if(!o.n || !ready) hiT = setTimeout(function(){ if(T === o) img(dn(o.p)); }, first ? 0 : 160);
     if(o.k === 'use' || o.n) setTimeout(function(){ if(T === o) img('n-' + o.roof + '-' + two(Math.max(5, o.p))); }, o.n ? 0 : 500);
     if(o.k === 'batt'){ img('bn'); [0, 1, 2].forEach(function(j){ img('l-' + o.roof + '-' + j); }); }
@@ -1492,7 +1526,7 @@ FP.scene = function(sky, el, f, opts){
   }
   if(first0()) air();
   function first0(){ return !!sk.length; }
-  return {el:el, sky:sky, set:set, get:function(){ return T; }, stop:function(){ cancelAnimationFrame(raf); tm.forEach(clearTimeout); T = null; }};
+  return {el:el, sky:sky, set:set, get:function(){ return T; }, stop:function(){ cancelAnimationFrame(raf); tm.forEach(clearTimeout); T = null; dead = true; Object.keys(im).forEach(function(n){ var p = im[n].pic; if(p && p.close) p.close(); }); im = {}; }};
 };
 
 FP.renderShell = function(f, idx, inner, opts){
@@ -2826,7 +2860,7 @@ FP.mount = function(root, f, opts){
   function sceneSync(){
     if(!st.sc || !st.sc.el.isConnected || !FP.scOn(f, st.i)) return;
     var o = FP.scState(f, st.i, shown()), w = st.sc.get(); if(w && ['k','roof','p','n','b','l','c'].every(function(k){ return w[k] === o[k]; })) return;
-    var n = st.sc.el.querySelector('[data-scn]'); if(n && n.textContent !== String(o.p)){ n.textContent = o.p; var c = n.parentNode; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); fxBuzz(6); }
+    var n = st.sc.el.querySelector('[data-scn]'); if(n && n.textContent !== String(o.p)){ n.textContent = o.p; if(n.animate && !fxRM()) n.animate([{transform:'translateY(5px)', opacity:.35}, {transform:'none', opacity:1}], {duration:180, easing:'cubic-bezier(.23,1,.32,1)'}); fxBuzz(6); }
     st.sc.set(o); sceneTop(o);
   }
   function dockEl(){ return root.querySelector('[data-dock]'); }

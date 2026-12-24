@@ -249,7 +249,7 @@ def build():
 {pop}
 <script>window.TT_BRANCHE = {cfg};</script>
 <script src="/landing/branche.js?v=4" defer></script>
-<script src="/landing/immersive.js?v=1" defer></script>
+<script src="/landing/immersive.js?v=2" defer></script>
 </body>
 </html>
 '''

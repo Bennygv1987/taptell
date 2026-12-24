@@ -14,3 +14,7 @@ Namen: `d-<dach>-<module>` Tag, `ld-…` dasselbe klein für die Fahrt des Regle
 2. Aufbereiten mit dem Python aus Blender: `python3 -I filmpost.py <ordner>/q assets/immersive q 121 66` und `… <ordner>/h assets/immersive h 91 64`
 
 Die Bilder sind freigestellt, den Himmel zeichnet der Browser. Zeitpunkte (Module, Licht, Speicher, Auto) stehen in `film.py` und müssen zu `landing/immersive.js` passen.
+
+## Fertige Beigaben
+
+`sh`, `shn` (Schatten Tag/Nacht), `ray` (Sonnenstrahlen), `w1h`, `w2h` (Wolken) entstehen aus `zusatz.js` in der Browser-Konsole. Sie ersetzen Filter und Masken, die Handys sonst in jedem Bild neu rechnen müssten.
