@@ -392,6 +392,49 @@ async function sendFollow(admin: any) {
   return out;
 }
 
+// Mail an den Betrieb: beim Eingang, als Test und beim Nachsenden derselbe Weg
+async function sendNotify(admin: any, cfg: any, lead: any, funnel: any, to: string[], log: (k: 'email', t: string, r: any) => Promise<void>, test = false, suffix = '') {
+  const vars = varsFor(lead, funnel, env('APP_URL')), fields: Field[] = lead.data?.fields ?? [];
+  const art = funnelKind(funnel), subject = renderText(kindText(cfg?.subject, 'subject', art), vars) + suffix;
+  if (cfg?.format === 'card' && funnel.client_id) {
+    const { data: c } = await admin.from('clients').select('stages:data->stages, team:data->team').eq('id', funnel.client_id).maybeSingle();
+    funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.map((x: any) => ({ id: x.id, n: x.n })) : [];
+  }
+  if (cfg?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
+  // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
+  const token = await leadToken(admin, cfg, lead, test);
+  const adm = await adminMails(admin);
+  for (const group of [to.filter((x) => !adm.has(x)), to.filter((x) => adm.has(x))]) {
+    if (!group.length) continue;
+    const message = automationMessage({ config:cfg, vars:withLeadLink(vars, cfg, env('APP_URL'), token, adm.has(group[0])), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, art });
+    await log('email', group.join(', '), await sendMail(group, subject, message, lead.email || undefined));
+  }
+}
+
+// Nachsenden aus dem Dashboard (Aktion „resend“, nur Admins): genau eine Mail, ohne Push, Webhook, Meta und Regeln.
+// Betreff und Text kommen aus der Vorschau, die Bestätigung geht nur an die Adresse aus dem Eingang.
+async function resendMail(admin: any, body: any) {
+  const kind = body.kind === 'confirm' ? 'confirm' : body.kind === 'notify' ? 'notify' : '';
+  if (!kind || !body.config || typeof body.config !== 'object') return { error: 'Unvollständige Angaben' };
+  const { data: lead } = await admin.from('leads').select('*').eq('id', String(body.lead_id || '')).maybeSingle();
+  if (!lead) return { error: 'Eingang nicht gefunden' };
+  if (lead.data?.test) return { error: 'Testeingänge verschicken keine Mails' };
+  const { data: funnel } = await admin.from('funnels').select('*').eq('id', lead.funnel_id).maybeSingle();
+  if (!funnel) return { error: 'Funnel nicht gefunden' };
+  const own = String(lead.email || '').trim().toLowerCase();
+  const to = kind === 'confirm' ? splitMails(own).slice(0, 1) : [...new Set(splitMails(body.to))].filter((x) => x !== own).slice(0, 20);
+  if (!to.length) return { error: kind === 'confirm' ? 'Im Eingang steht keine gültige E-Mail-Adresse' : 'Bitte mindestens einen Empfänger eintragen' };
+  const results: any[] = [];
+  const log = async (_k: 'email', target: string, r: any) => {
+    results.push(r);
+    await admin.from('deliveries').insert({ lead_id: lead.id, funnel_id: funnel.id, kind: 'email', target, status: r.status, http_status: r.http ?? null, error: r.error ?? null, attempts: 1 });
+  };
+  if (kind === 'confirm') await sendConfirm({ confirm: body.config }, varsFor(lead, funnel, env('APP_URL')), lead.data?.fields ?? [], funnel, to[0], log);
+  else await sendNotify(admin, body.config, lead, funnel, to, log);
+  const bad = results.find((r) => r.status !== 'ok');
+  return bad ? { error: bad.error || 'Versand fehlgeschlagen', partly: results.some((r) => r.status === 'ok') } : { ok: true, to };
+}
+
 async function processLead(admin: any, lead: any, funnel: any, only?: { kind: string; hookId?: string; to?: string[] }) {
   const a: Automation = funnel.settings?.automation ?? {};
   const vars = varsFor(lead, funnel, env('APP_URL'));
@@ -414,20 +457,7 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
     if (!only) (a.rules ?? []).forEach((r) => { if (ruleMatches(r, vars, lead)) { to = to.concat(splitMails(r.to), fromLists(r.lists)); ruleHits.push(r.label || r.field); } });
     to = [...new Set(to.map((x) => x.toLowerCase()))];
     if (to.length) {
-      const art = funnelKind(funnel), subject = renderText(kindText(a.notify?.subject, 'subject', art), vars) + (ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
-      if (a.notify?.format === 'card' && funnel.client_id) {
-        const { data: c } = await admin.from('clients').select('stages:data->stages, team:data->team').eq('id', funnel.client_id).maybeSingle();
-        funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.map((x: any) => ({ id: x.id, n: x.n })) : [];
-      }
-      if (a.notify?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
-      // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
-      const token = await leadToken(admin, a.notify, lead, !!only);
-      const adm = await adminMails(admin);
-      for (const group of [to.filter((x) => !adm.has(x)), to.filter((x) => adm.has(x))]) {
-        if (!group.length) continue;
-        const message = automationMessage({ config:a.notify, vars:withLeadLink(vars, a.notify, env('APP_URL'), token, adm.has(group[0])), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, art });
-        await log('email', group.join(', '), await sendMail(group, subject, message, lead.email || undefined));
-      }
+      await sendNotify(admin, a.notify, lead, funnel, to, log, !!only, ruleHits.length && a.notify?.ruleSubject !== false ? ' · ' + ruleHits.join(', ') : '');
     }
   }
 
@@ -529,6 +559,7 @@ Deno.serve(async (req) => {
     }
     const { data: me } = await admin.from('profiles').select('role, email').eq('id', user.id).single();
     if (me?.role !== 'admin') return json({ error: 'Keine Berechtigung' }, 403);
+    if (body.action === 'resend') return json(await resendMail(admin, body));
     if (body.action === 'deal-send') return json(await sendDeals(admin, caller, body, me.email));
     // Monatsbericht als Testmail an die eigene Adresse
     if (body.action === 'report-test') {

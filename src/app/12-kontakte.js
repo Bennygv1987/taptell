@@ -108,7 +108,7 @@ function openLead(id, swap){
   fields.forEach(function(x){ var r = rateOf(x); if(r && !rate){ rate = r; rateF = x; } });
   var dn = 0, D = function(){ return ' style="--d:'+(dn++)+'"'; };
   var h = '<div class="ldh"><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
-    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
+    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
@@ -169,6 +169,7 @@ function openLead(id, swap){
   }
   d.dataset.id = id; if(!d.contains(document.activeElement)) d.focus({preventScroll:true});
   d.querySelector('[data-x]').onclick = function(){ closeLead(); };
+  var rs = d.querySelector('[data-ldmail]'); if(rs) rs.onclick = function(){ resendModal(l); };
   var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   scoreRingMount(d);

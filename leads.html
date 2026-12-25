@@ -2906,6 +2906,16 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .ofc{display:grid;transform:rotate(-90deg);color:var(--ink3)}
 @media (max-width:560px){.ofm .mf [data-close],.ofm .mf>span{display:none}.ofm .mf .btn{flex:1;height:44px;justify-content:center}}
 
+/* Mail nachsenden (src/app/43-nachsenden.js): Fenster mit Vorschau, Knopf in der Kopfzeile am Handy nur als Symbol */
+.ldh [data-ldmail]:active,.rstip:active{transform:scale(.97)}
+.rsk{max-width:420px;margin-bottom:18px}.rsk button{height:32px;font-size:var(--fs-13)}
+.rsn{margin:0 0 14px;font-size:var(--fs-13);line-height:1.5;color:var(--mut)}
+.rsto{font-size:var(--fs-14);color:var(--ink);overflow-wrap:anywhere}
+.rstip{margin-top:8px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rse:not(:empty){color:var(--warnT);align-self:center}
+.au-prev[hidden]{display:none}
+@media (max-width:560px){.ldh [data-ldmail] span{display:none}.rsk{max-width:none}.rsk button{height:40px;font-size:var(--fs-12);white-space:nowrap}.rs-modal .au-prev{height:440px}.rs-modal .au-prev iframe{width:215%;height:860px;transform:scale(.4651);transform-origin:0 0}.rs-modal .inp,.rs-modal .rte-ed{font-size:var(--fs-16)}.rs-modal .mf{flex-wrap:wrap}.rse:not(:empty){flex-basis:100%}.rs-modal .mf .btn{flex:1;height:44px;justify-content:center}}
+
 /* ===================== TapTell Leads =====================
    Oberfläche kommt aus src/app.css (Seitenleiste, Karten, Tabelle, Detailansicht). Hier nur, was es im Dashboard nicht gibt. */
 html{-webkit-tap-highlight-color:transparent}

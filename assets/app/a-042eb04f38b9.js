@@ -3649,7 +3649,7 @@ function openLead(id, swap){
   fields.forEach(function(x){ var r = rateOf(x); if(r && !rate){ rate = r; rateF = x; } });
   var dn = 0, D = function(){ return ' style="--d:'+(dn++)+'"'; };
   var h = '<div class="ldh"><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
-    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
+    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
@@ -3710,6 +3710,7 @@ function openLead(id, swap){
   }
   d.dataset.id = id; if(!d.contains(document.activeElement)) d.focus({preventScroll:true});
   d.querySelector('[data-x]').onclick = function(){ closeLead(); };
+  var rs = d.querySelector('[data-ldmail]'); if(rs) rs.onclick = function(){ resendModal(l); };
   var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   scoreRingMount(d);
@@ -8499,11 +8500,12 @@ function btnBox(cb){
     foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-bbok>Einfügen</button>',
     onOpen:function(el, close){ setTimeout(function(){ el.querySelector('#bbl').focus(); }, 30); el.querySelector('[data-bbok]').onclick = function(){ var l = el.querySelector('#bbl').value.trim(), u = el.querySelector('#bbu').value.trim(); if(!l || !u) return toast('Bitte Beschriftung und Adresse eingeben'); if(!/^(https?:|mailto:|tel:)/i.test(u)) u = 'https://' + u; close(); cb(l, u); }; }});
 }
-function emailPreview(f, kind){
-  var c = auto(f)[kind], lead = TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
+/* own = {c, lead}: Vorschau mit eigener Einstellung und echtem Eingang (43-nachsenden.js), sonst Beispieldaten */
+function emailPreview(f, kind, own){
+  var c = own ? own.c : auto(f)[kind], lead = own ? own.lead : TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields, funnel:Object.assign({}, f, {client_stages:clientStages(f), client_team:teamOf(clientById(f.clientId))}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields || [], funnel:Object.assign({}, f, {client_stages:clientStages(f), client_team:teamOf(clientById(f.clientId))}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name || lead.email || '?').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -10729,6 +10731,115 @@ function offerWire(el, c, re){
   el.addEventListener('input', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-of'); if(k) put(k, k === 'net' ? !!e.target.value : e.target.value); });
   el.addEventListener('change', function(e){ if(e.target.hasAttribute('data-ofon')){ put('on', e.target.checked); re(); toast(e.target.checked ? 'Angebote an' : 'Angebote aus'); } });
   el.addEventListener('click', function(e){ var x = e.target.closest('[data-ofsty]'); if(x){ put('style', x.getAttribute('data-ofsty')); $$('[data-ofsty]', el).forEach(function(b){ b.classList.toggle('on', b === x); b.setAttribute('aria-checked', b === x); }); } });
+}
+/* ================= MAIL NACHSENDEN =================
+   Einzelne Mail zu einem Eingang von Hand schicken, mit Vorschau aus den echten Daten (nur Admin).
+   Betreff und Text gelten nur für diese Mail, die Vorlage im Funnel bleibt. Versand: lead-notify, Aktion „resend“. */
+function rsCan(l){ var f = getF(l.funnelId); return !!(realAdmin() && !S.as && f && !l.test); }
+/* Eingang in der Form, die der Server kennt */
+function rsLead(l){ return {id:l.id, name:l.name, email:l.email, phone:l.phone, total:l.total, status:l.status, created_at:new Date(l.createdAt).toISOString(), data:l}; }
+/* {{platzhalter}} durch die Werte dieses Eingangs ersetzen, damit im Textfeld schon alles ausgeschrieben steht */
+function rsFill(tpl, vars, html){ return String(tpl || '').replace(/\{\{\s*([\w.-]+)\s*(?:\|([^}]*))?\}\}/g, function(m, k, fb){ var v = vars[k] || (fb || '').trim(); return html ? esc(v) : v; }); }
+/* Einstellung der Mail als eigene Kopie, der Funnel selbst bleibt unverändert */
+function rsConfig(f, l, kind){
+  var copy = Object.assign({}, f, {settings:Object.assign({}, f.settings, {automation:JSON.parse(JSON.stringify(f.settings.automation || {}))})});
+  var c = auto(copy)[kind], vars = TTMail.varsFor(rsLead(l), f, location.origin + '/app');
+  c.subject = rsFill(c.subject, vars);
+  if(c.format === 'plain') c.plainBody = rsFill(c.plainBody != null ? c.plainBody : c.body, vars);
+  else c.html = rsFill(c.html != null ? c.html : plainToMail(c.body), vars, true);
+  return c;
+}
+/* Eigenes HTML-Layout ohne Baustein für die Nachricht: dann hätte das Textfeld keine Wirkung */
+function rsTextOff(c){ return c.format !== 'plain' && c.format !== 'card' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
+/* Zustell-Protokoll dieses Eingangs: letzte Zustellung und letzter Fehler je Mail-Art */
+function rsLog(rows, l){
+  var out = {notify:{}, confirm:{}}, own = String(l.email || '').trim().toLowerCase();
+  rows.forEach(function(r){
+    var t = String(r.target || '').toLowerCase(); if(/^(nachfass|test)/.test(t)) return;
+    var o = out[own && t === own ? 'confirm' : 'notify'], at = Date.parse(r.created_at);
+    if(r.status === 'ok'){ if(!o.ok || at > o.ok) o.ok = at; } else if(!o.bad || at > o.bad) o.bad = at;
+  });
+  return out;
+}
+/* Bestätigung mit Wartezeit, die noch von selbst rausgeht */
+function rsWaits(l, c, now){ var at = l.createdAt + (+c.delay || 0) * 60000; return c.enabled && +c.delay && !l.quiet && at > now ? at : 0; }
+function resendModal(l){
+  var f = getF(l.funnelId); if(!f) return;
+  var art = fKind(f), cl = f.clientId ? clientById(f.clientId) : null;
+  var cfg = {notify:rsConfig(f, l, 'notify'), confirm:rsConfig(f, l, 'confirm')}, kind = 'notify', log = null, logErr = false, busy = false, t0 = null, picked = false;
+  var own = splitMails(l.email)[0] || '';
+  var to = splitMails(cfg.notify.to).concat((cfg.notify.lists || []).reduce(function(a, id){ var x = lists().filter(function(y){ return y.id === id; })[0]; return a.concat(x ? x.emails : []); }, [])).filter(function(x, i, a){ return a.indexOf(x) === i; }).join(', ');
+  var tip = cl ? splitMails(cl.contact)[0] || '' : '';
+  if(!splitMails(cfg.confirm.replyTo).length) cfg.confirm.replyTo = tip; /* sonst gingen Antworten an TapTell */
+  var note = function(){
+    var o = log && log[kind], w = kind === 'confirm' && rsWaits(l, cfg.confirm, Date.now()), h = '';
+    if(logErr) h = '<div class="callout warn">'+I('info',15)+'<div>Ob diese Mail schon verschickt wurde, ließ sich gerade nicht prüfen.</div></div>';
+    else if(!log) h = '<p class="rsn">Prüfe, ob die Mail schon verschickt wurde …</p>';
+    else if(o.ok) h = '<div class="callout warn">'+I('info',15)+'<div>Schon verschickt am '+fmtDT(o.ok)+'. Wenn du jetzt sendest, kommt sie ein zweites Mal an.</div></div>';
+    else if(w) h = '<div class="callout">'+I('clock',15)+'<div>Diese Mail geht um '+new Date(w).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'})+' Uhr von selbst raus.</div></div>';
+    else if(o.bad) h = '<div class="callout warn">'+I('info',15)+'<div>Der letzte Versuch am '+fmtDT(o.bad)+' ist fehlgeschlagen.</div></div>';
+    else h = '<p class="rsn">Noch nicht verschickt.</p>';
+    if(!cfg[kind].enabled) h += '<p class="rsn">Automatisch ist diese Mail im Funnel aus. Für neue Eingänge schaltest du sie im Funnel unter Automationen ein.</p>';
+    return h;
+  };
+  var form = function(){
+    var c = cfg[kind], conf = kind === 'confirm';
+    if(conf && !own) return '<div class="emptyp">'+I('mail',18)+'<div>In diesem Eingang steht keine gültige E-Mail-Adresse.</div></div>';
+    return '<div data-rsn>'+note()+'</div>'
+      + '<div class="fld"><label for="rsto">Empfänger</label>'+(conf ? '<div class="rsto">'+esc(own)+'</div>' : '<input class="inp" id="rsto" inputmode="email" autocomplete="off" autocapitalize="none" value="'+esc(to)+'" placeholder="info@firma.de">'+(tip && splitMails(to).indexOf(tip) < 0 ? '<button type="button" class="btn sm rstip" data-rstip>'+I('plus',13)+esc(tip)+'</button>' : '<div class="hint">Mehrere Adressen mit Komma trennen.</div>'))+'</div>'
+      + '<div class="fld"><label for="rssub">Betreff</label><input class="inp" id="rssub" value="'+esc(c.subject || '')+'"></div>'
+      + (rsTextOff(c) ? '<p class="hint">Der Text steht im eigenen HTML-Layout und lässt sich unter Automationen ändern.</p>'
+        : '<div class="fld"><label id="rstxl">Text</label>'+(c.format === 'plain' ? '<textarea class="inp" rows="9" id="rstx" aria-labelledby="rstxl">'+esc(String(c.plainBody || '').replace(/^\n/, '\n\n'))+'</textarea>' : '<div class="rte"><div class="rte-ed" id="rstx" role="textbox" aria-multiline="true" aria-labelledby="rstxl" contenteditable="true" spellcheck="true">'+mailSanitize(c.html)+'</div></div>')
+          + '<div class="hint">Änderungen gelten nur für diese eine Mail.</div></div>')
+      + (conf ? '<div class="fld"><label for="rsrep">Antworten gehen an</label><input class="inp" id="rsrep" inputmode="email" autocomplete="off" autocapitalize="none" value="'+esc(c.replyTo || '')+'" placeholder="info@firma.de"><div class="hint">Leer lassen heißt: Antworten landen bei TapTell.</div></div>' : '');
+  };
+  modal({title:'Mail nachsenden', sub:leadName(l)+' · '+(l.funnelName || f.name), size:'wide rs-modal',
+    body:'<div class="segf rsk" role="group" aria-label="An wen">'+[['notify','An den Betrieb'],['confirm','An '+({bewerbung:'den Bewerber', feedback:'den Absender'}[art] || 'den Interessenten')]].map(function(x){ return '<button type="button" data-rsk="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
+      + '<div class="au2 rs2"><div data-rsf></div><div class="au-prev" data-rsp><div class="au-subj">'+I('mail',13)+'<span></span></div><iframe sandbox="" title="Vorschau der Mail"></iframe></div></div>',
+    foot:'<span class="hint rse" role="status" style="margin:0 auto 0 0"></span><button class="btn" data-close>Abbrechen</button><button class="btn pri" data-rssend>'+I('send',14)+'<span>Jetzt senden</span></button>',
+    onOpen:function(el, close){
+      var q = function(s){ return el.querySelector(s); }, send = q('[data-rssend]'), msg = q('.rse');
+      var ready = function(){ return kind === 'confirm' ? !!own && (!cfg.confirm.replyTo || splitMails(cfg.confirm.replyTo).length === 1) : splitMails(to).length > 0; };
+      var state = function(){ send.disabled = busy || !ready() || !String(cfg[kind].subject || '').trim(); send.lastChild.textContent = busy ? 'Sende …' : log && log[kind].ok ? 'Erneut senden' : 'Jetzt senden'; };
+      var prev = function(){ var p = emailPreview(f, kind, {c:cfg[kind], lead:rsLead(l)}); q('.au-subj span').textContent = p.subject; q('iframe').srcdoc = p.html; };
+      var draw = function(){
+        $$('[data-rsk]', el).forEach(function(b){ var on = b.dataset.rsk === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        q('[data-rsf]').innerHTML = form(); q('[data-rsp]').hidden = kind === 'confirm' && !own; msg.textContent = ''; prev(); state();
+      };
+      draw();
+      el.addEventListener('input', function(e){
+        var c = cfg[kind], x = e.target; picked = true;
+        if(x.id === 'rsto'){ to = x.value; state(); return; }
+        if(x.id === 'rsrep'){ c.replyTo = x.value.trim(); state(); return; }
+        if(x.id === 'rssub') c.subject = x.value;
+        else if(x.id === 'rstx'){ if(c.format === 'plain') c.plainBody = x.value; else c.html = mailSanitize(x.innerHTML); }
+        else return;
+        state(); clearTimeout(t0); t0 = setTimeout(function(){ if(el.isConnected) prev(); }, 200);
+      });
+      el.addEventListener('click', function(e){
+        var k = e.target.closest('[data-rsk]'); if(k){ if(busy || kind === k.dataset.rsk) return; picked = true; kind = k.dataset.rsk; draw(); return; }
+        if(e.target.closest('[data-rstip]')){ picked = true; to = splitMails(to).concat([tip]).join(', '); draw(); }
+      });
+      send.onclick = function(){
+        if(busy || send.disabled) return;
+        var target = kind === 'confirm' ? own : splitMails(to).join(', ');
+        if(!REMOTE){ toast('Demo-Modus: Es wurde nichts verschickt.'); close(); return; }
+        busy = true; msg.textContent = ''; state();
+        sb.functions.invoke('lead-notify', {body:{action:'resend', lead_id:l.id, kind:kind, to:target, config:cfg[kind]}}).then(function(r){
+          var err = r.error || (r.data && r.data.error);
+          if(err || !r.data || !r.data.ok) throw err || 'Keine Antwort vom Server';
+          toast('Mail verschickt an '+target); if(el.isConnected) close();
+        }).catch(function(e){ busy = false; var t = 'Nicht verschickt: '+((e && e.message) || e); if(!el.isConnected){ toast(t); return; } msg.textContent = t; state(); });
+      };
+      if(!REMOTE){ log = rsLog([], l); q('[data-rsn]').innerHTML = note(); state(); return; }
+      sb.from('deliveries').select('target,status,created_at').eq('lead_id', l.id).eq('kind', 'email').then(function(r){
+        if(r.error) logErr = true; else log = rsLog(r.data || [], l);
+        if(!el.isConnected) return;
+        /* Zuerst die Mail zeigen, die noch fehlt, solange noch nichts angefasst wurde */
+        if(log && !picked && !busy && log.notify.ok && !log.confirm.ok && own){ kind = 'confirm'; draw(); return; }
+        var n = q('[data-rsn]'); if(n) n.innerHTML = note(); state();
+      });
+    }});
 }
 /* ================= EVENTS ================= */
 var ACT = {
