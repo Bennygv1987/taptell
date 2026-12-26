@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Preise | TapTell</title>
-<meta name="description" content="Drei Pakete, je nach Ziel: Feedback, Anfragen oder Bewerber. Wir bauen und betreuen alles, auf Wunsch mit Anzeigen.">
+<meta name="description" content="Drei Pakete, je nach Ziel: Feedback, Anfragen oder Bewerber. Wir bauen und betreuen alles.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
@@ -949,30 +949,17 @@ footer{padding:56px 0 8px;overflow:hidden}
 .pr .h1{font-size:clamp(42px,6vw,76px);text-wrap:balance}
 .pr .lead{margin:22px auto 0;max-width:32em;font-size:clamp(16px,1.4vw,18px);text-wrap:pretty}
 .pr .lead b{color:var(--ink);font-weight:600}
-/* Umschalter: native Radio-Felder, der weiße Knopf gleitet darunter */
-.psw{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;margin:34px 0 0;padding:4px;border:0;border-radius:999px;background:var(--line)}
-.psw::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#fff;box-shadow:var(--sh-1);transition:transform var(--dur) var(--ease-in-out)}
-.pr.ads .psw::before{transform:translateX(100%)}
-.psw label{position:relative;display:grid;place-items:center;min-height:44px;padding:0 22px;border-radius:999px;font:500 15px/1 var(--body);color:var(--mut);white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none;transition:color var(--dur-fast) ease,transform var(--dur-fast) var(--ease-out)}
-.psw label:active{transform:scale(.97)}
-.psw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-.psw label:has(:checked){color:var(--ink)}
-.psw label:has(:focus-visible){outline:2px solid var(--v1);outline-offset:2px}
 /* Karten */
 .pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:56px;text-align:left}
 .pc{position:relative;display:flex;flex-direction:column;padding:34px 28px 32px;border-radius:var(--r-lg);background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
 .pc.top{border:2px solid transparent;padding:32px 26px 30px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(200deg,var(--v4),var(--v3) 30%,var(--v2) 65%,var(--v1)) border-box;box-shadow:0 30px 60px -30px rgba(91,61,245,.35)}
-.pc .tag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:999px;background:var(--ink);color:#fff;font:600 12.5px/1 var(--body)}
+.pq{margin:0 0 10px;text-align:center;font:500 14px/1.3 var(--body);color:var(--v1)}
 .pc h2{margin:0;text-align:center;font:600 23px/1.2 var(--head);letter-spacing:-.025em}
 .pc .fo{margin:8px auto 0;max-width:19em;min-height:3em;text-align:center;font-size:15px;line-height:1.5;color:var(--mut);text-wrap:balance}
 .pp{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:20px 0 0}
-.pp .v,.pe{display:grid}
-.pp .v>span,.pe>span{grid-area:1/1;transition:opacity var(--dur) var(--ease-out),transform var(--dur) var(--ease-out),visibility 0s}
-.pp .v{font:600 52px/1 var(--head);letter-spacing:-.045em;font-variant-numeric:tabular-nums;justify-items:end}
+.pp b{font:600 52px/1 var(--head);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .pp small{font-size:15px;color:var(--mut)}
 .pe{margin:12px 0 24px;text-align:center;font-size:13.5px;line-height:1.4;color:var(--mut)}
-.pr:not(.ads) .on-ads,.pr.ads .on-sys{opacity:0;visibility:hidden;transform:translateY(-8px)}
-.pr.ads .on-sys{transform:translateY(8px)}
 .pc .btn{width:100%;height:48px;border-radius:999px;font-size:15.5px}
 .pc ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:15px;line-height:1.4;color:var(--ink2)}
 .pc li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:11px}
@@ -980,9 +967,14 @@ footer{padding:56px 0 8px;overflow:hidden}
 .pc li b{font-weight:600;color:var(--ink)}
 .pc .key{margin-top:26px;padding-bottom:24px;border-bottom:1px solid var(--line2)}
 .pc h3{margin:22px 0 14px;font:600 14px/1.3 var(--head);color:var(--ink)}
-/* Anzeigen-Teil: bleibt stehen und wird nur blass, damit die Karten beim Umschalten nicht springen */
-.pad{transition:opacity var(--dur) ease}
-.pr:not(.ads) .pad{opacity:.38}
+/* So kommen die Leute rein: Aufsteller oder Anzeigen, unten bündig in allen drei Karten */
+.pw{margin-top:auto;padding-top:28px}
+.pw::before{content:"";display:block;height:1px;background:var(--line2)}
+.pw h3{display:flex;align-items:center;gap:8px;min-height:24px;margin-bottom:8px}
+.pw h3 em{padding:5px 9px;border-radius:999px;background:var(--lav);color:var(--v1);font:600 12px/1 var(--body)}
+.pw p{margin:0 0 16px;font-size:14px;line-height:1.45;color:var(--mut);min-height:4.6em}
+.pw p b{display:block;font:600 19px/1.35 var(--head);letter-spacing:-.02em;color:var(--ink)}
+.pw ul{min-height:6.6em;align-content:start}
 .pnt{margin:28px auto 0;max-width:46em;font-size:14px;line-height:1.55;color:var(--mut);text-wrap:balance}
 /* In jedem Paket */
 .pin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -1001,19 +993,14 @@ footer{padding:56px 0 8px;overflow:hidden}
 @media (max-width:980px){
   .pg{grid-template-columns:minmax(0,1fr);max-width:480px;margin-left:auto;margin-right:auto;gap:26px}
   .pc.top{order:-1}
-  .pc .fo{min-height:0}
+  .pc .fo,.pw p,.pw ul{min-height:0}
   .pin{grid-template-columns:1fr 1fr}
 }
 @media (max-width:520px){
   .pr{padding-top:calc(108px + env(safe-area-inset-top));padding-bottom:72px}
-  .psw label{padding:0 18px}
   .pc{padding-left:22px;padding-right:22px}.pc.top{padding-left:20px;padding-right:20px}
   .pin{grid-template-columns:1fr;gap:12px}.pin div{display:grid;grid-template-columns:22px 1fr;column-gap:14px;padding:20px}.pin b{margin:0}.pin p{grid-column:2}
   .pex>div{align-items:flex-start}
-}
-@media (prefers-reduced-motion:reduce){
-  .psw::before{transition:none}
-  .pp .v>span,.pe>span{transform:none!important}
 }
 
 </style>
@@ -1030,55 +1017,61 @@ footer{padding:56px 0 8px;overflow:hidden}
 </header>
 
 <main id="top">
-<section class="pr ads" id="pakete">
+<section class="pr" id="pakete">
   <div class="wrap">
     <h1 class="h1 hi" style="--d:0ms">Ein Ziel, ein Paket.</h1>
     <p class="lead hi" style="--d:80ms"><b>Wir bauen, betreuen und ändern alles für dich.</b> Du wählst nur, was du brauchst: Feedback, Anfragen oder Bewerber.</p>
-    <div class="hi" style="--d:160ms" data-hero-cta>
-      <div class="psw" role="radiogroup" aria-label="Umfang">
-        <label><input type="radio" name="umfang" value="system">Nur System</label>
-        <label><input type="radio" name="umfang" value="ads" id="sw-ads" checked>Mit Anzeigen</label>
-      </div>
-    </div>
-    <div class="pg">
-    <article class="pc hi" style="--d:260ms" aria-labelledby="p-feedback">
-      
+    <div class="pg" data-hero-cta>
+    <article class="pc hi" style="--d:180ms" aria-labelledby="p-feedback">
+      <p class="pq">Mehr Bewertungen?</p>
       <h2 id="p-feedback">Feedback</h2>
-      <p class="fo">Für Betriebe, die mehr Bewertungen und ehrliche Kritik wollen.</p>
-      <p class="pp"><span class="v"><span>49 €</span></span><small>/ Monat</small></p>
-      <p class="pe"><span>plus 190 € Einrichtung, einmalig</span></p>
+      <p class="fo">Zufriedene Kunden bewerten dich, Kritik kommt direkt zu dir.</p>
+      <p class="pp"><b>49 €</b><small>/ Monat</small></p>
+      <p class="pe">plus 190 € Einrichtung, einmalig</p>
       <a class="btn line" data-contact data-pick="Feedback &amp; Bewertungen" href="#">Erstgespräch buchen<span class="sr">: Paket Feedback</span></a>
-      <ul class="key"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 6h3M10 11h4M10 14.5h4"/></svg><span><b>1</b> Feedback-Funnel</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg><span>QR-Code, fertig zum Drucken</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Eigenes Dashboard</span></li></ul>
+      <ul class="key"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 6h3M10 11h4M10 14.5h4"/></svg><span><b>1</b> Feedback-Funnel</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg><span>QR-Code und Link</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Eigenes Dashboard</span></li></ul>
       <h3>Das ist drin</h3>
-      <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Mit einem Tipp zur Google-Bewertung</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Kritik landet sofort bei dir</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Meldung per E-Mail</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Auswertung über die Zeit</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>In deinem Design</span></li></ul>
-      
+      <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Mit einem Tipp zur Google-Bewertung</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Kritik landet sofort bei dir</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Meldung per E-Mail</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Auswertung über die Zeit</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Einbau in deine Website</span></li></ul>
+      <div class="pw">
+        <h3>Aufsteller mit QR-Code</h3>
+        <p><b>Design inklusive</b>Druck zahlst du selbst</p>
+        <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Gestaltet in deinem Design</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Druckfertige Datei für deine Druckerei</span></li></ul>
+      </div>
     </article>
-    <article class="pc top hi" style="--d:320ms" aria-labelledby="p-anfragen">
-      <span class="tag">Empfohlen</span>
+    <article class="pc top hi" style="--d:240ms" aria-labelledby="p-anfragen">
+      <p class="pq">Mehr Kunden?</p>
       <h2 id="p-anfragen">Anfragen</h2>
-      <p class="fo">Für Betriebe, die neue Kunden gewinnen wollen.</p>
-      <p class="pp"><span class="v"><span class="on-sys">69 €</span><span class="on-ads">249 €</span></span><small>/ Monat</small></p>
-      <p class="pe"><span class="on-sys">plus 190 € Einrichtung, einmalig</span><span class="on-ads">plus 390 € Einrichtung, einmalig</span></p>
-      <a class="btn dark" data-contact data-pick="Anfragen &amp; Leads" href="#">Erstgespräch buchen<span class="sr">: Paket Anfragen</span><span class="sr" data-mode></span></a>
+      <p class="fo">Interessenten melden sich mit allem, was du wissen musst.</p>
+      <p class="pp"><b>69 €</b><small>/ Monat</small></p>
+      <p class="pe">plus 190 € Einrichtung, einmalig</p>
+      <a class="btn dark" data-contact data-pick="Anfragen &amp; Leads" href="#">Erstgespräch buchen<span class="sr">: Paket Anfragen</span></a>
       <ul class="key"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 6h3M10 11h4M10 14.5h4"/></svg><span><b>1</b> Funnel oder Konfigurator</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg><span>Score für jede Anfrage</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Eigenes Dashboard</span></li></ul>
       <h3>Das ist drin</h3>
       <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Anfragen mit allen wichtigen Angaben</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Meldung per E-Mail und aufs Handy</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Status, Notizen und Erinnerungen</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Zuständige im Team festlegen</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Einbau in deine Website</span></li></ul>
-      <div class="pad"><h3>Mit Anzeigen kommt dazu</h3><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Motive und Texte für Facebook und Instagram</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Zielgruppe rund um deinen Betrieb</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Laufende Betreuung und Optimierung</span></li></ul></div>
+      <div class="pw">
+        <h3>Anzeigen dazu<em>Empfohlen</em></h3>
+        <p><b>+ 180 € / Monat</b>plus 200 € einmalig und dein Werbebudget</p>
+        <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Motive und Texte für Facebook und Instagram</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Laufende Betreuung und Optimierung</span></li></ul>
+      </div>
     </article>
-    <article class="pc hi" style="--d:380ms" aria-labelledby="p-bewerber">
-      
+    <article class="pc hi" style="--d:300ms" aria-labelledby="p-bewerber">
+      <p class="pq">Neue Mitarbeiter?</p>
       <h2 id="p-bewerber">Bewerber</h2>
-      <p class="fo">Für Betriebe, die eine Stelle besetzen wollen.</p>
-      <p class="pp"><span class="v"><span class="on-sys">99 €</span><span class="on-ads">279 €</span></span><small>/ Monat</small></p>
-      <p class="pe"><span class="on-sys">plus 190 € Einrichtung, einmalig</span><span class="on-ads">plus 390 € Einrichtung, einmalig</span></p>
-      <a class="btn line" data-contact data-pick="Mitarbeiter gewinnen" href="#">Erstgespräch buchen<span class="sr">: Paket Bewerber</span><span class="sr" data-mode></span></a>
+      <p class="fo">Fachkräfte bewerben sich am Handy, ganz ohne Anschreiben.</p>
+      <p class="pp"><b>99 €</b><small>/ Monat</small></p>
+      <p class="pe">plus 190 € Einrichtung, einmalig</p>
+      <a class="btn line" data-contact data-pick="Mitarbeiter gewinnen" href="#">Erstgespräch buchen<span class="sr">: Paket Bewerber</span></a>
       <ul class="key"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 6h3M10 11h4M10 14.5h4"/></svg><span><b>1</b> Bewerbungs-Funnel je Stelle</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg><span>Score für jede Bewerbung</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M15.5 6.3a3 3 0 0 1 0 5.4M17 14.8c2 .5 3.2 2 3.6 4.2"/></svg><span>Bewerber-Dashboard</span></li></ul>
       <h3>Das ist drin</h3>
-      <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Bewerbung am Handy, ohne Anschreiben</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Lebenslauf auf Wunsch als Upload</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Vom Telefonat bis zur Zusage im Blick</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Meldung per E-Mail und aufs Handy</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Auf Wunsch für die Google-Jobsuche aufbereitet</span></li></ul>
-      <div class="pad"><h3>Mit Anzeigen kommt dazu</h3><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Motive und Texte für Facebook und Instagram</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Zielgruppe rund um deinen Betrieb</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Laufende Betreuung und Optimierung</span></li></ul></div>
+      <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Bewerbung in etwa einer Minute</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Lebenslauf auf Wunsch als Upload</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Vom Telefonat bis zur Zusage im Blick</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Meldung per E-Mail und aufs Handy</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Auf Wunsch für die Google-Jobsuche aufbereitet</span></li></ul>
+      <div class="pw">
+        <h3>Anzeigen dazu<em>Empfohlen</em></h3>
+        <p><b>+ 180 € / Monat</b>plus 200 € einmalig und dein Werbebudget</p>
+        <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Motive und Texte für Facebook und Instagram</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Laufende Betreuung und Optimierung</span></li></ul>
+      </div>
     </article>
     </div>
-    <p class="pnt">Alle Preise netto zzgl. MwSt., für Unternehmen. Dein Werbebudget für Anzeigen zahlst du direkt an Meta, es ist nicht im Preis enthalten.</p>
+    <p class="pnt">Alle Preise netto zzgl. MwSt., für Unternehmen. Werbebudget zahlst du direkt an Meta, den Druck direkt an die Druckerei.</p>
   </div>
 </section>
 
@@ -1099,7 +1092,7 @@ footer{padding:56px 0 8px;overflow:hidden}
 <section class="bsec faq tint" id="faq">
   <div class="wrap">
     <div class="sec-head center" data-r><h2 class="h2">Fragen zu den Preisen.</h2></div>
-    <div class="qa" data-r><div class="qi"><button type="button" aria-expanded="false">Was kommt zum Paketpreis noch dazu?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Nur die einmalige Einrichtung und, wenn du Anzeigen möchtest, dein Werbebudget. Das zahlst du direkt an Meta, bestimmst die Höhe selbst und kannst es jederzeit pausieren.</p></div></div></div><div class="qi"><button type="button" aria-expanded="false">Was ist in der Einrichtung enthalten?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Erstgespräch, Texte, Gestaltung in deinem Design, der fertige Funnel, dein Dashboard und die Veröffentlichung. Mit Anzeigen kommen Motive, Anzeigentexte und die Kampagne dazu.</p></div></div></div><div class="qi"><button type="button" aria-expanded="false">Kann ich Pakete kombinieren?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Ja. Viele Bausteine sind dann schon da, zum Beispiel Design und Dashboard. Im Erstgespräch bekommst du dafür einen gemeinsamen Preis.</p></div></div></div><div class="qi"><button type="button" aria-expanded="false">Kann ich die Anzeigen später dazunehmen oder abschalten?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Ja, beides geht von Monat zu Monat. Dein Funnel läuft ohne Anzeigen weiter, zum Beispiel über deine Website, einen QR-Code oder WhatsApp.</p></div></div></div><div class="qi"><button type="button" aria-expanded="false">Garantiert ihr eine Zahl an Anfragen oder Bewerbungen?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Nein. Das hängt von Angebot, Region und Werbebudget ab, und wir versprechen nichts, was wir nicht in der Hand haben. Du siehst aber jederzeit, wie viele Leute deinen Funnel öffnen und wie viele sich melden.</p></div></div></div></div>
+    <div class="qa" data-r><div class="qi"><button type="button" aria-expanded="false">Was kommt zum Paketpreis noch dazu?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Die einmalige Einrichtung. Beim Feedback zahlst du außerdem den Druck der Aufsteller. Bei Anfragen und Bewerbern kannst du Anzeigen dazunehmen: 180 € im Monat für die Betreuung, 200 € einmalig und dein Werbebudget, dessen Höhe du selbst bestimmst.</p></div></div></div><div class="qi"><button type="button" aria-expanded="false">Was ist in der Einrichtung enthalten?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Erstgespräch, Texte, Gestaltung in deinem Design, der fertige Funnel, dein Dashboard und die Veröffentlichung. Beim Feedback gehört das Design für deinen Aufsteller dazu.</p></div></div></div><div class="qi"><button type="button" aria-expanded="false">Kann ich Pakete kombinieren?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Ja. Viele Bausteine sind dann schon da, zum Beispiel Design und Dashboard. Im Erstgespräch bekommst du dafür einen gemeinsamen Preis.</p></div></div></div><div class="qi"><button type="button" aria-expanded="false">Brauche ich Anzeigen?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Nicht unbedingt. Kommen schon genug Leute auf deine Website oder in deinen Laden, reicht oft ein Button oder QR-Code. Sonst empfehlen wir Anzeigen, denn ein Funnel ohne Besucher bringt nichts. Du kannst sie von Monat zu Monat dazunehmen oder abschalten.</p></div></div></div><div class="qi"><button type="button" aria-expanded="false">Garantiert ihr eine Zahl an Anfragen oder Bewerbungen?<span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button><div class="qb"><div><p>Nein. Das hängt von Angebot, Region und Werbebudget ab, und wir versprechen nichts, was wir nicht in der Hand haben. Du siehst aber jederzeit, wie viele Leute deinen Funnel öffnen und wie viele sich melden.</p></div></div></div></div>
   </div>
 </section>
 
@@ -1197,6 +1190,6 @@ footer{padding:56px 0 8px;overflow:hidden}
 
 <script>window.TT_BRANCHE = {"preset": "", "texte": {"source": "taptell.de/preise", "subject": "Anfrage über die Preisseite"}};</script>
 <script src="/landing/branche.js?v=3"></script>
-<script src="/landing/preise.js?v=1"></script>
+<script src="/landing/preise.js?v=2"></script>
 </body>
 </html>

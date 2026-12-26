@@ -14,7 +14,7 @@ from branchen import ROOT, D, ARROW, I, e, ico, faq_item
 ROBOTS = '<meta name="robots" content="noindex,nofollow">'
 GEN = '<!-- automatisch erzeugt aus src/preisseite.py + src/landing-preise.css (python3 src/build.py) – nicht von Hand bearbeiten -->'
 TITLE = 'Preise | TapTell'
-DESC = 'Drei Pakete, je nach Ziel: Feedback, Anfragen oder Bewerber. Wir bauen und betreuen alles, auf Wunsch mit Anzeigen.'
+DESC = 'Drei Pakete, je nach Ziel: Feedback, Anfragen oder Bewerber. Wir bauen und betreuen alles.'
 
 # ---- Preise ----
 ADS_MONAT, ADS_START = 180, 200          # Aufschlag für Anzeigen: im Monat / einmalig
@@ -28,17 +28,19 @@ IC = dict(I,
   shield='<path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.4 7 9 4.1-1.6 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.2 10"/>',
   cal='<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>')
 
-ADS = ['Motive und Texte für Facebook und Instagram', 'Zielgruppe rund um deinen Betrieb', 'Laufende Betreuung und Optimierung']
+# So kommen die Leute rein: Überschrift, Preis, Zusatz, Punkte
+WEG_QR = ('Aufsteller mit QR-Code', 'Design inklusive', 'Druck zahlst du selbst', ['Gestaltet in deinem Design', 'Druckfertige Datei für deine Druckerei'])
+WEG_ADS = ('Anzeigen dazu', f'+ {ADS_MONAT} € / Monat', f'plus {ADS_START} € einmalig und dein Werbebudget', ['Motive und Texte für Facebook und Instagram', 'Laufende Betreuung und Optimierung'])
 PLANS = [
-  dict(id='feedback', name='Feedback', fo='Für Betriebe, die mehr Bewertungen und ehrliche Kritik wollen.', pick='Feedback & Bewertungen',
-       key=[('funnel', '1', 'Feedback-Funnel'), ('qr', '', 'QR-Code, fertig zum Drucken'), ('chart', '', 'Eigenes Dashboard')],
-       li=['Mit einem Tipp zur Google-Bewertung', 'Kritik landet sofort bei dir', 'Meldung per E-Mail', 'Auswertung über die Zeit', 'In deinem Design'], ads=False),
-  dict(id='anfragen', name='Anfragen', fo='Für Betriebe, die neue Kunden gewinnen wollen.', pick='Anfragen & Leads', top=True,
+  dict(id='feedback', name='Feedback', q='Mehr Bewertungen?', fo='Zufriedene Kunden bewerten dich, Kritik kommt direkt zu dir.', pick='Feedback & Bewertungen',
+       key=[('funnel', '1', 'Feedback-Funnel'), ('qr', '', 'QR-Code und Link'), ('chart', '', 'Eigenes Dashboard')],
+       li=['Mit einem Tipp zur Google-Bewertung', 'Kritik landet sofort bei dir', 'Meldung per E-Mail', 'Auswertung über die Zeit', 'Einbau in deine Website'], weg=WEG_QR),
+  dict(id='anfragen', name='Anfragen', q='Mehr Kunden?', fo='Interessenten melden sich mit allem, was du wissen musst.', pick='Anfragen & Leads', top=True,
        key=[('funnel', '1', 'Funnel oder Konfigurator'), ('gauge', '', 'Score für jede Anfrage'), ('chart', '', 'Eigenes Dashboard')],
-       li=['Anfragen mit allen wichtigen Angaben', 'Meldung per E-Mail und aufs Handy', 'Status, Notizen und Erinnerungen', 'Zuständige im Team festlegen', 'Einbau in deine Website'], ads=True),
-  dict(id='bewerber', name='Bewerber', fo='Für Betriebe, die eine Stelle besetzen wollen.', pick='Mitarbeiter gewinnen',
+       li=['Anfragen mit allen wichtigen Angaben', 'Meldung per E-Mail und aufs Handy', 'Status, Notizen und Erinnerungen', 'Zuständige im Team festlegen', 'Einbau in deine Website'], weg=WEG_ADS, tipp=True),
+  dict(id='bewerber', name='Bewerber', q='Neue Mitarbeiter?', fo='Fachkräfte bewerben sich am Handy, ganz ohne Anschreiben.', pick='Mitarbeiter gewinnen',
        key=[('funnel', '1', 'Bewerbungs-Funnel je Stelle'), ('gauge', '', 'Score für jede Bewerbung'), ('users', '', 'Bewerber-Dashboard')],
-       li=['Bewerbung am Handy, ohne Anschreiben', 'Lebenslauf auf Wunsch als Upload', 'Vom Telefonat bis zur Zusage im Blick', 'Meldung per E-Mail und aufs Handy', 'Auf Wunsch für die Google-Jobsuche aufbereitet'], ads=True),
+       li=['Bewerbung in etwa einer Minute', 'Lebenslauf auf Wunsch als Upload', 'Vom Telefonat bis zur Zusage im Blick', 'Meldung per E-Mail und aufs Handy', 'Auf Wunsch für die Google-Jobsuche aufbereitet'], weg=WEG_ADS, tipp=True),
 ]
 INCL = [('wrench', 'Wir bauen alles', 'Texte, Design und Technik. Du schaust drüber und gibst frei.'),
         ('palette', 'Änderungen inklusive', 'Neues Bild, neuer Preis, andere Frage: kurze Nachricht genügt.'),
@@ -47,36 +49,32 @@ INCL = [('wrench', 'Wir bauen alles', 'Texte, Design und Technik. Du schaust dr�
 EXTRAS = [('Weiterer Funnel oder weitere Stelle', 'Für ein zweites Angebot, einen anderen Beruf oder einen neuen Standort.', f'{EXTRA_MONAT} € im Monat', f'plus {EXTRA_START} € einmalig'),
           ('Immersive Funnel in 3D', 'Eine animierte Welt, die auf jede Antwort reagiert.', 'Auf Anfrage', 'Angebot im Erstgespräch')]
 FAQ = [
-  ('Was kommt zum Paketpreis noch dazu?', 'Nur die einmalige Einrichtung und, wenn du Anzeigen möchtest, dein Werbebudget. Das zahlst du direkt an Meta, bestimmst die Höhe selbst und kannst es jederzeit pausieren.'),
-  ('Was ist in der Einrichtung enthalten?', 'Erstgespräch, Texte, Gestaltung in deinem Design, der fertige Funnel, dein Dashboard und die Veröffentlichung. Mit Anzeigen kommen Motive, Anzeigentexte und die Kampagne dazu.'),
+  ('Was kommt zum Paketpreis noch dazu?', f'Die einmalige Einrichtung. Beim Feedback zahlst du außerdem den Druck der Aufsteller. Bei Anfragen und Bewerbern kannst du Anzeigen dazunehmen: {ADS_MONAT} € im Monat für die Betreuung, {ADS_START} € einmalig und dein Werbebudget, dessen Höhe du selbst bestimmst.'),
+  ('Was ist in der Einrichtung enthalten?', 'Erstgespräch, Texte, Gestaltung in deinem Design, der fertige Funnel, dein Dashboard und die Veröffentlichung. Beim Feedback gehört das Design für deinen Aufsteller dazu.'),
   ('Kann ich Pakete kombinieren?', 'Ja. Viele Bausteine sind dann schon da, zum Beispiel Design und Dashboard. Im Erstgespräch bekommst du dafür einen gemeinsamen Preis.'),
-  ('Kann ich die Anzeigen später dazunehmen oder abschalten?', 'Ja, beides geht von Monat zu Monat. Dein Funnel läuft ohne Anzeigen weiter, zum Beispiel über deine Website, einen QR-Code oder WhatsApp.'),
+  ('Brauche ich Anzeigen?', 'Nicht unbedingt. Kommen schon genug Leute auf deine Website oder in deinen Laden, reicht oft ein Button oder QR-Code. Sonst empfehlen wir Anzeigen, denn ein Funnel ohne Besucher bringt nichts. Du kannst sie von Monat zu Monat dazunehmen oder abschalten.'),
   ('Garantiert ihr eine Zahl an Anfragen oder Bewerbungen?', 'Nein. Das hängt von Angebot, Region und Werbebudget ab, und wir versprechen nichts, was wir nicht in der Hand haben. Du siehst aber jederzeit, wie viele Leute deinen Funnel öffnen und wie viele sich melden.')]
 
 
-def swap(sys, ads):
-    return f'<span class="on-sys">{sys}</span><span class="on-ads">{ads}</span>' if sys != ads else f'<span>{sys}</span>'
-
-
 def card(p, i):
-    m, a = MONAT[p['id']], p['ads']
     key = ''.join(f'<li>{ico(IC[k])}<span>{"<b>" + n + "</b> " if n else ""}{e(t)}</span></li>' for k, n, t in p['key'])
     chk = lambda l: ''.join(f'<li>{ico(IC["check"], "2.2")}<span>{e(x)}</span></li>' for x in l)
-    price = swap(f'{m} €', f'{m + ADS_MONAT} €' if a else f'{m} €')
-    setup = swap(f'plus {START} € Einrichtung, einmalig', f'plus {START + ADS_START} € Einrichtung, einmalig' if a else f'plus {START} € Einrichtung, einmalig')
-    ads = f'<div class="pad"><h3>Mit Anzeigen kommt dazu</h3><ul>{chk(ADS)}</ul></div>' if a else ''
-    mode = '<span class="sr" data-mode></span>' if a else ''
-    return f'''<article class="pc{" top" if p.get("top") else ""} hi" style="--d:{260 + i * 60}ms" aria-labelledby="p-{p["id"]}">
-      {'<span class="tag">Empfohlen</span>' if p.get("top") else ''}
+    wt, wp, wn, wl = p['weg']
+    return f'''<article class="pc{" top" if p.get("top") else ""} hi" style="--d:{180 + i * 60}ms" aria-labelledby="p-{p["id"]}">
+      <p class="pq">{e(p["q"])}</p>
       <h2 id="p-{p["id"]}">{e(p["name"])}</h2>
       <p class="fo">{e(p["fo"])}</p>
-      <p class="pp"><span class="v">{price}</span><small>/ Monat</small></p>
-      <p class="pe">{setup}</p>
-      <a class="btn {"dark" if p.get("top") else "line"}" data-contact data-pick="{e(p["pick"])}" href="#">Erstgespräch buchen<span class="sr">: Paket {e(p["name"])}</span>{mode}</a>
+      <p class="pp"><b>{MONAT[p["id"]]} €</b><small>/ Monat</small></p>
+      <p class="pe">plus {START} € Einrichtung, einmalig</p>
+      <a class="btn {"dark" if p.get("top") else "line"}" data-contact data-pick="{e(p["pick"])}" href="#">Erstgespräch buchen<span class="sr">: Paket {e(p["name"])}</span></a>
       <ul class="key">{key}</ul>
       <h3>Das ist drin</h3>
       <ul>{chk(p["li"])}</ul>
-      {ads}
+      <div class="pw">
+        <h3>{e(wt)}{'<em>Empfohlen</em>' if p.get("tipp") else ''}</h3>
+        <p><b>{e(wp)}</b>{e(wn)}</p>
+        <ul>{chk(wl)}</ul>
+      </div>
     </article>'''
 
 
@@ -126,20 +124,14 @@ def build():
 </header>
 
 <main id="top">
-<section class="pr ads" id="pakete">
+<section class="pr" id="pakete">
   <div class="wrap">
     <h1 class="h1 hi" style="--d:0ms">Ein Ziel, ein Paket.</h1>
     <p class="lead hi" style="--d:80ms"><b>Wir bauen, betreuen und ändern alles für dich.</b> Du wählst nur, was du brauchst: Feedback, Anfragen oder Bewerber.</p>
-    <div class="hi" style="--d:160ms" data-hero-cta>
-      <div class="psw" role="radiogroup" aria-label="Umfang">
-        <label><input type="radio" name="umfang" value="system">Nur System</label>
-        <label><input type="radio" name="umfang" value="ads" id="sw-ads" checked>Mit Anzeigen</label>
-      </div>
-    </div>
-    <div class="pg">
+    <div class="pg" data-hero-cta>
     {cards}
     </div>
-    <p class="pnt">Alle Preise netto zzgl. MwSt., für Unternehmen. Dein Werbebudget für Anzeigen zahlst du direkt an Meta, es ist nicht im Preis enthalten.</p>
+    <p class="pnt">Alle Preise netto zzgl. MwSt., für Unternehmen. Werbebudget zahlst du direkt an Meta, den Druck direkt an die Druckerei.</p>
   </div>
 </section>
 
@@ -182,7 +174,7 @@ def build():
 {pop}
 <script>window.TT_BRANCHE = {cfg};</script>
 <script src="/landing/branche.js?v=3"></script>
-<script src="/landing/preise.js?v=1"></script>
+<script src="/landing/preise.js?v=2"></script>
 </body>
 </html>
 '''
