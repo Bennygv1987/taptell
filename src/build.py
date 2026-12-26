@@ -281,3 +281,8 @@ print('landing/mitarbeiter-gewinnen.html erzeugt')
 import immersivseite as _immersiv
 _immersiv.build()
 print('landing/immersive-funnels.html erzeugt')
+
+# ---- Preisseite taptell.de/preise (noch nicht verlinkt, noindex) ----
+import preisseite as _preise
+_preise.build()
+print('landing/preise.html erzeugt')
