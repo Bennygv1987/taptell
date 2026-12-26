@@ -2061,6 +2061,18 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
 .sc-sky .c i{position:absolute;width:var(--z);height:var(--z);border-radius:50%;background:#fff}
 /* Sterne funkeln in drei Gruppen: drei Ebenen statt 26 */
 .sc-sky .c b{position:absolute;inset:0 0 auto;height:34svh;opacity:.75;animation:scTw 4.4s ease-in-out infinite alternate}.sc-sky .c b:nth-child(2){animation-delay:-1.6s}.sc-sky .c b:nth-child(3){animation-delay:-3.1s}
+/* Szene auf weißem Grund („werkstatt“): kein Himmel, Figuren laufen als Bildstreifen */
+.fp-sc.cl{--sh:min(82cqw,46svh,500px);height:var(--sh);margin:0 0 -8px;-webkit-mask-image:linear-gradient(transparent 0,#000 5%,#000 95%,transparent);mask-image:linear-gradient(transparent 0,#000 5%,#000 95%,transparent)}
+.fp-sc.cl.md{--sh:min(74cqw,36svh,440px)}
+.fp-sc.cl.sm{--sh:min(54cqw,25svh,280px)}
+.fp-sc.cl .sc-v{margin-left:calc(var(--sh)*-.60976)}
+.sc-ls{position:absolute;inset:0}.fp-sc.cl:not(.on) .sc-ls{opacity:0}
+.sc-l{position:absolute;opacity:0;transition:opacity 180ms ease}
+.sc-l>div{position:absolute;inset:0;overflow:hidden}
+.sc-l img{position:absolute;left:0;top:0;height:100%;max-width:none;display:block}
+.sc-t{position:absolute;opacity:0;z-index:2;max-width:none}
+.sc-l>b{position:absolute;bottom:calc(100% + .5em);transform:translateX(-50%);padding:.34em .7em .36em;border-radius:99px;background:var(--tx);color:var(--bg);font:700 clamp(7px,1.9cqw,10px)/1 var(--ff);box-shadow:0 3px 10px -3px rgba(40,44,24,.5)}
+.sc-l>b::after{content:'';position:absolute;left:50%;bottom:-.22em;width:.5em;height:.5em;margin-left:-.25em;background:inherit;transform:rotate(45deg);border-radius:1px}
 @keyframes scTw{from{opacity:.2}to{opacity:.85}}
 .fp.has-sc>:is(.fp-foot,.fp-top){position:relative;z-index:2}
 .fp-sc{position:relative;z-index:1;flex:none;height:min(80cqw,42svh,430px);margin:2px 0 6px;overflow:hidden;pointer-events:none;transition:height 520ms var(--ease-in-out);-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent)}

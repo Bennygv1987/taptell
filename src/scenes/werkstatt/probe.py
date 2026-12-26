@@ -1,0 +1,10 @@
+import os,sys; P=os.path.dirname(os.path.abspath(__file__))+'/'; R=sys.argv[sys.argv.index('--')+1]; W_=(sys.argv[sys.argv.index('--')+2:] or ['0,1,2,3'])[0].split(',')
+exec(open(P+'teile.py').read())
+def go(n,*on):
+    if str(n) in W_: an('basis',*on); shot(R+'p%s.png'%n,1200,32)
+saegen('a_s',.3); klopfen('a_k',TEAM['k1'],.1,(TX-1.12,TY,0)); knien('a_b',.0,(.75,-.75,.02),25,TEAM['k2'],'hammer'); knien('a_d',.2,(-1.6,-2.7,.18),20,TEAM['k3'],'schrauber'); hund('a_h',(.9,-1.1,0) if 0 else (2.1,-.9,0),30,.2)
+go(0); go(1,'a_s','a_k','a_b','a_d','boden','deck','deckf','zaun','mo1','mo2','mo3','a_h')
+for i,k in enumerate(D_): gehen('g%d'%i,D_[k],.1+i*.2,(2.0+(i%2)*1.1,2.6-i*1.3,0),0)
+hund('a_l',(2.0,-3.0,0),0,.2,False); go(2,'g0','g1','g2','g3','a_l','w4')
+for i,k in enumerate(TEAM): winken('t%d'%i,TEAM[k],.3*i,(-1.6+i*.8,-.9,0),40)
+go(3,'van','haenger','t0','t1','t2','kal2'); go(4,'van','schild','w1'); go(5,'rad','w2'); go(6,'w3','kal4')

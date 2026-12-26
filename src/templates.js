@@ -1350,6 +1350,23 @@ function tTerrasse3d(){
       P('Danke', [B('heading',{text:'Danke, {{vorname|dir}}!', align:'center', level:2, mb:8}), B('text',{text:'Deine Angaben sind da. Wir rechnen dein Angebot aus und melden uns persönlich.', align:'center', mb:20}), B('recap',{title:'Deine Traumterrasse', mb:22}), B('steps',{title:'', items:['Anfrage eingegangen | Gerade eben','Wir prüfen Maße und Untergrund | In den nächsten Tagen','Dein persönliches Angebot | Mit Preis und Termin']})], {sc:'end', hideProgress:true, allowBack:false})
     ]};
 }
+/* Bewerbung als Rundgang durch eine 3D-Schreinerei (FP.SC.werkstatt, Bilder in assets/scenes/werkstatt): Jede Antwort bringt Leben in die Werkstatt */
+function tWerkstatt3d(){
+  var frage = function(q, desc, key, opts){ return B('choice', {question:q, desc:desc, key:key, layout:'list', required:true, options:opts}); };
+  return {name:'Bewerbung in der 3D-Werkstatt', desc:'Bewerber erleben ihren ersten Tag: Aufgaben wählen, ankommen, eigenes Werkstück, Team kennenlernen.', cats:['Recruiting','Handwerk'],
+    theme:modern({primary:'#6a7240', primaryText:'#ffffff', logoText:'Dein Logo', morph:false, bg:'#ffffff', text:'#2b2a2b', muted:'#6f6e6f', surface:'#f6f6f3', radius:12, btnRadius:12, animation:'up'}),
+    settings:{currency:'EUR', kind:'bewerbung', scene:{id:'werkstatt', work:'taetigkeiten', job:'ausbildung', exp:'erfahrung', lic:'fuehrerschein', start:'start'}},
+    pages:[
+      P('Start', [B('heading',{text:'Schreiner oder Allrounder (m/w/d) gesucht', align:'center', mb:8}), B('text',{text:'Erlebe deinen ersten Tag bei uns und bewirb dich dabei. Vollzeit, ab sofort.', align:'center', mb:20}), B('button',{label:'Tag starten', mb:12}), B('text',{text:'60 Sekunden, ohne Lebenslauf und Anschreiben', align:'center', size:13})], {sc:'wst', hideProgress:true}),
+      P('Lieblingsarbeit', [B('choice',{question:'Was machst du am liebsten?', desc:'Mehrere möglich', key:'taetigkeiten', layout:'grid', multi:true, autoNext:false, required:false, options:[O('Möbel bauen','',{sc:'moebel'}), O('Böden verlegen','',{sc:'boden'}), O('Terrassen & Zäune','',{sc:'garten'}), O('Zuschnitt & Maschinen','',{sc:'saege'})]}), B('button',{label:'Weiter'})], {sc:'wli'}),
+      P('Ausbildung', [frage('Was bringst du mit?', 'Auch Quereinsteiger sind willkommen', 'ausbildung', [O('Ausbildung als Schreiner oder Tischler','',{sc:'schreiner'}), O('Ausbildung in einem anderen Handwerk','',{sc:'handwerk'}), O('Berufserfahrung ohne Ausbildung','',{sc:'erfahren'}), O('Quereinsteiger mit Geschick','',{sc:'quer'})])], {sc:'wau', hold:2300}),
+      P('Erfahrung', [frage('Wie viel Erfahrung hast du im Handwerk?', '', 'erfahrung', [O('Ich möchte neu einsteigen','',{sc:'w0'}), O('Bisher private Projekte','',{sc:'w1'}), O('Weniger als 2 Jahre','',{sc:'w2'}), O('2 bis 5 Jahre','',{sc:'w3', fit:'gut'}), O('Mehr als 5 Jahre','',{sc:'w4', fit:'gut'})])], {sc:'wja', hold:1300}),
+      P('Führerschein', [frage('Welchen Führerschein hast du?', '', 'fuehrerschein', [O('Klasse B','',{sc:'b'}), O('Klasse B und BE, mit Anhänger','',{sc:'be'}), O('Mache ich gerade','',{sc:'schule'}), O('Keinen','',{sc:'rad'})])], {sc:'wfa', hold:1700}),
+      P('Start-Termin', [frage('Wann könntest du starten?', '', 'start', [O('Ab sofort','',{sc:'k0'}), O('Innerhalb eines Monats','',{sc:'k1'}), O('In 2 bis 3 Monaten','',{sc:'k2'}), O('Später','',{sc:'k3'}), O('Ich bin flexibel','',{sc:'k4'})])], {sc:'wte', hold:1500}),
+      P('Kontakt', [B('heading',{text:'Das Team freut sich auf dich', align:'center', level:2, mb:8}), B('text',{text:'Wohin dürfen wir uns melden? Persönlich, innerhalb von 48 Stunden.', align:'center', mb:16}), B('input',{label:'', placeholder:'Dein Vor- und Nachname', key:'name'}), B('input',{label:'', placeholder:'Deine E-Mail-Adresse', inputType:'email', key:'email'}), B('input',{label:'Telefonnummer', placeholder:'Deine Telefonnummer', inputType:'tel', key:'telefon', required:false, fold:true, foldText:'Telefonnummer hinzufügen', foldHint:'optional'}), B('upload',{label:'Dein Lebenslauf', key:'lebenslauf', required:false, fold:true, foldText:'Lebenslauf hochladen', foldHint:'optional', upStyle:'compact'}), B('checkbox',{text:'Ich stimme der **Datenschutzerklärung** zu.', key:'einwilligung'}), B('button',{label:'Bewerbung absenden', action:'submit'})], {sc:'wko'}),
+      P('Danke', [B('heading',{text:'Danke, {{vorname|dir}}!', align:'center', level:2, mb:8}), B('text',{text:'Deine Bewerbung ist angekommen. Wir freuen uns, dich kennenzulernen.', align:'center', mb:20}), B('steps',{title:'So geht es weiter', items:['Bewerbung eingegangen | Gerade eben','Persönliche Rückmeldung | Innerhalb von 48 Stunden','Probearbeitstag | Lerne Team und Werkstatt kennen']})], {sc:'wen', hideProgress:true, allowBack:false})
+    ]};
+}
 /* Solar mit lebendiger Szene: Das Diorama reagiert auf jede Antwort (FP.scene im Player, Bilder in assets/scenes/solar) */
 function tSolarSzene(){
   var tel = function(l){ l.forEach(function(b){ if(b.props.key === 'telefon') b.props.required = true; }); return l; };
@@ -1455,6 +1472,7 @@ function tChatLeer(){
 var TEMPLATES = [
   {id:'solar-3d', make:tSolarSzene},
   {id:'terrasse-3d', make:tTerrasse3d},
+  {id:'werkstatt-3d', make:tWerkstatt3d},
   {id:'gehlen-tisch', make:tGehlen}, {id:'gehlen-feedback', make:tGehlenFeedback}, {id:'beauty-feedback', make:tBeautyFeedback},{id:'koelner-zoo', make:tZoo}, {id:'extrablatt', make:tExtrablatt}, {id:'gehlen-montagebericht', make:tGehlenMontage}, {id:'schwimmbad', make:tSchwimmbad}, {id:'terrasse', make:tTerrasse}, {id:'solar', make:tSolar}, {id:'immo', make:tImmo}, {id:'strategy', make:tStrategy},
   {id:'montage', make:tMontage}, {id:'recruiting', make:tRecruiting}, {id:'quiz', make:tQuiz}, {id:'feedback', make:tFeedback}, {id:'abnahme', make:tAbnahme},
   {id:'freebie', make:tFreebie}, {id:'taptell-sales', make:tTapTellSales}, {id:'glueckslos', make:tGlueckslos}, {id:'rubbelkarte', make:tRubbel}, {id:'stil-finder', make:tStilFinder}, {id:'blank', make:tBlank},
