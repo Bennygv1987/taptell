@@ -60,7 +60,7 @@ function clientLogo(c){
 function brandNeu(c){
   var src = clientLogo(c), ini = String(c.name || '?').trim().split(/\s+/).slice(0, 2).map(function(w){ return w[0]; }).join('').toUpperCase();
   if(LG_R[src] === 0) src = '';
-  return '<div class="brand cbr'+(src && LG_R[src] > 1.9 ? ' wide' : '')+'">'+(src ? '<span class="cbl"><img data-clg src="'+esc(src)+'" alt=""></span>' : '<span class="cbl in" aria-hidden="true">'+esc(ini)+'</span>')+'<b>'+esc(c.name)+'</b><small>mit TapTell</small></div>';
+  return '<div class="brand cbr'+(src && LG_R[src] > 1.9 ? ' wide' : '')+'">'+(src ? '<span class="cbl"><img data-clg src="'+esc(src)+'" alt=""></span>' : '<span class="cbl in" aria-hidden="true">'+esc(ini)+'</span>')+'<b>'+esc(c.name)+'</b></div>';
 }
 ['load', 'error'].forEach(function(ev){ document.addEventListener(ev, function(e){
   var g = e.target; if(!g || !g.hasAttribute || !g.hasAttribute('data-clg')) return;
