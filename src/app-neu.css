@@ -33,10 +33,16 @@
 .ttn[data-theme="dark"] .v3 .hseg>i,.ttn[data-theme="dark"] .v3 .seg button.on{background:var(--n200)}
 /* Kennzahlen: eine ruhige Zeile */
 .ttn .v3 .hks{display:flex;gap:0;margin:28px 0 36px}
-.ttn .v3 .hk,.ttn .v3 .hk.hi{flex:1 1 0;min-width:0;grid-template-columns:minmax(0,1fr);gap:4px;padding:0 24px;background:none;border:0;border-radius:0;overflow:visible}
+.ttn .v3 .hk,.ttn .v3 .hk.hi{flex:1 1 0;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;padding:0 24px;background:none;border:0;border-radius:0;overflow:visible}
 .ttn .v3 .hk:first-child{padding-left:0}
 .ttn .v3 .hk+.hk{border-left:1px solid var(--hline)}
-.ttn .v3 .hk .hic,.ttn .v3 .hk .spk,.ttn .v3 .hk .kpr{display:none}
+.ttn .v3 .hk .hic,.ttn .v3 .hk .kpr{display:none}
+/* Verlauf unter der Zahl, der Vergleich steht als Satz daneben */
+.ttn .v3 .hk .spk{display:block;position:static;grid-row:4;width:100%;max-width:180px;height:28px;margin-top:8px;filter:none}
+.ttn .v3 .hk .spk .l{stroke:var(--brand);stroke-width:1.75;stroke-dasharray:none;stroke-dashoffset:0;vector-effect:non-scaling-stroke}
+.ttn .v3 .hk .cx{line-height:1.4}
+.ttn .v3 .hk .cx b{display:inline}
+.ttn .v3 .hk .cx i{font-style:normal}
 .ttn .v3 .hk .lb,.ttn .v3 .hk.hi .lb{color:var(--mut)}
 .ttn .v3 .hk .v{font-size:calc(var(--fs-18) * 2);font-weight:600;letter-spacing:-.04em;line-height:1.15}
 .ttn .v3 .hk .tr{min-height:18px;justify-content:flex-start;gap:8px}
@@ -74,6 +80,56 @@
 .ttn .ctab .stb:focus-visible>svg.i,.ttn .ctab .stb[aria-expanded="true"]>svg.i{opacity:1}
 @media (hover:hover) and (pointer:fine){.ttn .ctab tr:hover .stb>svg.i{opacity:1}.ttn .ctab .stb:hover{background:var(--n100);border-color:transparent}}
 @media (hover:none){.ttn .ctab .stb>svg.i{opacity:.5}}
+/* TapTell: nur das Symbol, flach und einfarbig (src/logo-symbol.svg) */
+.ttsym{display:block;flex:none;width:auto;height:26px;color:var(--ink)}
+.ttn .side .brand.tts{display:flex;align-items:center;gap:10px;padding:6px 10px 18px}
+.ttn .side .brand.tts small{display:block;margin-left:-2px;color:var(--mut);font-weight:500}
+.ttn .mtop .ttsym{height:24px;margin:0 8px 0 2px}
+.ttn .lbrand .ttsym{height:34px;margin-right:4px}
+.asbar .btn{gap:.3em}
+/* Portal: Logo des Kunden */
+.brand.cbr{display:flex;align-items:center;gap:10px;min-width:0;min-height:40px}
+.cbr .cbl{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-md);overflow:hidden}
+.cbr .cbl img{display:block;width:100%;height:100%;margin:0;object-fit:contain;object-position:left center}
+:root:not([data-theme="dark"]) .cbr .cbl img{mix-blend-mode:multiply}
+.cbr .cbl.in{background:var(--a);color:var(--pt);font-size:var(--fs-12);font-weight:600}
+.cbr b{min-width:0;font-size:var(--fs-15);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.cbr.wide{flex-wrap:wrap}
+.cbr.wide .cbl{width:auto;max-width:150px;height:34px;border-radius:0}
+.cbr.wide .cbl img{width:auto;max-width:150px}
+.cbr.wide b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cbr small{display:none}
+.ttn[data-theme="dark"] .cbr .cbl:not(.in){background:#fff;border-radius:var(--r-md);padding:4px}
+.ttn .side .brand.cbr{position:relative;margin-bottom:22px;padding-bottom:14px}
+.ttn .side .cbr small{display:block;position:absolute;left:8px;bottom:-4px}
+.mtop .brand.cbr{flex:0 1 auto;padding:0}
+.mtop .cbr b{font-size:var(--fs-15);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Nur ein Funnel: Karte links, Verlauf und letzte Eingänge rechts */
+.ttn .solo{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px clamp(28px,4vw,64px);align-items:start}
+.ttn .solo>.grid{grid-template-columns:minmax(0,1fr)}
+.ttn .solo .fcard .thumb{height:340px}
+.spn{min-width:0}
+.sph{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:32px}
+.sph h2{margin:0;font-size:var(--fs-16);font-weight:600;letter-spacing:-.01em}
+.sph p{margin:0;color:var(--mut);font-size:var(--fs-13)}
+.sph .sp{flex:1}
+.sbars{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:18px}
+.sbars span{position:relative;flex:1 1 0;min-width:0;height:100%}
+.sbars i,.sbars u{position:absolute;left:0;right:0;bottom:0;min-height:2px;border-radius:var(--r-xs);background:var(--n200)}
+.sbars u{min-height:0;background:var(--brand)}.sbars u.on{min-height:4px}
+.sax{display:flex;justify-content:space-between;gap:10px;margin:8px 0 34px;color:var(--mut);font-size:var(--fs-12)}
+.sax .lg{display:flex;align-items:center;gap:6px}
+.sax .lg i{width:8px;height:8px;border-radius:50%;background:var(--n300)}.sax .lg i.l{margin-left:8px;background:var(--brand)}
+.sno{margin:14px 0 34px;color:var(--mut);font-size:var(--fs-14)}
+.srows{margin-top:8px}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) 130px 92px;align-items:center;gap:12px;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--line2);border-radius:0;background:none;color:var(--ink);font:400 var(--fs-13) var(--ui);text-align:left;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-fast) ease}
+.srow:active{transform:scale(.99)}
+.srow .swh{min-width:0}
+.srow b,.srow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow b{font-size:var(--fs-14);font-weight:600}.srow small{margin-top:1px;color:var(--mut);font-size:var(--fs-12)}
+.srow .sst{display:flex;align-items:center;gap:7px;font-weight:550;white-space:nowrap}
+.srow time{color:var(--mut);font-size:var(--fs-12);text-align:right;white-space:nowrap}
+@media (hover:hover) and (pointer:fine){.srow:hover{background:var(--hover)}}
 /* Schmales Menü */
 .ttn.ttn-mini .shell{grid-template-columns:60px minmax(0,1fr)}
 .ttn-mini .side{align-items:center}
@@ -114,7 +170,21 @@
   .ttn .ctab td.cval:has(.dim),.ttn .ctab td.csc:not(:has(.lsc)){visibility:hidden}
 }
 
+@media (max-width:1100px){.ttn .solo{grid-template-columns:minmax(0,1fr)}.ttn .solo .fcard .thumb{height:260px}}
 @media (max-width:640px){
+  .ttn .v3 .hk .cx i{display:none}
+  .ttn .v3 .hk .spk{max-width:none;height:24px}
+  .srow{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 0}
+  .srow time{grid-column:3;grid-row:1}.srow .sst{grid-column:2/-1;grid-row:2;margin-top:-4px}
+  .sph p{order:3;flex:0 0 100%}
+  .sbars{height:120px;gap:2px}
+  .ttn .portal .hk .tr,.ttn .fns .hk .tr{display:block;line-height:1.4}.ttn .portal .hk .tr b,.ttn .fns .hk .tr b{display:inline}
+  /* „Portal ansehen“: eine Zeile statt fünf */
+  .asbar{padding:8px 12px 8px 16px}
+  .asbar span:not([style]){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .asbar span[style]{display:none}
+  .asbar .asx{display:none}
+  .asbar .btn{flex:none}
   /* Knöpfe im Seitenkopf nebeneinander statt untereinander */
   .ttn .v3 .ph{flex-flow:row wrap;align-items:center;gap:8px}
   .ttn .v3 .ph>div:first-child{flex:1 0 100%;margin-bottom:6px}

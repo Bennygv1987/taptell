@@ -1,0 +1,22 @@
+/* Marktplatz im Design „Neu“: baut auf app-neu.css auf, gilt nur mit der Klasse ttn am <html> */
+.ttn .oc{gap:12px;padding:0 0 18px;border-radius:0;background:none;box-shadow:none}
+.ttn .och{margin:0 0 4px;border-radius:var(--r-xl)}
+.ttn .oct .new{background:var(--a);color:var(--pt)}
+.ttn .ocs{gap:32px 24px}
+.ttn .ocf{padding-top:12px}
+@media (hover:hover) and (pointer:fine){.ttn .oc:hover{box-shadow:none}.ttn .oc:hover h3 button{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}}
+.ttn .mtab .hst{background:none;padding-left:0}
+.ttn .layt{background:var(--n100)}
+.ttn .slide:before{background:var(--a)}
+.ttn .mbuy.done .mgo,:root.ttn[data-theme="dark"] .mbuy.done .mgo{background:var(--a);color:var(--pt)}
+.ttn .pcard,.ttn .npush.card,.ttn .rule.card{background:var(--n50);border-color:transparent;box-shadow:none}
+.ttn[data-theme="dark"] .pcard,.ttn[data-theme="dark"] .npush.card,.ttn[data-theme="dark"] .rule.card{background:var(--n100)}
+.ttn .pv{background:var(--hbg)}.ttn .pvh{max-width:none;padding:18px clamp(24px,2.6vw,48px) 0}.ttn .pvh small{font-size:var(--fs-15);font-weight:600;color:var(--ink)}
+@media (max-width:760px){.ttn .pvh{padding:14px 20px 0}}
+.ttn .rule .hic{display:none}
+.ttn .pvs .hic{background:none;width:auto;height:auto;color:var(--ink)}
+/* Handy: Kennzahlen zu zweit nebeneinander, sonst laufen lange Beträge ineinander */
+@media (max-width:640px){
+  .ttn .v3 .hks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+  .ttn .v3 .hk,.ttn .v3 .hk.hi,.ttn .v3 .hk+.hk{padding:0;border:0}
+}

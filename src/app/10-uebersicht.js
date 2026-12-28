@@ -118,6 +118,8 @@ function fKind(f){ var k0 = f && f.settings && f.settings.kind; if(k0 && HK[k0])
   return 'anfrage'; }
 /* Leads und Feedback laufen getrennt: eigene Ansicht, eigener Status, eigene Zahlen */
 function isFbF(f){ return fKind(f) === 'feedback'; }
+/* Wie die Eingänge eines Funnels oder einer Gruppe heißen: nur Bewerbungen, nur Feedback, sonst Anfragen */
+function inName(fs){ fs = [].concat(fs || []).filter(Boolean); return fs.length && fs.every(isFbF) ? 'Feedbacks' : fs.length && fs.every(isBwF) ? 'Bewerbungen' : 'Anfragen'; }
 function leadKind(l){ return fKind(getF(l.funnelId) || {name:l.funnelName}); }
 function isFb(l){ return leadKind(l) === 'feedback'; }
 function notFb(l){ return !isFb(l); }
@@ -140,6 +142,16 @@ function homePeriod(){ return {heute:1, w:7, m:30, q:90}[S.hp || 'm']; }
 function sumDaily(fs, key, from, to){ var t = 0; for(var ts = from; ts <= to; ts += 864e5){ var k = dayKey(ts); fs.forEach(function(f){ t += ((f.stats.daily || {})[k] || {})[key] || 0; }); } return t; }
 function trendTxt(cur, prev, unit){ if(!prev && !cur) return ''; if(!prev) return '<b>'+I('trendUp',13)+'neu</b>'; var d = (cur - prev) / prev * 100, up = d >= 0; if(Math.abs(d) < .05) return '<span class="x">unverändert '+unit+'</span>';
   return '<b class="'+(up?'':'dn')+'">'+I(up?'trendUp':'trendDown',13)+(Math.abs(d) >= 10 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1).replace('.', ','))+' %</b><span class="x">'+unit+'</span>'; }
+/* Design „Neu“: Vergleich als Satz („5 mehr als in den 30 Tagen davor“), pts = Prozentpunkte statt Anzahl */
+function cmpTxt(cur, prev, hp, pts){
+  if(!prev) return cur && !pts ? '<span class="cx">'+(hp === 'heute' ? 'gestern noch keine' : 'davor noch keine')+'</span>' : '';
+  var d = cur - prev, n = pts ? Math.abs(d).toFixed(1).replace('.', ',') : fmtNum(Math.round(Math.abs(d)));
+  var than = hp === 'heute' ? 'gestern<i> um diese Zeit</i>' : hp === 'w' ? '<i>in der </i>Vorwoche' : '<i>in den '+(hp === 'q' ? 90 : 30)+' Tagen </i>davor';
+  if(pts ? n === '0,0' : !Math.round(d)) return '<span class="cx">gleich wie '+than+'</span>';
+  return '<span class="cx"><b'+(d < 0 ? ' class="dn"' : '')+'>'+n+(pts ? ' Punkte' : '')+' '+(d > 0 ? 'mehr' : 'weniger')+'</b> als '+than+'</span>';
+}
+/* Verlauf passend zum gewählten Zeitraum: 7 Punkte je Tag, sonst 15 (2 bzw. 6 Tage je Punkt). get(von, bis) liefert die Summe */
+function perSer(days, from, get){ var n = days === 7 ? 7 : 15, st = days / n * 864e5, out = []; for(var i = 0; i < n; i++) out.push(get(from + i * st, from + (i + 1) * st)); return out; }
 function sparkPath(arr){ var mx = Math.max.apply(null, arr.concat([1])), mn = Math.min.apply(null, arr), w = 70, h = 22, pts = arr.map(function(v, i){ return [i * w / (arr.length - 1), h - 2 - (h - 4) * (v - mn) / ((mx - mn) || 1)]; });
   var d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1); for(var i = 1; i < pts.length; i++){ var a = pts[i - 1], b = pts[i], cx = (a[0] + b[0]) / 2; d += ' C' + cx.toFixed(1) + ' ' + a[1].toFixed(1) + ' ' + cx.toFixed(1) + ' ' + b[1].toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); } return d; }
 
@@ -168,7 +180,13 @@ function viewHome(){
   h += alertsHtml();
   /* Kennzahlen */
   var sv = series14(KF, 'v'), sl = series14(KF, 'l'), sc = sv.map(function(v, i){ return v ? sl[i] / v * 100 : 0; });
-  var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" pathLength="1" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
+  var neu = dsOn(), trend = function(cur, prev, pts){ return neu ? cmpTxt(cur, prev, hp, pts) : trendTxt(cur, prev, unit); };
+  if(neu){
+    sv = sl = sc = null;
+    if(!today){ sl = perSer(days, from, function(a, b){ return LL.filter(function(l){ return inP(l, a, b); }).length; }); sv = perSer(days, from, function(a, b){ return sumDaily(KF, 'v', a, b - 1); });
+      var sC = perSer(days, from, function(a, b){ return sumDaily(KF, 'l', a, b - 1); }); sc = sv.map(function(v, i){ return v ? sC[i] / v * 100 : 0; }); }
+  }
+  var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"><path class="l t-'+tone+'" pathLength="1" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
   var costCard = function(){
     var cs = costClients(); if(!costVisible(cs)) return '';
     var lt = from, sl0 = spendIn(cs, 'lead', lt, now), sj = spendIn(cs, 'job', lt, now);
@@ -180,10 +198,10 @@ function viewHome(){
     return card('cost', 'apri', 'euro', lb, v ? '0' : '–', v ? 'data-to="'+v.toFixed(2)+'" data-dec="2" data-suf=" €"' : '', sub, null);
   };
   h += '<section class="hks">'
-    + card('', 'brand', onlyFb ? 'msg' : 'inbox', onlyFb ? 'Neues Feedback' : both ? 'Neue Anfragen' : 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trendTxt(leadsP, leadsPP, unit), sl)
+    + card('', 'brand', onlyFb ? 'msg' : 'inbox', onlyFb ? 'Neues Feedback' : both ? 'Neue '+inName(KF.filter(function(x){ return !isFbF(x); })) : 'Neue Eingänge', '0', 'data-to="'+leadsP+'"', trend(leadsP, leadsPP), sl)
     + (both ? (function(){ var n = FL.filter(function(l){ return inP(l, from, now + 1); }), a = fbAvg(n); return card('', 'rose', 'msg', 'Neues Feedback', '0', 'data-to="'+n.length+'"', a ? starsHtml({v:a, max:5}, 'sm')+'<span class="x">Ø '+a.toFixed(1).replace('.', ',')+'</span>' : '<span class="x">'+(today ? 'heute bisher' : 'keine Bewertung')+'</span>', null); })() : '')
-    + (both ? '' : card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : longP ? '<span class="x">letzte 90 Tage</span>' : trendTxt(vP, vPP, unit), sv))
-    + card('', 'mint', 'percent', onlyFb ? 'Abschlussquote' : 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : longP ? '<span class="x">letzte 90 Tage</span>' : trendTxt(conv, convP, unit), sc)
+    + (both ? '' : card('', 'sky', 'eye', 'Aufrufe', '0', 'data-to="'+vP+'"', today ? '<span class="x">heute bisher</span>' : longP ? '<span class="x">letzte 90 Tage</span>' : trend(vP, vPP), sv))
+    + card('', 'mint', 'percent', onlyFb ? 'Abschlussquote' : 'Conversion', '0', 'data-to="'+conv.toFixed(1)+'" data-dec="1" data-suf=" %"', today ? '<span class="x">heute bisher</span>' : longP ? '<span class="x">letzte 90 Tage</span>' : trend(conv, convP, true), sc)
     + (onlyFb ? card('', 'apri', 'star', 'Ø Bewertung', '0', 'data-to="'+fbAvg(FL).toFixed(1)+'" data-dec="1"', starsHtml({v:fbAvg(FL), max:5}, 'sm')+'<span class="x">gesamt</span>', null)
       : costCard())
     + '</section>';
@@ -193,7 +211,7 @@ function viewHome(){
   var tab = S.htab || 'all';
   var stt = function(l){ var age = now - l.createdAt; if(l.status === 'neu' && age > 864e5 && (!isFb(l) || fbCrit(l))) return '<span class="hst warte">Wartet '+Math.floor(age / 36e5)+' Std.</span>'; var sid = isFb(l) ? fbSt(l) : l.status, s = stList(l).filter(function(x){ return x[0] === sid; })[0]; return '<span class="hst s-'+esc(sid)+'">'+esc(s ? s[1] : l.status)+'</span>'; };
   var sub = function(l){ if(!isFb(l)) return esc(leadInterest(l).join(' · ')); var f = (l.fields || []).filter(function(x){ return x.type !== 'signature' && x.type !== 'checkbox' && x.inputType !== 'email' && x.inputType !== 'tel' && x.type !== 'upload' && !/name/i.test(x.key || ''); }).slice(0, 2).map(function(x){ var r = rateOf(x); return r ? starsHtml(r, 'sm') : esc(x.value); }).join(' · '); return f; };
-  h += '<section class="hrow'+(hasDue ? '' : ' one')+'"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : 'contacts">Alle Anfragen')+'</button></div>'
+  h += '<section class="hrow'+(hasDue ? '' : ' one')+'"><div class="card hin hrv"><div class="hch"><h2>Neue Eingänge</h2><span class="sp"></span><button class="btn sm" data-a="nav" data-v="'+(onlyFb || S.htab === 'feedback' ? 'feedback">Alles Feedback' : S.htab === 'bewerbung' || KF.length && KF.every(isBwF) ? 'bewerber">Alle Bewerbungen' : 'contacts">Alle Anfragen')+'</button></div>'
     + '<div class="htabs" role="tablist"><span class="ul"></span>'+[['all','Alle']].concat(Object.keys(HK).map(function(k){ return [k, HK[k]]; })).filter(function(t){ return t[0] === 'all' || cnt[t[0]]; }).map(function(t){ return '<button role="tab" class="'+(tab===t[0]?'on':'')+'" data-a="homeT" data-v="'+t[0]+'">'+t[1]+'<span>'+cnt[t[0]]+'</span></button>'; }).join('')+'</div>';
   var shown = rows.filter(function(l){ return tab === 'all' || fKind(getF(l.funnelId)) === tab; }).slice(0, 8);
   if(!shown.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>Noch keine Eingänge</b><span>Sobald jemand einen Funnel ausfüllt, erscheint er hier.</span></div>';

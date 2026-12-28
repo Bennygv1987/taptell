@@ -128,7 +128,7 @@ function smartHtml(f){
   var tile = function(l, v, s){ return '<div class="sa-k"><span>'+l+'</span><b>'+v+'</b><em>'+s+'</em></div>'; };
   h += '<div class="sa-ks">'+tile('Besuche', fmtNum(m.base), rgOf().n > 1 ? rgOf().n+' Tage' : 'an diesem Tag')
     + tile('Gestartet', saPct(m.starts, m.base), fmtNum(m.starts)+' Besucher')
-    + tile('Anfragen', fmtNum(m.leads), saPct(m.leads, m.base, 1)+' Abschlussquote')
+    + tile(inName(f), fmtNum(m.leads), saPct(m.leads, m.base, 1)+' Abschlussquote')
     + tile('Größter Verlust', m.worst ? esc(saTxt(m.worst.name)) : '–', m.worst ? fmtNum(m.worst.e)+' Besucher springen ab' : 'kein Ausreißer')+'</div>';
   /* Verlauf */
   var sel = m.steps.filter(function(s){ return s.p.id === S.apg; })[0] || m.worst || m.steps[0];

@@ -42,7 +42,7 @@ var ACT = {
   newClient:function(){ newClient(); },
   openClient:function(el){ clientModal(el.getAttribute('data-id')); },
   portalPreview:function(el, e){ if(e.target.closest('[data-a]') !== el) return; openPreview(getF(el.getAttribute('data-id'))); },
-  portalLeads:function(el){ if(isFbF(getF(el.getAttribute('data-id')))){ S.fb = fbNew(); S.fb.funnel = el.getAttribute('data-id'); return go('feedback'); } S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:'all'}; go('contacts'); },
+  portalLeads:function(el){ if(isFbF(getF(el.getAttribute('data-id')))){ S.fb = fbNew(); S.fb.funnel = el.getAttribute('data-id'); return go('feedback'); } if(isBwF(getF(el.getAttribute('data-id')))) return go('bewerber'); S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:'all'}; go('contacts'); },
   portalStats:function(el){ S.afid = el.getAttribute('data-id'); go('analytics'); },
   portalQR:function(el){ var f = getF(el.getAttribute('data-id')); modal({title:'QR-Code', sub:f.name, body:'<div class="qrwrap"><div id="qrbox" class="qrbox"></div><div style="flex:1"><p class="hint" style="margin-top:0">Scannen öffnet den Funnel direkt. Für Flyer, Rechnungen oder Aufsteller.</p><div id="qrdl"></div></div></div>', onOpen:function(){ drawQR(publicUrl(f)); }}); },
   portalLink:function(el){ copyText(publicUrl(getF(el.getAttribute('data-id'))), 'Link kopiert'); },

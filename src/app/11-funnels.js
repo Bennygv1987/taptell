@@ -38,19 +38,37 @@ function viewFunnels(){
   var week = LL.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
   var live = SF.filter(function(f){ return f.status === 'live'; }).length;
   var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div>'+(isAdmin() && trashOk() ? '<button class="btn ic trash-btn" data-a="trash" title="Papierkorb" aria-label="Papierkorb'+((db.trash || []).length ? ', '+(db.trash || []).length+' Funnel' : '')+'">'+I('trash',15)+((db.trash || []).length ? '<span class="cnt">'+(db.trash || []).length+'</span>' : '')+'</button>' : '')+'<button class="btn ic rfb" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
-  h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), 'gesamt', 'eye', series14(SF, 'v')), kpi(hasL || !SF.length ? 'Anfragen' : 'Feedbacks', fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen'+(hasL && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox', series14(CF, 'l')), kpi('Ø Conversion', (cv ? (comp/cv*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(CF, 'v'), l = series14(CF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
+  h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), dsOn() ? viewsTxt(SF) : 'gesamt', 'eye', series14(SF, 'v')), kpi(inName(CF), fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen'+(hasL && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox', series14(CF, 'l')), kpi('Ø Conversion', (cv ? (comp/cv*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(CF, 'v'), l = series14(CF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
   h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label>'+'</div>';
-  h += '<div class="grid">';
+  var solo = dsOn() && scopeId() && SF.length === 1 && fs.length === 1;
+  if(solo) h = h.replace('<div class="toolbar">', '<div class="toolbar" hidden>');
+  h += solo ? '<div class="solo"><div class="grid">' : '<div class="grid">';
   fs.forEach(function(f){
     var lc = leadsOf(f.id).length;
     h += '<div class="fcard" data-a="edit" data-id="'+f.id+'"><div class="menu"><button class="btn sm ic" data-a="fmenu" data-id="'+f.id+'" aria-label="'+esc(overviewMenuLabel(f))+'">'+I('more')+'</button></div><div class="thumb"'+(OVERVIEW_COLORS[f.overviewColor] ? ' data-mark="'+esc(f.overviewColor)+'"' : '')+'>'+mini(f)+'</div>'
       + '<div class="meta"><div class="nm"><span>'+esc(f.name)+'</span><span class="pill '+(f.status==='live'?'live':'draft')+'" style="flex:none">'+(f.status==='live'?'Live':'Entwurf')+'</span></div>'
       + '<div class="who">'+(f.clientId && clientById(f.clientId) ? I('folder',12)+'<span>'+esc(clientById(f.clientId).name)+'</span>'+(f.shared?'<span class="sh" title="Für den Kunden freigeschaltet">'+I('eye',12)+'</span>':'') : '<span>Intern</span>')+'<span class="dt">· '+fmtRel(f.updatedAt)+'</span>'+(f.pages.some(function(p){ return p.ab && p.ab.on; }) ? '<span class="pe ab on">'+I('split',11)+'A/B-Test</span>' : '')+'</div>'
-      + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>'+(isFbF(f) ? 'Feedbacks' : 'Anfragen')+'</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div></div></div>';
+      + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>'+inName(f)+'</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div></div></div>';
   });
+  if(solo) return h + '</div>' + soloHtml(fs[0]) + '</div></div>';
   h += '<button class="newcard" data-a="newFunnel"><div class="pl">'+I('plus',20)+'</div><b style="color:var(--ink)">Neuer Funnel</b><span style="font-size:var(--fs-13)">Vorlage, KI oder leer</span></button></div>';
   if(!fs.length && S.q) h += '<div class="empty" style="margin-top:16px">Keine Funnels gefunden.</div>';
   return h + '</div>';
+}
+function viewsTxt(fs){ var n = sumDaily(fs, 'v', Date.now() - 6 * 864e5, Date.now()); return n ? '<b>+'+fmtNum(n)+'</b> in den letzten 7 Tagen' : 'gesamt'; }
+/* Design „Neu“, nur ein Funnel: neben der Karte Verlauf der letzten 30 Tage und die letzten Eingänge statt leerer Fläche */
+function soloHtml(f){
+  var N = inName(f), D = f.stats.daily || {}, days = [], tv = 0, tl = 0, mx = 1, all = leadsOf(f.id), by = {}, ls = all.slice().sort(function(a, b){ return b.createdAt - a.createdAt; }).slice(0, 5);
+  all.forEach(function(l){ var k = dayKey(l.createdAt); by[k] = (by[k] || 0) + 1; }); /* Eingänge aus der Liste, damit Zahl und Liste zusammenpassen */
+  for(var i = 29; i >= 0; i--){ var ts = Date.now() - i * 864e5, k = dayKey(ts), v = +(D[k] || {}).v || 0, l = by[k] || 0; tv += v; tl += l; mx = Math.max(mx, v, l); days.push({ts:ts, v:v, l:l}); }
+  var dt = function(ts){ return new Date(ts).toLocaleDateString('de-DE', {day:'numeric', month:'short'}); }, sum = fmtNum(tv)+(tv === 1 ? ' Aufruf' : ' Aufrufe')+', '+fmtNum(tl)+' '+N;
+  var h = '<section class="spn hrv"><div class="sph"><h2>Letzte 30 Tage</h2><p>'+sum+'</p><span class="sp"></span><button class="btn sm" data-a="portalStats" data-id="'+f.id+'">Analytics</button></div>'
+    + (tv || tl ? '<div class="sbars" role="img" aria-label="'+esc(sum)+' in den letzten 30 Tagen">'+days.map(function(d){ return '<span title="'+esc(dt(d.ts)+': '+d.v+(d.v === 1 ? ' Aufruf' : ' Aufrufe')+', '+d.l+' '+N)+'"><i style="height:'+(Math.max(d.v, d.l) / mx * 100).toFixed(1)+'%"></i><u style="height:'+(d.l / mx * 100).toFixed(1)+'%"'+(d.l ? ' class="on"' : '')+'></u></span>'; }).join('')+'</div>'
+      + '<div class="sax"><span>'+dt(days[0].ts)+'</span><span class="lg"><i></i>Aufrufe<i class="l"></i>'+N+'</span><span>Heute</span></div>' : '<p class="sno">In den letzten 30 Tagen war noch niemand auf dem Funnel.</p>')
+    + '<div class="sph"><h2>'+(isFbF(f) ? 'Neuestes Feedback' : 'Letzte '+N)+'</h2><span class="sp"></span>'+(ls.length ? '<button class="btn sm" data-a="portalLeads" data-id="'+f.id+'">Alle ansehen</button>' : '')+'</div>';
+  if(!ls.length) return h + '<p class="sno">Sobald jemand den Funnel ausfüllt, steht es hier.</p></section>';
+  return h + '<div class="srows">'+ls.map(function(l){ var sid = isFb(l) ? fbSt(l) : l.status || 'neu', s = stList(l).filter(function(x){ return x[0] === sid; })[0], sb = isFb(l) ? (fbStars(l) ? 'Bewertung '+fbStars(l)+' von 5' : '') : leadInterest(l).join(' · ');
+    return '<button class="srow" data-a="lead" data-id="'+l.id+'">'+leadAv(l)+'<span class="swh"><b>'+leadNameH(l)+'</b><small>'+esc(sb || leadSub(l))+'</small></span><span class="sst">'+stIcon(sid === 'erledigt' ? 'gewonnen' : sid)+esc(s ? s[1] : sid)+'</span><time>'+fmtRel(l.createdAt)+'</time></button>'; }).join('')+'</div></section>';
 }
 /* Kennzahl als Karte im Stil der Übersicht: Icon-Kachel, Label, Wert, Hinweis, optional Mini-Kurve (Zahlenreihe) oder Anteil (Zahl 0–100).
    Reine Zahlen („682“, „6,5 %“, „5.529 €“) zählen beim ersten Öffnen der Seite hoch (pageMount). Die erste Karte einer Reihe ist hervorgehoben. */
@@ -59,7 +77,7 @@ function kpi(l, v, d, ic, series){
   var tone = KPI_TONE[ic] || 'brand', m = String(v).match(/^(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))?( %| €)?$/), attrs = '';
   if(m){ var num = +(m[1].replace(/\./g, '') + (m[2] ? '.' + m[2] : '')); attrs = ' data-to="'+num+'"'+(m[2] ? ' data-dec="'+m[2].length+'"' : '')+(m[3] ? ' data-suf="'+m[3]+'"' : ''); }
   var vis = typeof series === 'number' ? '<span class="kpr" role="img" aria-label="'+Math.round(series)+' %"><i style="transform:scaleX('+(Math.max(0, Math.min(100, series)) / 100).toFixed(3)+')"></i></span>'
-    : (series && series.length > 1 ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(series)+'"/></svg>' : '');
+    : (series && series.length > 1 ? '<svg class="spk" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(series)+'"/></svg>' : '');
   return '<div class="card hk hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+l+'</span><span class="v"'+attrs+'>'+v+'</span><span class="tr">'+d+'</span>'+vis+'</div>';
 }
 function kpiRow(cards){ var n = cards.length; if(n) cards[0] = cards[0].replace('card hk ', 'card hk hi '); return '<section class="hks'+(n === 5 ? ' c5' : n === 3 ? ' c3' : '')+'">' + cards.join('') + '</section>'; }

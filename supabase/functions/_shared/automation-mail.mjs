@@ -115,11 +115,13 @@ export function mailDesign(config, funnel, card) {
   const style = ['kontur', 'weich'].includes(d.style) ? d.style : 'voll';
   const radius = MAIL_SHAPES[d.shape] ?? (card ? 16 : 8);
   const tone = lu > .45 ? darken(main, .55) : main;
-  const bg = HEX.test(d.bg || '') ? d.bg : card ? '#f5f5f7' : '#f5f6f8';
+  const bg = HEX.test(d.bg || '') ? d.bg.toLowerCase() : card ? '#ffffff' : '#f5f6f8';
   // Hauptbutton je Stil: [Hintergrund, Text, Rahmen]
   const solid = style === 'kontur' ? ['#ffffff', tone, main] : style === 'weich' ? [mix(main, .14), tone, mix(main, .14)] : [main, ink, main];
   return {main, ink, tone, style, radius, bg, solid, light: solid[1] === '#ffffff'};
 }
+// Weißer Grund (Standard): Inhalt ohne Kasten, Abschnitte nur mit feinen Linien wie im Dashboard. Eigene Hintergrundfarbe: weiße Karte darauf.
+export const mailPanel = (bg) => (bg === '#ffffff' ? 'background:#ffffff;border-top:1px solid #ececef;padding:22px 6px 10px' : 'background:#ffffff;border-radius:20px;padding:22px 20px 18px');
 const mailButton = (href, label, dz, solid) => { const [b, c, r] = solid ? dz.solid : ['#ffffff', '#12141a', '#d5d8de']; return `<a href="${esc(href)}" style="display:inline-block;background:${b};color:${c};border:1.5px solid ${r};text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:${Math.min(dz.radius, 24)}px;margin:0 6px 8px 0">${esc(label)}</a>`; };
 function assetUrl(src, origin) {
   if (!src) return '';
@@ -166,12 +168,12 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
   const font = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
   const acts = [phone && ['Anrufen', `tel:${phone}`, 'tel'], phone && ['WhatsApp', `https://wa.me/${wa}`, 'wa'], email && ['E-Mail', `mailto:${email}`, 'mail']].filter(Boolean);
   const gap = '<td style="width:8px;font-size:0;line-height:0">&nbsp;</td>';
-  const soft = (label, href, ic) => `<td align="center" bgcolor="#f5f5f8" style="background:#f5f5f8;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`;
+  const soft = (label, href, ic) => `<td align="center" bgcolor="#f4f4f5" style="background:#f4f4f5;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`;
   // Ein Button als Zelle: kräftig im gewählten Stil, sonst hellgrau
-  const cell = (label, href, solid, read) => { const [b, c, r] = solid ? dz.solid : ['#f5f5f8', '#16161a', '#f5f5f8']; return `<td align="center" bgcolor="${b}" style="background:${b};border:1.5px solid ${r};border-radius:${dz.radius}px"><a href="${esc(href)}" style="display:block;padding:15px 10px;font-size:15px;line-height:20px;font-weight:600;color:${c};text-decoration:none">${read ? icon(solid && dz.light ? 'ok-hell' : 'ok-dunkel', 20) + '&nbsp; ' : ''}${esc(label)}</a></td>`; };
+  const cell = (label, href, solid, read) => { const [b, c, r] = solid ? dz.solid : ['#f4f4f5', '#16161a', '#f4f4f5']; return `<td align="center" bgcolor="${b}" style="background:${b};border:1.5px solid ${r};border-radius:${dz.radius}px"><a href="${esc(href)}" style="display:block;padding:15px 10px;font-size:15px;line-height:20px;font-weight:600;color:${c};text-decoration:none">${read ? icon(solid && dz.light ? 'ok-hell' : 'ok-dunkel', 20) + '&nbsp; ' : ''}${esc(label)}</a></td>`; };
   const row = (list, first) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;table-layout:fixed"><tr>${list.map((x, i) => cell(x[1], x[0], first && !i, x[0] === vars.gelesen_link)).join(gap)}</tr></table>`;
-  const h2 = (t) => `<div style="padding:26px 0 8px;font-size:12.5px;line-height:18px;color:#65656e">${t}</div>`;
-  const line = (i) => (i ? 'border-top:1px solid #ececf0;' : '');
+  const h2 = (t) => `<div style="margin-top:22px;border-top:1px solid #ececef;padding:18px 0 10px;font-size:14px;line-height:20px;font-weight:600;color:#16161a">${t}</div>`;
+  const line = (i) => (i ? 'border-top:1px solid #ececef;' : '');
   // „Lead öffnen“ und „Als gelesen markieren“ nebeneinander, der erste ist der kräftige; das Dashboard darunter
   const dash = renderText(config.buttonText ?? 'Im Dashboard öffnen', {...vars, betreff:subject});
   const pair = leadLinks(config, vars, art), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
@@ -198,7 +200,7 @@ export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, 
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${font}">
 <tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td><td align="right" style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
 ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
-<tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:22px 20px 18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 36px -18px rgba(20,20,30,.2)">
+<tr><td bgcolor="#ffffff" style="${mailPanel(dz.bg)}">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px">${face ? `<img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540">` : `<div style="width:46px;height:46px;border-radius:23px;background:${AV_INI[no % 8][0]};color:${AV_INI[no % 8][1]};text-align:center;font-size:16px;line-height:46px;font-weight:650;letter-spacing:.2px">${esc(initials)}</div>`}</td>
 <td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a;word-break:break-word">${name === email ? `<a href="mailto:${esc(email)}" style="color:#16161a;text-decoration:none">${esc(name)}</a>` : esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
 ${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
@@ -207,14 +209,15 @@ ${pair.length ? row(pair, true) : ''}${dashLink.length ? row(dashLink, !pair.len
 ${team ? h2('Wer kümmert sich?') + `<div style="font-size:0;line-height:0">${team}</div>` : ''}
 ${pills ? h2('Status ändern') + `<div style="font-size:0;line-height:0">${pills}</div>` : ''}
 ${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}
-${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececf0;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}
+${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececef;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececef;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}
 </td></tr>
 ${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;line-height:18px;color:#65656e">${esc(footer)}</td></tr>` : ''}
 </table></td></tr></table></body></html>`;
 }
 
 export function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, origin, subject, feedback = false, art = feedback ? 'feedback' : 'anfrage'}) {
-  const dz = mailDesign(config, funnel, false), p = dz.main;
+  const dz = mailDesign(config, funnel, false), p = dz.main, calm = kind === 'notify' && !HEX.test(config.design?.bg || ''); // Mail an den Betrieb: weißer Grund, kein Kasten
+  if (calm) dz.bg = '#ffffff';
   const logo = assetUrl(funnel.theme?.logoImg, origin);
   const images = new Map();
   for (const page of funnel.pages || []) for (const block of page.blocks || []) {
@@ -250,8 +253,8 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
   const button = renderText(config.buttonText ?? 'Im Dashboard öffnen', layoutVars);
   return `<!doctype html><html><body style="margin:0;background:${dz.bg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${dz.bg};padding:32px 12px"><tr><td align="center">
-  <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e6e8ec">
-    <tr><td style="height:4px;background:${esc(p)}"></td></tr>
+  <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;${calm ? '' : 'border-radius:12px;overflow:hidden;border:1px solid #e6e8ec'}">
+    ${calm ? '' : `<tr><td style="height:4px;background:${esc(p)}"></td></tr>`}
     <tr><td style="padding:28px 32px 8px">${logo && config.showLogo !== false ? `<img src="${esc(logo)}" height="36" alt="" style="display:block;margin-bottom:20px">` : ''}
       ${heading ? `<h1 style="margin:0 0 8px;font-size:20px;line-height:1.3;color:#12141a">${esc(heading)}</h1>` : ''}
       <div style="font-size:15px;line-height:1.6;color:#3d424d">${introHtml}</div></td></tr>
@@ -307,9 +310,9 @@ export function followMail({config, items, client = '', origin, adminCopy = fals
     const ending = x.last ? `<div style="padding-top:8px;font-size:13px;line-height:20px;color:#65656e">Das ist die letzte Erinnerung zu dieser ${x.art === 'bewerbung' ? 'Bewerbung' : 'Anfrage'}.${now !== 'neu' && S.reasons.includes('Keine Antwort') ? ` Nichts mehr gehört? <a href="${esc(link + '.v')}" style="color:#16161a;font-weight:500;text-decoration:underline">Als „Keine Antwort“ abschließen</a>` : ''}</div>` : '';
     const since = x.days > 1 ? `seit ${x.days} Tagen` : x.days === 1 ? 'seit gestern' : 'seit heute', total = +l.total ? money(+l.total, x.funnel?.settings?.currency) : '';
     const [b, col, br] = dz.solid;
-    return `<tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:22px 20px 18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 36px -18px rgba(20,20,30,.2)">
+    return `<tr><td bgcolor="#ffffff" style="${mailPanel(dz.bg)}">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td><div style="font-size:18px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a;word-break:break-word">${esc(who(x))}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(x.funnel?.name || '')}</div></td>${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap;vertical-align:top">${esc(total)}</td>` : ''}</tr></table>
-${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px;table-layout:fixed"><tr>${acts.map(([label, href, ic]) => `<td align="center" bgcolor="#f5f5f8" style="background:#f5f5f8;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`).join(gap)}</tr></table>` : ''}
+${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px;table-layout:fixed"><tr>${acts.map(([label, href, ic]) => `<td align="center" bgcolor="#f4f4f5" style="background:#f4f4f5;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`).join(gap)}</tr></table>` : ''}
 <div style="padding:18px 0 8px;font-size:12.5px;line-height:18px;color:#65656e">Aktuell „${esc(cur)}“, ${now !== 'neu' && !l.stage_at ? 'eingegangen ' + since.replace('seit gestern', 'gestern').replace('seit heute', 'heute').replace('seit', 'vor') : since}. Was ist der Stand?</div>
 <div style="font-size:0;line-height:0">${S.status.map(pill).join('')}</div>
 ${ending}${more.length ? `<div style="padding-top:10px;font-size:13px;line-height:26px">${more.map(([label, end]) => `<a href="${esc(link + end)}" style="color:#16161a;font-weight:500;text-decoration:underline;white-space:nowrap">${esc(label)}</a>`).join('<span style="color:#d4d4d8">&nbsp; · &nbsp;</span>')}</div>` : ''}

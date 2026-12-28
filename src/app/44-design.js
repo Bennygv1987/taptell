@@ -1,13 +1,13 @@
 /* ---------- Design „Klassisch“ und „Neu“ ----------
    app_settings.design = {me, mini}: me = neues Design für den Admin und alle Kunden (Standard an), mini = schmales Menü, nur beim Admin.
    „Neu“ ist nur eine Schicht aus src/app-neu.css, eingeschaltet über die Klasse ttn am <html>. Ohne Klasse bleibt alles klassisch.
-   Der Browser merkt sich den Stand (tt-neu), damit beim Laden nichts umspringt. */
+   Der Browser merkt sich den Stand (tt-neu), damit beim Laden nichts umspringt: '1' Neu, '2' Neu mit schmalem Menü, '0' Klassisch. Der Marktplatz (src/markt/) richtet sich danach. */
 function dsCfg(){ return db.design || {}; }
 function dsOn(){ return dsCfg().me !== false; }
 function dsApply(){
   var on = dsOn(), mini = on && fxSelf() && !!dsCfg().mini, r = document.documentElement;
   r.classList.toggle('ttn', on); r.classList.toggle('ttn-mini', mini);
-  try{ if(on) localStorage.setItem('tt-neu', mini ? '2' : '1'); else localStorage.removeItem('tt-neu'); }catch(e){}
+  try{ if(on) localStorage.setItem('tt-neu', mini ? '2' : '1'); else localStorage.setItem('tt-neu', '0'); }catch(e){}
 }
 function dsSet(k, v){ db.design = Object.assign({}, db.design || {}); db.design[k] = v; save(true); render(); }
 function designCard(){
@@ -48,3 +48,22 @@ document.addEventListener('click', function(e){
   var ed = e.target.closest && e.target.closest('.ed[data-sh]:not([data-sh=""])'); if(!ed) return;
   if(e.target.closest('.canvas') || e.target.closest('.lp [data-a="addLib"], .lp [data-a="page"]') && !e.target.closest('.ibtn')) setTimeout(function(){ edSheet(''); }, 0);
 });
+
+/* Portal im Design „Neu“: Logo des Kunden (Kundenfenster), sonst das aus seinem Funnel, sonst seine Initialen.
+   Breite Logos enthalten den Namen meist schon, dann steht er nur noch für Vorlese-Programme da. */
+var LG_R = {};
+function clientLogo(c){
+  if(c.logo) return c.logo;
+  var fs = db.funnels.filter(function(f){ return f.clientId === c.id && (f.theme || {}).logoImg; }), f = fs.filter(function(x){ return x.status === 'live'; })[0] || fs[0];
+  return f ? f.theme.logoImg : '';
+}
+function brandNeu(c){
+  var src = clientLogo(c), ini = String(c.name || '?').trim().split(/\s+/).slice(0, 2).map(function(w){ return w[0]; }).join('').toUpperCase();
+  if(LG_R[src] === 0) src = '';
+  return '<div class="brand cbr'+(src && LG_R[src] > 1.9 ? ' wide' : '')+'">'+(src ? '<span class="cbl"><img data-clg src="'+esc(src)+'" alt=""></span>' : '<span class="cbl in" aria-hidden="true">'+esc(ini)+'</span>')+'<b>'+esc(c.name)+'</b><small>mit TapTell</small></div>';
+}
+['load', 'error'].forEach(function(ev){ document.addEventListener(ev, function(e){
+  var g = e.target; if(!g || !g.hasAttribute || !g.hasAttribute('data-clg')) return;
+  var src = g.getAttribute('src'), old = LG_R[src], r = LG_R[src] = ev === 'load' && g.naturalHeight ? g.naturalWidth / g.naturalHeight : 0, b = g.closest('.cbr');
+  if(!r){ if(old !== 0 && S.user && S.view !== 'editor') render(); } else if(b) b.classList.toggle('wide', r > 1.9);
+}, true); });

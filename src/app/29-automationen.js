@@ -168,7 +168,7 @@ function autoModal(f, tab){
   }
   /* Design der Mail wie im Funnel-Builder: Button-Farbe, Stil, Form, Hintergrund (TTMail.mailDesign) */
   function designControls(kind){
-    var c = a[kind], d = c.design || {}, card = kind === 'notify' && c.format === 'card', dz = TTMail.mailDesign(c, f, card);
+    var c = a[kind], d = c.design || {}, card = kind === 'notify' && c.format === 'card', dz = TTMail.mailDesign(c, f, card); if(kind === 'notify' && !d.bg) dz.bg = '#ffffff';
     var seg = function(k, opts, cur){ return '<div class="segf">' + opts.map(function(o){ return '<button type="button" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="'+o[0]+'" class="'+(cur === o[0] ? 'on' : '')+'">'+o[1]+'</button>'; }).join('') + '</div>'; };
     var col = function(k, val, label, def){ return '<div class="mdzc"><input type="color" aria-label="'+label+'" data-au="'+kind+'.design.'+k+'" value="'+esc(val)+'">'
       + (d[k] ? '<button type="button" class="btn ghost sm" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="">'+def+'</button>' : '<span class="hint" style="margin:0">'+def+'</span>') + '</div>'; };

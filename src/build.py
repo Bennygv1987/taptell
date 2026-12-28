@@ -4,6 +4,7 @@ r = lambda n: (d/n).read_text()
 logo = 'data:image/png;base64,' + base64.b64encode((d/'logo-t.png').read_bytes()).decode()
 mark = 'data:image/jpeg;base64,' + base64.b64encode((d/'logo-mark.jpg').read_bytes()).decode()
 touch = 'data:image/jpeg;base64,' + base64.b64encode((d/'logo-touch.jpg').read_bytes()).decode()
+sym = (d/'logo-symbol.svg').read_text().strip()
 logow = 'data:image/png;base64,' + base64.b64encode((d/'logo-w.png').read_bytes()).decode()
 import re as _re
 import json as _json_mod
@@ -12,7 +13,7 @@ APP = '(function(){\n"use strict";\n' + ''.join(p.read_text() for p in sorted((d
 # supabase-js fest gepinnt – dieselben Werte wie in app.js (SUPABASE_JS / SUPABASE_JS_SRI)
 _m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", APP)
 SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
-app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark)
+app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark).replace('%%TT_SYM%%', sym)
 mail_module = (d.parent/'supabase/functions/_shared/automation-mail.mjs').read_text()
 mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();'
 job_module = (d.parent/'api/_job.js').read_text()
@@ -27,7 +28,7 @@ def page(config_tag):
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TapTell – Mobile Funnels</title>
 <meta name="theme-color" id="tcol" content="#fafafa">
-<script>try{{var t=localStorage.getItem('tt-theme')==='dark'?'dark':'light',d=document.documentElement,a=localStorage.getItem('tt-accent');d.setAttribute('data-theme',t);var n=localStorage.getItem('tt-neu');if(n){{d.classList.add('ttn');if(n==='2')d.classList.add('ttn-mini')}}if(t==='dark')document.getElementById('tcol').content='#09090b';if(/^#[0-9a-f]{{6}}$/i.test(a||'')){{d.setAttribute('data-accent','');d.style.setProperty('--bc',a)}}}}catch(e){{}}</script>
+<script>try{{var t=localStorage.getItem('tt-theme')==='dark'?'dark':'light',d=document.documentElement,a=localStorage.getItem('tt-accent');d.setAttribute('data-theme',t);var n=localStorage.getItem('tt-neu');if(n!=='0'){{d.classList.add('ttn');if(n==='2')d.classList.add('ttn-mini')}}if(t==='dark')document.getElementById('tcol').content='#09090b';if(/^#[0-9a-f]{{6}}$/i.test(a||'')){{d.setAttribute('data-accent','');d.style.setProperty('--bc',a)}}}}catch(e){{}}</script>
 <link rel="icon" href="{mark}">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -155,7 +156,7 @@ assert _ic in _mjs and 'function boringAvatar' in _av
 def _leads(demo):
     font = 'https://fonts.googleapis.com/css2?' if demo else '/gf/css2?'
     head = '' if demo else f'<script>window.FS_CONFIG={FCFG};</script>\n<link rel="preconnect" href="{_cu}" crossorigin>\n<script src="{SUPABASE_JS}" integrity="{SUPABASE_JS_SRI}" crossorigin="anonymous" defer></script>\n'
-    js = 'const MARK=' + _json.dumps(mark) + ', LOGO=' + _json.dumps(logo) + ', LOGOW=' + _json.dumps(logow) + ';\n' + _mjs
+    js = 'const MARK=' + _json.dumps(mark) + ', LOGO=' + _json.dumps(logo) + ', LOGOW=' + _json.dumps(logow) + ', SYM=' + _json.dumps(sym) + ';\n' + _mjs
     run = f"<script>{(d/'markt/demo.js').read_text()}</script>\n<script>(() => {{\n{js}}})();</script>" if demo else f'<script type="module">\n{js}</script>'
     return f"""<!DOCTYPE html>
 <html lang="de">
@@ -164,18 +165,18 @@ def _leads(demo):
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>TapTell Leads</title>
-<script>try{{document.documentElement.setAttribute('data-theme',localStorage.getItem('tt-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}}catch(e){{}}</script>
+<script>try{{document.documentElement.setAttribute('data-theme',localStorage.getItem('tt-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));if(localStorage.getItem('tt-neu')!=='0')document.documentElement.classList.add('ttn')}}catch(e){{document.documentElement.classList.add('ttn')}}</script>
 <link rel="icon" href="{mark}">
 <link rel="manifest" href="/leads.webmanifest">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Leads">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b">
 <link rel="stylesheet" href="{font}family=Geist:wght@400;500;600;700&display=swap">
 {head}<style>
-{r('app.css')}{(d/'markt/markt.css').read_text()}</style>
+{r('app.css')}{(d/'markt/markt.css').read_text()}{r('app-neu.css')}{(d/'markt/markt-neu.css').read_text()}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -197,8 +198,9 @@ _sti = (d/'app/12-leadscore.js').read_text(); _sti = _sti[_sti.index('function s
 <meta name="referrer" content="no-referrer">
 <title>Anfrage</title>
 <link rel="icon" href="{mark}">
-<meta name="theme-color" content="#f5f5f7">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="{_cu}" crossorigin>
+<link rel="stylesheet" href="/gf/css2?family=Geist:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
 <style>
 {(d/'lead/lead.css').read_text()}</style>
 </head>
@@ -222,8 +224,9 @@ print('lead.html erzeugt')
 <meta name="referrer" content="no-referrer">
 <title>Lead-Angebot</title>
 <link rel="icon" href="{mark}">
-<meta name="theme-color" content="#f5f5f7">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="{_cu}" crossorigin>
+<link rel="stylesheet" href="/gf/css2?family=Geist:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
 <style>
 {(d/'lead/lead.css').read_text()}{(d/'lead/kauf.css').read_text()}</style>
 </head>

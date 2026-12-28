@@ -92,7 +92,7 @@ function cmpResult(f){
   if(d.loading) return '<div class="sa-skel"><i></i><i></i><i></i><i></i></div>';
   if(d.err === 'missing') return '<div class="callout">'+I('info')+'<div>'+(isAdmin() ? 'Für den Vergleich einmal <b>supabase/vergleich.sql</b> in Supabase ausführen.' : 'Der Vergleich wird bald freigeschaltet.')+'</div></div>';
   if(d.err) return '<div class="callout">'+I('info')+'<div>Die Zahlen konnten nicht geladen werden. <button class="btn sm" data-a="cmpRetry">Erneut versuchen</button></div></div>';
-  var A = d.a, B = d.b, na = +A.sessions || 0, nb = +B.sessions || 0, n1 = c.m === 'free' ? 'Zeitraum A' : 'Vorher', n2 = c.m === 'free' ? 'Zeitraum B' : 'Nachher', LN = fb ? 'Feedbacks' : 'Anfragen';
+  var A = d.a, B = d.b, na = +A.sessions || 0, nb = +B.sessions || 0, n1 = c.m === 'free' ? 'Zeitraum A' : 'Vorher', n2 = c.m === 'free' ? 'Zeitraum B' : 'Nachher', LN = inName(f);
   var pair = function(x, y){ return [{n:na, c:Math.min(na, +x || 0)}, {n:nb, c:Math.min(nb, +y || 0)}]; };
   var vis = f.pages.filter(function(p){ return !p.hidden; });
   var form = vis.filter(function(p){ return p.blocks.some(function(b){ var t = (b.props || {}).inputType; return b.type === 'input' && (t === 'email' || t === 'tel'); }); })[0];
