@@ -21,7 +21,7 @@ function render(){
   closeDD();
   if(!S.user) return renderLogin();
   if(S.needPw) return renderSetPassword();
-  mkCheck(); fxApply(); hvcInit();
+  mkCheck(); fxApply(); dsApply(); hvcInit();
   if(!isAdmin() && ['editor','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
   /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
   var wantHash = S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
@@ -68,6 +68,6 @@ function render(){
   else if(S.view === 'feedback'){ m.innerHTML = banner + viewFeedback(); contactsMount(m.querySelector('.cts'), 'fbSeen'); }
   else if(S.view === 'analytics'){ m.innerHTML = banner + viewAnalytics(); pageMount(m.querySelector('.v3'), 'analytics'); }
   else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
-  rowKeys(m);
+  rowKeys(m); tabLabels(m);
 }
 

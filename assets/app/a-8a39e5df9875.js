@@ -2807,7 +2807,7 @@ function render(){
   closeDD();
   if(!S.user) return renderLogin();
   if(S.needPw) return renderSetPassword();
-  mkCheck(); fxApply(); hvcInit();
+  mkCheck(); fxApply(); dsApply(); hvcInit();
   if(!isAdmin() && ['editor','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
   /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
   var wantHash = S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
@@ -2854,7 +2854,7 @@ function render(){
   else if(S.view === 'feedback'){ m.innerHTML = banner + viewFeedback(); contactsMount(m.querySelector('.cts'), 'fbSeen'); }
   else if(S.view === 'analytics'){ m.innerHTML = banner + viewAnalytics(); pageMount(m.querySelector('.v3'), 'analytics'); }
   else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
-  rowKeys(m);
+  rowKeys(m); tabLabels(m);
 }
 
 /* ================= Schnellsuche (⌘K) und Tastaturbedienung =================
@@ -5401,7 +5401,7 @@ function viewSettings(){
     + '<div class="fld"><label>Standard-Webhook für neue Funnels</label><input class="inp" data-def="webhook" value="'+esc(db.defaults.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"></div>'
     + '<p class="hint" style="margin-top:-6px">Neue Funnels senden jede Anfrage zusätzlich als JSON per POST an diese Adresse, z. B. an Make, Zapier oder n8n.</p>'
     + '<p class="hint" style="margin:0">Anfragen aus veröffentlichten Funnels landen immer auch hier im Dashboard. Der Webhook kommt dazu, falls du sie woanders weiterverarbeitest. Für bestehende Funnels stellst du ihn unter Automationen ein.</p></div></div>';
-  if(isAdmin()) h += accentCard();
+  if(isAdmin()) h += designCard() + accentCard();
   if(isAdmin()) h += landingCard();
   if(isAdmin()) h += backupCard() + errCard();
   h += '<div class="card"><div class="ch">'+I('images')+'<h3>Mediathek</h3></div><div class="cb"><button class="btn" data-a="manageMedia">Bilder verwalten</button></div></div>';
@@ -5975,7 +5975,7 @@ function renderEditor(){
     + '<button class="btn sm" data-a="preview">'+I('play',14)+'Vorschau</button><span class="pubsplit'+(pubDirty(f)?' dirty':'')+'"><button class="btn sm pri" data-a="publish">'+I('rocket',14)+'Veröffentlichen</button><button class="btn sm pri qpub" data-a="quickPublish" title="Sofort veröffentlichen, ohne Fenster" aria-label="Sofort veröffentlichen">'+I('zap',14)+I('check',14)+'</button></span></header>'
     + '<div class="ebody" style="'+paneStyle()+'"><aside class="lp" id="lp"></aside><section class="canvas" id="canvas"></section><aside class="rp" id="rp"></aside>'
     + '<div class="rsz l" data-rsz="l" role="separator" aria-orientation="vertical" aria-label="Linke Leiste breiter oder schmaler ziehen" title="Ziehen zum Anpassen · Doppelklick: Standard"></div>'
-    + '<div class="rsz r" data-rsz="r" role="separator" aria-orientation="vertical" aria-label="Rechte Leiste breiter oder schmaler ziehen" title="Ziehen zum Anpassen · Doppelklick: Standard"></div></div></div>';
+    + '<div class="rsz r" data-rsz="r" role="separator" aria-orientation="vertical" aria-label="Rechte Leiste breiter oder schmaler ziehen" title="Ziehen zum Anpassen · Doppelklick: Standard"></div></div>' + edMob() + '</div>';
   $('#app').innerHTML = h;
   ensureFonts();
   renderLeft(); renderCanvas(); renderRight();
@@ -9117,7 +9117,7 @@ function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEA
 function rowToLead(r){ if(r.follow_on !== undefined) HAS_STAGE = true; return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0, stageAt:r.stage_at ? Date.parse(r.stage_at) : 0, followOn:r.follow_on || '', lostReason:r.lost_reason || '', history:r.history || [], assignee:r.assignee || ''}, r.offer ? {offer:r.offer} : {}); }
 function clientToRow(c){ return {id:c.id, name:c.name, logo:c.logo || null, contact:c.contact || null, data:c.data || {}, created_at:new Date(c.createdAt||Date.now()).toISOString()}; }
 function rowToClient(r){ return {id:r.id, name:r.name, logo:r.logo || '', contact:r.contact || '', data:r.data || {}, createdAt:Date.parse(r.created_at)}; }
-function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.landingHero) o.landingHero = db.landingHero; if(db.avatar) o.avatar = db.avatar; if(db.avatarAlt) o.avatarAlt = db.avatarAlt; if(db.fx) o.fx = db.fx; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
+function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.landingHero) o.landingHero = db.landingHero; if(db.avatar) o.avatar = db.avatar; if(db.avatarAlt) o.avatarAlt = db.avatarAlt; if(db.fx) o.fx = db.fx; if(db.design) o.design = db.design; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
 
 /* ---- Sofortstart: letzter Stand aus dem Browser (IndexedDB), danach im Hintergrund frisch laden ----
    Nur für das angemeldete Konto, beim Abmelden gelöscht. Während der frische Stand lädt, wird nichts gespeichert;
@@ -9163,7 +9163,7 @@ function mergeStale(prev, prevSnap, settingsChanged, oldR, R){
     });
     gone.forEach(function(id){ if(o[id] && !same(o[id], n[id])) return; db[key] = (db[key] || []).filter(function(y){ return y.id !== id; }); });
   });
-  if(settingsChanged && same(oldR.settings, R.settings)) ['brand', 'defaults', 'fonts', 'accent', 'landing', 'landingHero', 'funnelOrder', 'avatar', 'avatarAlt', 'fx'].forEach(function(k){ if(prev[k] !== undefined) db[k] = prev[k]; });
+  if(settingsChanged && same(oldR.settings, R.settings)) ['brand', 'defaults', 'fonts', 'accent', 'landing', 'landingHero', 'funnelOrder', 'avatar', 'avatarAlt', 'fx', 'design'].forEach(function(k){ if(prev[k] !== undefined) db[k] = prev[k]; });
   if(lost.length) toast('Inzwischen woanders geändert, darum nicht übernommen: ' + lost.slice(0, 3).join(', '));
 }
 async function afterLogin(u, fromCache){
@@ -9246,7 +9246,7 @@ function applyRemote(R){
   db.leads = R.leads.map(rowToLead);
   db.lists = R.lists.map(rowToList);
   db.users = R.profiles.map(function(p){ return {id:p.id, email:p.email, name:p.name, role:p.role, clientId:p.client_id, avatar:p.avatar || ''}; });
-  if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = set.landing === 'b' ? 'b' : 'a'; db.landingHero = set.landingHero && typeof set.landingHero === 'object' ? set.landingHero : null; db.avatar = typeof set.avatar === 'string' ? set.avatar : null; db.avatarAlt = typeof set.avatarAlt === 'string' ? set.avatarAlt : null; db.fx = set.fx && typeof set.fx === 'object' ? set.fx : null; db.accent = accentOk(set.accent || ''); applyAccent(db.accent);
+  if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = set.landing === 'b' ? 'b' : 'a'; db.landingHero = set.landingHero && typeof set.landingHero === 'object' ? set.landingHero : null; db.avatar = typeof set.avatar === 'string' ? set.avatar : null; db.avatarAlt = typeof set.avatarAlt === 'string' ? set.avatarAlt : null; db.fx = set.fx && typeof set.fx === 'object' ? set.fx : null; db.design = set.design && typeof set.design === 'object' ? set.design : null; db.accent = accentOk(set.accent || ''); applyAccent(db.accent);
   /* Eigene Reihenfolge aus der Übersicht; neue Funnels (noch nicht einsortiert) stehen vorne */
   if(Array.isArray(set.funnelOrder)){ db.funnelOrder = set.funnelOrder; var fo = {}; set.funnelOrder.forEach(function(id, i){ fo[id] = i + 1; }); db.funnels = db.funnels.map(function(f, i){ return [f, fo[f.id] || 0, i]; }).sort(function(a, b){ return a[1] - b[1] || a[2] - b[2]; }).map(function(x){ return x[0]; }); }
   SNAP = {funnels:{}, leads:{}, clients:{}, recipient_lists:{}, settings:JSON.stringify(settingsPayload())};
@@ -10859,6 +10859,56 @@ function resendModal(l){
       });
     }});
 }
+/* ---------- Design „Klassisch“ und „Neu“ ----------
+   app_settings.design = {me, mini, all}: me = eigene Ansicht des Admins (Standard an), mini = schmales Menü, all = auch für Kunden (Standard aus).
+   „Neu“ ist nur eine Schicht aus src/app-neu.css, eingeschaltet über die Klasse ttn am <html>. Ohne Klasse bleibt alles klassisch.
+   „Portal ansehen“ zeigt immer, was der Kunde sieht. Der Browser merkt sich den Stand (tt-neu), damit beim Laden nichts umspringt. */
+function dsCfg(){ return db.design || {}; }
+function dsOn(){ return fxSelf() ? dsCfg().me !== false : !!dsCfg().all; }
+function dsApply(){
+  var on = dsOn(), mini = on && fxSelf() && !!dsCfg().mini, r = document.documentElement;
+  r.classList.toggle('ttn', on); r.classList.toggle('ttn-mini', mini);
+  try{ if(on) localStorage.setItem('tt-neu', mini ? '2' : '1'); else localStorage.removeItem('tt-neu'); }catch(e){}
+}
+function dsSet(k, v){ db.design = Object.assign({}, db.design || {}); db.design[k] = v; save(true); render(); }
+function designCard(){
+  var on = dsCfg().me !== false, sk = function(neu){
+    var f = function(x, y, w, h, c, r){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(r || 2)+'" fill="var(--'+c+')"/>'; };
+    return '<svg viewBox="0 0 160 84" aria-hidden="true">' + f(0, 0, 160, 84, neu ? 'n50' : 'n100', 1) + (neu ? f(34, 0, 126, 84, 'card', 1) : f(0, 0, 34, 84, 'card', 1))
+      + f(6, 8, 20, 5, 'n300') + f(6, 22, 22, 7, neu ? 'n200' : 'brandP') + f(6, 33, 18, 5, 'n200') + f(6, 42, 20, 5, 'n200')
+      + (neu ? f(44, 12, 14, 8, 'ink') + f(76, 12, 14, 8, 'ink') + f(108, 12, 14, 8, 'ink') : f(42, 8, 34, 20, 'brandS', 4) + f(80, 8, 34, 20, 'card', 4) + f(118, 8, 34, 20, 'card', 4))
+      + (neu ? '' : f(42, 34, 110, 44, 'card', 4)) + [40, 52, 64].map(function(y){ return f(48, y, 6, 6, 'brandP', 3) + f(58, y + 1, 40, 4, 'n300') + f(130, y + 1, 16, 4, neu ? 'n300' : 'mintP'); }).join('') + '</svg>';
+  };
+  var tg = function(k, t, s){ return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+t+'</b><span class="sub" style="display:block">'+s+'</span></span><input type="checkbox" data-dsgn="'+k+'"'+(dsCfg()[k] ? ' checked' : '')+'><span class="sw"></span></label>'; };
+  return '<div class="card"><div class="ch">'+I('monitor')+'<h3>Design</h3></div><div class="cb"><div class="dsw" role="radiogroup" aria-label="Design">'
+    + [[false, 'Klassisch'], [true, 'Neu']].map(function(x){ return '<button type="button" role="radio" aria-checked="'+(on === x[0])+'" class="'+(on === x[0] ? 'on' : '')+'" data-a="dsPick" data-v="'+(x[0] ? 1 : 0)+'">'+sk(x[0])+x[1]+'</button>'; }).join('')
+    + '</div><p class="hint">Gilt nur für deine Ansicht. Du kannst jederzeit zurück, Daten ändern sich dabei nicht.</p>'
+    + '<div class="fxl">'+(on ? tg('mini', 'Schmales Menü', 'Links stehen nur die Symbole.') : '')+tg('all', 'Neues Design auch für Kunden', 'Alle Kundenlogins sehen dann das neue Design.')+'</div></div></div>';
+}
+document.addEventListener('change', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-dsgn'); if(k) dsSet(k, e.target.checked); });
+
+/* Spaltennamen an die Zellen schreiben: am Handy zeigt das neue Design Tabellen als beschriftete Werte statt breiter Spalten */
+function tabLabels(root){
+  root.querySelectorAll('table.t').forEach(function(t){
+    var th = [].map.call(t.querySelectorAll('thead th'), function(x){ return x.textContent.trim(); });
+    t.querySelectorAll('tbody tr').forEach(function(r){ [].forEach.call(r.children, function(c, i){ if(!c.hasAttribute('colspan')) c.setAttribute('data-l', th[i] || ''); }); });
+  });
+}
+
+/* Funnelbuilder am Handy: Leiste unten, die beiden Seitenleisten öffnen sich als Blatt */
+function edMob(){ return '<nav class="emob" aria-label="Bearbeiten">'+[['elements', 'plus', 'Elemente'], ['pages', 'file', 'Seiten'], ['r', 'settings', 'Einstellungen']].map(function(x){ return '<button type="button" data-a="edSheet" data-v="'+x[0]+'" aria-pressed="false">'+I(x[1], 18)+x[2]+'</button>'; }).join('')+'<button type="button" data-a="versions">'+I('history', 18)+'Versionen</button></nav>'; }
+function edSheet(v){
+  var ed = $('.ed'); if(!ed) return;
+  var cur = ed.getAttribute('data-sh') || ''; if(v === cur) v = '';
+  ed.setAttribute('data-sh', v); ed.classList.toggle('sh-l', v === 'elements' || v === 'pages'); ed.classList.toggle('sh-r', v === 'r');
+  ed.querySelectorAll('.emob button').forEach(function(b){ var o = b.getAttribute('data-v') === v; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); });
+  if(v === 'elements' || v === 'pages'){ if(S.ltab !== v){ S.ltab = v; renderLeft(); } }
+}
+/* Tipp auf die Vorschau, ein Element oder eine Seite schließt das Blatt, damit man das Ergebnis sieht */
+document.addEventListener('click', function(e){
+  var ed = e.target.closest && e.target.closest('.ed[data-sh]:not([data-sh=""])'); if(!ed) return;
+  if(e.target.closest('.canvas') || e.target.closest('.lp [data-a="addLib"], .lp [data-a="page"]') && !e.target.closest('.ibtn')) setTimeout(function(){ edSheet(''); }, 0);
+});
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },
@@ -10891,6 +10941,8 @@ var ACT = {
   },
   pubcodes:function(el){ var f = getF(el.getAttribute('data-id')); if(f) publishModal(f, {share:'codes'}); },
   origin:function(el){ if(isFbF(getF(el.getAttribute('data-id')))){ S.fb = fbNew(); S.fb.funnel = el.getAttribute('data-id'); S.fb.code = el.getAttribute('data-ref'); return go('feedback'); } S.cf = {funnel:el.getAttribute('data-id'), status:'all', q:'', code:el.getAttribute('data-ref')}; S.csel = {}; go('contacts'); },
+  dsPick:function(el){ dsSet('me', el.getAttribute('data-v') === '1'); toast(dsOn() ? 'Neues Design aktiv' : 'Klassisches Design aktiv'); },
+  edSheet:function(el){ edSheet(el.getAttribute('data-v')); },
   theme:function(){ var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); var tc = $('#tcol'); if(tc) tc.content = t === 'dark' ? '#09090b' : '#fafafa'; try{ localStorage.setItem('tt-theme', t); }catch(e){} render(); },
   accent:function(el){ var v = accentOk(el.getAttribute('data-v') || ''); if((db.accent || '') === v) return; db.accent = v; applyAccent(v); save(true); render(); toast('Dashboard-Farbe: ' + ACCENTS.filter(function(a){ return a[0] === v; })[0][1]); },
   profile:function(){ var u = (db.users||[]).filter(function(x){ return x.id === S.user.id; })[0] || S.user; profileModal(Object.assign({}, S.user, {avatar:S.user.avatar || u.avatar || ''})); },

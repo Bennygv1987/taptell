@@ -16,6 +16,14 @@ Alle Werte liegen als CSS-Variablen in `:root` am Anfang von `src/app.css`. **Ke
 - **Jeder Bildschirm braucht** einen leeren Zustand mit Nutzen-Satz und nächster Aktion.
 - **Handy:** Kopfzeile oben, Tab-Leiste unten (Safe Area beachten), Raster immer mit `minmax(0,1fr)`.
 
+## Zwei Designs: „Klassisch“ und „Neu“
+
+Dieses Dokument beschreibt „Klassisch“. „Neu“ liegt als Schicht in `src/app-neu.css` (Klasse `ttn` am `<html>`) und weicht nur hier ab:
+
+- Weißer Grund, volle Breite, Menü in `--n50`. Die Markenfarbe bleibt Diagrammen, Score und Schaltern vorbehalten; Primärbuttons sind `--a` mit `--pt`.
+- Kennzahlen ohne Kästen, Listen ohne Rahmen, Score als kleiner Ring, Status als Symbol und Text.
+- Am Handy wird jede Listenzeile zur Karte. Nichts wird abgeschnitten, nichts muss man seitlich schieben (nur Filterleisten dürfen wischen).
+
 ## Farben
 
 | Token | Hell / Dunkel | Einsatz |

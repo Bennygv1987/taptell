@@ -27,7 +27,7 @@ def page(config_tag):
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TapTell – Mobile Funnels</title>
 <meta name="theme-color" id="tcol" content="#fafafa">
-<script>try{{var t=localStorage.getItem('tt-theme')==='dark'?'dark':'light',d=document.documentElement,a=localStorage.getItem('tt-accent');d.setAttribute('data-theme',t);if(t==='dark')document.getElementById('tcol').content='#09090b';if(/^#[0-9a-f]{{6}}$/i.test(a||'')){{d.setAttribute('data-accent','');d.style.setProperty('--bc',a)}}}}catch(e){{}}</script>
+<script>try{{var t=localStorage.getItem('tt-theme')==='dark'?'dark':'light',d=document.documentElement,a=localStorage.getItem('tt-accent');d.setAttribute('data-theme',t);var n=localStorage.getItem('tt-neu');if(n){{d.classList.add('ttn');if(n==='2')d.classList.add('ttn-mini')}}if(t==='dark')document.getElementById('tcol').content='#09090b';if(/^#[0-9a-f]{{6}}$/i.test(a||'')){{d.setAttribute('data-accent','');d.style.setProperty('--bc',a)}}}}catch(e){{}}</script>
 <link rel="icon" href="{mark}">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -45,6 +45,7 @@ def page(config_tag):
 </style>
 <style>
 {r('app.css')}
+{r('app-neu.css')}
 </style>
 {config_tag}
 </head>

@@ -206,7 +206,7 @@ function renderEditor(){
     + '<button class="btn sm" data-a="preview">'+I('play',14)+'Vorschau</button><span class="pubsplit'+(pubDirty(f)?' dirty':'')+'"><button class="btn sm pri" data-a="publish">'+I('rocket',14)+'Veröffentlichen</button><button class="btn sm pri qpub" data-a="quickPublish" title="Sofort veröffentlichen, ohne Fenster" aria-label="Sofort veröffentlichen">'+I('zap',14)+I('check',14)+'</button></span></header>'
     + '<div class="ebody" style="'+paneStyle()+'"><aside class="lp" id="lp"></aside><section class="canvas" id="canvas"></section><aside class="rp" id="rp"></aside>'
     + '<div class="rsz l" data-rsz="l" role="separator" aria-orientation="vertical" aria-label="Linke Leiste breiter oder schmaler ziehen" title="Ziehen zum Anpassen · Doppelklick: Standard"></div>'
-    + '<div class="rsz r" data-rsz="r" role="separator" aria-orientation="vertical" aria-label="Rechte Leiste breiter oder schmaler ziehen" title="Ziehen zum Anpassen · Doppelklick: Standard"></div></div></div>';
+    + '<div class="rsz r" data-rsz="r" role="separator" aria-orientation="vertical" aria-label="Rechte Leiste breiter oder schmaler ziehen" title="Ziehen zum Anpassen · Doppelklick: Standard"></div></div>' + edMob() + '</div>';
   $('#app').innerHTML = h;
   ensureFonts();
   renderLeft(); renderCanvas(); renderRight();
