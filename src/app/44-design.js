@@ -49,13 +49,12 @@ document.addEventListener('click', function(e){
   if(e.target.closest('.canvas') || e.target.closest('.lp [data-a="addLib"], .lp [data-a="page"]') && !e.target.closest('.ibtn')) setTimeout(function(){ edSheet(''); }, 0);
 });
 
-/* Portal im Design „Neu“: Logo des Kunden (Kundenfenster), sonst das aus seinem Funnel, sonst seine Initialen.
+/* Portal im Design „Neu“: offizielles Logo aus dem Funnel des Kunden, sonst sein Bild aus dem Kundenfenster (oft nur ein Listenbild), sonst Initialen.
    Breite Logos enthalten den Namen meist schon, dann steht er nur noch für Vorlese-Programme da. */
 var LG_R = {};
 function clientLogo(c){
-  if(c.logo) return c.logo;
   var fs = db.funnels.filter(function(f){ return f.clientId === c.id && (f.theme || {}).logoImg; }), f = fs.filter(function(x){ return x.status === 'live'; })[0] || fs[0];
-  return f ? f.theme.logoImg : '';
+  return f ? f.theme.logoImg : c.logo || '';
 }
 function brandNeu(c){
   var src = clientLogo(c), ini = String(c.name || '?').trim().split(/\s+/).slice(0, 2).map(function(w){ return w[0]; }).join('').toUpperCase();

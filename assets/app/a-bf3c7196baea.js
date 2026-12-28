@@ -9014,7 +9014,7 @@ function clientModal(id, tab){
         + '<div class="dsec">Anschrift</div>'+fi('street','Straße und Hausnummer','Musterstraße 1')+'<div class="row2" style="grid-template-columns:120px minmax(0,1fr)">'+fi('zip','PLZ','12345')+fi('city','Ort','Musterstadt')+'</div>'
         + '<div class="dsec">Vertrag</div><div class="row3"><div class="fld"><label>Paket</label><select class="inp" data-cd="plan"><option value="">–</option>'+PLANS.map(function(x){ return '<option'+(d.plan===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div>'+fi('price','Preis / Monat (€)','0','number')+fi('since','Vertragsbeginn','','date')+'</div>'
         + '<div class="fld"><label>Notizen (nur für dich)</label><textarea class="inp" data-cd="notes" rows="3" placeholder="z. B. Ansprechpartner im Urlaub bis …">'+esc(d.notes||'')+'</textarea></div>'
-        + '<div class="fld"><label>Logo (erscheint im Kundenportal)</label><div class="upl"><div class="pv" style="'+(c.logo?'background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)':'')+'">'+(c.logo?'':I('image'))+'</div><label class="btn sm">'+I('upload',13)+'Hochladen<input type="file" accept="image/*" data-clogo></label>'+libraryButton()+'</div></div>'
+        + '<div class="fld"><label>'+(dsOn() ? 'Bild (im Kundenportal steht zuerst das Logo aus dem Funnel)' : 'Logo (erscheint im Kundenportal)')+'</label><div class="upl"><div class="pv" style="'+(c.logo?'background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)':'')+'">'+(c.logo?'':I('image'))+'</div><label class="btn sm">'+I('upload',13)+'Hochladen<input type="file" accept="image/*" data-clogo></label>'+libraryButton()+'</div></div>'
         + '<div style="border-top:1px solid var(--line2);margin-top:18px;padding-top:14px;display:flex;justify-content:space-between;align-items:center"><span class="hint" style="margin:0">Funnels bleiben beim Löschen erhalten, die Zuordnung wird entfernt.</span><button class="btn sm danger" data-cdel>'+I('trash',13)+'Kunde löschen</button></div>';
     }
     return t;
@@ -10951,13 +10951,12 @@ document.addEventListener('click', function(e){
   if(e.target.closest('.canvas') || e.target.closest('.lp [data-a="addLib"], .lp [data-a="page"]') && !e.target.closest('.ibtn')) setTimeout(function(){ edSheet(''); }, 0);
 });
 
-/* Portal im Design „Neu“: Logo des Kunden (Kundenfenster), sonst das aus seinem Funnel, sonst seine Initialen.
+/* Portal im Design „Neu“: offizielles Logo aus dem Funnel des Kunden, sonst sein Bild aus dem Kundenfenster (oft nur ein Listenbild), sonst Initialen.
    Breite Logos enthalten den Namen meist schon, dann steht er nur noch für Vorlese-Programme da. */
 var LG_R = {};
 function clientLogo(c){
-  if(c.logo) return c.logo;
   var fs = db.funnels.filter(function(f){ return f.clientId === c.id && (f.theme || {}).logoImg; }), f = fs.filter(function(x){ return x.status === 'live'; })[0] || fs[0];
-  return f ? f.theme.logoImg : '';
+  return f ? f.theme.logoImg : c.logo || '';
 }
 function brandNeu(c){
   var src = clientLogo(c), ini = String(c.name || '?').trim().split(/\s+/).slice(0, 2).map(function(w){ return w[0]; }).join('').toUpperCase();
