@@ -1,6 +1,7 @@
 /* ---------- routing ---------- */
 function go(view, fid){
   if(!isAdmin() && ['editor','settings','customers'].indexOf(view) >= 0) view = 'funnels';
+  ldDrop();
   S.view = view;
   if(view === 'editor'){ S.fid = fid; S.pi = 0; S.sel = null; S.rtab = 'page'; S.hist = []; S.fut = []; }
   var h = view === 'editor' ? 'edit-' + fid : view;
@@ -11,6 +12,7 @@ function fromHash(){
   var h = location.hash.slice(1);
   if(/^analytics\//.test(h)){ var ap = h.slice(10).split('/'); S.view = 'analytics'; S.afid = ap[0] || null; S.amode = ap[1] === 'smart' ? 'smart' : ''; return; }
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
+  else if(/^eingang\//.test(h)){ S.view = 'home'; S.pendingLead = h.slice(8); S.pendingFull = true; }
   else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
   else if(['home','funnels','contacts','bewerber','feedback','analytics','settings','customers'].indexOf(h) >= 0) S.view = h;
   else if(h === 'templates') S.view = 'funnels'; /* alte Adresse: Vorlagen gibt es jetzt unter „Neuer Funnel“ */
@@ -24,7 +26,7 @@ function render(){
   mkCheck(); fxApply(); dsApply(); hvcInit();
   if(!isAdmin() && ['editor','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
   /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
-  var wantHash = S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
+  var wantHash = ldFull() ? 'eingang/' + ldFull().dataset.id : S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
   if(wantHash && location.hash.slice(1) !== wantHash && !/access_token|type=/.test(location.hash)){ try{ history.replaceState(null, '', '#' + wantHash); }catch(e){} }
   if(S.view === 'editor') return renderEditor();
   if(S.scope === undefined){ try{ S.scope = localStorage.getItem('tt.scope') || ''; }catch(e){ S.scope = ''; } }

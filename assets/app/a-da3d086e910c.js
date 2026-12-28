@@ -2132,6 +2132,7 @@ var IP = {
   chevUp:'<path d="M18 15l-6-6-6 6"/>', chevDown:'<path d="M6 9l6 6 6-6"/>',
   undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>', redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/>',
   mobile:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>', monitor:'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  expand:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', sideR:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/>',
   sidebar:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>',
   boxi:'<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5"/>', share2:'<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>',
   history:'<path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
@@ -2790,6 +2791,7 @@ function mini(f, idx){ return '<div class="mini">'+FP.renderPage(f, idx||0, {noA
 /* ---------- routing ---------- */
 function go(view, fid){
   if(!isAdmin() && ['editor','settings','customers'].indexOf(view) >= 0) view = 'funnels';
+  ldDrop();
   S.view = view;
   if(view === 'editor'){ S.fid = fid; S.pi = 0; S.sel = null; S.rtab = 'page'; S.hist = []; S.fut = []; }
   var h = view === 'editor' ? 'edit-' + fid : view;
@@ -2800,6 +2802,7 @@ function fromHash(){
   var h = location.hash.slice(1);
   if(/^analytics\//.test(h)){ var ap = h.slice(10).split('/'); S.view = 'analytics'; S.afid = ap[0] || null; S.amode = ap[1] === 'smart' ? 'smart' : ''; return; }
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
+  else if(/^eingang\//.test(h)){ S.view = 'home'; S.pendingLead = h.slice(8); S.pendingFull = true; }
   else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
   else if(['home','funnels','contacts','bewerber','feedback','analytics','settings','customers'].indexOf(h) >= 0) S.view = h;
   else if(h === 'templates') S.view = 'funnels'; /* alte Adresse: Vorlagen gibt es jetzt unter „Neuer Funnel“ */
@@ -2813,7 +2816,7 @@ function render(){
   mkCheck(); fxApply(); dsApply(); hvcInit();
   if(!isAdmin() && ['editor','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
   /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
-  var wantHash = S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
+  var wantHash = ldFull() ? 'eingang/' + ldFull().dataset.id : S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
   if(wantHash && location.hash.slice(1) !== wantHash && !/access_token|type=/.test(location.hash)){ try{ history.replaceState(null, '', '#' + wantHash); }catch(e){} }
   if(S.view === 'editor') return renderEditor();
   if(S.scope === undefined){ try{ S.scope = localStorage.getItem('tt.scope') || ''; }catch(e){ S.scope = ''; } }
@@ -2979,7 +2982,7 @@ function sexPick(l){
 }
 function sexBind(d, l){
   var box = d.querySelector('.sxp'); if(!box) return;
-  $$('[data-sx]', box).forEach(function(b){ b.onclick = function(){
+  $$('[data-sx]', box).forEach(function(b){ b.onmousedown = function(e){ e.preventDefault(); }; b.onclick = function(){
     var v = b.dataset.sx; if(v === 'auto') delete l.sex; else l.sex = v;
     save(); S.ldDirty = true;
     var av = d.querySelector('.ldhero .avc'); if(av) av.innerHTML = avLead(l);
@@ -3693,20 +3696,22 @@ function leadNavList(){
   var ls = S.view === 'contacts' ? filteredLeads() : S.view === 'bewerber' ? filteredBw() : S.view === 'feedback' ? filteredFb() : scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; });
   return ls.map(function(l){ return l.id; });
 }
-function openLead(id, swap){
+function openLead(id, swap, opt){
+  opt = opt || {};
   var l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
   if(isHot(l)){ markSeen(l); $$('tr[data-id="'+id+'"] .hot').forEach(function(x){ x.classList.add('out'); setTimeout(function(){ x.remove(); }, 260); }); }
   openedByClient(l);
-  var old = $('.drw.ld');
-  if(!swap || !old){ $$('.drw,.drwbg').forEach(function(x){ x.remove(); }); old = null; }
+  var old = ldNow(); /* schon offen: Inhalt tauschen, auch beim Klick in die Liste daneben */
+  if(old && !swap && old.dataset.id === id){ old.focus({preventScroll:true}); return; }
+  if(!old) $$('.drw,.drwbg').forEach(function(x){ x.remove(); });
   var f = getF(l.funnelId), kind = fKind(f), tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'}[kind], kic = {anfrage:'inbox', feedback:'msg', bericht:'clip', bewerbung:'userPlus'}[kind];
   var KL = {anfrage:'Anfrage', feedback:'Feedback', bericht:'Bericht', bewerbung:'Bewerbung'};
   var nav = leadNavList(), pos = nav.indexOf(id);
   var fields = l.fields || [], rate = null, rateF = null;
   fields.forEach(function(x){ var r = rateOf(x); if(r && !rate){ rate = r; rateF = x; } });
-  var dn = 0, D = function(){ return ' style="--d:'+(dn++)+'"'; };
-  var h = '<div class="ldh"><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
-    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
+  var dn = 0, D = function(){ return ''; }, G = function(n){ return (dn ? '</div>' : '') + '<div class="ldg ldg'+n+'" style="--d:'+(++dn)+'">'; }; /* drei Gruppen: 1 Stand, 2 Inhalt, 3 Rest. In der Leiste untereinander, groß in zwei Spalten */
+  var h = '<div class="ldh"><button class="btn ghost sm ldbk" data-x title="Zurück (Esc)">'+I('left', 14)+ldBackTxt()+'</button><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
+    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<a class="btn ghost sm ic ldbig" data-ldfull href="#eingang/'+esc(id)+'" title="Groß öffnen" aria-label="Groß öffnen">'+I('expand')+'</a><button class="btn ghost sm ic ldsml" data-ldside title="Als Leiste rechts zeigen" aria-label="Als Leiste rechts zeigen">'+I('sideR')+'</button><button class="btn ghost sm ic ldcl" data-x title="Schließen (Esc)" aria-label="Schließen">'+I('x')+'</button></div>';
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
@@ -3720,9 +3725,8 @@ function openLead(id, swap){
   if(fb) h += fbCard(l, rate, D);
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
-  h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
+  h += G(1) + '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
   if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-asx>'+asHtml(l)+'</div><div class="ldsec ldstx"'+D()+' data-stx>'+stxHtml(l)+'</div>';
-  if(!fb) h += '<div class="ldsec"'+D()+'><h3>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+'</h3>'+scoreBlock(anyScore(l))+(isBw(l) && !anyScore(l).marks && realAdmin() && !S.as ? '<p class="hint" style="margin:8px 0 0">Tipp: Markiere im Editor bei Auswahlfragen, welche Antworten gut passen. Dann zählt auch die Passung zur Stelle.</p>' : '')+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
   var rows = fields.map(function(x){
@@ -3735,11 +3739,12 @@ function openLead(id, swap){
     var lnk = x.inputType === 'tel' ? 'tel:'+String(x.value).replace(/\s/g, '') : '';
     return '<div><span class="k">'+esc(x.label)+'</span><span class="v">'+(lnk ? '<a href="'+esc(lnk)+'">'+v+'</a>' : v)+'</span></div>';
   }).join('');
-  h += '<div class="ldsec"'+D()+'><h3>Antworten'+(fields.length ? '<span>'+fields.length+'</span>' : '')+'</h3>'+(rows ? '<div class="ldans">'+rows+'</div>' : '<p class="ldnone">'+(fb ? 'Keine weiteren Antworten.' : 'Keine Antworten gespeichert.')+'</p>')+'</div>';
+  h += G(2) + '<div class="ldsec"'+D()+'><h3>Antworten'+(fields.length ? '<span>'+fields.length+'</span>' : '')+'</h3>'+(rows ? '<div class="ldans">'+rows+'</div>' : '<p class="ldnone">'+(fb ? 'Keine weiteren Antworten.' : 'Keine Antworten gespeichert.')+'</p>')+'</div>';
   /* Preis */
   var items = (l.items || []).map(function(it){ return '<div><span>'+esc(it.label)+(it.detail ? '<small>'+esc(it.detail)+'</small>' : '')+'</span><b>'+FP.money(it.amount)+'</b></div>'; }).join('');
   if(items) h += '<div class="ldsec"'+D()+'><h3>Preisberechnung</h3><div class="ldbill">'+items+'<div class="tot"><span>Gesamt</span><b>'+FP.money(l.total)+'</b></div></div></div>';
-  h += offerSec(l, D);
+  h += offerSec(l, D) + G(3);
+  if(!fb && anyScore(l)) h += '<div class="ldsec">'+ldScore(l)+'</div>';
   /* Notiz */
   if(fb) h += '<div class="ldsec"'+D()+'><h3>Interne Notizen</h3><form class="fbk-nf"><input class="inp" id="fbnote" autocomplete="off" aria-label="Neue Notiz" placeholder="Notiz hinzufügen …"><button class="btn" type="submit">Hinzufügen</button></form><div class="fbk-nl">'+fbNotesHtml(l)+'</div></div>';
   else h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
@@ -3755,22 +3760,26 @@ function openLead(id, swap){
   h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo'+(loc.kind === 'est' ? ' est' : '')+'"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span></button>'+(loc.kind === 'est' ? geoInfo() : '')+'</div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
   var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
   if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-hist>'+histHtml(l)+'</div>';
-  h += '<div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
+  h += '</div><div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
   h += '</div></div>';
   var d = old;
-  if(d){ d.innerHTML = h; d.classList.add('swap'); }
+  if(d){ d.innerHTML = h; d.classList.remove('lmode', 'sxon'); d.classList.add('swap'); }
   else {
     var bg = document.createElement('div'); bg.className = 'drwbg';
-    d = document.createElement('div'); d.className = 'drw ld'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.tabIndex = -1; d.setAttribute('aria-label', 'Eingang von '+leadName(l));
+    d = document.createElement('div'); d.className = 'drw ld' + ((opt.full != null ? opt.full : ldPref()) && ldWide() ? ' lfull' : ''); d.setAttribute('role', 'dialog'); if(!ldWide()) d.setAttribute('aria-modal', 'true'); d.tabIndex = -1;
     d.innerHTML = h; document.body.appendChild(bg); document.body.appendChild(d);
     bg.onclick = function(){ closeLead(); };
+    d.addEventListener('click', function(){ if(ldWide() && !d.classList.contains('lfull')) setTimeout(function(){ if(d === ldNow() && !$('.dd,.mbg')) ldRefresh(); }, 1200); });
   }
-  d.dataset.id = id; if(!d.contains(document.activeElement)) d.focus({preventScroll:true});
-  d.querySelector('[data-x]').onclick = function(){ closeLead(); };
+  d.dataset.id = id; d.dataset.ctx = ldCtx(); d.setAttribute('aria-label', 'Eingang von '+leadName(l)); ldPlace(); ldMark(); ldUrl(!old && opt.push !== false);
+  if(!d.contains(document.activeElement)) d.focus({preventScroll:true});
+  $$('[data-x]', d).forEach(function(b){ b.onclick = function(){ closeLead(); }; });
+  d.querySelector('[data-ldfull]').onclick = function(e){ if(e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); ldMode(true); };
+  d.querySelector('[data-ldside]').onclick = function(){ ldMode(false); };
+  var sc = d.querySelector('.ldsd'); if(sc) sc.ontoggle = function(){ S.ldSc = sc.open; };
   var rs = d.querySelector('[data-ldmail]'); if(rs) rs.onclick = function(){ resendModal(l); };
   var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
-  scoreRingMount(d);
   sexBind(d, l); nameBind(d, l);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
     if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else { if(l.status === b.dataset.st) return; stSet(l, b.dataset.st); stxPaint(d, l); }
@@ -3788,8 +3797,8 @@ function openLead(id, swap){
   if(d.querySelector('[data-del]')) d.querySelector('[data-del]').onclick = function(){ S.ldDirty = true; trashLeads([l]); closeLead(); };
   if(!window._ldKey){
     window._ldKey = function(e){
-      var dd = $('.drw.ld:not(.out)'); if(!dd || $('.modal,.fnd')) return;
-      if(e.key === 'Tab'){ trapTab(dd, e); return; }
+      var dd = $('.drw.ld:not(.out)'); if(!dd || $('.modal,.fnd,.dd')) return;
+      if(e.key === 'Tab'){ if(!ldWide()) trapTab(dd, e); return; }
       var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
       if(e.key === 'Escape'){ e.preventDefault(); if(typing) document.activeElement.blur(); else closeLead(); return; }
       if(typing) return;
@@ -3800,13 +3809,85 @@ function openLead(id, swap){
   }
 }
 function closeLead(){
-  var d = $('.drw.ld'), bg = $('.drwbg');
+  var d = ldNow(), bg = $('.drwbg');
   var had = d && d.contains(document.activeElement), lid = d && d.dataset.id;
   if(d){ d.classList.add('out'); setTimeout(function(){ d.remove(); }, 220); }
   if(bg){ bg.classList.add('out'); setTimeout(function(){ bg.remove(); }, 220); }
-  if(S.ldDirty && (S.view === 'contacts' || S.view === 'bewerber' || S.view === 'feedback' || S.view === 'home')){ S.ldDirty = false; render(); }
+  ldPlace(); ldRefresh(); ldMark(); ldBack();
   if(had){ var row = $$('#main [data-a="lead"]').filter(function(x){ return x.dataset.id === lid && x.tabIndex >= 0; })[0]; if(row) row.focus({preventScroll:true}); else document.activeElement.blur(); }
 }
+/* ---------- Ansicht eines Eingangs: Leiste rechts oder groß ----------
+   Beides ist dasselbe Fenster (.drw.ld aus openLead), „groß“ nur die Klasse lfull: füllt den Bereich neben dem Menü, eigene Adresse #eingang/<id>.
+   Die zuletzt gewählte Ansicht merkt sich der Browser (tt-ldv). Bis 900 px Breite gibt es nur die Leiste, dort füllt sie den Bildschirm. */
+function ldWide(){ return window.innerWidth > 900; }
+function ldPref(){ try{ return localStorage.getItem('tt-ldv') === 'full'; }catch(e){ return false; } }
+function ldNow(){ return $('.drw.ld:not(.out)'); }
+function ldFull(){ var d = ldNow(); return d && d.classList.contains('lfull') && ldWide() ? d : null; }
+/* Wozu das offene Fenster gehört: wechselt Bereich, Kunde oder Login, muss es zu sein */
+function ldCtx(){ return [S.user && S.user.id, S.as || '', S.view, S.scope || ''].join('|'); }
+function ldViewOf(l){ return isFb(l) ? 'feedback' : isBw(l) ? 'bewerber' : 'contacts'; }
+function ldBackTxt(){ return {contacts:'Anfragen', bewerber:'Bewerber', feedback:'Feedback', home:'Übersicht'}[S.view] || 'Zurück'; }
+function ldPlace(){
+  var d = ldFull(), m = $('#main'); if(!m) return;
+  m.inert = !!d; if(!d) return;
+  var r = m.getBoundingClientRect(), bar = m.querySelector('.asbar');
+  d.style.setProperty('--ldx', r.left + 'px'); d.style.setProperty('--ldy', (r.top + (bar ? bar.offsetHeight : 0)) + 'px');
+}
+/* Zeile der offenen Anfrage in der Liste dahinter hervorheben */
+function ldMark(){ var d = ldNow(), id = d && d.dataset.id; $$('#main tr[data-a="lead"]').forEach(function(r){ r.classList.toggle('ldon', !!id && r.dataset.id === id); }); }
+function ldUrl(push){
+  var d = ldFull(); if(!d) return; var h = '#eingang/' + d.dataset.id; if(location.hash === h) return;
+  try{ if(push){ history.pushState(null, '', h); S.ldPush = true; } else history.replaceState(null, '', h); }catch(e){}
+}
+/* Adresse der großen Ansicht wieder verlassen: „Zurück“ im Browser führt danach nicht noch einmal hinein */
+function ldBack(){
+  if(S.ldPush){ S.ldPush = false; history.back(); return; }
+  if(/^#eingang\//.test(location.hash)) try{ history.replaceState(null, '', '#' + S.view); }catch(e){}
+}
+function ldMode(full, push){
+  var d = ldNow(); if(!d || d.classList.contains('lfull') === full) return;
+  var w = d.offsetWidth; d.classList.remove('swap'); d.classList.toggle('lfull', full); d.classList.add('lmode');
+  try{ localStorage.setItem('tt-ldv', full ? 'full' : 'side'); }catch(e){}
+  ldPlace(); if(full) ldUrl(push !== false); else { ldBack(); ldMark(); }
+  if(full && d.animate){
+    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    d.animate(calm ? [{opacity:0}, {opacity:1}] : [{clipPath:'inset(0 0 0 ' + Math.max(0, d.offsetWidth - w) + 'px)'}, {clipPath:'inset(0)'}], {duration:calm ? 160 : 280, easing:'cubic-bezier(.32,.72,0,1)'});
+  }
+  d.focus({preventScroll:true});
+}
+/* Sofort weg, ohne Bewegung: beim Wechsel in einen anderen Bereich */
+function ldDrop(){ S.ldPush = false; $$('.drw.ld,.drwbg').forEach(function(x){ x.remove(); }); var m = $('#main'); if(m) m.inert = false; }
+function ldGuard(){ var d = ldNow(); if(d && (d.dataset.ctx !== ldCtx() || !S.user)) ldDrop(); }
+/* Liste dahinter neu zeichnen, ohne dass sie nach oben springt */
+function ldRefresh(){
+  if(!S.ldDirty || ['contacts', 'bewerber', 'feedback', 'home'].indexOf(S.view) < 0) return;
+  S.ldDirty = false; var m = $('#main'), y = m ? m.scrollTop : 0; render(); m = $('#main'); if(m) m.scrollTop = y;
+}
+/* Browser vor und zurück. true = erledigt, sonst geht es normal weiter */
+function ldHashNav(){
+  var m = /^#eingang\/(.+)$/.exec(location.hash), d = ldNow();
+  if(!m){ if(ldFull()){ S.ldPush = false; closeLead(); } return false; }
+  if(!S.user || !db.leads.some(function(l){ return l.id === m[1]; })) return false;
+  if(!d) openLead(m[1], false, {full:true, push:false});
+  else { if(d.dataset.id !== m[1]) openLead(m[1], true); ldMode(true, false); }
+  return true;
+}
+/* Score als eine Zeile, die Aufschlüsselung klappt auf und bleibt beim Blättern offen */
+function ldScore(l){
+  var s = anyScore(l); if(!s) return '';
+  var tip = isBw(l) && !s.marks && realAdmin() && !S.as ? '<p class="hint">Tipp: Markiere im Editor bei Auswahlfragen, welche Antworten gut passen. Dann zählt auch die Passung zur Stelle.</p>' : '';
+  return '<details class="ldsd"'+(S.ldSc ? ' open' : '')+'><summary>'
+    + (fxOn('ring') ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '<span class="lsd t-'+s.tone+'"><span class="lsdv">'+s.v+'</span></span>')
+    + '<span class="ldsx"><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+'</b><small>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+', '+s.v+' von 100</small></span>'+I('chevDown', 16)+'</summary>'
+    + '<div class="ldsb">'+scoreDetail(s)+tip+'</div></details>';
+}
+window.addEventListener('resize', ldPlace);
+/* Klick auf eine freie Stelle neben der Leiste schließt sie, alles Bedienbare in der Liste geht normal weiter */
+document.addEventListener('click', function(e){
+  var d = ldNow(); if(!d || !ldWide() || ldFull() || !e.target.closest || !e.target.closest('#main')) return;
+  if(e.target.closest('a,button,input,select,textarea,label,summary,[data-a],[tabindex]') || String(getSelection() || '')) return;
+  closeLead();
+});
 /* Bewerber-Score: wie vollständig und erreichbar eine Bewerbung ist und wie gut sie zu dem passt, was der Betrieb sucht.
    Passung kommt aus den Markierungen im Editor: bei Auswahlfragen hat jede Antwort o.fit = 'gut' | 'nein' (leer = neutral).
    Gleiche logarithmische Kurve und Stufen wie der Lead-Score, nie abwertend. Nur im Dashboard. */
@@ -5155,22 +5236,7 @@ async function fxSaveOwn(k, on){
   fxApply();
 }
 
-/* 3: Score-Ring im Lead-Fenster */
-function scoreRing(s){
-  if(!s) return '';
-  var R = 34, C = 2 * Math.PI * R, id = 'sr' + (++baN);
-  return '<div class="lsr t-'+s.tone+'"><div class="lsrg"><svg viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--cP)"/><stop offset="1" stop-color="var(--c)"/></linearGradient></defs>'
-    + '<circle cx="42" cy="42" r="'+R+'" class="lsrt"/><circle cx="42" cy="42" r="'+R+'" class="lsrf" stroke="url(#'+id+')" style="--c:'+C.toFixed(1)+';--o:'+(C * (1 - s.v / 100)).toFixed(1)+'"/><circle cx="42" cy="42" r="'+R+'" class="lsrh" style="--c:'+C.toFixed(1)+';--o:'+(C * (1 - s.v / 100)).toFixed(1)+'"/></svg>'
-    + '<span class="lsrv" data-to="'+s.v+'">'+s.v+'</span></div><div class="lsrx"><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+'</b><small>'+s.v+' von 100 · '+(s.sub || 'Wie vollständig, erreichbar und stimmig die Anfrage ist')+'</small></div>'+lsInfo(s)+'</div>';
-}
-function scoreBlock(s){ if(!s) return ''; return fxOn('ring') ? scoreRing(s) + scoreDetail(s).replace('<div class="lsd ', '<div class="lsd lsdr0 ') : scoreDetail(s); }
-function scoreRingMount(d){
-  var v = d && d.querySelector('.lsrv'); if(!v) return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var to = +v.getAttribute('data-to'), t0 = performance.now();
-  (function st(t){ var p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 3); v.textContent = Math.round(to * e); if(p < 1) requestAnimationFrame(st); })(t0);
-}
-
+/* 3: Score-Ring im Lead-Fenster: ldScore in 12-lead-ansicht.js */
 /* 6: Vorschau beim Überfahren einer Kontaktzeile */
 var HVC = {t:0, el:null, id:null};
 function hvcHide(){ clearTimeout(HVC.t); HVC.id = null; var e = HVC.el; if(e){ HVC.el = null; e.classList.remove('in'); setTimeout(function(){ e.remove(); }, 160); } }
@@ -5533,6 +5599,7 @@ function nameBind(d, l){
   };
   if(re) re.onclick = function(){ put(''); };
   pen.onclick = function(){
+    d.classList.add('sxon'); /* Auswahl des Profilbilds erst hier zeigen */
     box.innerHTML = '<form class="ldnf"><input class="inp" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Name" placeholder="Vor- und Nachname"><button class="btn pri ic" type="submit" title="Speichern (Enter)" aria-label="Speichern">'+I('check', 15)+'</button><button class="btn ghost ic" type="button" data-nmx title="Abbrechen (Esc)" aria-label="Abbrechen">'+I('x', 15)+'</button></form>';
     var i = box.querySelector('input'); i.value = l.name || ''; i.focus({preventScroll:true}); i.select();
     i.onkeydown = function(e){ if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); paint(); } };
@@ -11526,17 +11593,21 @@ document.addEventListener('drop', function(e){
 });
 document.addEventListener('dragend', function(){ drag = null; clearDrop(); $$('.fp-b.dragging').forEach(function(b){ b.classList.remove('dragging'); }); if(S.view === 'editor' && S.sel){ var el = $('#scr .fp-b.sel'); if(el) placeTool(el); } });
 
-window.addEventListener('hashchange', function(){ var prev = S.view + S.fid; fromHash(); if(S.view + S.fid !== prev){ if(S.view === 'editor'){ S.pi = 0; S.sel = null; S.hist = []; S.fut = []; } render(); } });
+window.addEventListener('hashchange', function(){ if(ldHashNav()) return; var prev = S.view + S.fid; fromHash(); if(S.view + S.fid !== prev){ if(S.view === 'editor'){ S.pi = 0; S.sel = null; S.hist = []; S.fut = []; } render(); } });
 window.addEventListener('resize', function(){ if(S.view === 'editor' && S.sel){ var el = $('#scr .fp-b.sel'); if(el) placeTool(el); } });
 
 /* Eingang aus einer Mitteilung (#lead=…) öffnen, sobald die Daten da sind */
 var render0 = render;
 render = function(){
+  ldGuard();
   render0.apply(this, arguments);
+  ldPlace(); ldMark();
   var pl = S.pendingLead;
   if(pl && S.user && S.view !== 'editor' && db.leads.some(function(l){ return l.id === pl; })){
-    S.pendingLead = null; try{ history.replaceState(null, '', '#' + S.view); }catch(e){}
-    setTimeout(function(){ openLead(pl); }, 80);
+    var full = S.pendingFull; S.pendingLead = null; S.pendingFull = false;
+    if(full){ S.view = ldViewOf(db.leads.filter(function(l){ return l.id === pl; })[0]); render0(); }
+    try{ history.replaceState(null, '', '#' + S.view); }catch(e){}
+    setTimeout(function(){ openLead(pl, false, full ? {full:true, push:false} : null); }, 80);
   }
 };
 /* ---- boot ---- */

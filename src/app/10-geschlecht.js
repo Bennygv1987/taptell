@@ -38,7 +38,7 @@ function sexPick(l){
 }
 function sexBind(d, l){
   var box = d.querySelector('.sxp'); if(!box) return;
-  $$('[data-sx]', box).forEach(function(b){ b.onclick = function(){
+  $$('[data-sx]', box).forEach(function(b){ b.onmousedown = function(e){ e.preventDefault(); }; b.onclick = function(){
     var v = b.dataset.sx; if(v === 'auto') delete l.sex; else l.sex = v;
     save(); S.ldDirty = true;
     var av = d.querySelector('.ldhero .avc'); if(av) av.innerHTML = avLead(l);

@@ -556,17 +556,21 @@ document.addEventListener('drop', function(e){
 });
 document.addEventListener('dragend', function(){ drag = null; clearDrop(); $$('.fp-b.dragging').forEach(function(b){ b.classList.remove('dragging'); }); if(S.view === 'editor' && S.sel){ var el = $('#scr .fp-b.sel'); if(el) placeTool(el); } });
 
-window.addEventListener('hashchange', function(){ var prev = S.view + S.fid; fromHash(); if(S.view + S.fid !== prev){ if(S.view === 'editor'){ S.pi = 0; S.sel = null; S.hist = []; S.fut = []; } render(); } });
+window.addEventListener('hashchange', function(){ if(ldHashNav()) return; var prev = S.view + S.fid; fromHash(); if(S.view + S.fid !== prev){ if(S.view === 'editor'){ S.pi = 0; S.sel = null; S.hist = []; S.fut = []; } render(); } });
 window.addEventListener('resize', function(){ if(S.view === 'editor' && S.sel){ var el = $('#scr .fp-b.sel'); if(el) placeTool(el); } });
 
 /* Eingang aus einer Mitteilung (#lead=…) öffnen, sobald die Daten da sind */
 var render0 = render;
 render = function(){
+  ldGuard();
   render0.apply(this, arguments);
+  ldPlace(); ldMark();
   var pl = S.pendingLead;
   if(pl && S.user && S.view !== 'editor' && db.leads.some(function(l){ return l.id === pl; })){
-    S.pendingLead = null; try{ history.replaceState(null, '', '#' + S.view); }catch(e){}
-    setTimeout(function(){ openLead(pl); }, 80);
+    var full = S.pendingFull; S.pendingLead = null; S.pendingFull = false;
+    if(full){ S.view = ldViewOf(db.leads.filter(function(l){ return l.id === pl; })[0]); render0(); }
+    try{ history.replaceState(null, '', '#' + S.view); }catch(e){}
+    setTimeout(function(){ openLead(pl, false, full ? {full:true, push:false} : null); }, 80);
   }
 };
 /* ---- boot ---- */

@@ -36,6 +36,7 @@ function nameBind(d, l){
   };
   if(re) re.onclick = function(){ put(''); };
   pen.onclick = function(){
+    d.classList.add('sxon'); /* Auswahl des Profilbilds erst hier zeigen */
     box.innerHTML = '<form class="ldnf"><input class="inp" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Name" placeholder="Vor- und Nachname"><button class="btn pri ic" type="submit" title="Speichern (Enter)" aria-label="Speichern">'+I('check', 15)+'</button><button class="btn ghost ic" type="button" data-nmx title="Abbrechen (Esc)" aria-label="Abbrechen">'+I('x', 15)+'</button></form>';
     var i = box.querySelector('input'); i.value = l.name || ''; i.focus({preventScroll:true}); i.select();
     i.onkeydown = function(e){ if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); paint(); } };

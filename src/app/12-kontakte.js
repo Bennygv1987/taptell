@@ -95,20 +95,22 @@ function leadNavList(){
   var ls = S.view === 'contacts' ? filteredLeads() : S.view === 'bewerber' ? filteredBw() : S.view === 'feedback' ? filteredFb() : scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; });
   return ls.map(function(l){ return l.id; });
 }
-function openLead(id, swap){
+function openLead(id, swap, opt){
+  opt = opt || {};
   var l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
   if(isHot(l)){ markSeen(l); $$('tr[data-id="'+id+'"] .hot').forEach(function(x){ x.classList.add('out'); setTimeout(function(){ x.remove(); }, 260); }); }
   openedByClient(l);
-  var old = $('.drw.ld');
-  if(!swap || !old){ $$('.drw,.drwbg').forEach(function(x){ x.remove(); }); old = null; }
+  var old = ldNow(); /* schon offen: Inhalt tauschen, auch beim Klick in die Liste daneben */
+  if(old && !swap && old.dataset.id === id){ old.focus({preventScroll:true}); return; }
+  if(!old) $$('.drw,.drwbg').forEach(function(x){ x.remove(); });
   var f = getF(l.funnelId), kind = fKind(f), tone = {anfrage:'brand', feedback:'rose', bericht:'mint', bewerbung:'apri'}[kind], kic = {anfrage:'inbox', feedback:'msg', bericht:'clip', bewerbung:'userPlus'}[kind];
   var KL = {anfrage:'Anfrage', feedback:'Feedback', bericht:'Bericht', bewerbung:'Bewerbung'};
   var nav = leadNavList(), pos = nav.indexOf(id);
   var fields = l.fields || [], rate = null, rateF = null;
   fields.forEach(function(x){ var r = rateOf(x); if(r && !rate){ rate = r; rateF = x; } });
-  var dn = 0, D = function(){ return ' style="--d:'+(dn++)+'"'; };
-  var h = '<div class="ldh"><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
-    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<button class="btn ghost sm ic" data-x title="Schließen (Esc)">'+I('x')+'</button></div>';
+  var dn = 0, D = function(){ return ''; }, G = function(n){ return (dn ? '</div>' : '') + '<div class="ldg ldg'+n+'" style="--d:'+(++dn)+'">'; }; /* drei Gruppen: 1 Stand, 2 Inhalt, 3 Rest. In der Leiste untereinander, groß in zwei Spalten */
+  var h = '<div class="ldh"><button class="btn ghost sm ldbk" data-x title="Zurück (Esc)">'+I('left', 14)+ldBackTxt()+'</button><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
+    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<a class="btn ghost sm ic ldbig" data-ldfull href="#eingang/'+esc(id)+'" title="Groß öffnen" aria-label="Groß öffnen">'+I('expand')+'</a><button class="btn ghost sm ic ldsml" data-ldside title="Als Leiste rechts zeigen" aria-label="Als Leiste rechts zeigen">'+I('sideR')+'</button><button class="btn ghost sm ic ldcl" data-x title="Schließen (Esc)" aria-label="Schließen">'+I('x')+'</button></div>';
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
@@ -122,9 +124,8 @@ function openLead(id, swap){
   if(fb) h += fbCard(l, rate, D);
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
-  h += '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
+  h += G(1) + '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
   if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-asx>'+asHtml(l)+'</div><div class="ldsec ldstx"'+D()+' data-stx>'+stxHtml(l)+'</div>';
-  if(!fb) h += '<div class="ldsec"'+D()+'><h3>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+'</h3>'+scoreBlock(anyScore(l))+(isBw(l) && !anyScore(l).marks && realAdmin() && !S.as ? '<p class="hint" style="margin:8px 0 0">Tipp: Markiere im Editor bei Auswahlfragen, welche Antworten gut passen. Dann zählt auch die Passung zur Stelle.</p>' : '')+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
   var rows = fields.map(function(x){
@@ -137,11 +138,12 @@ function openLead(id, swap){
     var lnk = x.inputType === 'tel' ? 'tel:'+String(x.value).replace(/\s/g, '') : '';
     return '<div><span class="k">'+esc(x.label)+'</span><span class="v">'+(lnk ? '<a href="'+esc(lnk)+'">'+v+'</a>' : v)+'</span></div>';
   }).join('');
-  h += '<div class="ldsec"'+D()+'><h3>Antworten'+(fields.length ? '<span>'+fields.length+'</span>' : '')+'</h3>'+(rows ? '<div class="ldans">'+rows+'</div>' : '<p class="ldnone">'+(fb ? 'Keine weiteren Antworten.' : 'Keine Antworten gespeichert.')+'</p>')+'</div>';
+  h += G(2) + '<div class="ldsec"'+D()+'><h3>Antworten'+(fields.length ? '<span>'+fields.length+'</span>' : '')+'</h3>'+(rows ? '<div class="ldans">'+rows+'</div>' : '<p class="ldnone">'+(fb ? 'Keine weiteren Antworten.' : 'Keine Antworten gespeichert.')+'</p>')+'</div>';
   /* Preis */
   var items = (l.items || []).map(function(it){ return '<div><span>'+esc(it.label)+(it.detail ? '<small>'+esc(it.detail)+'</small>' : '')+'</span><b>'+FP.money(it.amount)+'</b></div>'; }).join('');
   if(items) h += '<div class="ldsec"'+D()+'><h3>Preisberechnung</h3><div class="ldbill">'+items+'<div class="tot"><span>Gesamt</span><b>'+FP.money(l.total)+'</b></div></div></div>';
-  h += offerSec(l, D);
+  h += offerSec(l, D) + G(3);
+  if(!fb && anyScore(l)) h += '<div class="ldsec">'+ldScore(l)+'</div>';
   /* Notiz */
   if(fb) h += '<div class="ldsec"'+D()+'><h3>Interne Notizen</h3><form class="fbk-nf"><input class="inp" id="fbnote" autocomplete="off" aria-label="Neue Notiz" placeholder="Notiz hinzufügen …"><button class="btn" type="submit">Hinzufügen</button></form><div class="fbk-nl">'+fbNotesHtml(l)+'</div></div>';
   else h += '<div class="ldsec"'+D()+'><h3>Notiz<span class="ldsaved" hidden>'+I('check', 12)+'Gespeichert</span></h3><textarea class="inp ldnote" id="dnote" placeholder="Nur für dich und dein Team sichtbar">'+esc(l.notes || '')+'</textarea></div>';
@@ -157,22 +159,26 @@ function openLead(id, swap){
   h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo'+(loc.kind === 'est' ? ' est' : '')+'"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span></button>'+(loc.kind === 'est' ? geoInfo() : '')+'</div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
   var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
   if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-hist>'+histHtml(l)+'</div>';
-  h += '<div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
+  h += '</div><div class="ldfoot"'+D()+'><button class="btn sm" data-copyj>'+I('copy', 13)+'Als JSON kopieren</button><span style="flex:1"></span>'+(isAdmin() ? '<button class="btn sm danger" data-del>'+I('trash', 13)+'Löschen</button>' : '')+'</div>';
   h += '</div></div>';
   var d = old;
-  if(d){ d.innerHTML = h; d.classList.add('swap'); }
+  if(d){ d.innerHTML = h; d.classList.remove('lmode', 'sxon'); d.classList.add('swap'); }
   else {
     var bg = document.createElement('div'); bg.className = 'drwbg';
-    d = document.createElement('div'); d.className = 'drw ld'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.tabIndex = -1; d.setAttribute('aria-label', 'Eingang von '+leadName(l));
+    d = document.createElement('div'); d.className = 'drw ld' + ((opt.full != null ? opt.full : ldPref()) && ldWide() ? ' lfull' : ''); d.setAttribute('role', 'dialog'); if(!ldWide()) d.setAttribute('aria-modal', 'true'); d.tabIndex = -1;
     d.innerHTML = h; document.body.appendChild(bg); document.body.appendChild(d);
     bg.onclick = function(){ closeLead(); };
+    d.addEventListener('click', function(){ if(ldWide() && !d.classList.contains('lfull')) setTimeout(function(){ if(d === ldNow() && !$('.dd,.mbg')) ldRefresh(); }, 1200); });
   }
-  d.dataset.id = id; if(!d.contains(document.activeElement)) d.focus({preventScroll:true});
-  d.querySelector('[data-x]').onclick = function(){ closeLead(); };
+  d.dataset.id = id; d.dataset.ctx = ldCtx(); d.setAttribute('aria-label', 'Eingang von '+leadName(l)); ldPlace(); ldMark(); ldUrl(!old && opt.push !== false);
+  if(!d.contains(document.activeElement)) d.focus({preventScroll:true});
+  $$('[data-x]', d).forEach(function(b){ b.onclick = function(){ closeLead(); }; });
+  d.querySelector('[data-ldfull]').onclick = function(e){ if(e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); ldMode(true); };
+  d.querySelector('[data-ldside]').onclick = function(){ ldMode(false); };
+  var sc = d.querySelector('.ldsd'); if(sc) sc.ontoggle = function(){ S.ldSc = sc.open; };
   var rs = d.querySelector('[data-ldmail]'); if(rs) rs.onclick = function(){ resendModal(l); };
   var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
-  scoreRingMount(d);
   sexBind(d, l); nameBind(d, l);
   $$('.ldst button', d).forEach(function(b){ b.onclick = function(){
     if(fb){ if(fbSt(l) === b.dataset.st) return; fbSetSt(l, b.dataset.st); d.querySelector('.fbk-nl').innerHTML = fbNotesHtml(l); } else { if(l.status === b.dataset.st) return; stSet(l, b.dataset.st); stxPaint(d, l); }
@@ -190,8 +196,8 @@ function openLead(id, swap){
   if(d.querySelector('[data-del]')) d.querySelector('[data-del]').onclick = function(){ S.ldDirty = true; trashLeads([l]); closeLead(); };
   if(!window._ldKey){
     window._ldKey = function(e){
-      var dd = $('.drw.ld:not(.out)'); if(!dd || $('.modal,.fnd')) return;
-      if(e.key === 'Tab'){ trapTab(dd, e); return; }
+      var dd = $('.drw.ld:not(.out)'); if(!dd || $('.modal,.fnd,.dd')) return;
+      if(e.key === 'Tab'){ if(!ldWide()) trapTab(dd, e); return; }
       var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
       if(e.key === 'Escape'){ e.preventDefault(); if(typing) document.activeElement.blur(); else closeLead(); return; }
       if(typing) return;
@@ -202,10 +208,10 @@ function openLead(id, swap){
   }
 }
 function closeLead(){
-  var d = $('.drw.ld'), bg = $('.drwbg');
+  var d = ldNow(), bg = $('.drwbg');
   var had = d && d.contains(document.activeElement), lid = d && d.dataset.id;
   if(d){ d.classList.add('out'); setTimeout(function(){ d.remove(); }, 220); }
   if(bg){ bg.classList.add('out'); setTimeout(function(){ bg.remove(); }, 220); }
-  if(S.ldDirty && (S.view === 'contacts' || S.view === 'bewerber' || S.view === 'feedback' || S.view === 'home')){ S.ldDirty = false; render(); }
+  ldPlace(); ldRefresh(); ldMark(); ldBack();
   if(had){ var row = $$('#main [data-a="lead"]').filter(function(x){ return x.dataset.id === lid && x.tabIndex >= 0; })[0]; if(row) row.focus({preventScroll:true}); else document.activeElement.blur(); }
 }
