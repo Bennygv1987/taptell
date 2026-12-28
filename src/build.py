@@ -165,15 +165,14 @@ def _leads(demo):
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>TapTell Leads</title>
-<script>try{{document.documentElement.setAttribute('data-theme',localStorage.getItem('tt-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));if(localStorage.getItem('tt-neu')!=='0')document.documentElement.classList.add('ttn')}}catch(e){{document.documentElement.classList.add('ttn')}}</script>
+<script>try{{document.documentElement.setAttribute('data-theme',localStorage.getItem('tt-theme')==='dark'?'dark':'light');if(localStorage.getItem('tt-neu')!=='0')document.documentElement.classList.add('ttn')}}catch(e){{document.documentElement.classList.add('ttn')}}</script>
 <link rel="icon" href="{mark}">
 <link rel="manifest" href="/leads.webmanifest">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Leads">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="{font}family=Geist:wght@400;500;600;700&display=swap">
 {head}<style>
 {r('app.css')}{(d/'markt/markt.css').read_text()}{r('app-neu.css')}{(d/'markt/markt-neu.css').read_text()}</style>
