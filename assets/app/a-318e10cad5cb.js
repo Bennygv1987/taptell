@@ -10860,11 +10860,11 @@ function resendModal(l){
     }});
 }
 /* ---------- Design „Klassisch“ und „Neu“ ----------
-   app_settings.design = {me, mini, all}: me = eigene Ansicht des Admins (Standard an), mini = schmales Menü, all = auch für Kunden (Standard aus).
+   app_settings.design = {me, mini}: me = neues Design für den Admin und alle Kunden (Standard an), mini = schmales Menü, nur beim Admin.
    „Neu“ ist nur eine Schicht aus src/app-neu.css, eingeschaltet über die Klasse ttn am <html>. Ohne Klasse bleibt alles klassisch.
-   „Portal ansehen“ zeigt immer, was der Kunde sieht. Der Browser merkt sich den Stand (tt-neu), damit beim Laden nichts umspringt. */
+   Der Browser merkt sich den Stand (tt-neu), damit beim Laden nichts umspringt. */
 function dsCfg(){ return db.design || {}; }
-function dsOn(){ return fxSelf() ? dsCfg().me !== false : !!dsCfg().all; }
+function dsOn(){ return dsCfg().me !== false; }
 function dsApply(){
   var on = dsOn(), mini = on && fxSelf() && !!dsCfg().mini, r = document.documentElement;
   r.classList.toggle('ttn', on); r.classList.toggle('ttn-mini', mini);
@@ -10882,8 +10882,8 @@ function designCard(){
   var tg = function(k, t, s){ return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+t+'</b><span class="sub" style="display:block">'+s+'</span></span><input type="checkbox" data-dsgn="'+k+'"'+(dsCfg()[k] ? ' checked' : '')+'><span class="sw"></span></label>'; };
   return '<div class="card"><div class="ch">'+I('monitor')+'<h3>Design</h3></div><div class="cb"><div class="dsw" role="radiogroup" aria-label="Design">'
     + [[false, 'Klassisch'], [true, 'Neu']].map(function(x){ return '<button type="button" role="radio" aria-checked="'+(on === x[0])+'" class="'+(on === x[0] ? 'on' : '')+'" data-a="dsPick" data-v="'+(x[0] ? 1 : 0)+'">'+sk(x[0])+x[1]+'</button>'; }).join('')
-    + '</div><p class="hint">Gilt nur für deine Ansicht. Du kannst jederzeit zurück, Daten ändern sich dabei nicht.</p>'
-    + '<div class="fxl">'+(on ? tg('mini', 'Schmales Menü', 'Links stehen nur die Symbole.') : '')+tg('all', 'Neues Design auch für Kunden', 'Alle Kundenlogins sehen dann das neue Design.')+'</div></div></div>';
+    + '</div><p class="hint">Gilt für dich und alle Kundenlogins. Du kannst jederzeit zurück, Daten ändern sich dabei nicht.</p>'
+    + (on ? '<div class="fxl">'+tg('mini', 'Schmales Menü', 'Links stehen nur die Symbole. Gilt nur für dich.')+'</div>' : '')+'</div></div>';
 }
 document.addEventListener('change', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-dsgn'); if(k) dsSet(k, e.target.checked); });
 
