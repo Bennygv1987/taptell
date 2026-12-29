@@ -362,7 +362,7 @@ html{scroll-behavior:auto}
 .win aside{background:#fafafb;border-right:1px solid #eeeef2;padding:20px 14px;font-size:14px}
 .wl{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;padding:0 10px 20px;letter-spacing:-.4px}
 .wl svg{height:20px}
-.win aside a{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;color:#5b5f66}
+.win aside>span{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;color:#5b5f66}
 .win aside .on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 0 0 1px #e9e9ee}
 .win aside em{font-style:normal;font-size:11px;font-weight:700;background:#ece8ff;color:#4a2fd6;border-radius:9px;padding:1px 7px}
 .wm{padding:26px 28px 24px}
