@@ -629,6 +629,12 @@ html{scroll-behavior:auto}
 .fx-o.auf .fx{opacity:1}.fx-s{opacity:1}
 @keyframes rein{from{opacity:0}}
 }
+/* Headline mit wechselnden Wörtern: oben und unten weich ausgeblendet, seitlich Platz für das längere Wort */
+.hdz{display:block;white-space:nowrap}
+.hdz>span,.hdw>span{display:inline-block}
+.hdz>.hdw{position:relative;padding:.03em 1.2em .24em;margin:-.03em -1.2em -.24em;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent)}
+.hdw>.weg{position:absolute;left:50%;top:.03em;transform:translateX(-50%)}
+@media (max-width:809px){.htxt h1{font-size:clamp(20px,6.7vw,34px)}}
 </style>
 </head>
 <body>
@@ -637,7 +643,7 @@ html{scroll-behavior:auto}
     <div class="nl"><a href="#konfigurator">Konfigurator</a><a href="#bewerbung">Bewerbung</a><a href="#feedback">Feedback</a><a href="#ablauf">So funktioniert’s</a><a href="#faq">Fragen</a></div>
     <div class="nr"><a class="pill line" href="/app">Login</a><a class="pill dark" data-contact href="#demo-anfragen">Demo anfragen</a></div></nav>
   <div class="htxt"><p class="eye">Konfigurator, Bewerbung und Feedback fürs Handy</p>
-    <h1 id="heroT">Dein Kunde tippt.<br>Du bekommst die Anfrage.</h1>
+    <h1 id="heroT"><span class="hdz"><span>Dein</span> <span class="hdw"><span>Kunde</span></span> <span>tippt.</span></span> <span class="hdz"><span>Du bekommst</span> <span class="hdw"><span>die Anfrage</span></span><span>.</span></span></h1>
     <p class="ld" id="heroL"><span>Produkt konfigurieren, Job klarmachen, Besuch bewerten.</span> Unsere Funnels fühlen sich an wie eine App und laufen direkt im Browser. Komplett von uns gebaut.</p>
     <div class="cta"><a class="btn" data-contact href="#demo-anfragen">Demo anfragen</a><button class="btn soft" type="button" data-probe=""><i><svg viewBox="0 0 24 24"><path d="M9.5 7.6v8.8L16.6 12z"/></svg></i>Selbst ausprobieren</button></div>
   </div>
@@ -692,7 +698,7 @@ html{scroll-behavior:auto}
 </section>
 
 <section class="dash" id="dashboard"><h2 class="t">Alles kommt an einem Ort an. <span>Mit Auswahl, Maßen, Fotos und Preis.</span></h2>
-  <div class="win" role="img" aria-label="Beispielansicht des Dashboards mit Anfragen, Bewerbungen und Feedback"><aside><div class="wl"><svg viewBox="94 70 212 260" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M110 159 241 88v51l49 21-90 54z"/><path fill="none" stroke-width="19" d="M112 199l88 52 88-52"/><path d="M110 236l90 53 90-53-131 77v-51z"/></svg>TapTell</div><span class="on">Übersicht</span><span>Anfragen<em>4</em></span><span>Bewerber<em>2</em></span><span>Feedback</span><span>Funnels</span><span>Auswertung</span></aside>
+  <div class="win" role="img" aria-label="Beispielansicht des Dashboards mit Anfragen, Bewerbungen und Feedback"><aside><div class="hdz"><svg viewBox="94 70 212 260" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M110 159 241 88v51l49 21-90 54z"/><path fill="none" stroke-width="19" d="M112 199l88 52 88-52"/><path d="M110 236l90 53 90-53-131 77v-51z"/></svg>TapTell</div><span class="on">Übersicht</span><span>Anfragen<em>4</em></span><span>Bewerber<em>2</em></span><span>Feedback</span><span>Funnels</span><span>Auswertung</span></aside>
     <div class="wm"><h3>Guten Morgen</h3><div class="kp"><div><span>Anfragen</span><b>47</b><small>8 mehr als im Vormonat</small></div><div><span>Bewerbungen</span><b>6</b><small>2 noch ungelesen</small></div><div><span>Zufriedenheit</span><b>4,8</b><small>aus 63 Rückmeldungen</small></div></div>
       <div class="ls"></div></div></div>
   <div class="way"><span>Im Dashboard</span><span>Per Mail an dein Team</span><span>In dein CRM, Make, Zapier oder n8n</span></div><p class="bsp">Beispielansicht mit erfundenen Daten</p></section>
@@ -748,11 +754,20 @@ function phone(el){const q=SEQ[el.dataset.f];el.innerHTML='<div class="sn"><div 
  const play=(end)=>{lade();reset();if(RM)return end&&end();P.forEach((p,i)=>{at(()=>p.classList.add('tip'),i*STEP+950);if(i<P.length-1)at(()=>{p.className='p out';P[i+1].className='p on'},i*STEP+1400)});at(()=>end&&end(),(P.length-1)*STEP+1500)};
  reset();return{play,reset,stop,lade,dur:(P.length-1)*STEP+1500}}
 /* ---- Kopf: ein Handy vorn, zwei dahinter. Der Reiter ist die Uhr ---- */
-{const H=$('.hero'),PH=$$('.trio .hp'),A=PH.map(phone),R=$$('.res'),B=$$('.tabs button'),I=$$('.tabs i');let n=0,on=0,an;const HOLD=3400,vorn=()=>probe('kbf'[n]);
- const go=i=>{n=(i+3)%3;H.dataset.s=n;R.forEach(r=>r.classList.remove('da'));PH.forEach((p,k)=>p.dataset.p=(k-n+3)%3);B.forEach((b,k)=>b.setAttribute('aria-pressed',k===n));A.forEach((a,k)=>k!==n&&a.reset());I.forEach(x=>x.getAnimations().forEach(a=>a.cancel()));
+/* Headline wechselt alle 3 Sekunden und springt beim Funnel-Wechsel auf das passende Wort: neues Wort gleitet von oben herein, altes nach unten hinaus, die Nachbarn rücken weich nach. Eine eigene Headline aus dem Dashboard hat keine .wx, dann passiert nichts. */
+let wortN=0;const WORTE=[['Kunde','die Anfrage'],['Bewerber','die Bewerbung'],['Besucher','das Feedback']];
+function wort(k){if(k===wortN)return;wortN=k;$$('#heroT .hdw').forEach((w,j)=>{
+ const G=[...w.parentNode.children].filter(e=>e!==w),vor=G.map(e=>e.getBoundingClientRect().left),o={duration:RM?200:720,delay:RM?0:j*80,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'};
+ const neu=document.createElement('span'),alt=w.lastElementChild;neu.textContent=WORTE[k][j];[alt,...G].forEach(e=>e.getAnimations().forEach(a=>a.cancel()));
+ w.replaceChildren(alt,neu);alt.className='weg';alt.setAttribute('aria-hidden','true');
+ neu.animate(RM?{opacity:[0,1]}:{transform:['translateY(-95%)','none'],opacity:[0,1]},o);
+ alt.animate(RM?{opacity:[1,0]}:{transform:['translate(-50%,0)','translate(-50%,95%)'],opacity:[1,0]},{...o,fill:'both'}).onfinish=()=>w.replaceChildren(neu);
+ if(!RM)G.forEach((e,i)=>{const d=vor[i]-e.getBoundingClientRect().left;if(d)e.animate({transform:['translateX('+d+'px)','none']},o)})})}
+{const H=$('.hero'),PH=$$('.trio .hp'),A=PH.map(phone),R=$$('.res'),B=$$('.tabs button'),I=$$('.tabs i');let n=0,on=0,an,takt;const HOLD=3400,vorn=()=>probe('kbf'[n]);
+ const go=i=>{n=(i+3)%3;H.dataset.s=n;wort(n);clearInterval(takt);if(on&&!RM)takt=setInterval(()=>wort((wortN+1)%3),3200);R.forEach(r=>r.classList.remove('da'));PH.forEach((p,k)=>p.dataset.p=(k-n+3)%3);B.forEach((b,k)=>b.setAttribute('aria-pressed',k===n));A.forEach((a,k)=>k!==n&&a.reset());I.forEach(x=>x.getAnimations().forEach(a=>a.cancel()));
   if(RM){A[n].reset();R[n].classList.add('da');return}if(!on)return;A[n].play(()=>R[n].classList.add('da'));an=I[n].animate({transform:['scaleX(0)','scaleX(1)']},{duration:A[n].dur+HOLD,fill:'forwards'});an.onfinish=()=>go(n+1)};
  B.forEach((b,k)=>b.onclick=()=>go(k));PH.forEach((p,k)=>p.onclick=()=>k===n?vorn():go(k));$('.cta [data-probe]').onclick=vorn;let x0;const M=$('.media');M.addEventListener('pointerdown',e=>x0=e.pointerType==='touch'?e.clientX:null);M.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)go(n+(e.clientX<x0?1:-1));x0=null});
- go(0);seen(H,v=>{if(v&&!on){on=1;go(n)}else if(!v&&on){on=0;A[n].stop();an&&an.cancel()}},'-120px');addEventListener('load',()=>setTimeout(()=>A.forEach(a=>a.lade()),600))}
+ go(0);seen(H,v=>{if(v&&!on){on=1;go(n)}else if(!v&&on){on=0;clearInterval(takt);A[n].stop();an&&an.cancel()}},'-120px');addEventListener('load',()=>setTimeout(()=>A.forEach(a=>a.lade()),600))}
 /* ---- Große Flächen: Handy läuft, solange man es sieht; daneben etwas zum Antippen ---- */
 $$('.feat .hp').forEach(e=>{const a=phone(e);e.style.cursor='pointer';e.onclick=()=>probe(e.dataset.f);let on=0;const run=()=>on&&a.play(()=>setTimeout(run,2600));if(!RM)seen(e,v=>{if(v&&!on){on=1;run()}else if(!v){on=0;a.stop()}},'-15% 0px')});
 $$('.sws button').forEach(b=>b.onclick=()=>{$$('.sws button').forEach(x=>x.classList.toggle('on',x===b));const m=b.dataset.m*2.2,f=v=>(Math.round(v/100)*100).toLocaleString('de-DE')+' €',p=$('.pr');$('.mn').textContent=b.dataset.n;p.textContent=f(m*.91)+' – '+f(m*1.09);RM||p.animate([{opacity:.2,filter:'blur(4px)'},{opacity:1,filter:'blur(0)'}],{duration:260,easing:'ease-out'})});
@@ -841,7 +856,7 @@ addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||!d|
 $$('[data-zu]',FX).forEach(b=>b.onclick=()=>zu());addEventListener('keydown',e=>{if(e.key==='Escape')zu()});addEventListener('popstate',()=>zu(1));
 addEventListener('click',e=>{const a=e.target.closest('[data-contact]');if(!a)return;e.preventDefault();demo(a.dataset.i,(a.dataset.von||a.textContent).trim())});
 if(location.hash==='#demo-anfragen'){history.replaceState(null,'',location.pathname+location.search);demo('','Link')}
-{let v;const vor=e=>{if(v||!e.target.closest?.('[data-probe],[data-contact],.hp'))return;v=1;['/src/player.js?v=4cd6bcc4','/src/player.css?v=4cd6bcc4'].forEach(h=>{const l=el('link');l.rel='prefetch';l.href=h;document.head.append(l)})};['pointerover','touchstart'].forEach(t=>addEventListener(t,vor,{passive:true}))}
+{let v;const vor=e=>{if(v||!e.target.closest?.('[data-probe],[data-contact],.hp'))return;v=1;['/src/player.js?v=019ad8a7','/src/player.css?v=019ad8a7'].forEach(h=>{const l=el('link');l.rel='prefetch';l.href=h;document.head.append(l)})};['pointerover','touchstart'].forEach(t=>addEventListener(t,vor,{passive:true}))}
 </script>
 </body>
 </html>

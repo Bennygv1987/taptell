@@ -602,3 +602,9 @@ html{scroll-behavior:auto}
 .fx-o.auf .fx{opacity:1}.fx-s{opacity:1}
 @keyframes rein{from{opacity:0}}
 }
+/* Headline mit wechselnden Wörtern: oben und unten weich ausgeblendet, seitlich Platz für das längere Wort */
+.hdz{display:block;white-space:nowrap}
+.hdz>span,.hdw>span{display:inline-block}
+.hdz>.hdw{position:relative;padding:.03em 1.2em .24em;margin:-.03em -1.2em -.24em;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent)}
+.hdw>.weg{position:absolute;left:50%;top:.03em;transform:translateX(-50%)}
+@media (max-width:809px){.htxt h1{font-size:clamp(20px,6.7vw,34px)}}

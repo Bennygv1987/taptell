@@ -10,11 +10,20 @@ function phone(el){const q=SEQ[el.dataset.f];el.innerHTML='<div class="sn"><div 
  const play=(end)=>{lade();reset();if(RM)return end&&end();P.forEach((p,i)=>{at(()=>p.classList.add('tip'),i*STEP+950);if(i<P.length-1)at(()=>{p.className='p out';P[i+1].className='p on'},i*STEP+1400)});at(()=>end&&end(),(P.length-1)*STEP+1500)};
  reset();return{play,reset,stop,lade,dur:(P.length-1)*STEP+1500}}
 /* ---- Kopf: ein Handy vorn, zwei dahinter. Der Reiter ist die Uhr ---- */
-{const H=$('.hero'),PH=$$('.trio .hp'),A=PH.map(phone),R=$$('.res'),B=$$('.tabs button'),I=$$('.tabs i');let n=0,on=0,an;const HOLD=3400,vorn=()=>probe('kbf'[n]);
- const go=i=>{n=(i+3)%3;H.dataset.s=n;R.forEach(r=>r.classList.remove('da'));PH.forEach((p,k)=>p.dataset.p=(k-n+3)%3);B.forEach((b,k)=>b.setAttribute('aria-pressed',k===n));A.forEach((a,k)=>k!==n&&a.reset());I.forEach(x=>x.getAnimations().forEach(a=>a.cancel()));
+/* Headline wechselt alle 3 Sekunden und springt beim Funnel-Wechsel auf das passende Wort: neues Wort gleitet von oben herein, altes nach unten hinaus, die Nachbarn rücken weich nach. Eine eigene Headline aus dem Dashboard hat keine .wx, dann passiert nichts. */
+let wortN=0;const WORTE=[['Kunde','die Anfrage'],['Bewerber','die Bewerbung'],['Besucher','das Feedback']];
+function wort(k){if(k===wortN)return;wortN=k;$$('#heroT .hdw').forEach((w,j)=>{
+ const G=[...w.parentNode.children].filter(e=>e!==w),vor=G.map(e=>e.getBoundingClientRect().left),o={duration:RM?200:720,delay:RM?0:j*80,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'};
+ const neu=document.createElement('span'),alt=w.lastElementChild;neu.textContent=WORTE[k][j];[alt,...G].forEach(e=>e.getAnimations().forEach(a=>a.cancel()));
+ w.replaceChildren(alt,neu);alt.className='weg';alt.setAttribute('aria-hidden','true');
+ neu.animate(RM?{opacity:[0,1]}:{transform:['translateY(-95%)','none'],opacity:[0,1]},o);
+ alt.animate(RM?{opacity:[1,0]}:{transform:['translate(-50%,0)','translate(-50%,95%)'],opacity:[1,0]},{...o,fill:'both'}).onfinish=()=>w.replaceChildren(neu);
+ if(!RM)G.forEach((e,i)=>{const d=vor[i]-e.getBoundingClientRect().left;if(d)e.animate({transform:['translateX('+d+'px)','none']},o)})})}
+{const H=$('.hero'),PH=$$('.trio .hp'),A=PH.map(phone),R=$$('.res'),B=$$('.tabs button'),I=$$('.tabs i');let n=0,on=0,an,takt;const HOLD=3400,vorn=()=>probe('kbf'[n]);
+ const go=i=>{n=(i+3)%3;H.dataset.s=n;wort(n);clearInterval(takt);if(on&&!RM)takt=setInterval(()=>wort((wortN+1)%3),3200);R.forEach(r=>r.classList.remove('da'));PH.forEach((p,k)=>p.dataset.p=(k-n+3)%3);B.forEach((b,k)=>b.setAttribute('aria-pressed',k===n));A.forEach((a,k)=>k!==n&&a.reset());I.forEach(x=>x.getAnimations().forEach(a=>a.cancel()));
   if(RM){A[n].reset();R[n].classList.add('da');return}if(!on)return;A[n].play(()=>R[n].classList.add('da'));an=I[n].animate({transform:['scaleX(0)','scaleX(1)']},{duration:A[n].dur+HOLD,fill:'forwards'});an.onfinish=()=>go(n+1)};
  B.forEach((b,k)=>b.onclick=()=>go(k));PH.forEach((p,k)=>p.onclick=()=>k===n?vorn():go(k));$('.cta [data-probe]').onclick=vorn;let x0;const M=$('.media');M.addEventListener('pointerdown',e=>x0=e.pointerType==='touch'?e.clientX:null);M.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)go(n+(e.clientX<x0?1:-1));x0=null});
- go(0);seen(H,v=>{if(v&&!on){on=1;go(n)}else if(!v&&on){on=0;A[n].stop();an&&an.cancel()}},'-120px');addEventListener('load',()=>setTimeout(()=>A.forEach(a=>a.lade()),600))}
+ go(0);seen(H,v=>{if(v&&!on){on=1;go(n)}else if(!v&&on){on=0;clearInterval(takt);A[n].stop();an&&an.cancel()}},'-120px');addEventListener('load',()=>setTimeout(()=>A.forEach(a=>a.lade()),600))}
 /* ---- Große Flächen: Handy läuft, solange man es sieht; daneben etwas zum Antippen ---- */
 $$('.feat .hp').forEach(e=>{const a=phone(e);e.style.cursor='pointer';e.onclick=()=>probe(e.dataset.f);let on=0;const run=()=>on&&a.play(()=>setTimeout(run,2600));if(!RM)seen(e,v=>{if(v&&!on){on=1;run()}else if(!v){on=0;a.stop()}},'-15% 0px')});
 $$('.sws button').forEach(b=>b.onclick=()=>{$$('.sws button').forEach(x=>x.classList.toggle('on',x===b));const m=b.dataset.m*2.2,f=v=>(Math.round(v/100)*100).toLocaleString('de-DE')+' €',p=$('.pr');$('.mn').textContent=b.dataset.n;p.textContent=f(m*.91)+' – '+f(m*1.09);RM||p.animate([{opacity:.2,filter:'blur(4px)'},{opacity:1,filter:'blur(0)'}],{duration:260,easing:'ease-out'})});
