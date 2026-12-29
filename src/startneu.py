@@ -10,7 +10,7 @@ from pathlib import Path
 D = Path(__file__).parent
 ROOT = D.parent
 TITLE = 'TapTell – Konfiguratoren, Bewerbungen und Feedback fürs Handy'
-DESC = 'Wir bauen und betreuen Handy-Seiten, auf denen Kunden ihr Produkt zusammenstellen, sich bewerben oder dich bewerten. Du bekommst fertige Anfragen und musst nichts selbst einrichten.'
+DESC = 'Funnels, die sich anfühlen wie eine App: Produkt zusammenstellen, bewerben, bewerten. Wir bauen und betreuen alles, du bekommst fertige Anfragen.'
 SYM = '<svg viewBox="94 70 212 260" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M110 159 241 88v51l49 21-90 54z"/><path fill="none" stroke-width="19" d="M112 199l88 52 88-52"/><path d="M110 236l90 53 90-53-131 77v-51z"/></svg>'
 LOGOS = [('gehlen', 'Holz Gehlen'), ('new', 'NEW'), ('koelner-zoo', 'Kölner Zoo'), ('extrablatt', 'Extrablatt')]
 FAQ = [
@@ -95,7 +95,7 @@ def build():
 </head>
 <body>
 {main}
-<footer><div class="fw"><div><a class="fl" href="#top">{SYM}<b>TapTell</b></a><p class="fs1">Handy-Seiten für Betriebe, von uns gebaut und betreut. Server in der EU.</p><a href="mailto:kontakt@taptell.de">kontakt@taptell.de</a></div>
+<footer><div class="fw"><div><a class="fl" href="#top">{SYM}<b>TapTell</b></a><p class="fs1">Funnels, die sich anfühlen wie eine App. Von uns gebaut und betreut, Server in der EU.</p><a href="mailto:kontakt@taptell.de">kontakt@taptell.de</a></div>
   <nav aria-label="Produkt"><h4>Produkt</h4><a href="#konfigurator">Konfigurator</a><a href="#bewerbung">Bewerbung</a><a href="#feedback">Feedback</a><a href="/immersive-funnels">Immersive Funnels</a><a href="/mitarbeiter-gewinnen">Social Recruiting</a><a href="/use-cases">Use Cases</a><a href="/case-studies">Case Studies</a></nav>
   <nav aria-label="Hilfe"><h4>Hilfe</h4><a href="#ablauf">So funktioniert’s</a><a href="#faq">Fragen</a><a href="/sales">Sales kontaktieren</a><a href="/app">Login</a></nav>
   <nav aria-label="Rechtliches"><h4>Rechtliches</h4><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav></div>
