@@ -51,6 +51,16 @@
       "permanent": false
     },
     {
+      "source": "/case-studies",
+      "destination": "/use-cases",
+      "permanent": false
+    },
+    {
+      "source": "/landing/cases(\\.html)?",
+      "destination": "/use-cases",
+      "permanent": false
+    },
+    {
       "source": "/dashboard",
       "destination": "/app",
       "permanent": false
