@@ -27,7 +27,7 @@ function viewSettings(){
     + '<p class="hint" style="margin-top:-6px">Neue Funnels senden jede Anfrage zusätzlich als JSON per POST an diese Adresse, z. B. an Make, Zapier oder n8n.</p>'
     + '<p class="hint" style="margin:0">Anfragen aus veröffentlichten Funnels landen immer auch hier im Dashboard. Der Webhook kommt dazu, falls du sie woanders weiterverarbeitest. Für bestehende Funnels stellst du ihn unter Automationen ein.</p></div></div>';
   if(isAdmin()) h += designCard() + accentCard();
-  if(isAdmin()) h += landingCard();
+  if(isAdmin()) h += landingCard() + siteCard();
   if(isAdmin()) h += backupCard() + errCard();
   h += '<div class="card"><div class="ch">'+I('images')+'<h3>Mediathek</h3></div><div class="cb"><button class="btn" data-a="manageMedia">Bilder verwalten</button></div></div>';
   h += listsCard();

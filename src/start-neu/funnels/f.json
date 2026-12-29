@@ -1,0 +1,761 @@
+{
+ "id": "probe-f",
+ "name": "Feedback",
+ "fonts": [],
+ "pages": [
+  {
+   "id": "42xf4ls0",
+   "name": "Grundstimmung",
+   "blocks": [
+    {
+     "id": "23u5pu6l",
+     "type": "badge",
+     "props": {
+      "ff": "Inter",
+      "fw": 700,
+      "mb": 22,
+      "text": "{anim:uhr} Dauert nur 1 Minute",
+      "align": "center",
+      "scale": 90,
+      "upper": false,
+      "variant": ""
+     }
+    },
+    {
+     "id": "78koawe9",
+     "type": "image",
+     "props": {
+      "mb": 18,
+      "alt": "",
+      "fit": "cover",
+      "src": "/assets/branchen/gastro.jpg",
+      "imgW": 100,
+      "bleed": false,
+      "ratio": "2:1",
+      "height": 180,
+      "radius": 16
+     }
+    },
+    {
+     "id": "u8qthkld",
+     "type": "heading",
+     "props": {
+      "ff": "Inter",
+      "fw": 700,
+      "hl": "marker-tilt",
+      "mb": 8,
+      "size": 28,
+      "text": "Wie war __Dein Besuch__?",
+      "align": "center",
+      "level": 1,
+      "hlColor": ""
+     }
+    },
+    {
+     "id": "ctzhr7vh",
+     "type": "text",
+     "props": {
+      "fw": "",
+      "hl": "marker",
+      "mb": 21,
+      "size": 13,
+      "text": "Ein Tipp genügt. Wir lesen jede Rückmeldung.",
+      "align": "center",
+      "color": ""
+     }
+    },
+    {
+     "id": "fquigov7",
+     "type": "rating",
+     "props": {
+      "key": "Grundstimmung",
+      "max": 5,
+      "align": "center",
+      "label": "",
+      "scale": 90,
+      "style": "pill",
+      "routes": [
+       {
+        "max": 3,
+        "min": 1,
+        "goto": "o77lmvgd"
+       },
+       {
+        "max": 5,
+        "min": 4,
+        "goto": "vhsnmisd"
+       }
+      ],
+      "autoNext": false,
+      "maxLabel": "mega zufrieden",
+      "minLabel": "nicht so gut",
+      "pillText": "none",
+      "required": true,
+      "faceNoText": true
+     }
+    },
+    {
+     "id": "r7bt228e",
+     "type": "button",
+     "props": {
+      "sub": "",
+      "url": "",
+      "full": true,
+      "arrow": true,
+      "btnBg": "#a83a26",
+      "label": "Weiter",
+      "pulse": "shine",
+      "action": "next",
+      "radius": 11,
+      "shadow": true,
+      "target": "",
+      "variant": "",
+      "radiusOn": true
+     }
+    }
+   ],
+   "opStep": 1
+  },
+  {
+   "bg": "#ffffff",
+   "id": "o77lmvgd",
+   "name": "Problem",
+   "next": "e4lenj4b",
+   "blocks": [
+    {
+     "id": "kx5fo0zb",
+     "type": "heading",
+     "props": {
+      "ff": "Inter",
+      "fw": 700,
+      "mb": 4,
+      "size": 30,
+      "text": "Schade, dass nicht alles perfekt lief.",
+      "align": "center",
+      "level": 1
+     }
+    },
+    {
+     "id": "bvbwa2ag",
+     "type": "text",
+     "props": {
+      "mb": 32,
+      "size": 12,
+      "text": "Was können wir verbessern?",
+      "align": "center"
+     }
+    },
+    {
+     "id": "3w3eoyvh",
+     "type": "choice",
+     "props": {
+      "mb": 16,
+      "key": "Problemgrund",
+      "desc": "",
+      "iAcc": "#b5402b",
+      "align": "center",
+      "colsD": 0,
+      "multi": true,
+      "layout": "chips",
+      "chipArr": "center",
+      "chipRad": 6,
+      "options": [
+       {
+        "id": "o0o77l",
+        "icon": "",
+        "label": "Wartezeit"
+       },
+       {
+        "id": "o1o77l",
+        "icon": "",
+        "label": "Essen"
+       },
+       {
+        "id": "o2o77l",
+        "icon": "",
+        "label": "Service"
+       },
+       {
+        "id": "o3o77l",
+        "icon": "",
+        "label": "Lautstärke"
+       },
+       {
+        "id": "o4o77l",
+        "icon": "",
+        "label": "Sauberkeit"
+       },
+       {
+        "id": "o5o77l",
+        "icon": "",
+        "label": "Preis-Leistung"
+       }
+      ],
+      "autoNext": false,
+      "chipSize": 12,
+      "question": "",
+      "required": true,
+      "chipStyle": "white",
+      "errorText": "Wählen Sie mindestens eine Option",
+      "showPrices": false
+     }
+    },
+    {
+     "id": "t5a3195w",
+     "type": "input",
+     "props": {
+      "ff": "Inter",
+      "mb": 24,
+      "bgc": "",
+      "key": "Kommentar zum Grund",
+      "shd": "",
+      "rows": 5,
+      "label": "",
+      "scale": 100,
+      "required": false,
+      "inputType": "textarea",
+      "placeholder": "Magst du uns kurz mehr dazu sagen?"
+     }
+    },
+    {
+     "id": "udo2zsu0",
+     "type": "button",
+     "props": {
+      "mt": 8,
+      "sub": "",
+      "url": "",
+      "full": true,
+      "icon": "none",
+      "align": "center",
+      "arrow": true,
+      "btnBg": "#a83a26",
+      "label": "Weiter geht's",
+      "pulse": false,
+      "action": "next",
+      "radius": 12,
+      "shadow": false,
+      "target": "",
+      "variant": "",
+      "radiusOn": true
+     }
+    }
+   ],
+   "opStep": 2,
+   "hideLogo": true
+  },
+  {
+   "id": "vhsnmisd",
+   "name": "Was hat gut gefallen",
+   "next": "0k2r0cvl",
+   "blocks": [
+    {
+     "id": "hfv9brn5",
+     "type": "heading",
+     "props": {
+      "fw": 700,
+      "mb": 32,
+      "size": 30,
+      "text": "Das freut uns sehr!\nWas hat dir besonders gut gefallen?",
+      "align": "center",
+      "level": 1
+     }
+    },
+    {
+     "id": "p629qxdh",
+     "type": "choice",
+     "props": {
+      "mb": 16,
+      "key": "lob",
+      "desc": "",
+      "align": "center",
+      "colsD": 0,
+      "multi": true,
+      "layout": "chips",
+      "chipRad": 6,
+      "options": [
+       {
+        "id": "o0vhsn",
+        "icon": "",
+        "label": "Essen"
+       },
+       {
+        "id": "o1vhsn",
+        "icon": "",
+        "label": "Service"
+       },
+       {
+        "id": "o2vhsn",
+        "icon": "",
+        "label": "Ambiente"
+       },
+       {
+        "id": "o3vhsn",
+        "icon": "",
+        "label": "Getränke"
+       },
+       {
+        "id": "o4vhsn",
+        "icon": "",
+        "label": "Freundlichkeit"
+       },
+       {
+        "id": "o5vhsn",
+        "icon": "",
+        "label": "Preis-Leistung"
+       }
+      ],
+      "autoNext": false,
+      "chipSize": 12,
+      "question": "",
+      "required": true,
+      "chipStyle": "white",
+      "errorText": "Wählen Sie mindestens eine Option",
+      "showPrices": false
+     }
+    },
+    {
+     "id": "e62l2eu1",
+     "type": "input",
+     "props": {
+      "mb": 24,
+      "key": "Kommentar zum Grund",
+      "rows": 5,
+      "label": "",
+      "required": false,
+      "inputType": "textarea",
+      "placeholder": "Magst du uns kurz mehr dazu sagen?"
+     }
+    },
+    {
+     "id": "wbmmql12",
+     "type": "button",
+     "props": {
+      "mt": 8,
+      "sub": "",
+      "url": "",
+      "full": true,
+      "icon": "none",
+      "align": "center",
+      "arrow": true,
+      "btnBg": "#a83a26",
+      "label": "Weiter geht's",
+      "pulse": false,
+      "action": "next",
+      "radius": 12,
+      "shadow": false,
+      "target": "",
+      "variant": "",
+      "radiusOn": true
+     }
+    }
+   ],
+   "opStep": 3,
+   "hideLogo": true
+  },
+  {
+   "id": "e4lenj4b",
+   "name": "Kontakt gewünscht",
+   "blocks": [
+    {
+     "id": "pyarb0uo",
+     "type": "badge",
+     "props": {
+      "ff": "Inter",
+      "fw": 700,
+      "mb": 22,
+      "text": "Nur noch 1 Schritt",
+      "align": "center",
+      "scale": 90,
+      "upper": false,
+      "variant": ""
+     }
+    },
+    {
+     "id": "87n7z8xu",
+     "type": "heading",
+     "props": {
+      "fw": 700,
+      "mb": 10,
+      "size": 30,
+      "text": "Wir würden das gerne wieder gut machen.",
+      "align": "center",
+      "level": 1
+     }
+    },
+    {
+     "id": "hc8jyr7d",
+     "type": "text",
+     "props": {
+      "mb": 32,
+      "size": 12,
+      "text": "Dürfen wir uns **per Email** persönlich bei dir melden und eine Lösung finden?",
+      "align": "center"
+     }
+    },
+    {
+     "id": "htln8daj",
+     "type": "choice",
+     "props": {
+      "key": "Kontaktwunsch",
+      "desc": "",
+      "align": "center",
+      "multi": false,
+      "layout": "list",
+      "options": [
+       {
+        "id": "36prkt81",
+        "oid": "aH8NL8THqR6sj28wqLkCV",
+        "goto": "f8zvzko8",
+        "icon": "",
+        "label": "Ja, gerne!"
+       },
+       {
+        "id": "3sh8i6tz",
+        "oid": "FmSogJroNt0EVbJcFdfpG",
+        "goto": "ainyga15",
+        "icon": "",
+        "label": "Nein, das passt schon..."
+       }
+      ],
+      "autoNext": true,
+      "question": "",
+      "required": false,
+      "showPrices": false
+     }
+    }
+   ],
+   "opStep": 4,
+   "hideLogo": true
+  },
+  {
+   "id": "f8zvzko8",
+   "name": "Kontakt ja",
+   "blocks": [
+    {
+     "id": "475z9iy2",
+     "type": "heading",
+     "props": {
+      "fw": 700,
+      "mb": 10,
+      "size": 24,
+      "text": "Hinterlasse uns bitte kurz deine Kontaktdaten und wir melden uns bei dir.",
+      "align": "center",
+      "level": 1
+     }
+    },
+    {
+     "id": "7pixkkn6",
+     "type": "text",
+     "props": {
+      "mb": 32,
+      "size": 13,
+      "text": "Deine Daten nutzen wir nur, um uns wegen Deines Feedbacks zu melden.",
+      "align": "center"
+     }
+    },
+    {
+     "id": "ms3q7afn",
+     "type": "input",
+     "props": {
+      "mb": 12,
+      "key": "name.firstName",
+      "half": true,
+      "label": "",
+      "required": true,
+      "errorText": "Feld ist erforderlich",
+      "inputType": "text",
+      "placeholder": "Vorname"
+     }
+    },
+    {
+     "id": "vsgdl62d",
+     "type": "input",
+     "props": {
+      "mb": 12,
+      "key": "name.lastName",
+      "half": true,
+      "label": "",
+      "required": false,
+      "inputType": "text",
+      "placeholder": "Nachname (optional)"
+     }
+    },
+    {
+     "id": "d10roq9w",
+     "type": "input",
+     "props": {
+      "mb": 20,
+      "key": "email-adresse",
+      "label": "",
+      "required": true,
+      "errorText": "Feld ist erforderlich",
+      "inputType": "email",
+      "placeholder": "Deine E-Mail Adresse"
+     }
+    },
+    {
+     "id": "0aaow4p8",
+     "type": "checkbox",
+     "props": {
+      "mb": 24,
+      "key": "zustimmung",
+      "oid": "aNrA32aDYh9x0YLhFgU5e",
+      "text": "Ja, ihr dürft mir wegen meines Feedbacks eine E-Mail schreiben.",
+      "required": true,
+      "errorText": "Wählen Sie mindestens eine Option"
+     }
+    },
+    {
+     "id": "3rzurnst",
+     "type": "button",
+     "props": {
+      "mt": 8,
+      "sub": "",
+      "url": "",
+      "full": true,
+      "icon": "none",
+      "align": "center",
+      "arrow": true,
+      "btnBg": "#a83a26",
+      "label": "Mein Feedback absenden",
+      "pulse": false,
+      "action": "page",
+      "shadow": false,
+      "target": "xfglpr8a",
+      "variant": ""
+     }
+    }
+   ],
+   "opStep": 6
+  },
+  {
+   "id": "xfglpr8a",
+   "end": true,
+   "name": "Finish",
+   "blocks": [
+    {
+     "id": "se1mgc0l",
+     "type": "image",
+     "props": {
+      "mb": 36,
+      "alt": "",
+      "pos": "",
+      "src": "/assets/branchen/gastro.jpg",
+      "ratio": "2:1",
+      "height": 200,
+      "radius": 16
+     }
+    },
+    {
+     "id": "kl486hx0",
+     "type": "heading",
+     "props": {
+      "fw": 700,
+      "mb": 10,
+      "size": 24,
+      "text": "Danke für Deine ehrliche Meinung. Wir kümmern uns darum.",
+      "align": "center",
+      "level": 1
+     }
+    },
+    {
+     "id": "gxfglpr",
+     "type": "button",
+     "props": {
+      "mt": 8,
+      "sub": "",
+      "url": "https://www.google.com",
+      "full": true,
+      "icon": "none",
+      "align": "center",
+      "arrow": true,
+      "btnBg": "#a83a26",
+      "label": "Auf Google bewerten",
+      "pulse": false,
+      "action": "url",
+      "shadow": false,
+      "target": "",
+      "variant": ""
+     }
+    }
+   ],
+   "opStep": 7,
+   "allowBack": false,
+   "autoButton": false,
+   "submitOnEnter": true
+  },
+  {
+   "id": "0k2r0cvl",
+   "end": true,
+   "name": "Finish Bewertung",
+   "blocks": [
+    {
+     "id": "vofhxf3z",
+     "type": "image",
+     "props": {
+      "mb": 36,
+      "alt": "",
+      "pos": "",
+      "src": "/assets/branchen/gastro.jpg",
+      "ratio": "2:1",
+      "height": 200,
+      "radius": 16
+     }
+    },
+    {
+     "id": "ql9rr940",
+     "type": "heading",
+     "props": {
+      "fw": 700,
+      "mb": 10,
+      "size": 24,
+      "text": "Danke! Magst Du uns auch auf Google bewerten?",
+      "align": "center",
+      "level": 1
+     }
+    },
+    {
+     "id": "tozajyaa",
+     "type": "button",
+     "props": {
+      "mt": 8,
+      "sub": "",
+      "url": "https://www.google.com",
+      "full": true,
+      "icon": "none",
+      "align": "center",
+      "arrow": true,
+      "btnBg": "#a83a26",
+      "label": "Auf Google bewerten",
+      "pulse": false,
+      "action": "url",
+      "shadow": false,
+      "target": "",
+      "variant": ""
+     }
+    }
+   ],
+   "opStep": 9,
+   "allowBack": false,
+   "autoButton": false,
+   "submitOnEnter": true
+  },
+  {
+   "id": "ainyga15",
+   "end": true,
+   "name": "Finish NEIN",
+   "blocks": [
+    {
+     "id": "6m6c6wm5",
+     "type": "image",
+     "props": {
+      "mb": 36,
+      "alt": "",
+      "pos": "",
+      "src": "/assets/branchen/gastro.jpg",
+      "ratio": "2:1",
+      "height": 200,
+      "radius": 16
+     }
+    },
+    {
+     "id": "4pj9sgpt",
+     "type": "heading",
+     "props": {
+      "fw": 700,
+      "mb": 10,
+      "size": 24,
+      "text": "Danke für Deine ehrliche Meinung.",
+      "align": "center",
+      "level": 1
+     }
+    },
+    {
+     "id": "ju9lme4h",
+     "type": "text",
+     "props": {
+      "mb": 16,
+      "size": 12,
+      "text": "Auch anonymes Feedback hilft uns dabei, besser zu werden und Probleme schneller zu erkennen.",
+      "align": "center"
+     }
+    },
+    {
+     "id": "gainyga",
+     "type": "button",
+     "props": {
+      "mt": 8,
+      "sub": "",
+      "url": "https://www.google.com",
+      "full": true,
+      "icon": "none",
+      "align": "center",
+      "arrow": true,
+      "btnBg": "#a83a26",
+      "label": "Auf Google bewerten",
+      "pulse": false,
+      "action": "url",
+      "shadow": false,
+      "target": "",
+      "variant": ""
+     }
+    }
+   ],
+   "opStep": 8,
+   "allowBack": false,
+   "autoButton": false,
+   "submitOnEnter": true
+  }
+ ],
+ "theme": {
+  "bg": "#ffffff",
+  "bg2": "#eef0ff",
+  "pad": 24,
+  "font": "Inter",
+  "text": "#2b2a2b",
+  "logoH": 30,
+  "muted": "#6f6e6f",
+  "progH": 6,
+  "scale": 100,
+  "spTop": 3,
+  "bgGrad": false,
+  "btnPad": 19,
+  "fxProg": true,
+  "radius": 6,
+  "spHead": 25,
+  "bgAngle": 180,
+  "btnPadX": 28,
+  "overlay": "rgba(0,0,0,0.35)",
+  "primary": "#b5402b",
+  "surface": "#f4f4f4",
+  "btnUpper": false,
+  "optStyle": "shadow",
+  "progress": "bar",
+  "animation": "slide",
+  "btnRadius": 4,
+  "btnWeight": 600,
+  "customCss": ".fp-txt{font-size:16px;line-height:1.5;color:var(--tx)}\n.fp-badge{border-radius:6px;padding:5px 12px;font-weight:inherit;letter-spacing:0;text-transform:uppercase}\n.fp-ul .fp-ulsv{color:var(--p)}\n.fp-emo{gap:12px}.fp-emo button{border-radius:6px;background:rgba(43,42,43,.05);box-shadow:inset 0 0 0 1px rgba(43,42,43,.1);height:50px;font-size:24px}\n.fp-rlab{font-size:13.5px;color:var(--tx);margin-top:8px}\n.fp-opts.checklist{gap:12px}\n.fp-opts.checklist .fp-opt{min-height:40px;padding:0 12px;font-size:13px;border:1px solid rgba(43,42,43,.08);background:#f8f9f9}\n.fp-opts.checklist .fp-opt .chk{width:20px;height:20px;border-radius:4px;border:0;background:rgba(43,42,43,.1)}\n.fp-opts.checklist .fp-opt.sel{border-color:rgba(43,42,43,.35);background:#f8f9f9;font-weight:600}\n.fp-opts.checklist .fp-opt.sel .chk{background:rgba(43,42,43,.3)}\n.fp-opt .sub{font-size:11px;margin-top:0;color:#6f6e6f}\n.fp-opts.image{gap:13px}.fp-opts.image .fp-opt{border:1px solid rgba(43,42,43,.08);font-size:13px;font-weight:400}.fp-opts.image .fp-opt .chk{display:none}.fp-opts.image .fp-opt .lbl{padding:8px 12px 9px}\n.fp-in{padding:10px 12px;font-size:14px;border:1px solid rgba(43,42,43,.15)}\ntextarea.fp-in{min-height:100px}\n.fp-iw .ii{display:none}.fp-iw .ii+.fp-in{padding-left:12px}\n.fp-cb{font-size:14px;color:var(--tx)}\n.fp-btn{font-size:15px}\n.fp-btn.auto{width:auto}\n.fp-lbl .rq{display:none}\n@container (min-width:640px){.fp-body{max-width:599px}.fp .fp-top{max-width:1198px}.fp.prog-top .fp-top{padding-top:calc(var(--tpt,56px) + 58px)}.fp.prog-top .fp-prog{margin-bottom:calc(var(--hg,40px) + -6px)}}",
+  "headingLh": 1.3,
+  "headingLs": 0,
+  "logoAlign": "center",
+  "nextLabel": "Weiter",
+  "spContent": 24,
+  "stickyCta": false,
+  "backButton": false,
+  "btnVariant": "filled",
+  "inputStyle": "outline",
+  "lineHeight": 1.5,
+  "headingFont": "Inter",
+  "primaryText": "#ffffff",
+  "progressTop": true,
+  "headingUpper": false,
+  "headingWeight": 700,
+  "fab": false,
+  "logoText": "Trattoria Bella"
+ },
+ "settings": {
+  "currency": "EUR",
+  "resume": false,
+  "geo": false
+ }
+}

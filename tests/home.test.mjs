@@ -45,9 +45,31 @@ test('Neu: eigene Headline bricht nach dem ersten Satz um, fehlt die Datei, komm
 
 test('Neue Startseite: Formular, Rechtliches, Sprungziele und Bilder vollständig, nichts direkt von Google', () => {
   const R = new URL('..', import.meta.url).pathname, s = readFileSync(R + 'landing/index-neu.html', 'utf8');
-  for (const id of ['heroT', 'heroL', 'dmForm', 'vorteile', 'funktionen', 'dashboard', 'faq', 'konfigurator', 'bewerbung', 'feedback', 'ablauf']) assert.equal(s.split(`id="${id}"`).length, 2, id);
+  for (const id of ['heroT', 'heroL', 'fenster', 'vorteile', 'funktionen', 'dashboard', 'faq', 'konfigurator', 'bewerbung', 'feedback', 'ablauf']) assert.equal(s.split(`id="${id}"`).length, 2, id);
   for (const h of ['/impressum', '/datenschutz', '/immersive-funnels', '/mitarbeiter-gewinnen', '/fuer/handwerk']) assert.ok(s.includes(`href="${h}"`), h);
   for (const [, p] of s.matchAll(/(?:src|href)="(\/assets\/[^"$]+)"/g)) assert.ok(existsSync(R + p.slice(1)), p);
-  for (const [, l] of s.matchAll(/\['([kbz]\d)',/g)) assert.ok(existsSync(`${R}assets/start/${l}.webp`), l);
-  assert.doesNotMatch(s, /rel="stylesheet" href="https/); assert.match(s, /p_slug:DEMO_SLUG/);
+  for (const [, l] of s.matchAll(/\['([kbt]\d)',/g)) assert.ok(existsSync(`${R}assets/start/${l}.webp`), l);
+  assert.doesNotMatch(s, /rel="stylesheet" href="https/); assert.doesNotMatch(s, /Kölner Zoo|koelner-zoo|Extrablatt|extrablatt|case-studies|%%/);
+});
+
+test('Fenster der Startseite: Beispiele senden nie, die Demo-Anfrage geht in „demo-anfrage“, keine Portraits, alle Wege führen irgendwohin', () => {
+  const R = new URL('..', import.meta.url).pathname, w = readFileSync(R + 'landing/funnel-fenster.html', 'utf8');
+  assert.match(w, /if\(!DEMO\) return sag\('fertig'/); assert.match(w, /SLUG = 'demo-anfrage'/); assert.match(w, /if\(LOCAL \|\| !box\)/); assert.doesNotMatch(w, /%%/);
+  for (const k of 'kbfd') {
+    const f = JSON.parse(readFileSync(`${R}assets/start/funnel-${k}.json`, 'utf8')), ids = new Set(f.pages.map(p => p.id)), s = JSON.stringify(f);
+    for (const [, z] of s.matchAll(/"(?:goto|next|target)":"([^"]+)"/g)) if (!/^(next|back|submit)$/.test(z)) assert.ok(ids.has(z), k + ' ' + z);
+    assert.doesNotMatch(s, /bild-finish|"type":"(avatars|person|testimonial)"|pixel|webhook|koelner|Zoo|wa\.me|\+49/, k);
+    for (const [, p] of s.matchAll(/"(\/assets\/[^"]+)"/g)) assert.ok(existsSync(R + p.slice(1)), p);
+  }
+  const d = JSON.parse(readFileSync(R + 'assets/start/funnel-d.json', 'utf8')), keys = d.pages.flatMap(p => p.blocks).map(b => b.props.key).filter(Boolean);
+  assert.deepEqual(keys, ['interesse', 'branche', 'termin', 'name', 'betrieb', 'email', 'telefon', 'einwilligung']);
+});
+
+test('Besuche zählen: nur auf taptell.de, Schritte passen zur Datenbank', () => {
+  const R = new URL('..', import.meta.url).pathname, s = readFileSync(R + 'landing/index-neu.html', 'utf8'), q = readFileSync(R + 'supabase/startseite-besuche.sql', 'utf8');
+  const re = new RegExp(q.match(/p_step !~ '(\^\(view[^']+)'/)[1]);
+  const sec = [...s.match(/zaehl\('view'\);\[(.+?)\]\.forEach/)[1].matchAll(/,'([a-z]+)'\]/g)].map(m => m[1]); assert.ok(sec.length >= 8);
+  for (const k of sec) assert.match('sec:' + k, re);
+  for (const k of ['view', 'sent', 'try:k', 'tryend:f', 'demo:0', 'demo:4']) assert.match(k, re);
+  assert.match(s, /location\.hostname==='taptell\.de'/); assert.match(q, /if not public\.is_admin\(\)/);
 });

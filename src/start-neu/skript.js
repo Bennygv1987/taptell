@@ -2,7 +2,7 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const seen=(el,f,m='0px')=>new IntersectionObserver(e=>f(e[e.length-1].isIntersecting),{rootMargin:m}).observe(el);
 /* ---- Handys: echte Funnel-Seiten, die sich selbst durchtippen. [Bild, Tipp x %, y %] ---- */
-const SEQ={k:[['k1',50,66.7],['k2',73,48,1],['k3',27,53.8,1],['k4',27,33,1],['k8',50,40.3,1]],b:[['b1',50,82.5],['b2',50,32.5,1],['b4',50,28.4,1],['b5',50,22.2,1]],f:[['z1',85,61.3,1],['z3',22,29.8,1],['z7',50,55.4]]},STEP=1650;
+const SEQ={k:[['k1',50,66.7],['k2',73,48,1],['k3',27,53.8,1],['k4',27,33,1],['k8',50,40.3,1]],b:[['b1',50,82.5],['b2',50,32.5,1],['b4',50,28.4,1],['b5',50,22.2,1]],f:[['t1',85,53.8,1],['t3',58,29.6,1],['t7',50,49.6]]},STEP=1650;
 function phone(el){const q=SEQ[el.dataset.f];el.innerHTML='<div class="sn"><div class="sbr"><span>9:41</span><i></i><svg viewBox="0 0 40 12"><rect x="0" y="6" width="2.4" height="5" rx="1"/><rect x="4" y="4" width="2.4" height="7" rx="1"/><rect x="8" y="1.5" width="2.4" height="9.5" rx="1"/><rect x="18" y="1" width="19" height="10" rx="3"/></svg></div><div class="pgs">'+q.map((s,i)=>`<div class="p"><img ${i?"data-":""}src="/assets/start/${s[0]}.webp" alt="">${s[3]?`<img class="s" data-src="/assets/start/${s[0]}s.webp" alt="">`:""}<u style="left:${s[1]}%;top:${s[2]}%"></u></div>`).join('')+'</div></div>';
  const P=$$('.p',el),pg=$('.pgs',el);let T=[];const at=(f,ms)=>T.push(setTimeout(f,ms)),stop=()=>{T.forEach(clearTimeout);T=[]};
  const lade=()=>$$('[data-src]',el).forEach(m=>{m.src=m.dataset.src;m.removeAttribute('data-src')});
@@ -13,10 +13,10 @@ function phone(el){const q=SEQ[el.dataset.f];el.innerHTML='<div class="sn"><div 
 {const H=$('.hero'),PH=$$('.trio .hp'),A=PH.map(phone),R=$$('.res'),B=$$('.tabs button'),I=$$('.tabs i');let n=0,on=0,an;const HOLD=3400;
  const go=i=>{n=(i+3)%3;H.dataset.s=n;R.forEach(r=>r.classList.remove('da'));PH.forEach((p,k)=>p.dataset.p=(k-n+3)%3);B.forEach((b,k)=>b.setAttribute('aria-pressed',k===n));A.forEach((a,k)=>k!==n&&a.reset());I.forEach(x=>x.getAnimations().forEach(a=>a.cancel()));
   if(RM){A[n].reset();R[n].classList.add('da');return}if(!on)return;A[n].play(()=>R[n].classList.add('da'));an=I[n].animate({transform:['scaleX(0)','scaleX(1)']},{duration:A[n].dur+HOLD,fill:'forwards'});an.onfinish=()=>go(n+1)};
- B.forEach((b,k)=>b.onclick=()=>go(k));PH.forEach((p,k)=>p.onclick=()=>go(k));let x0;const M=$('.media');M.addEventListener('pointerdown',e=>x0=e.pointerType==='touch'?e.clientX:null);M.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)go(n+(e.clientX<x0?1:-1));x0=null});
+ B.forEach((b,k)=>b.onclick=()=>go(k));PH.forEach((p,k)=>p.onclick=()=>k===n?probe(p.dataset.f):go(k));$('.cta [data-probe]').onclick=()=>probe(PH[n].dataset.f);let x0;const M=$('.media');M.addEventListener('pointerdown',e=>x0=e.pointerType==='touch'?e.clientX:null);M.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)go(n+(e.clientX<x0?1:-1));x0=null});
  go(0);seen(H,v=>{if(v&&!on){on=1;go(n)}else if(!v&&on){on=0;A[n].stop();an&&an.cancel()}},'-120px');addEventListener('load',()=>setTimeout(()=>A.forEach(a=>a.lade()),600))}
 /* ---- Große Flächen: Handy läuft, solange man es sieht; daneben etwas zum Antippen ---- */
-$$('.feat .hp').forEach(e=>{const a=phone(e);let on=0;const run=()=>on&&a.play(()=>setTimeout(run,2600));if(!RM)seen(e,v=>{if(v&&!on){on=1;run()}else if(!v){on=0;a.stop()}},'-15% 0px')});
+$$('.feat .hp').forEach(e=>{const a=phone(e);e.style.cursor='pointer';e.onclick=()=>probe(e.dataset.f);let on=0;const run=()=>on&&a.play(()=>setTimeout(run,2600));if(!RM)seen(e,v=>{if(v&&!on){on=1;run()}else if(!v){on=0;a.stop()}},'-15% 0px')});
 $$('.sws button').forEach(b=>b.onclick=()=>{$$('.sws button').forEach(x=>x.classList.toggle('on',x===b));const m=b.dataset.m*2.2,f=v=>(Math.round(v/100)*100).toLocaleString('de-DE')+' €',p=$('.pr');$('.mn').textContent=b.dataset.n;p.textContent=f(m*.91)+' – '+f(m*1.09);RM||p.animate([{opacity:.2,filter:'blur(4px)'},{opacity:1,filter:'blur(0)'}],{duration:260,easing:'ease-out'})});
 {const X=['Danke für deine Ehrlichkeit. Was lief nicht gut?','Danke! Was können wir besser machen?','Schön! Magst du uns auf Google bewerten?'];$$('.sm button').forEach((b,i)=>b.onclick=()=>{$$('.sm button').forEach(x=>x.classList.toggle('on',x===b));const p=$('.fa');p.textContent=X[i];RM||p.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.23,1,.32,1)'})})}
 /* ---- Dashboard ---- */
@@ -61,4 +61,46 @@ const weg=(a,b,D)=>[[0,{o:0}],[a,{o:0}],[a+.35,{o:1}],[b,{o:1}],[b+.35,{o:0}],[D
 $('.ql').onclick=e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-expanded',b.parentNode.classList.toggle('on'))};
 $$('.feat,.step,.win,.duo,.pair,.bg6 article,.ph1,.q,.im').forEach(e=>{e.classList.add('auf');if(e.matches('.step,.bg6 article,.q'))e.style.transitionDelay=[...e.parentNode.children].indexOf(e)%3*70+'ms'});
 [...$$('.auf')].forEach(e=>{if(e.getBoundingClientRect().top<innerHeight)return;e.classList.add('vor');const o=new IntersectionObserver(x=>{if(x[0].isIntersecting){e.classList.remove('vor');o.disconnect()}},{rootMargin:'0px 0px -12% 0px'});o.observe(e)});
+$$('.feat [data-probe]').forEach(b=>b.onclick=()=>probe(b.dataset.probe));
 $('#year').textContent=new Date().getFullYear();
+/* ---- Besuche zählen, ohne Cookies: zufällige Kennung nur für diesen Seitenaufruf, gespeichert über site_track (supabase/startseite-besuche.sql) ---- */
+const PAR=new URLSearchParams(location.search),HOST=(()=>{try{return document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):''}catch(e){return ''}})();
+const UTM={};for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','ref'])if(PAR.get(k))UTM[k]=PAR.get(k).slice(0,120);
+const QUELLE=(()=>{const s=(UTM.utm_source||'').toLowerCase(),m=(UTM.utm_medium||'').toLowerCase(),u=navigator.userAgent,h=HOST,ad=/paid|cpc|ppc|^ad|ads|anzeige|cpm/.test(m)||UTM.utm_id;
+ if(ad&&/^(fb|ig|meta|facebook|instagram|an|msg)$|facebook|instagram|meta/.test(s))return 'meta-anzeige';if(UTM.gclid||ad&&/google/.test(s))return 'google-anzeige';
+ if(/^ig$|insta/.test(s)||/instagram/.test(h)||/Instagram/.test(u))return 'instagram';if(/^fb$|facebook/.test(s)||/facebook|fb\.(com|me)/.test(h)||/FBAN|FBAV|FB_IAB/.test(u)||UTM.fbclid)return 'facebook';
+ if(/tiktok/.test(s+h)||/musical_ly|BytedanceWebview|TikTok/i.test(u))return 'tiktok';if(/linkedin|lnkd/.test(s+h)||/LinkedInApp/.test(u))return 'linkedin';if(/whatsapp|^wa$/.test(s)||/whatsapp|wa\.me/.test(h))return 'whatsapp';
+ if(s)return s.slice(0,30);if(/google\./.test(h))return 'google';if(UTM.ref)return 'qr-code';return h&&!/taptell\.de$/.test(h)?h.slice(0,40):'direkt'})();
+const zaehl=(()=>{let own=0;try{const v=PAR.get('tt-intern');if(v==='1'||v==='0')localStorage.setItem('tt-own',v);own=localStorage.getItem('tt-own')==='1'}catch(e){}
+ const an=!own&&location.pathname==='/'&&location.hostname==='taptell.de'&&!navigator.webdriver,sid=Math.random().toString(36).slice(2,12).padEnd(8,'0'),dev=/iPad|Tablet/i.test(navigator.userAgent)||/Android/i.test(navigator.userAgent)&&!/Mobile/i.test(navigator.userAgent)?'Tablet':/Mobi|Android|iPhone/i.test(navigator.userAgent)?'Handy':'Desktop',da={};let erst;
+ const senden=s=>fetch('%%URL%%/rest/v1/rpc/site_track',{method:'POST',keepalive:true,headers:{apikey:'%%KEY%%','Content-Type':'application/json'},body:JSON.stringify({p_sid:sid,p_step:s,p_src:QUELLE,p_dev:dev})}).catch(()=>{});
+ return s=>{if(!an||da[s])return;da[s]=1;if(!erst){erst=senden('view');if(s==='view')return}erst.then(()=>senden(s))}})();
+{const los=()=>{zaehl('view');[['#vorteile','vorteile'],['#ablauf','ablauf'],['#dashboard','dashboard'],['.vs','vergleich'],['#funktionen','funktionen'],['#beispiele','beispiele'],['#faq','faq'],['footer','ende']].forEach(([s,k])=>{const o=new IntersectionObserver(x=>{if(x[0].isIntersecting){zaehl('sec:'+k);o.disconnect()}},{rootMargin:'0px 0px -35% 0px'});o.observe($(s))})};
+ if(document.visibilityState==='visible')los();else document.addEventListener('visibilitychange',function f(){if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',f);los()}})}
+/* ---- Fenster: Funnel ausprobieren (sendet nie etwas) und Demo-Anfrage. Der Inhalt läuft in landing/funnel-fenster.html, geladen erst beim Öffnen ---- */
+const FX=$('#fenster'),INFO={k:['Konfigurator','So stellt ein Kunde von Holz Gehlen seinen Tisch zusammen.','Neue Anfrage','Konfigurator'],b:['Bewerbung','So bewirbt sich jemand bei Holz Gehlen, ganz ohne Lebenslauf.','Neue Bewerbung','Bewerbungen'],f:['Feedback','So bewerten Gäste ihren Besuch. Die Trattoria Bella ist ausgedacht, der Funnel echt.','Neues Feedback','Feedback & Bewertungen']};
+let fxF='',fxVor=null,fxT=[],fxZu;
+const spaeter=(f,ms)=>fxT.push(setTimeout(f,ms)),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function fenster(f,q){const neu=FX.hidden,b=$('.fx-b',FX);fxT.forEach(clearTimeout);fxT=[];clearTimeout(fxZu);fxF=f;FX.className='fx-o '+(f==='d'?'demo':'probe')+(neu?'':' auf');FX.hidden=false;
+ $('#fxT').textContent=f==='d'?'Demo anfragen':INFO[f][0]+' ausprobieren';$('iframe',b)?.remove();b.classList.remove('da','aus');
+ const i=el('iframe');i.title=$('#fxT').textContent;i.src='/landing/funnel-fenster.html?'+new URLSearchParams({f,...q});b.prepend(i);spaeter(()=>b.classList.contains('da')||b.classList.add('aus'),12000);
+ f==='d'||seite(f);if(!neu)return;fxVor=document.activeElement;document.documentElement.classList.add('fest');[...document.body.children].forEach(e=>{if(e!==FX&&!/SCRIPT|STYLE/.test(e.tagName))e.inert=true});FX.offsetWidth;FX.classList.add('auf');$('.fx-h .rd',FX).focus({preventScroll:true});try{history.pushState({fx:1},'')}catch(e){}}
+function zu(back){if(FX.hidden||!FX.classList.contains('auf'))return;FX.classList.remove('auf','fertig');fxT.forEach(clearTimeout);fxT=[];document.documentElement.classList.remove('fest');[...document.body.children].forEach(e=>e.inert=false);fxVor?.focus?.({preventScroll:true});fxZu=setTimeout(()=>{FX.hidden=true;$('iframe',FX)?.remove()},280);if(!back&&history.state?.fx)history.back()}
+const probe=f=>{zaehl('try:'+f);fenster(f)};
+const demo=(i,von)=>{zaehl('demo:0');fenster('d',{...(i&&{i}),...(von&&{von}),src:HOST||'direkt',utm:JSON.stringify(Object.fromEntries(Object.entries({...(QUELLE!=='direkt'&&{utm_source:QUELLE}),...UTM}).filter(([k])=>!/clid/.test(k)))),p:location.origin+location.pathname})};
+/* Rechts neben dem Handy (am Handy: Blatt von unten): erst die Einladung, danach das, was beim Betrieb ankommt */
+function seite(f,d){const s=$('.fx-s',FX),I=INFO[f];s.replaceChildren();FX.classList.toggle('fertig',!!d);
+ s.append(el('p','kat',d?'Das kommt bei dir an':I[0]));
+ if(d){const c=el('div','ank'),h=el('div','ak');h.append(el('b','',I[2]),el('em','','jetzt'));c.append(h);if(f!=='f'||d.name)c.append(el('span','',d.name||'Alex Beispiel'));const l=el('dl');d.felder.filter(x=>!/name|mail|telefon|zustimmung/i.test(x.k)&&x.v).slice(0,7).forEach(x=>{const r=el('div');r.append(el('dt','',NAMEN[x.k]||x.l),el('dd','',x.v));l.append(r)});c.append(l);s.append(c,el('p','kl','Vollständig, sortiert und sofort im Dashboard und per Mail.'))}
+ else s.append(el('h2','','Tipp dich durch.'),el('p','',I[1]+' Danach siehst du hier, was im Betrieb ankommt.'),el('p','kl','Nur zum Ausprobieren, es wird nichts gesendet.'));
+ const a=el('button','btn','So einen will ich');a.type='button';a.onclick=()=>demo(I[3],I[0]+' ausprobiert');s.append(a);
+ const w=el('div','wei');w.append(el('span','','Auch ausprobieren'));Object.keys(INFO).forEach(k=>{if(k===f&&!d)return;const b=el('button','',k===f?'Nochmal':INFO[k][0]);b.type='button';b.onclick=()=>probe(k);w.append(b)});s.append(w)}
+const NAMEN={tischform2:'Form',kante:'Kante',oelung2:'Oberfläche',gestell:'Gestell',aussengestell:'Gestellart',zentralgestell:'Gestellart',personen:'Personen',laenge:'Länge',breite:'Breite',ausbildung:'Hintergrund',ausbildung2:'Erfahrung',fuehrerschein:'Führerschein',start:'Start',Grundstimmung:'Bewertung',lob:'Gelobt',Problemgrund:'Bemängelt','Kommentar zum Grund':'Kommentar',Kontaktwunsch:'Rückmeldung'};
+addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||!d||!d.tt||e.source!==$('iframe',FX)?.contentWindow)return;
+ if(d.tt==='da')$('.fx-b',FX).classList.add('da');if(d.tt==='fehler')$('.fx-b',FX).classList.add('aus');if(d.tt==='zu')zu();
+ if(d.tt==='seite'&&fxF==='d')zaehl('demo:'+Math.min(4,d.n));if(d.tt==='fertig'){zaehl('tryend:'+fxF);const f=fxF;spaeter(()=>seite(f,d),RM?300:1500)}
+ if(d.tt==='gesendet'){if(d.ok)zaehl('sent');else{$('.fx-b',FX).classList.add('aus')}}});
+$$('[data-zu]',FX).forEach(b=>b.onclick=()=>zu());addEventListener('keydown',e=>{if(e.key==='Escape')zu()});addEventListener('popstate',()=>zu(1));
+addEventListener('click',e=>{const a=e.target.closest('[data-contact]');if(!a)return;e.preventDefault();demo(a.dataset.i,(a.dataset.von||a.textContent).trim())});
+if(location.hash==='#demo-anfragen'){history.replaceState(null,'',location.pathname+location.search);demo('','Link')}
+{let v;const vor=e=>{if(v||!e.target.closest?.('[data-probe],[data-contact],.hp'))return;v=1;['/src/player.js?v=%%V%%','/src/player.css?v=%%V%%'].forEach(h=>{const l=el('link');l.rel='prefetch';l.href=h;document.head.append(l)})};['pointerover','touchstart'].forEach(t=>addEventListener(t,vor,{passive:true}))}

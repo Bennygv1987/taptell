@@ -93,6 +93,7 @@ var ACT = {
   leadTrash:function(){ leadTrashModal(); },
   manual:function(el){ manualModal(el.getAttribute('data-v')); },
   alertDone:function(el){ alertDone(el.getAttribute('data-id')); },
+  siteDays:function(el){ SITE.days = +el.getAttribute('data-v'); SITE.err = ''; $('#sitec').innerHTML = siteBody(); siteLoad(); },
   backupNow:function(){ backupNow(); },
   backupGet:function(){ backupGet(); },
   brandApply:function(){ confirmBox('Brand-Kit anwenden?','Farben, Schriften, Radius und Logo-Text werden auf alle Funnels übertragen.','Anwenden',function(){ db.funnels.forEach(function(f){ ['primary','bg','font','headingFont','logoText','radius'].forEach(function(k){ f.theme[k] = db.brand[k]; }); }); save(); toast('Brand-Kit angewendet'); }); },
