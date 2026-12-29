@@ -25,29 +25,36 @@ def sql(text):
     return d['rows'] if isinstance(d, dict) and 'rows' in d else d or []
 def beitrag(pid):
     o = os.path.join(ROOT, 'social', pid); return o, json.load(open(os.path.join(o, 'beitrag.json')))
+def hoch(p, ziel, art):
+    """Datei in den Speicher „social“ legen (Name mit Prüfsumme), danach von außen prüfen, dass Meta sie abrufen kann"""
+    n, end = os.path.splitext(ziel); ziel = f'{n}-{hashlib.sha256(open(p, "rb").read()).hexdigest()[:12]}{end}'; adr = f'https://{REF}.supabase.co/storage/v1/object/public/social/{ziel}'
+    da = lambda: subprocess.run(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code} %{content_type}', '-I', adr], capture_output=True, text=True).stdout == '200 ' + art
+    if not da():
+        with tempfile.TemporaryDirectory() as t:  # „storage“ kennt kein --project-ref: Verknüpfung nur in einem Wegwerf-Ordner
+            os.makedirs(t + '/supabase/.temp'); open(t + '/supabase/.temp/project-ref', 'w').write(REF)
+            r = subprocess.run([*CLI, 'storage', 'cp', p, f'ss:///social/{ziel}', '--workdir', t, '--linked', '--experimental', '--content-type', art, '--cache-control', 'max-age=31536000'], cwd=t, capture_output=True, text=True)
+        if not da(): raise SystemExit(f'{os.path.basename(p)} nicht hochgeladen: {(r.stderr or r.stdout)[-400:]}')
+    return ziel
 def entwurf(pid):
-    o, d = beitrag(pid)
+    o, d = beitrag(pid); film = os.path.join(o, 'film.json'); video = None
     if d.get('spaeter'): raise SystemExit(f'{pid} ist zurückgestellt: {d["spaeter"]}')
-    if not bauen.bauen(pid): raise SystemExit('Erst die Fehler beheben, dann einplanen.')
-    bilder = []
-    for i, f in enumerate(d['folien'], 1):
-        p = os.path.join(o, f'{i}.jpg'); ziel = f'{pid}/{i}-{hashlib.sha256(open(p, "rb").read()).hexdigest()[:12]}.jpg'; adr = f'https://{REF}.supabase.co/storage/v1/object/public/social/{ziel}'
-        da = lambda: subprocess.run(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code} %{content_type}', '-I', adr], capture_output=True, text=True).stdout == '200 image/jpeg'
-        if not da():
-            with tempfile.TemporaryDirectory() as t:  # „storage“ kennt kein --project-ref: Verknüpfung nur in einem Wegwerf-Ordner
-                os.makedirs(t + '/supabase/.temp'); open(t + '/supabase/.temp/project-ref', 'w').write(REF)
-                r = subprocess.run([*CLI, 'storage', 'cp', p, f'ss:///social/{ziel}', '--workdir', t, '--linked', '--experimental', '--content-type', 'image/jpeg', '--cache-control', 'max-age=31536000'], cwd=t, capture_output=True, text=True)
-            if not da(): raise SystemExit(f'Bild {i} nicht hochgeladen: {(r.stderr or r.stdout)[-400:]}')
-        bilder.append({'path': ziel, 'alt': f['alt']})
+    if os.path.exists(film):  # Reel: fertig gerendert mit film.mjs, dieselben Textregeln wie für Bilder
+        mp4 = os.path.join(o, 'reel.mp4'); w = bauen.pruefen({**d, 'folien': [{'alt': d.get('alt')}], 'film': json.load(open(film))}, o)
+        if not os.path.exists(mp4) or os.path.getmtime(mp4) < os.path.getmtime(film): w.append('reel.mp4 fehlt oder ist älter als film.json: erst film.mjs laufen lassen')
+        if w: raise SystemExit('FEHLER ' + pid + ''.join('\n  - ' + x for x in w))
+        video = hoch(mp4, f'{pid}/reel.mp4', 'video/mp4'); bilder = [{'path': hoch(os.path.join(o, 'titel.jpg'), f'{pid}/titel.jpg', 'image/jpeg'), 'alt': d['alt']}]
+    else:
+        if not bauen.bauen(pid): raise SystemExit('Erst die Fehler beheben, dann einplanen.')
+        bilder = [{'path': hoch(os.path.join(o, f'{i}.jpg'), f'{pid}/{i}.jpg', 'image/jpeg'), 'alt': f['alt']} for i, f in enumerate(d['folien'], 1)]
     text = d['text'] + ('\n\n' + ' '.join(d['hashtags']) if d.get('hashtags') else '')
-    j = dict(id=pid, topic=d.get('thema', ''), caption=text, images=bilder, channels=d.get('kanaele', ['instagram', 'facebook']))
+    j = dict(id=pid, topic=d.get('thema', ''), caption=text, images=bilder, video=video, channels=d.get('kanaele', ['instagram', 'facebook']))
     print(pid, '→', sql(f'select social_save({q(json.dumps(j, ensure_ascii=False))}::jsonb) as stand;')[0]['stand'])
 def rufen(body):
     n = sql(f'select social_call({q(json.dumps(body))}::jsonb) as n;')[0]['n']
-    for _ in range(12):
+    for _ in range(48):
         time.sleep(3); r = sql(f'select status_code, content, error_msg from net._http_response where id = {int(n)};')
         if r: return r[0].get('content') or r[0].get('error_msg')
-    return 'Keine Antwort nach 40 Sekunden'
+    return 'Keine Antwort nach zweieinhalb Minuten'
 def stand():
     s = sql('select "on", page_name, ig_name from social_settings;')[0]
     print('Automatik:', 'AN' if s['on'] else 'aus', '| Seite:', s['page_name'] or 'nicht bestätigt', '| Instagram:', s['ig_name'] or 'nicht bestätigt')

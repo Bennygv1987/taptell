@@ -13,6 +13,12 @@ Ablauf: Thema → `social/<id>/beitrag.json` → `bauen.py` → Bilder ansehen �
 | `python3 src/social/planen.py` | alle weiteren Befehle |
 | `~/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P src/social/motive.py -- [--klein] <name>` | 3D-Motiv rendern, mit `--klein` zum Probieren |
 
+## Reels
+
+`social/<id>/film.json` (Ablauf) und `beitrag.json` mit `id`, `thema`, `alt`, `text`, `hashtags` statt `folien`. `node src/social/film.mjs <id> 0 2 3.5` liefert Standbilder (`probe.jpg`), ohne Zeiten das fertige `reel.mp4` samt `titel.jpg`. Danach wie immer `planen.py entwurf`.
+
+`film.json`: `dauer`, `zeiten` {weg, handy, karte, ende}, `texte` [{text, von, bis}], `formular` (Felder), `schritte` [{ansicht, t, tipp: [x, y], kachel: [x, y, breite, höhe]}] in Punkten der 390 breiten Ansicht, `karte` {titel, marke, zeilen}, `ende`. Tipper auf ganze oder halbe Sekunden legen, der Takt hat 120 Schläge. Je Schritt braucht es die Ansicht mit und ohne Auswahl (`ansichten.py … --ohne`). Text bleibt zwischen 270 und 1500 Pixel Höhe, darüber und darunter liegt die Oberfläche von Instagram. Der Ton (`ton.mjs`) ist selbst erzeugt, keine fremde Musik.
+
 ## beitrag.json
 
 `id` (= Ordnername), `thema`, `folien`, `text` (Bildunterschrift), `hashtags` (höchstens 5), optional `kanaele` (`["instagram"]`), `spaeter` (Grund; sperrt das Einplanen).

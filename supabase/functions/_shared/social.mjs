@@ -48,11 +48,12 @@ export async function igPrepare(a, post, { wait = 3000, tries = 30 } = {}) {
       for (let i = 0; i < tries; i++) {
         const s = await a.call('GET', id, { fields: 'status_code,status' });
         if (s.status_code === 'FINISHED') return id;
-        if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error('Instagram nimmt ein Bild nicht an: ' + clean(s.status || s.status_code));
+        if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error('Instagram nimmt eine Datei nicht an: ' + clean(s.status || s.status_code));
         await nap(wait);
       }
-      throw new Error('Instagram ist mit den Bildern nicht fertig geworden');
+      throw new Error('Instagram ist mit den Dateien nicht fertig geworden');
     };
+    if (post.video_url) return ready((await a.call('POST', a.ig.id + '/media', { media_type: 'REELS', video_url: post.video_url, cover_url: post.images[0].url, caption: post.caption, share_to_feed: true })).id);
     if (post.images.length === 1) return ready((await a.call('POST', a.ig.id + '/media', { image_url: post.images[0].url, alt_text: post.images[0].alt, caption: post.caption })).id);
     const kids = await Promise.all(post.images.map(async (x) => ready((await a.call('POST', a.ig.id + '/media', { image_url: x.url, alt_text: x.alt, is_carousel_item: true })).id)));
     return ready((await a.call('POST', a.ig.id + '/media', { media_type: 'CAROUSEL', children: kids.join(','), caption: post.caption })).id);
@@ -69,10 +70,11 @@ export async function igPublish(a, container) {
 }
 /* Facebook: ein Bild direkt, mehrere erst unveröffentlicht hochladen und dann an einen Beitrag hängen */
 export async function fbPrepare(a, post) {
-  if (post.images.length === 1) return null;
+  if (post.video_url || post.images.length === 1) return null;
   return before(() => Promise.all(post.images.map(async (x) => (await a.call('POST', a.page.id + '/photos', { url: x.url, published: false, alt_text_custom: x.alt })).id)));
 }
 export async function fbPublish(a, post, photos) {
+  if (post.video_url) return (await a.call('POST', a.page.id + '/videos', { file_url: post.video_url, description: post.caption })).id;
   if (!photos) { const d = await a.call('POST', a.page.id + '/photos', { url: post.images[0].url, caption: post.caption, alt_text_custom: post.images[0].alt }); return d.post_id || d.id; }
   const p = { message: post.caption }; photos.forEach((id, i) => { p[`attached_media[${i}]`] = { media_fbid: id }; });
   return (await a.call('POST', a.page.id + '/feed', p)).id;

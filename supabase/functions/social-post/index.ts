@@ -10,7 +10,8 @@ import { access, igPrepare, send } from '../_shared/social.mjs';
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const withUrls = (p: any) => ({ ...p, images: p.images.map((x: any) => ({ ...x, url: `${env('SUPABASE_URL')}/storage/v1/object/public/social/${x.path}` })) });
+const pub = (path: string) => `${env('SUPABASE_URL')}/storage/v1/object/public/social/${path}`;
+const withUrls = (p: any) => ({ ...p, video_url: p.video ? pub(p.video) : null, images: p.images.map((x: any) => ({ ...x, url: pub(x.path) })) });
 const LABEL: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', fertig: 'veröffentlicht', fehler: 'nicht veröffentlicht', unklar: 'unklar, bitte nachsehen', sendet: 'unklar, bitte nachsehen' };
 
 async function run(db: any) {
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, page: a.page, instagram: a.ig, limit });
       }
       const { data: post } = await db.from('social_posts').select('*').eq('id', String(body.id)).maybeSingle(); if (!post) return json({ error: 'Beitrag nicht gefunden' }, 404);
-      const container = await igPrepare(a, withUrls(post), { wait: 2000, tries: 20 });
+      const container = await igPrepare(a, withUrls(post), { wait: 2500, tries: 40 });
       return json({ ok: true, published: false, container });
     }
     return json({ error: 'Unbekannte Aktion' }, 400);

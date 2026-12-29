@@ -73,3 +73,18 @@ test('SQL: aus als Standard, belegen vor dem Senden, 6 Stunden, nur Admins lesen
   const s = readFileSync(new URL('../supabase/social.sql', import.meta.url), 'utf8');
   assert.match(s, /"on"\s+boolean not null default false/); assert.match(s, /for update skip locked/); assert.match(s, /interval '6 hours'/); assert.match(s, /using \(public\.is_admin\(\)\)/); assert.doesNotMatch(s, /grant (insert|update|all)[^;]*authenticated/);
 });
+
+test('Reel: Video mit Titelbild, auf beiden Kanälen genau einmal', async () => {
+  const m = meta(), a = await access({ token: TOKEN, pageId: PAGE }, { fetch: m.f }), p = post(1, { video_url: 'https://x.de/reel.mp4' });
+  const r = await send(a, p, async () => {}, { wait: 0 });
+  assert.equal(r.status, 'fertig');
+  const [ig] = m.posts('/media'); assert.equal(m.posts('/media').length, 1);
+  assert.deepEqual([ig.p.media_type, ig.p.video_url, ig.p.cover_url, ig.p.caption], ['REELS', 'https://x.de/reel.mp4', 'https://x.de/0.jpg', p.caption]);
+  assert.equal(m.posts('/media_publish').length, 1); assert.equal(m.posts('/photos').length, 0);
+  assert.deepEqual(m.posts('/videos').map((c) => [c.path, c.p.file_url, c.p.description]), [[PAGE + '/videos', 'https://x.de/reel.mp4', p.caption]]);
+});
+test('Reel: Fehler beim Verarbeiten veröffentlicht nichts auf Instagram', async () => {
+  const m = meta((c) => c.method === 'GET' && c.path !== PAGE ? [200, { status_code: 'ERROR', status: 'Format' }] : null), a = await access({ token: TOKEN, pageId: PAGE }, { fetch: m.f });
+  const r = await send(a, post(1, { video_url: 'https://x.de/reel.mp4', channels: ['instagram'] }), async () => {}, { wait: 0 });
+  assert.equal(r.status, 'fehler'); assert.equal(m.posts('/media_publish').length, 0);
+});

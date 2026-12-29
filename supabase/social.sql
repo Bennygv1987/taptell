@@ -19,6 +19,10 @@ create table if not exists public.social_posts (
   updated_at timestamptz not null default now(),
   check (status <> 'geplant' or plan_at is not null)
 );
+-- Reel: Pfad zum Video im Speicher „social“. images enthält dann genau ein Bild, das Titelbild.
+alter table public.social_posts add column if not exists video text;
+alter table public.social_posts drop constraint if exists social_posts_video;
+alter table public.social_posts add constraint social_posts_video check (video is null or (video ~ '\.mp4$' and jsonb_array_length(images) = 1));
 create index if not exists social_posts_due on public.social_posts (plan_at) where status = 'geplant';
 create table if not exists public.social_settings (
   id        int primary key default 1 check (id = 1),
@@ -40,7 +44,7 @@ grant all on public.social_posts, public.social_settings to service_role;
 
 -- Bilder: öffentlich abrufbar (Meta lädt sie selbst), Namen mit Prüfsumme, Hochladen nur über den Server
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('social', 'social', true, 4194304, array['image/jpeg'])
+values ('social', 'social', true, 52428800, array['image/jpeg', 'video/mp4'])
 on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 -- Entwurf anlegen oder ändern. Was schon gesendet wird oder wurde, bleibt unberührt.
@@ -48,9 +52,9 @@ create or replace function public.social_save(p jsonb) returns text
 language plpgsql security definer set search_path = public as $$
 declare s text;
 begin
-  insert into social_posts as x (id, topic, caption, images, channels)
-  values (p->>'id', coalesce(p->>'topic', ''), p->>'caption', p->'images', coalesce((select array_agg(v) from jsonb_array_elements_text(p->'channels') v), '{instagram,facebook}'))
-  on conflict (id) do update set topic = excluded.topic, caption = excluded.caption, images = excluded.images, channels = excluded.channels, updated_at = now()
+  insert into social_posts as x (id, topic, caption, images, channels, video)
+  values (p->>'id', coalesce(p->>'topic', ''), p->>'caption', p->'images', coalesce((select array_agg(v) from jsonb_array_elements_text(p->'channels') v), '{instagram,facebook}'), p->>'video')
+  on conflict (id) do update set topic = excluded.topic, caption = excluded.caption, images = excluded.images, channels = excluded.channels, video = excluded.video, updated_at = now()
     where x.status in ('entwurf', 'geplant', 'verpasst')
   returning status into s;
   if s is null then raise exception 'Beitrag % ist schon gesendet oder in Arbeit und lässt sich nicht mehr ändern', p->>'id'; end if;
@@ -105,7 +109,7 @@ declare secret text; base text := 'https://ounjoeqznxlnnvcvyaoj.supabase.co'; n 
 begin
   select decrypted_secret into secret from vault.decrypted_secrets where name = 'lead_notify_secret' limit 1;
   if secret is null then return null; end if;
-  select net.http_post(url := base || '/functions/v1/social-post', headers := jsonb_build_object('Content-Type', 'application/json', 'x-taptell-secret', secret), body := p_body, timeout_milliseconds := 60000) into n;
+  select net.http_post(url := base || '/functions/v1/social-post', headers := jsonb_build_object('Content-Type', 'application/json', 'x-taptell-secret', secret), body := p_body, timeout_milliseconds := 145000) into n;
   return n;
 end $$;
 create or replace function public.kick_social() returns void

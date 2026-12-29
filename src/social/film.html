@@ -1,0 +1,73 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Reel</title>
+<!-- Reel 1080 × 1920. window.seek(t) zeichnet genau den Zeitpunkt t, ohne laufende Animationen: jedes Bild ist wiederholbar. Aufbau: LIESMICH.md, gerendert von film.mjs -->
+<style>
+@font-face{font-family:Inter;src:url(../../assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}i{font-style:normal;display:block}
+:root{--ink:#121214;--mut:#66666c;--vio:#5b3df5;--sch:0 2px 4px rgba(24,20,50,.05),0 18px 40px rgba(24,20,50,.08),0 60px 120px rgba(24,20,50,.13)}
+body{width:1080px;height:1920px;overflow:hidden;font-family:Inter;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+#b{position:absolute;inset:0;overflow:hidden;background:radial-gradient(90% 60% at 50% 62%,#e9e6f8 0,#f3f2f8 45%,#fff 100%);perspective:2400px}
+.h{position:absolute;left:84px;right:84px;top:270px;text-align:center;font-size:104px;line-height:1.04;font-weight:720;letter-spacing:-.047em}
+.h .z{display:block;white-space:nowrap;overflow:hidden;padding:0 10px 18px;margin-bottom:-18px}.h .w{display:inline-block;white-space:pre}.h .v{color:var(--vio)}
+#form{position:absolute;left:150px;top:640px;width:780px;background:#fff;border-radius:36px;padding:56px;box-shadow:var(--sch)}
+#form label{display:block;font-size:30px;font-weight:560;color:#4c4c53;margin-bottom:12px}#form div{margin-bottom:32px}
+#form div i{height:78px;border:2px solid #cfcfd6;border-radius:12px;background:#fafafb}#form div:nth-last-child(2) i{height:210px}
+#form b{display:inline-block;background:#8b8b93;color:#fff;font-size:32px;font-weight:600;border-radius:12px;padding:22px 44px}
+#tel{position:absolute;left:210px;top:590px;width:660px;height:1412px;border-radius:104px;background:linear-gradient(145deg,#4a4a50,#17171a 22%,#0b0b0d 70%,#3a3a40);padding:15px;box-shadow:0 0 0 2px #2a2a2e,0 30px 60px rgba(24,20,50,.2),0 90px 180px rgba(24,20,50,.28);transform-style:preserve-3d;transform-origin:50% 0}
+#glas{position:absolute;inset:15px;border-radius:90px;overflow:hidden;background:#fff}
+#glas img{position:absolute;left:0;top:0;width:630px;display:block;will-change:transform}
+#kachel{position:absolute;overflow:hidden;border-radius:22px;background-repeat:no-repeat}
+#ring{position:absolute;width:130px;height:130px;margin:-65px;border-radius:50%;background:rgba(91,61,245,.22);border:5px solid var(--vio)}
+#finger{position:absolute;width:86px;height:86px;margin:-43px;border-radius:50%;background:rgba(18,18,20,.34);border:4px solid rgba(255,255,255,.95);box-shadow:0 10px 26px rgba(0,0,0,.28)}
+#karte{position:absolute;left:110px;top:640px;width:860px;background:#fff;border-radius:52px;padding:56px 62px 46px;box-shadow:var(--sch)}
+.kt{display:flex;align-items:center;justify-content:space-between;font-size:50px;font-weight:700;letter-spacing:-.03em;padding-bottom:30px}
+.kt em{font-style:normal;font-size:29px;font-weight:620;color:var(--vio);background:#ece8ff;border-radius:99px;padding:12px 26px;letter-spacing:-.01em}
+.r{display:flex;align-items:center;justify-content:space-between;border-top:2px solid #e9e9ee;padding:28px 0;font-size:40px;letter-spacing:-.02em;color:var(--mut)}.r strong{color:var(--ink);font-weight:650}
+#ende{position:absolute;inset:0;background:radial-gradient(110% 80% at 30% 12%,#7f66ff 0,#5b3df5 50%,#4122cf 100%);color:#fff;text-align:center}
+#ende .h{top:830px;font-size:112px}#ende .h .v{color:#fff}
+#sym{position:absolute;left:430px;top:500px;width:220px;height:220px;border-radius:60px;background:#fff;color:var(--vio);display:grid;place-items:center;box-shadow:0 40px 90px rgba(20,8,90,.4)}#sym svg{height:122px}
+#adr{position:absolute;left:50%;top:1250px;background:#fff;color:var(--ink);font-size:50px;font-weight:680;letter-spacing:-.03em;border-radius:99px;padding:32px 64px}
+</style><body><div id="b"></div><script>
+const $=(s,p=document)=>p.querySelector(s),K=(v,a,b)=>Math.min(1,Math.max(0,(v-a)/(b-a))),L=(a,b,x)=>a+(b-a)*x;
+const out=x=>1-Math.pow(1-x,4),io=x=>x<.5?8*x*x*x*x:1-Math.pow(-2*x+2,4)/2,rein=x=>x*x*x;
+const feder=(x,d=5,f=9)=>x<=0?0:x>=1?1:1-Math.exp(-d*x*1.6)*Math.cos(f*x)*(1-x); // leichtes Überschwingen, endet genau bei 1
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const kopf=t=>'<div class="h">'+esc(t).split('|').map(z=>{let v=false;return '<span class="z">'+z.split(/(\*\*| )/).map(x=>x==='**'?(v=!v,''):x===' '?' ':x?`<span class="w${v?' v':''}">${x}</span>`:'').join('')+'</span>'}).join('')+'</div>';
+let F,T;const PX=630/390; // Pixel je Bildpunkt der Ansicht (390 breit)
+window.start=async f=>{F=f;const b=$('#b'),n=F.schritte;T=F.zeiten;
+  b.innerHTML=F.texte.map((x,i)=>`<div class="tx" id="t${i}">${kopf(x.text)}</div>`).join('')
+   +`<div id="form">${F.formular.map(x=>`<div><label>${esc(x)}</label><i></i></div>`).join('')}<b>Absenden</b></div>`
+   +`<div id="tel"><div id="glas">${n.map((s,i)=>`<img id="o${i}" src="../../social/ansichten/${s.ansicht}-ohne.png"><img id="m${i}" src="../../social/ansichten/${s.ansicht}.png">`).join('')}</div><div id="kachel"></div><div id="ring"></div><div id="finger"></div></div>`
+   +`<div id="karte"><div class="kt">${esc(F.karte.titel)}<em>${esc(F.karte.marke)}</em></div>${F.karte.zeilen.map(z=>`<div class="r"><span>${esc(z[0])}</span><strong>${esc(z[1])}</strong></div>`).join('')}</div>`
+   +`<div id="ende"><div id="sym"></div>${kopf(F.ende)}<div id="adr">taptell.de</div></div>`;
+  $('#sym').innerHTML=F.symbol;await document.fonts.load('700 60px Inter');await Promise.all([...document.images].map(i=>i.decode()));seek(0);
+  const w=[];for(const h of document.querySelectorAll('.h .z'))if(h.scrollWidth>h.clientWidth+1)w.push('Headline zu breit: '+h.textContent);return w};
+const zeig=(e,o)=>{e.style.opacity=o;e.style.visibility=o<=0?'hidden':'visible'};
+function text(e,t,a,z,sofort){const w=[...e.querySelectorAll('.w')];zeig(e,t<a-.01||t>z+.35?0:1);
+  w.forEach((x,i)=>{const r=sofort?1:out(K(t,a+i*.055,a+i*.055+.5)),g=rein(K(t,z+i*.02,z+i*.02+.22));x.style.transform=`translateY(${(1-r)*125-g*125}%)`})}
+window.seek=t=>{
+  F.texte.forEach((x,i)=>text($('#t'+i),t,x.von,x.bis,x.von===0));
+  // 1 Formular: atmet, kippt dann nach hinten weg
+  const f=$('#form'),fk=rein(K(t,T.weg,T.weg+.5));zeig(f,fk>=1?0:1);
+  f.style.transform=`translateY(${fk*1500}px) rotate(${fk*-15+Math.sin(t*2)*.5}deg) scale(${1+.035*out(K(t,0,1.5))})`;
+  // 2 Handy
+  const n=F.schritte,p=$('#tel'),an=feder(K(t,T.handy,T.handy+1.1),4.2,7),ab=io(K(t,T.karte-.15,T.karte+.55));zeig(p,t<T.handy||t>T.karte+.7?0:1);
+  let k=n.length-1;for(let i=0;i<n.length;i++)if(t<n[i].t+.62){k=i;break}
+  let ry=0,rx=0,sc=1,ox=0,oy=0;n.forEach((s,i)=>{const w=io(K(t,s.t-.42,s.t+.02))*(1-io(K(t,s.t+.36,s.t+.84))),d=i%2?1:-1;ry+=w*d*9;rx+=w*3;sc+=w*.13;ox+=w*(195-s.tipp[0])*.42;oy+=w*Math.max(14,(300-s.tipp[1])*.32)});
+  p.style.transform=`translate3d(${ox}px,${(1-an)*1500+oy+ab*1500}px,0) rotateX(${(1-an)*34+rx}deg) rotateY(${(1-an)*-26+ry+Math.sin(t*1.1)*1.6}deg) rotateZ(${(1-an)*7}deg) scale(${sc})`;
+  n.forEach((s,i)=>{const rein_=i?io(K(t,n[i-1].t+.38,n[i-1].t+.8)):1,raus=i<n.length-1?io(K(t,s.t+.38,s.t+.8)):0,x=(1-rein_)*630-raus*190,gew=t>=s.t;
+    for(const[e,an2]of[[$('#o'+i),!gew],[$('#m'+i),gew]]){zeig(e,an2&&rein_>0&&raus<1?1:0);e.style.transform=`translateX(${x}px)`;e.style.filter=raus?`brightness(${1-raus*.12})`:''}});
+  // Tippen: Finger kommt, drückt, Kachel hebt sich aus dem Schirm
+  const s=n[k],[fx,fy]=[s.tipp[0]*PX+15,s.tipp[1]*PX+15],fi=$('#finger'),nah=io(K(t,s.t-.4,s.t-.06)),druck=K(t,s.t-.08,s.t)*(1-K(t,s.t+.02,s.t+.16)),weg=K(t,s.t+.14,s.t+.34);
+  zeig(fi,an<.9?0:nah*(1-weg));fi.style.left=fx+(1-nah)*120+'px';fi.style.top=fy+(1-nah)*210+'px';fi.style.transform=`translateZ(130px) scale(${1-druck*.24})`;
+  const r=$('#ring'),rr=K(t,s.t,s.t+.45);zeig(r,rr>0&&rr<1?1-rr:0);r.style.left=fx+'px';r.style.top=fy+'px';r.style.transform=`translateZ(125px) scale(${.4+out(rr)*2.2})`;
+  const c=$('#kachel'),[kx,ky,kb,kh]=s.kachel.map(v=>v*PX),he=feder(K(t,s.t,s.t+.4),4,8)*(1-io(K(t,s.t+.3,s.t+.5)));zeig(c,he>.01?1:0);
+  Object.assign(c.style,{left:kx+15+'px',top:ky+15+'px',width:kb+'px',height:kh+'px',backgroundImage:`url(../../social/ansichten/${s.ansicht}.png)`,backgroundSize:'630px auto',backgroundPosition:`${-kx}px ${-ky}px`,transform:`translateZ(${he*90}px) scale(${1+he*.1})`,boxShadow:`0 ${he*36}px ${he*80}px rgba(24,20,50,${he*.34})`});
+  // 3 Anfrage
+  const q=$('#karte'),qa=feder(K(t,T.karte,T.karte+.9),4.4,7),qw=K(t,T.ende,T.ende+.7);zeig(q,t<T.karte||qw>=1?0:1);q.style.transform=`translateY(${(1-qa)*1300}px) rotateX(${(1-qa)*-24}deg) scale(${1-.05*qw})`;
+  q.querySelectorAll('.r').forEach((x,i)=>{const o=out(K(t,T.karte+.35+i*.125,T.karte+.75+i*.125));x.style.opacity=o;x.style.transform=`translateX(${(1-o)*70}px)`});
+  // 4 Ende: Violett wächst als Kreis auf
+  const e=$('#ende'),g=io(K(t,T.ende,T.ende+.7));zeig(e,g>0?1:0);e.style.clipPath=`circle(${g*1330}px at 540px 1000px)`;
+  const sy=feder(K(t,T.ende+.35,T.ende+1.15),4,8);$('#sym').style.transform=`scale(${.6+.4*sy}) rotate(${(1-sy)*-14}deg)`;$('#sym').style.opacity=K(t,T.ende+.35,T.ende+.5);
+  text($('#ende .h'),t,T.ende+.5,99);const ad=feder(K(t,T.ende+.95,T.ende+1.6),4.5,8);$('#adr').style.opacity=K(t,T.ende+.95,T.ende+1.1);$('#adr').style.transform=`translateX(-50%) scale(${.85+.15*ad})`;
+};
+</script></body></html>

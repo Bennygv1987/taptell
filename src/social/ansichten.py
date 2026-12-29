@@ -2,7 +2,8 @@
 """Echte Funnel-Seiten als Handy-Ansicht für Beiträge: social/ansichten/<slug>-<seite>.png (390 × 844, dreifach scharf).
 Nutzt den Player lokal im Vorschau-Modus: zählt keinen Besuch, lädt kein Pixel und kann nichts absenden.
   python3 src/social/ansichten.py <slug>                 Bogen mit allen Seiten → social/ansichten/<slug>.png
-  python3 src/social/ansichten.py <slug> 3 5=2 6=1,4     einzelne Seiten; „5=2“ markiert auf Seite 5 die 2. Antwort"""
+  python3 src/social/ansichten.py <slug> 3 5=2 6=1,4     einzelne Seiten; „5=2“ markiert auf Seite 5 die 2. Antwort
+  python3 src/social/ansichten.py <slug> --ohne 2 3      dasselbe ohne Auswahl für Reels: <slug>-<seite>-ohne.png"""
 import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -27,9 +28,9 @@ def seite(f, n, wahl):
       f'var P=FP.mount(document.getElementById("funnel"),F,{{}});if({n}>1)P.goTo({n - 1});setTimeout(function(){{var o=document.querySelectorAll(".fp-opt");{json.dumps(wahl)}.forEach(function(i){{o[i-1]&&o[i-1].classList.add("sel")}})}},600)</script></body></html>')
 if __name__ == '__main__':
     if len(sys.argv) < 2: raise SystemExit(__doc__)
-    slug = sys.argv[1]; f = laden(slug); os.makedirs(ZIEL, exist_ok=True); n = len([p for p in f['pages'] if not p.get('hidden')])
+    ohne = '-ohne' if '--ohne' in sys.argv else ''; sys.argv = [a for a in sys.argv if a != '--ohne']; slug = sys.argv[1]; f = laden(slug); os.makedirs(ZIEL, exist_ok=True); n = len([p for p in f['pages'] if not p.get('hidden')])
     jobs = [(int(a.split('=')[0]), [int(x) for x in a.split('=')[1].split(',')] if '=' in a else []) for a in sys.argv[2:]] or [(i, []) for i in range(1, n + 1)]
-    pfad = lambda i: os.path.join(ZIEL, f'{slug}-{i}.png')
+    pfad = lambda i: os.path.join(ZIEL, f'{slug}-{i}{ohne}.png')
     with ThreadPoolExecutor(4) as ex: list(ex.map(lambda j: bauen.knipsen(seite(f, *j), pfad(j[0]), 390, 844, 3, True), jobs))
     if len(sys.argv) == 2:
         z = -(-n // 6)
