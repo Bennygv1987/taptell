@@ -22,7 +22,7 @@ async function chrome(nr) { // ein eigener Chrome je Arbeiter, ferngesteuert üb
   const ruf = (method, params = {}) => new Promise((ok, nein) => { warten.set(++n, [ok, nein]); ws.send(JSON.stringify({ id: n, method, params })); });
   const js = async (expression) => { const r = await ruf('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? 'Fehler auf der Seite'); return r.result.value; };
   await ruf('Page.enable'); await ruf('Emulation.setDeviceMetricsOverride', { width: 1080, height: 1920, deviceScaleFactor: 1, mobile: false });
-  const da = new Promise((ok) => { geladen = ok; }); await ruf('Page.navigate', { url: 'file://' + path.join(HIER, 'film.html') }); await da;
+  const da = new Promise((ok) => { geladen = ok; }); await ruf('Page.navigate', { url: 'file://' + path.join(HIER, film.vorlage ? `film-${film.vorlage}.html` : 'film.html') }); await da;
   const w = await js(`start(${JSON.stringify(film)})`); if (w.length) throw new Error(w.join('\n'));
   return async (i) => { await js(`seek(${zeiten[i]});new Promise(o=>requestAnimationFrame(()=>o()))`); writeFileSync(datei(i), Buffer.from((await ruf('Page.captureScreenshot', { format: 'jpeg', quality: 98 })).data, 'base64')); };
 }

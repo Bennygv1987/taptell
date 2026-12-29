@@ -2,6 +2,7 @@
 """Echte Funnel-Seiten als Handy-Ansicht für Beiträge: social/ansichten/<slug>-<seite>.png (390 × 844, dreifach scharf).
 Nutzt den Player lokal im Vorschau-Modus: zählt keinen Besuch, lädt kein Pixel und kann nichts absenden.
   python3 src/social/ansichten.py <slug>                 Bogen mit allen Seiten → social/ansichten/<slug>.png
+  python3 src/social/ansichten.py bsp-k                  neutrales Beispiel der Startseite (k Konfigurator, b Bewerbung, f Feedback)
   python3 src/social/ansichten.py <slug> 3 5=2 6=1,4     einzelne Seiten; „5=2“ markiert auf Seite 5 die 2. Antwort
   python3 src/social/ansichten.py <slug> --ohne 2 3      dasselbe ohne Auswahl für Reels: <slug>-<seite>-ohne.png"""
 import json, os, re, subprocess, sys
@@ -11,6 +12,8 @@ import bauen
 ROOT = bauen.ROOT; ZIEL = os.path.join(ROOT, 'social/ansichten')
 def lies(p): return open(os.path.join(ROOT, p)).read()
 def laden(slug):
+    if slug.startswith('bsp-'):  # neutrale Beispiele der Startseite (k, b, f): ohne Kunden, auch für Anzeigen
+        f = json.loads(lies(f'src/start-neu/funnels/{slug[4:]}.json')); [f['settings'].pop(x, None) for x in ('pixel', 'webhook', 'redirect')]; return f
     c = lies('config.js'); url, key = re.search(r"supabaseUrl: '([^']+)'", c).group(1), re.search(r"supabaseAnonKey: '([^']+)'", c).group(1)
     # curl statt urllib: nutzt die Zertifikate des Macs
     r = subprocess.run(['curl', '-sS', '--fail', '--max-time', '20', url + '/rest/v1/rpc/get_public_funnel', '-H', 'apikey: ' + key, '-H', 'Content-Type: application/json', '-d', json.dumps({'p_slug': slug})], capture_output=True, text=True)

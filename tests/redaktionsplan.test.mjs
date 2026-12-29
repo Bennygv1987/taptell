@@ -24,5 +24,16 @@ test('Redaktionsplan: Gruppen, Reihenfolge und nächster Beitrag in deutscher Ze
   assert.ok(at('data-id="frueh"') < at('data-id="spaet"') && at('data-id="spaet"') < at('Braucht dich') && at('Braucht dich') < at('Entwürfe') && at('Entwürfe') < at('Veröffentlicht</h3>'));
   assert.doesNotMatch(h, /<b><b>/);
   assert.match(h, /src="https:\/\/x\.test\/storage\/v1\/object\/public\/social\/frueh\/1\.jpg"/);
+  ctx.SOC.rows.push(p('werb', 'entwurf', null, { kind: 'anzeige', images: [{ path: 'werb/1.jpg' }, { path: 'werb/story.jpg' }], ad: { titel: 'Titel <i>', zeile: 'Zeile', knopf: 'Mehr dazu', link: 'https://taptell.de/?a=1&b=2', ziel: 'Handwerk' } }));
+  const w = ctx.socBody(), an = w.indexOf('Anzeigen für Meta');
+  assert.ok(an > w.indexOf('Entwürfe') && w.indexOf('data-id="werb"') > an && w.split('data-id="werb"').length === 2, 'Anzeige steht nur in ihrer eigenen Gruppe');
+  const a = ctx.socAd(ctx.SOC.rows.at(-1));
+  for (const s of ['Primärer Text', 'Überschrift', 'Beschreibung', 'Website-URL', 'Call to Action', 'Titel &lt;i&gt;', 'werb/story.jpg?download=werb-story.jpg']) assert.ok(a.includes(s), s);
   ctx.SOC.set = { on: false }; assert.match(ctx.socBody(), /Automatik ist aus/);
+});
+
+test('Anzeigen lassen sich nie einplanen: Datenbank und Funktion sperren beide', () => {
+  const sql = lies('supabase/social.sql');
+  assert.match(sql, /kind = 'anzeige' and ad is not null and status = 'entwurf' and plan_at is null/);
+  assert.match(sql, /if x\.kind = 'anzeige' then raise exception/);
 });

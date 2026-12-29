@@ -23,6 +23,12 @@ create table if not exists public.social_posts (
 alter table public.social_posts add column if not exists video text;
 alter table public.social_posts drop constraint if exists social_posts_video;
 alter table public.social_posts add constraint social_posts_video check (video is null or (video ~ '\.mp4$' and jsonb_array_length(images) = 1));
+-- Anzeigen: nur zum Ansehen und Herunterladen im Dashboard, schaltet der Nutzer selbst bei Meta. Lassen sich nie einplanen.
+-- images = [4:5, Story 9:16] oder Video mit Titelbild; ad = {titel, zeile, knopf, link, ziel}
+alter table public.social_posts add column if not exists kind text not null default 'beitrag';
+alter table public.social_posts add column if not exists ad jsonb;
+alter table public.social_posts drop constraint if exists social_posts_kind;
+alter table public.social_posts add constraint social_posts_kind check (kind = 'beitrag' or (kind = 'anzeige' and ad is not null and status = 'entwurf' and plan_at is null));
 create index if not exists social_posts_due on public.social_posts (plan_at) where status = 'geplant';
 create table if not exists public.social_settings (
   id        int primary key default 1 check (id = 1),
@@ -52,9 +58,9 @@ create or replace function public.social_save(p jsonb) returns text
 language plpgsql security definer set search_path = public as $$
 declare s text;
 begin
-  insert into social_posts as x (id, topic, caption, images, channels, video)
-  values (p->>'id', coalesce(p->>'topic', ''), p->>'caption', p->'images', coalesce((select array_agg(v) from jsonb_array_elements_text(p->'channels') v), '{instagram,facebook}'), p->>'video')
-  on conflict (id) do update set topic = excluded.topic, caption = excluded.caption, images = excluded.images, channels = excluded.channels, video = excluded.video, updated_at = now()
+  insert into social_posts as x (id, topic, caption, images, channels, video, kind, ad)
+  values (p->>'id', coalesce(p->>'topic', ''), p->>'caption', p->'images', coalesce((select array_agg(v) from jsonb_array_elements_text(p->'channels') v), '{instagram,facebook}'), p->>'video', coalesce(p->>'kind', 'beitrag'), p->'ad')
+  on conflict (id) do update set topic = excluded.topic, caption = excluded.caption, images = excluded.images, channels = excluded.channels, video = excluded.video, kind = excluded.kind, ad = excluded.ad, updated_at = now()
     where x.status in ('entwurf', 'geplant', 'verpasst')
   returning status into s;
   if s is null then raise exception 'Beitrag % ist schon gesendet oder in Arbeit und lässt sich nicht mehr ändern', p->>'id'; end if;
@@ -69,6 +75,7 @@ declare x social_posts;
 begin
   select * into x from social_posts where id = p_id for update;
   if not found then raise exception 'Beitrag % gibt es nicht', p_id; end if;
+  if x.kind = 'anzeige' then raise exception '% ist eine Anzeige und wird nicht eingeplant', p_id; end if;
   if x.status in ('sendet', 'fertig') then raise exception 'Beitrag % hat den Stand „%“', p_id, x.status; end if;
   if x.status = 'unklar' and not p_checked then raise exception 'Beitrag % ist unklar: erst auf Instagram und Facebook nachsehen, ob er schon steht', p_id; end if;
   if p_at is null then

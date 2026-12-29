@@ -1,0 +1,49 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Reel: Abends bewerben</title><link rel="stylesheet" href="film-teile.css"><script src="film-teile.js"></script>
+<!-- Ablauf: Nacht, große Uhr, ein Brief wird begonnen und wieder gelöscht → Kartenstapel aus echten Fragen, jede Antwort wischt die Karte weg → es wird Morgen, die Bewerbung ist da. -->
+<style>
+#nacht,#morgen{position:absolute;inset:0}#nacht{background:radial-gradient(110% 60% at 78% 4%,#5743c9 0,#291d70 42%,#0e0a29 100%)}#morgen{background:linear-gradient(#7fa9ff 0,#c9d3ff 32%,#ffe0cc 72%,#fff1e6 100%)}
+#sonne{position:absolute;left:290px;top:1180px;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,244,214,.95) 34%,rgba(255,226,170,0) 70%)}
+.stern{position:absolute;border-radius:50%;background:#fff}
+.h{color:#fff}.h .v{color:#b9abff}#t3 .h{color:#15122b}#t3 .h .v{color:var(--vio)}
+#uhr{position:absolute;left:0;right:0;top:596px;text-align:center;color:#fff;font-size:290px;line-height:1;font-weight:680;letter-spacing:-.06em;transform-origin:50% 0}
+#uhr span{position:absolute;left:0;right:0;font-variant-numeric:tabular-nums}
+#brief{position:absolute;left:130px;top:1010px;width:820px;height:900px;background:#fff;border-radius:18px;padding:84px 78px;font-size:46px;line-height:1.46;letter-spacing:-.015em;color:#2c2c33;box-shadow:0 60px 140px rgba(4,2,20,.55);transform-origin:50% 100%}
+#brief u{display:inline-block;width:6px;height:54px;background:var(--vio);vertical-align:-10px;margin-left:4px}
+.kf{position:absolute;left:170px;top:600px;width:740px;height:1010px;border-radius:60px;overflow:hidden;background:#fff;box-shadow:0 50px 120px rgba(4,2,20,.5);transform-origin:50% 120%}.kf img{position:absolute;left:0;top:0;width:740px}
+#finger{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;background:rgba(18,18,20,.32);border:5px solid rgba(255,255,255,.95);box-shadow:0 12px 30px rgba(0,0,0,.3)}
+#karte{top:915px;border-radius:52px}
+#ende{position:absolute;inset:0;text-align:center;background:#fff}#ende .h{top:880px;color:var(--ink);font-size:124px}#ende .h .v{color:var(--vio)}
+#ende .sym{position:absolute;left:430px;top:560px;width:220px;height:220px;border-radius:60px;background:#fff;color:var(--vio);box-shadow:0 0 0 2px #efeef5,0 40px 90px rgba(24,20,50,.14)}#ende svg{height:122px}
+#adr{position:absolute;left:50%;top:1230px;background:var(--vio);color:#fff;font-size:50px;font-weight:680;letter-spacing:-.03em;border-radius:99px;padding:32px 64px}
+</style><body><div id="b"></div><script>
+let F,T;const PX=740/390;let ST=[];
+window.start=async f=>{F=f;T=F.zeiten;let z=11;const zu=()=>(z=(z*16807)%2147483647)/2147483647;ST=Array.from({length:46},()=>({x:zu()*1080,y:zu()*900,g:2+zu()*4,p:zu()*6}));
+  $('#b').innerHTML=`<div id="nacht">${ST.map(s=>`<i class="stern" style="left:${s.x}px;top:${s.y}px;width:${s.g}px;height:${s.g}px"></i>`).join('')}</div><div id="morgen"><div id="sonne"></div></div>`
+   +`<div id="uhr">${F.uhr.map(u=>`<span>${esc(u)}</span>`).join('')}</div><div id="brief"><span></span><u></u></div>`
+   +F.schritte.map((s,i)=>`<div class="kf" style="z-index:${20-i}"><img src="../../social/ansichten/${s.ansicht}-ohne.png"><img src="../../social/ansichten/${s.ansicht}.png"></div>`).join('')+'<div id="finger" style="z-index:30"></div>'
+   +karteHtml(F.karte)+F.texte.map((x,i)=>`<div id="t${i}">${kopf(x.text)}</div>`).join('')+`<div id="ende" style="z-index:40"><div class="sym">${F.symbol}</div>${kopf(F.ende)}<div id="adr">taptell.de</div></div>`;
+  return fertig()};
+window.seek=t=>{
+  F.texte.forEach((x,i)=>text($('#t'+i),t,x.von,x.bis,x.von===0));const n=F.schritte.length;
+  const tag=io(K(t,T.karte-.25,T.karte+1));$('#morgen').style.opacity=tag;$('#sonne').style.transform=`translateY(${(1-out(K(t,T.karte-.1,T.karte+2.6)))*700}px) scale(${1+.04*Math.sin(t)})`;
+  $$('.stern').forEach((e,i)=>{e.style.opacity=.35+.5*Math.abs(Math.sin(t*1.1+ST[i].p))});
+  // Uhr: steht groß da, rückt dann hinter die Karten, am Morgen ist sie wieder groß
+  const weg=io(K(t,T.handy-.25,T.handy+.35)),da=io(K(t,T.karte,T.karte+.7)),en=K(t,T.ende,T.ende+.6),u=$('#uhr');u.style.transform=`translateY(${weg*-40*(1-da)}px) scale(${(1+.03*out(K(t,0,2)))*(1-.12*weg*(1-da))})`;u.style.opacity=(1-weg)+da;u.style.color=da>.4?'#15122b':'#fff';
+  const zi=t<3?0:t<T.karte?1:2,s=$$('#uhr span');s.forEach((e,i)=>{const w=[0,3,T.karte+.1],r=i?out(K(t,w[i],w[i]+.45)):1,g=i<2?out(K(t,w[i+1],w[i+1]+.45)):0;zeig(e,r*(1-g));e.style.transform=`translateY(${(1-r)*110-g*110}px)`});
+  // Brief: tippt, stockt, löscht schneller, fällt
+  const b=$('#brief'),tip=L(.42,1,K(t,.15,1.8)),lo=K(t,2.5,3.7),len=Math.round(F.brief.length*tip*(1-lo*lo)),bw=rein(K(t,T.weg,T.weg+.5));$('span',b).textContent=F.brief.slice(0,len);$('u',b).style.opacity=Math.floor(t*3.2)%2&&(t>1.9&&t<2.5||t>3.7)?0:1;
+  zeig(b,bw>=1?0:1);b.style.transform=`translateY(${bw*1100}px) rotate(${-2.2+bw*15}deg)`;
+  // Kartenstapel: vorn die Frage, Antwort → fliegt nach oben links oder rechts weg, die nächste rückt vor
+  const an=feder(K(t,T.handy,T.handy+1),4.4,7);
+  $$('.kf').forEach((e,i)=>{const q=F.schritte[i];let tiefe=i;for(let k=0;k<i;k++)tiefe-=feder(K(t,F.schritte[k].t+.3,F.schritte[k].t+.85),5,6);const g=K(t,q.t+.3,q.t+.78),gg=g*g*(3-2*g),d=i%2?1:-1,dr=K(t,q.t-.08,q.t)*(1-K(t,q.t+.02,q.t+.2));
+    zeig(e,t<T.handy||g>=1?0:1);const v=(1-an)*(1500+i*160);
+    e.style.transform=`translate(${gg*d*1150}px,${v+tiefe*44-gg*260}px) rotate(${gg*d*24+(1-an)*(i-1)*8+tiefe*(i%2?1.6:-1.6)}deg) scale(${(1-tiefe*.055)*(1-.02*dr)})`;$$('img',e)[1].style.opacity=t>=q.t?1:0});
+  const k=F.schritte.findIndex(q=>t<q.t+.4),q=F.schritte[k<0?n-1:k],fi=$('#finger'),nah=io(K(t,q.t-.42,q.t-.07)),mit=K(t,q.t+.3,q.t+.4),dr=K(t,q.t-.08,q.t)*(1-K(t,q.t+.02,q.t+.16)),fx=170+q.tipp[0]*PX+150,fy=600+q.tipp[1]*PX;zeig(fi,k<0?0:nah*(1-mit));fi.style.left=fx+(1-nah)*140+'px';fi.style.top=fy+(1-nah)*240+'px';fi.style.transform=`scale(${1-dr*.24})`;
+  // Morgen: die Bewerbung
+  const c=$('#karte'),qa=feder(K(t,T.karte+.35,T.karte+1.2),4.4,7);zeig(c,t<T.karte+.35?0:1);c.style.transform=`translateY(${(1-qa)*1000}px)`;$$('.r',c).forEach((x,i)=>{const o=out(K(t,T.karte+.75+i*.125,T.karte+1.15+i*.125));x.style.opacity=o;x.style.transform=`translateY(${(1-o)*36}px)`});
+  // Ende: weißer Kreis öffnet sich aus der Sonne
+  const e=$('#ende'),gr=io(K(t,T.ende,T.ende+.7));zeig(e,gr>0?1:0);e.style.clipPath=`circle(${gr*1500}px at 540px 1430px)`;
+  const sy=feder(K(t,T.ende+.4,T.ende+1.2),4,8),sm=$('#ende .sym');sm.style.transform=`scale(${.6+.4*sy})`;sm.style.opacity=K(t,T.ende+.4,T.ende+.55);text($('#ende .h'),t,T.ende+.5,99);
+  const ad=feder(K(t,T.ende+.9,T.ende+1.5),4.5,8);$('#adr').style.opacity=K(t,T.ende+.9,T.ende+1.05);$('#adr').style.transform=`translateX(-50%) scale(${.85+.15*ad})`;
+};
+</script></body></html>

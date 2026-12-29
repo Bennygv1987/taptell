@@ -36,18 +36,22 @@ def hoch(p, ziel, art):
         if not da(): raise SystemExit(f'{os.path.basename(p)} nicht hochgeladen: {(r.stderr or r.stdout)[-400:]}')
     return ziel
 def entwurf(pid):
-    o, d = beitrag(pid); film = os.path.join(o, 'film.json'); video = None
+    o, d = beitrag(pid); ad = d.get('anzeige'); video = None
+    if d.get('film_von'): o = os.path.join(ROOT, 'social', d['film_von'])  # Anzeige mit dem Video eines Reels
+    film = os.path.join(o, 'film.json')
     if d.get('spaeter'): raise SystemExit(f'{pid} ist zurückgestellt: {d["spaeter"]}')
     if os.path.exists(film):  # Reel: fertig gerendert mit film.mjs, dieselben Textregeln wie für Bilder
-        mp4 = os.path.join(o, 'reel.mp4'); w = bauen.pruefen({**d, 'folien': [{'alt': d.get('alt')}], 'film': json.load(open(film))}, o)
+        mp4 = os.path.join(o, 'reel.mp4'); w = bauen.pruefen({**d, 'folien': [{'alt': d.get('alt')}], 'film': json.load(open(film))}, os.path.join(ROOT, 'social', pid))
         if not os.path.exists(mp4) or os.path.getmtime(mp4) < os.path.getmtime(film): w.append('reel.mp4 fehlt oder ist älter als film.json: erst film.mjs laufen lassen')
         if w: raise SystemExit('FEHLER ' + pid + ''.join('\n  - ' + x for x in w))
         video = hoch(mp4, f'{pid}/reel.mp4', 'video/mp4'); bilder = [{'path': hoch(os.path.join(o, 'titel.jpg'), f'{pid}/titel.jpg', 'image/jpeg'), 'alt': d['alt']}]
     else:
         if not bauen.bauen(pid): raise SystemExit('Erst die Fehler beheben, dann einplanen.')
         bilder = [{'path': hoch(os.path.join(o, f'{i}.jpg'), f'{pid}/{i}.jpg', 'image/jpeg'), 'alt': f['alt']} for i, f in enumerate(d['folien'], 1)]
+        if ad: bilder.append({'path': hoch(os.path.join(o, 'story.jpg'), f'{pid}/story.jpg', 'image/jpeg'), 'alt': d['folien'][0]['alt']})
     text = d['text'] + ('\n\n' + ' '.join(d['hashtags']) if d.get('hashtags') else '')
-    j = dict(id=pid, topic=d.get('thema', ''), caption=text, images=bilder, video=video, channels=d.get('kanaele', ['instagram', 'facebook']))
+    j = dict(id=pid, topic=d.get('thema', ''), caption=text, images=bilder, video=video, channels=d.get('kanaele', ['instagram', 'facebook']), kind='anzeige' if ad else 'beitrag')
+    if ad: j['ad'] = ad
     print(pid, '→', sql(f'select social_save({q(json.dumps(j, ensure_ascii=False))}::jsonb) as stand;')[0]['stand'])
 def rufen(body):
     n = sql(f'select social_call({q(json.dumps(body))}::jsonb) as n;')[0]['n']
@@ -58,7 +62,7 @@ def rufen(body):
 def stand():
     s = sql('select "on", page_name, ig_name from social_settings;')[0]
     print('Automatik:', 'AN' if s['on'] else 'aus', '| Seite:', s['page_name'] or 'nicht bestätigt', '| Instagram:', s['ig_name'] or 'nicht bestätigt')
-    for r in sql("select id, status, topic, to_char(plan_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as termin, to_char(sent_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as gesendet from social_posts order by coalesce(sent_at, plan_at, created_at);"):
+    for r in sql("select id, case when kind = 'anzeige' then kind else status end as status, topic, to_char(plan_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as termin, to_char(sent_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as gesendet from social_posts order by coalesce(sent_at, plan_at, created_at);"):
         print(f"{r['status']:<10} {r['gesendet'] or r['termin'] or '–':<17} {r['id']}  ({r['topic']})")
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; w = a[0] if a else ''

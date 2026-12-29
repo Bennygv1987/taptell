@@ -1,0 +1,64 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Reel: Chat wird Anfrage</title><link rel="stylesheet" href="film-teile.css"><script src="film-teile.js"></script>
+<!-- Ablauf: Nachrichten stapeln sich → werden zu einem Punkt → Handy mit drei Fragen, jede Antwort fliegt heraus → Antworten landen in der Karte. -->
+<style>
+#b{background:#f1f0f6}
+#chat{position:absolute;left:80px;right:80px;top:0}
+.bl{position:absolute;max-width:760px;font-size:46px;line-height:1.24;font-weight:500;letter-spacing:-.025em;padding:32px 44px;border-radius:54px;white-space:nowrap}
+.bl.l{left:0;background:#fff;border-bottom-left-radius:14px;box-shadow:var(--sch);transform-origin:0 100%}.bl.r{right:0;background:var(--vio);color:#fff;border-bottom-right-radius:14px;transform-origin:100% 100%;height:auto;display:block}
+#punkt{position:absolute;left:540px;top:1010px;width:150px;height:150px;margin:-75px;border-radius:50%;background:var(--vio);box-shadow:0 30px 80px rgba(91,61,245,.45)}
+#tel{position:absolute;left:200px;top:590px;width:680px;height:1440px;border-radius:108px;background:linear-gradient(145deg,#4a4a50,#17171a 22%,#0b0b0d 70%,#3a3a40);padding:16px;box-shadow:0 0 0 2px #2a2a2e,0 40px 80px rgba(24,20,50,.22),0 90px 180px rgba(24,20,50,.26);transform-origin:50% 40%}
+#glas{position:relative;height:100%;border-radius:92px;background:#fff;overflow:hidden}
+#insel{position:absolute;left:50%;top:26px;width:176px;height:50px;margin-left:-88px;border-radius:99px;background:#0b0b0d;z-index:3}
+#fort{position:absolute;left:52px;right:52px;top:112px;height:12px;border-radius:99px;background:#ecebf3;z-index:3}#fort i{height:100%;border-radius:99px;background:var(--vio);transform-origin:0 50%}
+.fr{position:absolute;left:0;right:0;top:150px;padding:0 44px}.fr h3{font-size:51px;line-height:1.1;font-weight:700;letter-spacing:-.04em;text-align:center;height:120px;display:grid;place-items:center;text-wrap:balance}
+.op{position:relative;height:108px;margin-top:18px;border:3px solid #e4e3ec;border-radius:32px;padding:0 34px;display:flex;align-items:center;justify-content:space-between;font-size:38px;font-weight:580;letter-spacing:-.025em}
+.op i{width:46px;height:46px;border-radius:50%;border:3px solid #d5d4de}
+.chip{position:absolute;left:0;top:0;background:var(--vio);color:#fff;border-radius:99px;font-size:40px;font-weight:650;letter-spacing:-.02em;padding:0 40px;height:96px;display:flex;align-items:center;white-space:nowrap;box-shadow:0 20px 50px rgba(91,61,245,.35);transform-origin:0 0}
+#ring{position:absolute;width:150px;height:150px;margin:-75px;border-radius:50%;border:6px solid var(--vio)}
+#ende{position:absolute;inset:0;background:#fff;text-align:center}#ende .h{top:890px;font-size:108px}
+#ende .sym{position:absolute;left:430px;top:570px;width:220px;height:220px;border-radius:60px;background:var(--vio);color:#fff;box-shadow:0 40px 90px rgba(91,61,245,.4)}#ende svg{height:122px}
+#adr{position:absolute;left:50%;top:1210px;background:var(--ink);color:#fff;font-size:50px;font-weight:680;letter-spacing:-.03em;border-radius:99px;padding:32px 64px}
+</style><body><div id="b"></div><script>
+let F,T,BL=[],ZI=[];
+window.start=async f=>{F=f;T=F.zeiten;
+  $('#b').innerHTML=`<div id="chat">${F.blasen.map(x=>`<div class="bl ${x[0]}">${esc(x[1])}</div>`).join('')}</div><div id="punkt"></div>`
+   +`<div id="tel"><div id="glas"><div id="insel"></div><div id="fort"><i></i></div>${F.schritte.map(s=>`<div class="fr"><h3>${esc(s.frage)}</h3>${s.optionen.map(o=>`<div class="op"><span>${esc(o)}</span><i></i></div>`).join('')}</div>`).join('')}</div></div><div id="ring"></div>`
+   +karteHtml(F.karte)+F.schritte.map(s=>`<div class="chip">${esc(s.optionen[s.wahl])}</div>`).join('')+F.texte.map((x,i)=>`<div id="t${i}">${kopf(x.text)}</div>`).join('')
+   +`<div id="ende"><div class="sym">${F.symbol}</div>${kopf(F.ende)}<div id="adr">taptell.de</div></div>`;
+  await document.fonts.load('600 40px Inter');
+  // feste Maße einmal lesen: Zeilen der Karte (Ziel der Antworten), Breite der Antworten
+  ZI=$$('#karte .r strong').map(e=>{const r=e.getBoundingClientRect();return{r:r.right,y:r.top+r.height/2,b:r.width}});
+  return fertig()};
+window.seek=t=>{
+  F.texte.forEach((x,i)=>text($('#t'+i),t,x.von,x.bis,x.von===0));
+  // 1 Nachrichten: jede neue schiebt die alten nach oben, am Ende saugt der Punkt alles ein
+  const n=F.blasen.length,sog=K(t,T.weg,T.weg+.5);
+  $$('.bl').forEach((e,i)=>{const a=F.blasen[i][2],an=i===0?1:feder(K(t,a,a+.55),4.6,8);let y=0;for(let k=i+1;k<n;k++)y-=140*out(K(t,F.blasen[k][2],F.blasen[k][2]+.4));
+    const basis=i===0?690:0;let py=690+140*i;const s=rein(K(t,T.weg+(n-1-i)*.03,T.weg+.38+(n-1-i)*.03)),w=e.offsetWidth,links=F.blasen[i][0]==='l'?0:920-w,mx=460-links-w/2,my=1010-py-60;
+    zeig(e,(i===0?1:K(t,a,a+.12))*(s>=1?0:1));e.style.top=py+'px';
+    e.style.transform=`translate(${mx*s}px,${(1-an)*60+my*s}px) scale(${(.82+.18*an)*(1-.86*s)}) rotate(${s*(i%2?14:-14)}deg)`});
+  const p=$('#punkt'),pa=feder(K(t,T.weg+.25,T.weg+.75),4,8),pw=io(K(t,T.handy,T.handy+.45));zeig(p,pa>.02&&pw<1?1:0);p.style.transform=`scale(${pa*(1+pw*5)})`;p.style.opacity=pa>.02?1-K(pw,.45,1):0;
+  // 2 Handy wächst aus dem Punkt
+  const h=$('#tel'),an=feder(K(t,T.handy+.05,T.handy+.95),4.6,7),ab=io(K(t,T.karte-.2,T.karte+.45));zeig(h,t<T.handy+.05||ab>=1?0:1);h.style.opacity=h.style.visibility==='visible'?K(t,T.handy+.05,T.handy+.25):0;
+  let druck=0;F.schritte.forEach(s=>druck+=K(t,s.t-.07,s.t)*(1-K(t,s.t+.02,s.t+.2)));
+  h.style.transform=`translateY(${ab*1500}px) scale(${(.35+.65*an)*(1-.014*druck)}) rotate(${(1-an)*-9+Math.sin(t*1.3)*.5}deg)`;
+  const m=F.schritte.length;let fo=.12;F.schritte.forEach(s=>fo+=.29*io(K(t,s.t+.1,s.t+.5)));$('#fort i').style.transform=`scaleX(${fo})`;
+  $$('.fr').forEach((e,i)=>{const s=F.schritte[i],r=i?out(K(t,F.schritte[i-1].t+.42,F.schritte[i-1].t+.85)):1,g=i<m-1?io(K(t,s.t+.28,s.t+.62)):0;zeig(e,r>0&&g<1?Math.min(r*1.6,1)*(1-g):0);e.style.transform=`translateY(${(1-r)*260-g*180}px) scale(${1-.06*g})`;
+    $$('.op',e).forEach((o,k)=>{const w=k===s.wahl&&t>=s.t,q=i?out(K(t,F.schritte[i-1].t+.46+k*.05,F.schritte[i-1].t+.9+k*.05)):out(K(t,T.handy+.35+k*.07,T.handy+.85+k*.07));
+      o.style.transform=`translateY(${(1-q)*80}px) scale(${k===s.wahl?1-.05*K(t,s.t-.07,s.t)*(1-K(t,s.t+.02,s.t+.18)):1})`;o.style.borderColor=w?'#5b3df5':'#e4e3ec';o.style.background=w?'#f1eeff':'#fff';const c=$('i',o);c.style.background=w?'#5b3df5':'#fff';c.style.borderColor=w?'#5b3df5':'#d5d4de';c.style.boxShadow=w?'inset 0 0 0 9px #fff':'none'})});
+  const tz=F.schritte.findIndex(s=>t>=s.t&&t<s.t+.45),ri=$('#ring');zeig(ri,tz<0?0:1-K(t,F.schritte[tz].t,F.schritte[tz].t+.45));
+  if(tz>=0){const s=F.schritte[tz];ri.style.left='780px';ri.style.top=948+126*s.wahl+'px';ri.style.transform=`scale(${.4+out(K(t,s.t,s.t+.45))*1.5})`}
+  // 3 Karte und die drei Antworten: heben ab, warten unten, landen in ihrer Zeile
+  const ka=$('#karte'),qa=feder(K(t,T.karte,T.karte+.85),4.6,7),qw=io(K(t,T.ende,T.ende+.55)),kx=`translateY(${(1-qa)*1100-qw*1500}px) scale(${1-.05*qw})`;zeig(ka,t<T.karte||qw>=1?0:1);ka.style.transform=kx;
+  $$('#karte .r').forEach((x,i)=>{const o=out(K(t,T.karte+.3+i*.1,T.karte+.7+i*.1));x.style.opacity=o;$('strong',x).style.opacity=i<m?(t>=T.karte+.95+i*.13?1:0):out(K(t,T.karte+1.25,T.karte+1.6))});
+  $$('.chip').forEach((e,i)=>{const s=F.schritte[i],z=ZI[i],w=e.offsetWidth,x0=278,y0=948+126*s.wahl-48,st=1296+i*86;
+    const a=out(K(t,s.t+.04,s.t+.22)),b=io(K(t,s.t+.16,s.t+.62)),l=io(K(t,T.karte+.45+i*.13,T.karte+.95+i*.13)),sk=L(1,z.b/(w-80),l);
+    zeig(e,t<s.t+.04||t>=T.karte+.95+i*.13?0:1);
+    const px=L(L(x0,540-w*.41,b),z.r-z.b-40*sk,l),py=L(L(y0,st,b)-Math.sin(b*Math.PI)*40,z.y-48*sk,l);
+    e.style.transform=`translate(${px}px,${py}px) scale(${(1+.08*a*(1-b)-.18*b*(1-l))*sk})`;const f=K(l,.55,1);e.style.background=`rgba(91,61,245,${1-f})`;e.style.color=f>.5?'#121214':'#fff';e.style.boxShadow=f>0?'none':''});
+  // 4 Ende: weißes Blatt schiebt sich von unten hoch
+  const e=$('#ende');zeig(e,qw>0?1:0);e.style.transform=`translateY(${(1-qw)*1920}px)`;
+  const sy=feder(K(t,T.ende+.4,T.ende+1.2),4,8),sm=$('#ende .sym');sm.style.transform=`translateY(${(1-sy)*120}px) scale(${.6+.4*sy})`;sm.style.opacity=K(t,T.ende+.4,T.ende+.55);
+  text($('#ende .h'),t,T.ende+.5,99);const ad=feder(K(t,T.ende+.9,T.ende+1.5),4.5,8);$('#adr').style.opacity=K(t,T.ende+.9,T.ende+1.05);$('#adr').style.transform=`translateX(-50%) scale(${.85+.15*ad})`;
+};
+</script></body></html>

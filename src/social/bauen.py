@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 HIER = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HIER))
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 B, H = 1080, 1350
+HOCH = 1920  # Anzeigen zusätzlich als Story: dieselbe Folie mittig im sicheren Bereich von 1080 × 1920
 SYM = open(os.path.join(ROOT, 'src/logo-symbol.svg')).read()
 HAKEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg>'
 
@@ -45,22 +46,33 @@ def handy(f):
     b = f'<img class="hb" src="{bild(f["bild"])}">' if f.get('bild') else ''
     st = f'--f:{f.get("farbe", "#5b3df5")};--fort:{f.get("fortschritt", 40)}%'
     return kopf(f) + f'<div class="handy" style="{st}"><div class="glas"><div class="insel"></div><div class="fort"><i></i></div>{b}<h3>{e(f["frage"])}</h3>' + (f'<small>{e(f["hinweis"])}</small>' if f.get('hinweis') else '') + f'<div class="opts{" zwei" if f.get("raster") else ""}">{o}</div></div></div>'
-def schirm(p, hoch=0): return f'<div class="handy echt"><div class="glas"><img src="{bild("social/ansichten/" + p + ".png")}" style="margin-top:-{hoch}px"></div></div>'
-def ansicht(f): return kopf(f) + schirm(f['ansicht'], f.get('hoch', 0))
+def schirm(p, hoch=0, tief=0): return f'<div class="handy echt" style="margin-top:{tief}px"><div class="glas"><img src="{bild("social/ansichten/" + p + ".png")}" style="margin-top:-{hoch}px"></div></div>'
+def ansicht(f): return kopf(f) + schirm(f['ansicht'], f.get('hoch', 0), f.get('tief', 0))
 def faecher(f):
     a = f['ansichten']; return kopf(f) + '<div class="faecher">' + ''.join(f'<div class="p{i}">{schirm(x)}</div>' for i, x in enumerate(a, 1)) + '</div>' + (marke() if f.get('logo') else '')
+def zahl(f): return f'<div class="zahl">{e(f["zahl"])}<small>{e(f["einheit"])}</small></div>' + kopf(f) + marke()
+def meldung(f):  # Sperrbildschirm mit Uhrzeit und Mitteilungen [Titel, Text]
+    m = ''.join(f'<div class="mld"><i class="kachel">{SYM}</i><div><strong>{e(a)}</strong><span>{e(b)}</span></div><em>jetzt</em></div>' for a, b in f['meldungen'])
+    return kopf(f) + f'<div class="handy sperre {f.get("licht", "nacht")}"><div class="glas"><div class="insel"></div><div class="tag">{e(f["tag"])}</div><div class="uhr">{e(f["uhr"])}</div>{m}</div></div>'
+def stapel(f):  # schräg liegende Karten, die letzte liegt oben
+    return kopf(f) + '<div class="stapel">' + ''.join(f'<div class="karte"><i>{i}</i>{e(t)}</div>' for i, t in enumerate(f['karten'], 1)) + '</div>' + marke()
+def brief(f): return kopf(f) + '<div class="brief">' + ''.join(f'<p>{e(z)}</p>' for z in f['zeilen']) + '<p><u></u></p></div>'
+def duo(f):  # Formular links, echter Funnel rechts
+    return kopf(f) + '<div class="duo"><div class="karte form">' + ''.join(f'<div class="feld"><label>{e(t)}</label><i></i></div>' for t in f['felder']) + f'</div>{schirm(f["ansicht"])}</div>'
+def chat(f):  # Blasen: ["l" = Kunde links | "r" = Betrieb rechts, Text]
+    return kopf(f) + '<div class="mitte chat">' + ''.join(f'<div class="bl {s}"><span>{e(t)}</span></div>' for s, t in f['blasen']) + '</div>' + marke()
 def schluss(f): return f'<div class="ende"><i class="kachel">{SYM}</i>{kopf(f)}<div class="adr">taptell.de</div></div>'
-ARTEN = dict(motiv=motiv, szene=szene, karte=karte, formular=formular, liste=liste, vergleich=vergleich, handy=handy, ansicht=ansicht, faecher=faecher, schluss=schluss)
+ARTEN = dict(motiv=motiv, szene=szene, karte=karte, formular=formular, liste=liste, vergleich=vergleich, handy=handy, ansicht=ansicht, faecher=faecher, chat=chat, zahl=zahl, meldung=meldung, stapel=stapel, brief=brief, duo=duo, schluss=schluss)
 
-def seite(f):
+def seite(f, hoch=False):
     if f.get('art') not in ARTEN: raise SystemExit(f'Unbekannte Folienart: {f.get("art")} (möglich: {", ".join(ARTEN)})')
     css = open(os.path.join(HIER, 'folien.css')).read().replace('SCHRIFT', 'file://' + os.path.join(ROOT, 'assets/fonts/inter-latin-var.woff2'))
     # Prüfung im Browser: nichts abgeschnitten, nichts übereinander, Text mindestens 80 px vom Rand (Instagram-Raster schneidet auf 3:4)
-    js = r"""document.fonts.ready.then(()=>{const F=(t)=>console.log('TT-FEHLER '+t),O=document.querySelector('.folie').getBoundingClientRect().top,R=x=>{const r=x.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top-O,bottom:r.bottom-O,width:r.width,height:r.height}};
+    js = r"""document.fonts.ready.then(()=>{const F=(t)=>console.log('TT-FEHLER '+t),O=document.querySelector('.buehne').getBoundingClientRect().top,R=x=>{const r=x.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top-O,bottom:r.bottom-O,width:r.width,height:r.height}};
       if(!document.fonts.check('600 20px Inter'))F('Schrift Inter nicht geladen');
       for(const x of document.images)if(!x.naturalWidth)F('Bild lädt nicht: '+x.src);
       const h=document.querySelector('h1');if(h){const n=Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));if(n>4)F('Headline hat '+n+' Zeilen, höchstens 4')}
-      for(const x of document.querySelectorAll('h1,h2,h3,header p,.karte,.adr,li span,li strong,.opt span')){const r=R(x);if(r.left<80||r.right>1000)F('zu nah am Rand: '+x.textContent.slice(0,40));if(!x.closest('.handy')&&r.bottom>1270)F('zu weit unten: '+x.textContent.slice(0,40));if(x.scrollWidth>x.clientWidth+2&&x.clientWidth)F('abgeschnitten: '+x.textContent.slice(0,40))}
+      for(const x of document.querySelectorAll('h1,h2,h3,header p,.karte:not(.duo *),.adr,li span,li strong,.opt span,.bl span')){const r=R(x);if(r.left<80||r.right>1000)F('zu nah am Rand: '+x.textContent.slice(0,40));if(!x.closest('.handy')&&r.bottom>1270)F('zu weit unten: '+x.textContent.slice(0,40));if(x.scrollWidth>x.clientWidth+2&&x.clientWidth)F('abgeschnitten: '+x.textContent.slice(0,40))}
       const k=document.querySelector('header'),m=document.querySelector('.mitte'),q=document.querySelector('.marke');
       if(m){const c=[...m.children].map(R),o=Math.min(...c.map(r=>r.top)),u=Math.max(...c.map(r=>r.bottom));if(k&&o<R(k).bottom+20)F('Inhalt stößt an die Headline');if(q&&u>R(q).top-16)F('Inhalt stößt an das Logo')}
       const mo=document.querySelector('.motiv img,.szene img');
@@ -69,7 +81,7 @@ def seite(f):
       for(const hy of document.querySelectorAll('.handy'))if(k&&R(hy).top<R(k).bottom+20)F('Handy stößt an die Headline');
       const op=[...document.querySelectorAll('.opt')].pop();if(op&&R(op).bottom>1320)F('letzte Antwort ist abgeschnitten');
       console.log('TT-FERTIG')})"""
-    return f'<!doctype html><html lang="de"><meta charset="utf-8"><style>{css}</style><body><main class="folie a-{f["art"]} {f.get("grund", "")}">{ARTEN[f["art"]](f)}</main><script>{js}</script></body></html>'
+    return f'<!doctype html><html lang="de"><meta charset="utf-8"><style>{css}</style><body{" class=lang" if hoch else ""}><main class="folie a-{f["art"]} {f.get("grund", "")}"><div class="buehne">{ARTEN[f["art"]](f)}</div></main><script>{js}</script></body></html>'
 
 def knipsen(html_text, ziel, b=B, h=H, fein=1, rahmen=False):
     """HTML → Bilddatei. Fenster höher als die Folie, dann zuschneiden: Chrome zieht im Hintergrund etwas Höhe ab."""
@@ -117,6 +129,8 @@ def bauen(arg):
     with ThreadPoolExecutor(4) as ex:
         for (i, _), r in zip(jobs, ex.map(lambda j: knipsen(seite(j[1]), os.path.join(o, f'{j[0]}.jpg')), jobs)): fehler += [f'Folie {i}: {x}' for x in r]
     n = len(d['folien'])
+    if d.get('anzeige') and not nur:  # Story-Fassung der ersten Folie
+        fehler += [f'Story: {x}' for x in knipsen(seite(d['folien'][0], True), os.path.join(o, 'story.jpg'), B, HOCH)]
     if not nur or all(os.path.exists(os.path.join(o, f'{i}.jpg')) for i in range(1, n + 1)):
         sp = min(n, 3); re_ = -(-n // sp)
         knipsen(f'<body style="margin:0;background:#dcdce2;display:grid;align-content:start;grid-template-columns:repeat({sp},540px);gap:20px;padding:20px">' + ''.join(f'<img src="file://{o}/{i}.jpg" style="width:540px;display:block">' for i in range(1, n + 1)), os.path.join(o, 'uebersicht.png'), sp * 560 + 20, re_ * 695 + 20)

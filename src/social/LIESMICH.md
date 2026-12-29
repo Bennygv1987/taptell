@@ -1,5 +1,7 @@
 # Social Media für TapTell
 
+**3D-Motive:** Die einfachen Körper aus `motive.py` gefallen dem Nutzer nicht (29.12.2026). Nicht mehr in neue Beiträge setzen, bis er einen neuen Stil freigibt; bis dahin Handy-Ansichten, Karten, Sperrbildschirm und große Schrift.
+
 Ablauf: Thema → `social/<id>/beitrag.json` → `bauen.py` → Bilder ansehen → `planen.py entwurf` → Nutzer sieht ihn → `planen.py termin`. Senden erledigt der Server (`supabase/social.sql`, Edge Function `social-post`). `social/` bleibt lokal.
 
 ## Werkzeuge
@@ -16,6 +18,8 @@ Ablauf: Thema → `social/<id>/beitrag.json` → `bauen.py` → Bilder ansehen �
 ## Reels
 
 `social/<id>/film.json` (Ablauf) und `beitrag.json` mit `id`, `thema`, `alt`, `text`, `hashtags` statt `folien`. `node src/social/film.mjs <id> 0 2 3.5` liefert Standbilder (`probe.jpg`), ohne Zeiten das fertige `reel.mp4` samt `titel.jpg`. Danach wie immer `planen.py entwurf`.
+
+Vorlagen (`vorlage` in `film.json`): ohne Angabe `film.html` (Formular gegen Konfigurator), `chat` (`film-chat.html`: Nachrichten werden zur Anfrage; `blasen` [[l|r, Text, Zeit]], `schritte` [{t, frage, optionen, wahl}]), `abend` (`film-abend.html`: Nacht, Kartenstapel, Morgen; `brief`, `uhr`). Gemeinsames steht in `film-teile.*`. `klang`: `hell` oder `tief`. Für neue Reels lieber eine neue Vorlage als dieselbe noch einmal, sonst wirken sie wie vom Band.
 
 `film.json`: `dauer`, `zeiten` {weg, handy, karte, ende}, `texte` [{text, von, bis}], `formular` (Felder), `schritte` [{ansicht, t, tipp: [x, y], kachel: [x, y, breite, höhe]}] in Punkten der 390 breiten Ansicht, `karte` {titel, marke, zeilen}, `ende`. Tipper auf ganze oder halbe Sekunden legen, der Takt hat 120 Schläge. Je Schritt braucht es die Ansicht mit und ohne Auswahl (`ansichten.py … --ohne`). Text bleibt zwischen 270 und 1500 Pixel Höhe, darüber und darunter liegt die Oberfläche von Instagram. Der Ton (`ton.mjs`) ist selbst erzeugt, keine fremde Musik.
 
@@ -36,9 +40,21 @@ Jede Folie: `art`, `headline`, `alt`, optional `sub` und `groesse` (Schriftgrö�
 | `formular` | `felder` |
 | `liste` | `punkte` [[Text, Zusatz]] |
 | `vergleich` | `links` / `rechts` {titel, punkte} |
+| `duo` | `felder`, `ansicht`: Formular und Funnel nebeneinander |
+| `chat` | `blasen` [[l oder r, Text]] |
+| `zahl` | `zahl`, `einheit` |
+| `meldung` | Sperrbildschirm: `tag`, `uhr`, `meldungen` [[Titel, Text]], `licht` nacht oder morgen |
+| `brief` | `zeilen` |
+| `stapel` | `karten` |
 | `schluss` | nur Headline und `sub`, dazu Logo und taptell.de |
 
 Motive: klemmbrett, aufsteller, umschlag, glocke, blase, uhr, trichter, kalender. Neues Motiv: Funktion `m_<name>()` in `motive.py`.
+
+Dazu je Folie `grund: "violett"` und bei `ansicht` `tief` (Handy weiter unten). Neutrale Beispiel-Funnels ohne Kunden: `ansichten.py bsp-k | bsp-b | bsp-f` (Konfigurator, Bewerbung, Feedback).
+
+## Anzeigen
+
+Beiträge mit `anzeige` {titel, zeile, knopf, link, ziel} sind Anzeigen: `text` ist der primäre Text, keine Hashtags. `bauen.py` baut dazu `story.jpg` (9:16, Schutzzonen frei). Für Video-Anzeigen `film_von: "<reel-id>"` und `alt` statt `folien`. `planen.py entwurf` legt sie im Dashboard unter „Anzeigen für Meta“ ab; einplanen lassen sie sich nicht, das sperrt die Datenbank. Nur neutrale Beispiele, keine Kunden, keine Preise, keine Erfolgszahlen. Der Link trägt `utm_content=<id>`, damit man sieht, welche Anzeige etwas bringt.
 
 Kunden: `social/kunden.json` (nur lokal) mit `frei` und `gesperrt`. Gesperrte Namen lässt `bauen.py` nicht durch.
 
