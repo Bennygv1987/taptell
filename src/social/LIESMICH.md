@@ -1,6 +1,6 @@
 # Social Media für TapTell
 
-**3D-Stil** (vom Nutzer freigegeben am 29.12.2026): Szenen aus `szenen3d.py`, runde dicke Formen, echte Materialien, weiches Licht, farbiger Grund. Jede Szene nur einmal in acht Wochen, dazwischen immer wieder echte Funnels, und die Szene zeigt das, wovon der Beitrag handelt. Kein Logo auf Szenen, unten nichts anschneiden. Die einfachen weißen Körper aus `motive.py` gefallen ihm nicht, nicht mehr verwenden.
+**Stil** (Vorgabe des Nutzers, 29.12.2026): Apple-artig, viel Weiß, ruhig. Einzelne, echt wirkende 3D-Objekte aus `objekte3d.py` (Weiß, Aluminium, Chrom, Glas, etwas Eiche, Violett nur als kleiner Akzent), dahinter höchstens der ganz leichte farbige Dunst aus dem Header der Startseite. Keine bunten Gründe, keine Spielzeug-Formen, keine Szenen: Das war ihm „zu kindisch“. Auch die einfachen weißen Körper aus `motive.py` nicht mehr verwenden. Das Objekt zeigt immer das, wovon der Beitrag handelt.
 
 Ablauf: Thema → `social/<id>/beitrag.json` → `bauen.py` → Bilder ansehen → `planen.py entwurf` → Nutzer sieht ihn → `planen.py termin`. Senden erledigt der Server (`supabase/social.sql`, Edge Function `social-post`). `social/` bleibt lokal.
 
@@ -14,7 +14,7 @@ Ablauf: Thema → `social/<id>/beitrag.json` → `bauen.py` → Bilder ansehen �
 | `python3 src/social/planen.py stand` | was ist geplant, was ist raus, ist die Automatik an |
 | `python3 src/social/planen.py` | alle weiteren Befehle |
 | `~/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P src/social/motive.py -- [--klein] <name>` | 3D-Motiv rendern, mit `--klein` zum Probieren (alter Stil, nicht mehr verwenden) |
-| `… Blender -b --factory-startup -P src/social/szenen3d.py -- [--klein] <name>` | 3D-Szene rendern: `motive/raum-<name>.webp` (9:16) |
+| `python3 src/social/objekte3d.py`, dann `… Blender -b --factory-startup -P src/social/objekte3d.py -- [--klein] <name>` | bedruckte Flächen mit echtem QR-Code bauen, dann Objekt rendern: `motive/o-<name>.webp` (freigestellt) |
 
 ## Reels
 
@@ -32,7 +32,7 @@ Jede Folie: `art`, `headline`, `alt`, optional `sub` und `groesse` (Schriftgrö�
 
 | art | weitere Felder |
 |---|---|
-| `raum` | `bild`: tisch, bistro, sofa (dazu `grund: "nacht"`), transporter, bad: 3D-Szene über die ganze Folie, Headline oben |
+| `objekt` | `bild`: aufsteller, schild, fenster, kalender, massband, hahn, bus, bauzaun, rechnung, karte, wanne (oder drei davon als Liste nebeneinander), `dunst`: blau (Standard), warm, gelb, dazu `breite`, `versatz` |
 | `faecher` | `ansichten`: drei Namen aus `social/ansichten` (links, Mitte, rechts) |
 | `ansicht` | `ansicht`: ein Name; `hoch`: um so viele Pixel nach oben gescrollt |
 | `motiv` | `bild`: Motivname; `breite` (1000), `versatz` (nach unten) |

@@ -26,7 +26,9 @@ def img(f, cls):
     return f'<div class="{cls}"><img src="{bild(f["bild"])}" style="{st}"></div>'
 
 def motiv(f): return kopf(f) + img(f, 'motiv') + marke()
-def raum(f): return f'<img class="voll" src="{bild("raum-" + f["bild"])}">' + kopf(f)  # ohne Logo-Kachel, sie läge auf den Gegenständen; 3D-Szene über die ganze Folie (szenen3d.py)
+def objekt(f):  # ein Objekt oder drei nebeneinander aus objekte3d.py, weißer Grund mit leichtem Dunst wie im Header der Startseite
+    n = f['bild'] if isinstance(f['bild'], list) else [f['bild']]; st = ''.join(f'--{k}:{f[x]}px;' for k, x in (('b', 'breite'), ('y', 'versatz')) if f.get(x))
+    return f'<div class="dunst {f.get("dunst", "blau")}"><b></b><b></b><b></b></div>' + kopf(f) + f'<div class="obj n{len(n)}" style="{st}">' + ''.join(f'<img src="{bild("o-" + x)}">' for x in n) + '</div>' + marke()
 def szene(f): return kopf(f) + img(f, 'szene') + marke()
 def zeilen(f): return ''.join(f'<li><span>{e(a)}</span><strong>{e(b)}</strong></li>' for a, b in f['zeilen'])
 def karte(f):
@@ -63,7 +65,7 @@ def duo(f):  # Formular links, echter Funnel rechts
 def chat(f):  # Blasen: ["l" = Kunde links | "r" = Betrieb rechts, Text]
     return kopf(f) + '<div class="mitte chat">' + ''.join(f'<div class="bl {s}"><span>{e(t)}</span></div>' for s, t in f['blasen']) + '</div>' + marke()
 def schluss(f): return f'<div class="ende"><i class="kachel">{SYM}</i>{kopf(f)}<div class="adr">taptell.de</div></div>'
-ARTEN = dict(raum=raum, motiv=motiv, szene=szene, karte=karte, formular=formular, liste=liste, vergleich=vergleich, handy=handy, ansicht=ansicht, faecher=faecher, chat=chat, zahl=zahl, meldung=meldung, stapel=stapel, brief=brief, duo=duo, schluss=schluss)
+ARTEN = dict(objekt=objekt, motiv=motiv, szene=szene, karte=karte, formular=formular, liste=liste, vergleich=vergleich, handy=handy, ansicht=ansicht, faecher=faecher, chat=chat, zahl=zahl, meldung=meldung, stapel=stapel, brief=brief, duo=duo, schluss=schluss)
 
 def seite(f, hoch=False):
     if f.get('art') not in ARTEN: raise SystemExit(f'Unbekannte Folienart: {f.get("art")} (möglich: {", ".join(ARTEN)})')
