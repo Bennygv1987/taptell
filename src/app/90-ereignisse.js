@@ -93,6 +93,7 @@ var ACT = {
   leadTrash:function(){ leadTrashModal(); },
   manual:function(el){ manualModal(el.getAttribute('data-v')); },
   alertDone:function(el){ alertDone(el.getAttribute('data-id')); },
+  socOpen:function(el){ socOpen(el.getAttribute('data-id')); },
   siteDays:function(el){ SITE.days = +el.getAttribute('data-v'); SITE.err = ''; $('#sitec').innerHTML = siteBody(); siteLoad(); },
   backupNow:function(){ backupNow(); },
   backupGet:function(){ backupGet(); },

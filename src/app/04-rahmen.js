@@ -14,7 +14,7 @@ function fromHash(){
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
   else if(/^eingang\//.test(h)){ S.view = 'home'; S.pendingLead = h.slice(8); S.pendingFull = true; }
   else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
-  else if(['home','funnels','contacts','bewerber','feedback','analytics','settings','customers'].indexOf(h) >= 0) S.view = h;
+  else if(['home','funnels','contacts','bewerber','feedback','analytics','settings','customers','social'].indexOf(h) >= 0) S.view = h;
   else if(h === 'templates') S.view = 'funnels'; /* alte Adresse: Vorlagen gibt es jetzt unter „Neuer Funnel“ */
   else S.view = 'home';
 }
@@ -24,7 +24,7 @@ function render(){
   if(!S.user) return renderLogin();
   if(S.needPw) return renderSetPassword();
   mkCheck(); fxApply(); dsApply(); hvcInit();
-  if(!isAdmin() && ['editor','settings','customers'].indexOf(S.view) >= 0) S.view = 'funnels';
+  if(!isAdmin() && ['editor','settings','customers','social'].indexOf(S.view) >= 0) S.view = 'funnels';
   /* Adresse zeigt immer die aktuelle Ansicht (inkl. Funnel in Analytics), damit Neuladen dort bleibt */
   var wantHash = ldFull() ? 'eingang/' + ldFull().dataset.id : S.view === 'editor' ? 'edit-' + S.fid : S.view === 'analytics' && S.afid ? 'analytics/' + S.afid + (S.amode === 'smart' && S.afid !== 'all' ? '/smart' : '') : S.view;
   if(wantHash && location.hash.slice(1) !== wantHash && !/access_token|type=/.test(location.hash)){ try{ history.replaceState(null, '', '#' + wantHash); }catch(e){} }
@@ -39,7 +39,7 @@ function render(){
   var nav = [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['analytics','Analytics','chart'],['§','Eingänge']]
     .concat(isAdmin() || hasLd || !(hasFb || hasBw) ? [['contacts','Anfragen','users',nLeadsNew]] : [], hasBw ? [['bewerber','Bewerber','userPlus',nBwNew]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
       mkNav() && !isAdmin() ? [['§','Neue Kunden'],['markt','Marktplatz','zap']] : [],
-      isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
+      isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['social','Social Media','calendar'],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
   /* Handy: höchstens 5 Plätze unten. Passt nicht alles, kommen die übrigen Punkte, Hell/Dunkel und Abmelden unter „Mehr“ */
   var mAll = nav.filter(function(n){ return n[0] !== '§'; }), mOver = mAll.length > 5, mTabs = mOver ? mAll.slice(0, 4) : mAll, mRest = mOver ? mAll.slice(4) : [];
   var mNew = function(n){ return n[3] && n[0] !== 'funnels' && n[0] !== 'customers'; }; /* Zahl als Hinweis nur für Neues, nicht für Bestände */
@@ -69,6 +69,7 @@ function render(){
   else if(S.view === 'bewerber'){ m.innerHTML = banner + viewBewerber(); contactsMount(m.querySelector('.cts'), 'bwSeen'); }
   else if(S.view === 'feedback'){ m.innerHTML = banner + viewFeedback(); contactsMount(m.querySelector('.cts'), 'fbSeen'); }
   else if(S.view === 'analytics'){ m.innerHTML = banner + viewAnalytics(); pageMount(m.querySelector('.v3'), 'analytics'); }
+  else if(S.view === 'social'){ m.innerHTML = viewSocial(); pageMount(m.querySelector('.v3'), 'social'); }
   else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
   rowKeys(m); tabLabels(m);
 }

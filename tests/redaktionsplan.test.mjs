@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const R = new URL('..', import.meta.url), lies = p => readFileSync(new URL(p, R), 'utf8');
+const src = lies('src/app/46-social.js');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ctx = vm.createContext({ esc, I: () => '', srcIcon: () => '', CONFIG: { supabaseUrl: 'https://x.test/' }, REMOTE: true, console, Date, Object, String, Promise });
+vm.runInContext(src, ctx);
+const p = (id, status, plan_at, mehr) => ({ id, status, plan_at, topic: id, caption: 'Text', images: [{ path: id + '/1.jpg' }], channels: ['instagram'], result: {}, ...mehr });
+
+test('Redaktionsplan: nur der Admin kommt hin, und er ändert nichts', () => {
+  assert.match(lies('src/app/04-rahmen.js'), /!isAdmin\(\) && \['editor','settings','customers','social'\]/);
+  assert.doesNotMatch(src, /\.(insert|update|upsert|delete|rpc)\(/);
+  assert.match(lies('supabase/social.sql'), /"admin reads" on public\.social_posts for select to authenticated using \(public\.is_admin\(\)\)/);
+});
+
+test('Redaktionsplan: Gruppen, Reihenfolge und nächster Beitrag in deutscher Zeit', () => {
+  ctx.SOC.set = { on: true };
+  ctx.SOC.rows = [p('spaet', 'geplant', '2027-01-08T17:00:00+00:00'), p('entw', 'entwurf', null), p('frueh', 'geplant', '2027-01-02T09:00:00+00:00'), p('kaputt', 'fehler', '2026-12-30T17:00:00+00:00'), p('<b>', 'fertig', '2026-12-29T17:00:00+00:00')];
+  const h = ctx.socBody(), at = s => { const i = h.indexOf(s); assert.ok(i >= 0, s); return i; };
+  assert.match(h, /Als Nächstes: <b>frueh<\/b>, .*um 10:00 Uhr/);
+  assert.ok(at('data-id="frueh"') < at('data-id="spaet"') && at('data-id="spaet"') < at('Braucht dich') && at('Braucht dich') < at('Entwürfe') && at('Entwürfe') < at('Veröffentlicht</h3>'));
+  assert.doesNotMatch(h, /<b><b>/);
+  assert.match(h, /src="https:\/\/x\.test\/storage\/v1\/object\/public\/social\/frueh\/1\.jpg"/);
+  ctx.SOC.set = { on: false }; assert.match(ctx.socBody(), /Automatik ist aus/);
+});

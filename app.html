@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" as="script" href="/assets/app/a-1a564babf33f.js">
+<link rel="preload" as="script" href="/assets/app/a-92eac7f4bddc.js">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2551,6 +2551,43 @@ table.t .sub{color:var(--mut);font-size:var(--fs-12)}
 .dist .dr .top{display:flex;justify-content:space-between;margin-bottom:4px}
 .dist .dr .tr{height:7px;background:var(--n100);border-radius:var(--r-md);overflow:hidden}
 .dist .dr .tr i{display:block;height:100%;background:var(--acc);border-radius:var(--r-md)}
+/* Redaktionsplan Social Media (46-social.js) */
+.redp .ph a.btn{color:var(--ink)}
+.redpn{display:flex;align-items:center;gap:10px;margin:0 0 16px;color:var(--ink2);font-size:var(--fs-14);line-height:1.45}
+.redpn .i{flex:none;color:var(--mut)}
+.redpn b{color:var(--ink);font-weight:600}
+.redpg{overflow:hidden;margin-bottom:16px}
+.redpr{display:grid;grid-template-columns:36px 64px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;padding:14px 18px;border:0;border-top:1px solid var(--line2);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color var(--dur-pop) ease,transform var(--dur-press) var(--ease-out)}
+.redpg .ch+.redpr{border-top:0}
+.redpr:active{transform:scale(.99)}
+@media (hover:hover) and (pointer:fine){.redpr:hover{background:var(--n50)}}
+.redpd{display:grid;justify-items:center;line-height:1.2;color:var(--mut)}
+.redpd b{font-size:var(--fs-22);font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.redpd small{font-size:var(--fs-12)}
+.redpt{position:relative;display:block;width:64px;height:80px;border-radius:var(--r-md);overflow:hidden;background:var(--n100);box-shadow:0 0 0 1px var(--line)}
+.redpt img{display:block;width:100%;height:100%;object-fit:cover}
+.redpt i{position:absolute;right:4px;bottom:4px;display:grid;place-items:center;width:20px;height:20px;border-radius:var(--r-sm);background:var(--ink);color:var(--pt)}
+.redpx{display:grid;gap:3px;min-width:0}
+.redpx>b{font-size:var(--fs-14);font-weight:600;overflow-wrap:anywhere}
+.redpm{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;color:var(--mut);font-size:var(--fs-13)}
+.redpch{display:inline-flex;gap:4px}
+.redpq{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--ink2);font-size:var(--fs-13);line-height:1.45}
+.redps{white-space:nowrap}
+.redps.s-geplant,.redps.s-sendet{background:var(--brandS);color:var(--brandT)}
+.redps.s-fertig{background:var(--okS);color:var(--okT)}
+.redps.s-fehler,.redps.s-unklar,.redps.s-verpasst,.redps.s-teilweise{background:var(--badS);color:var(--badT)}
+.redpo{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:start}
+.redpv{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--r-lg);overscroll-behavior-x:contain}
+.redpv img,.redpv video{flex:none;width:100%;height:auto;max-height:60vh;object-fit:contain;border-radius:var(--r-lg);background:var(--n50);box-shadow:inset 0 0 0 1px var(--line);scroll-snap-align:start}
+.redpv.mehr img{width:88%}
+.redpp{margin:14px 0 0;white-space:pre-line;font-size:var(--fs-14);line-height:1.6;color:var(--ink);overflow-wrap:anywhere}
+@media (max-width:700px){
+  .redpr{grid-template-columns:30px 56px minmax(0,1fr);gap:12px;padding:14px;align-items:start}
+  .redpt{width:56px;height:70px}
+  .redpr .redps{grid-column:3;justify-self:start}
+  .redpo{grid-template-columns:minmax(0,1fr);gap:14px}
+  .redpv img,.redpv video{max-height:48vh}
+}
 /* Besuche der Startseite (45-startseite.js) */
 .sitek{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin:16px 0 14px;color:var(--mut);font-size:var(--fs-13)}
 .sitek b{font-size:var(--fs-28);line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -9352,6 +9389,6 @@ window.FP = FP;
 })();
 
 </script>
-<script src="/assets/app/a-1a564babf33f.js"></script>
+<script src="/assets/app/a-92eac7f4bddc.js"></script>
 </body>
 </html>
