@@ -1,16 +1,17 @@
 /* ---------- views: settings ---------- */
-/* Startseite taptell.de: Variante A (zentriert) oder B (Headline links, Grafik rechts).
+/* Startseite taptell.de: „Neu“ (ruhig, echte Funnels auf Handys) oder die bisherigen Varianten A und B.
    Gespeichert in app_settings.landing; die Edge-Funktion api/home.js liefert unter taptell.de/ die gewählte Variante aus.
-   Eigene Headline und Subheadline: app_settings.landingHero {h1, lead}, leer = Text aus landing/index.html. */
+   Eigene Headline und Subheadline: app_settings.landingHero, h1/lead für A und B, h1n/leadn für „Neu“, leer = Text der Seite. */
+var LANDINGS = {neu:['Neu', 'Ruhig, mit echten Funnels auf Handys.', 'index-neu.html'], a:['Variante A', 'Bisherige Seite, Headline zentriert.', 'index.html'], b:['Variante B', 'Bisherige Seite, Headline links.', 'index-b.html']};
+function landingV(v){ return LANDINGS[v] ? v : 'a'; }
 function landingCard(){
-  var hero = db.landingHero || {}, cur = db.landing === 'b' ? 'b' : 'a', base = (CONFIG && CONFIG.publicUrl) || 'https://taptell.de';
-  var opt = function(k, t, d, file){ return '<button class="mode'+(cur===k?' on':'')+'" data-a="landing" data-v="'+k+'" aria-pressed="'+(cur===k)+'"><b>'+t+(cur===k?' · aktiv':'')+'</b><span>'+d+'</span></button>'; };
-  return '<div class="card"><div class="ch">'+I('globe')+'<h3>Startseite taptell.de</h3></div><div class="cb"><p class="hint" style="margin:0 0 12px">Welche Variante Besucher unter taptell.de sehen. Die Umstellung ist nach spätestens einer Minute live.</p>'
-    + '<div class="modes" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+opt('a','Variante A','Headline zentriert, Funnel-Handy darunter.')+opt('b','Variante B','Headline links, Funnel-Handy mit Karten rechts.')+'</div>'
-    + '<div class="fld" style="margin-top:16px"><label>Headline</label><input class="inp" data-lhero="h1" maxlength="90" value="'+esc(hero.h1 || '')+'" placeholder="Instant Data. Made Simple."></div>'
-    + '<div class="fld"><label>Subheadline</label><textarea class="inp" data-lhero="lead" maxlength="320" rows="3" placeholder="Leer lassen für den Standardtext der Startseite">'+esc(hero.lead || '')+'</textarea></div>'
-    + '<p class="hint" style="margin:-4px 0 0">Gilt für beide Varianten, leer lassen für den Standardtext. In Variante B kommt alles nach dem ersten Punkt in die zweite Zeile mit Farbverlauf. Eigene Stelle: einen Strich | setzen, z. B. „Mobile Funnels.|Auf Steroiden.“</p>'
-    + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sm" href="'+esc(base.replace(/\/$/, ''))+'/landing/index.html" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau A</a><a class="btn sm" href="'+esc(base.replace(/\/$/, ''))+'/landing/index-b.html" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau B</a></div></div></div>';
+  var hero = db.landingHero || {}, cur = landingV(db.landing), neu = cur === 'neu', kh = neu ? 'h1n' : 'h1', kl = neu ? 'leadn' : 'lead', base = ((CONFIG && CONFIG.publicUrl) || 'https://taptell.de').replace(/\/$/, ''), ids = Object.keys(LANDINGS);
+  return '<div class="card"><div class="ch">'+I('globe')+'<h3>Startseite taptell.de</h3></div><div class="cb"><p class="hint" style="margin:0 0 12px">Welche Startseite Besucher unter taptell.de sehen. Du kannst jederzeit wechseln, nach spätestens einer Minute ist es live.</p>'
+    + '<div class="modes" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+ids.map(function(k){ return '<button class="mode'+(cur===k?' on':'')+'" data-a="landing" data-v="'+k+'" aria-pressed="'+(cur===k)+'"><b>'+LANDINGS[k][0]+(cur===k?' · aktiv':'')+'</b><span>'+LANDINGS[k][1]+'</span></button>'; }).join('')+'</div>'
+    + '<div class="fld" style="margin-top:16px"><label>Headline</label><input class="inp" data-lhero="'+kh+'" maxlength="90" value="'+esc(hero[kh] || '')+'" placeholder="'+(neu ? 'Dein Kunde tippt. Du bekommst die Anfrage.' : 'Instant Data. Made Simple.')+'"></div>'
+    + '<div class="fld"><label>Subheadline</label><textarea class="inp" data-lhero="'+kl+'" maxlength="320" rows="3" placeholder="Leer lassen für den Standardtext der Startseite">'+esc(hero[kl] || '')+'</textarea></div>'
+    + '<p class="hint" style="margin:-4px 0 0">'+(neu ? 'Gilt nur für „Neu“, die Texte von A und B bleiben gespeichert.' : 'Gilt für A und B, „Neu“ hat eigene Texte.')+' Alles nach dem ersten Punkt kommt '+(neu ? '' : 'in Variante B ')+'in die zweite Zeile. Eigene Stelle: einen Strich | setzen.</p>'
+    + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+ids.map(function(k){ return '<a class="btn sm" href="'+esc(base)+'/landing/'+LANDINGS[k][2]+'" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau '+LANDINGS[k][0].replace('Variante ', '')+'</a>'; }).join('')+'</div></div></div>';
 }
 function viewSettings(){
   var b = db.brand;

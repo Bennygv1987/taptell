@@ -54,7 +54,7 @@ var ACT = {
     dropdown(el, (S.mRest || []).map(function(n){ return {k:'n'+n[0], ic:S.view === n[0] ? 'check' : n[2], l:n[1] + (n[3] ? ' (' + n[3] + ')' : ''), fn:function(){ if(n[0] === 'markt') return mkOpen(); go(n[0]); }}; })
       .concat(['-', {k:'theme', ic:dark ? 'sun' : 'moon', l:dark ? 'Helles Design' : 'Dunkles Design', fn:function(){ ACT.theme(); }}, {k:'out', ic:'ext', l:'Abmelden', fn:function(){ logout(); }}])); },
   manageMedia:function(){ mediaModal(); },
-  landing:function(el){ var v = el.getAttribute('data-v') === 'b' ? 'b' : 'a'; if(db.landing === v) return; db.landing = v; save(true); render(); toast('Startseite: Variante ' + v.toUpperCase() + ' ist aktiv'); },
+  landing:function(el){ var v = landingV(el.getAttribute('data-v')); if(landingV(db.landing) === v) return; db.landing = v; save(true); render(); toast('Startseite: ' + LANDINGS[v][0] + ' ist aktiv'); },
   fmenu:function(el){ funnelMenu(el, el.getAttribute('data-id')); },
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
   lfile:function(el){ openLeadFile(el.getAttribute('data-p')); },

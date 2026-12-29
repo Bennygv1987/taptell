@@ -267,6 +267,11 @@ _lb = _lb.replace('<html lang="de">', '<!-- automatisch erzeugt aus landing/inde
 (d.parent/'landing'/'index-b.html').write_text(_lb)
 print('landing/index-b.html erzeugt')
 
+# ---- Startseite Variante „Neu“ (ruhiger Stil, echte Funnels auf Handys) ----
+import startneu as _startneu
+_startneu.build()
+print('landing/index-neu.html erzeugt')
+
 # ---- Branchenseiten taptell.de/fuer/<branche> aus src/branchen.json erzeugen ----
 print('landing/fuer erzeugt:', ', '.join(_branchen.build()))
 
