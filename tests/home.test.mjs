@@ -48,7 +48,7 @@ test('Neue Startseite: Formular, Rechtliches, Sprungziele und Bilder vollständi
   for (const id of ['heroT', 'heroL', 'fenster', 'vorteile', 'funktionen', 'dashboard', 'faq', 'konfigurator', 'bewerbung', 'feedback', 'ablauf']) assert.equal(s.split(`id="${id}"`).length, 2, id);
   for (const h of ['/impressum', '/datenschutz', '/immersive-funnels', '/mitarbeiter-gewinnen', '/fuer/handwerk']) assert.ok(s.includes(`href="${h}"`), h);
   for (const [, p] of s.matchAll(/(?:src|href)="(\/assets\/[^"$]+)"/g)) assert.ok(existsSync(R + p.slice(1)), p);
-  for (const [, l] of s.matchAll(/\['([kbt]\d)',/g)) assert.ok(existsSync(`${R}assets/start/${l}.webp`), l);
+  for (const [, l] of s.matchAll(/\['([kbtz]\d)',/g)) assert.ok(existsSync(`${R}assets/start/${l}.webp`), l);
   assert.doesNotMatch(s, /rel="stylesheet" href="https/); assert.doesNotMatch(s, /Kölner Zoo|koelner-zoo|Extrablatt|extrablatt|case-studies|%%/);
 });
 

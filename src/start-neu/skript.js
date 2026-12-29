@@ -2,7 +2,7 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const seen=(el,f,m='0px')=>new IntersectionObserver(e=>f(e[e.length-1].isIntersecting),{rootMargin:m}).observe(el);
 /* ---- Handys: echte Funnel-Seiten, die sich selbst durchtippen. [Bild, Tipp x %, y %] ---- */
-const SEQ={k:[['k1',50,66.7],['k2',73,48,1],['k3',27,53.8,1],['k4',27,33,1],['k8',50,40.3,1]],b:[['b1',50,82.5],['b2',50,32.5,1],['b4',50,28.4,1],['b5',50,22.2,1]],f:[['t1',85,53.8,1],['t3',58,29.6,1],['t7',50,49.6]]},STEP=1650;
+const SEQ={k:[['k1',50,66.7],['k2',73,48,1],['k3',27,53.8,1],['k4',27,33,1],['k8',50,40.3,1]],b:[['b1',50,82.5],['b2',50,32.5,1],['b4',50,28.4,1],['b5',50,22.2,1]],f:[['t1',85,53.8,1],['t3',58,29.6,1],['t7',50,49.6]],z:[['z1',85,61.3,1],['z3',22,29.8,1],['z7',50,55.4]]},STEP=1650;
 function phone(el){const q=SEQ[el.dataset.f];el.innerHTML='<div class="sn"><div class="sbr"><span>9:41</span><i></i><svg viewBox="0 0 40 12"><rect x="0" y="6" width="2.4" height="5" rx="1"/><rect x="4" y="4" width="2.4" height="7" rx="1"/><rect x="8" y="1.5" width="2.4" height="9.5" rx="1"/><rect x="18" y="1" width="19" height="10" rx="3"/></svg></div><div class="pgs">'+q.map((s,i)=>`<div class="p"><img ${i?"data-":""}src="/assets/start/${s[0]}.webp" alt="">${s[3]?`<img class="s" data-src="/assets/start/${s[0]}s.webp" alt="">`:""}<u style="left:${s[1]}%;top:${s[2]}%"></u></div>`).join('')+'</div></div>';
  const P=$$('.p',el),pg=$('.pgs',el);let T=[];const at=(f,ms)=>T.push(setTimeout(f,ms)),stop=()=>{T.forEach(clearTimeout);T=[]};
  const lade=()=>$$('[data-src]',el).forEach(m=>{m.src=m.dataset.src;m.removeAttribute('data-src')});
@@ -10,10 +10,10 @@ function phone(el){const q=SEQ[el.dataset.f];el.innerHTML='<div class="sn"><div 
  const play=(end)=>{lade();reset();if(RM)return end&&end();P.forEach((p,i)=>{at(()=>p.classList.add('tip'),i*STEP+950);if(i<P.length-1)at(()=>{p.className='p out';P[i+1].className='p on'},i*STEP+1400)});at(()=>end&&end(),(P.length-1)*STEP+1500)};
  reset();return{play,reset,stop,lade,dur:(P.length-1)*STEP+1500}}
 /* ---- Kopf: ein Handy vorn, zwei dahinter. Der Reiter ist die Uhr ---- */
-{const H=$('.hero'),PH=$$('.trio .hp'),A=PH.map(phone),R=$$('.res'),B=$$('.tabs button'),I=$$('.tabs i');let n=0,on=0,an;const HOLD=3400;
+{const H=$('.hero'),PH=$$('.trio .hp'),A=PH.map(phone),R=$$('.res'),B=$$('.tabs button'),I=$$('.tabs i');let n=0,on=0,an;const HOLD=3400,vorn=()=>probe('kbf'[n]);
  const go=i=>{n=(i+3)%3;H.dataset.s=n;R.forEach(r=>r.classList.remove('da'));PH.forEach((p,k)=>p.dataset.p=(k-n+3)%3);B.forEach((b,k)=>b.setAttribute('aria-pressed',k===n));A.forEach((a,k)=>k!==n&&a.reset());I.forEach(x=>x.getAnimations().forEach(a=>a.cancel()));
   if(RM){A[n].reset();R[n].classList.add('da');return}if(!on)return;A[n].play(()=>R[n].classList.add('da'));an=I[n].animate({transform:['scaleX(0)','scaleX(1)']},{duration:A[n].dur+HOLD,fill:'forwards'});an.onfinish=()=>go(n+1)};
- B.forEach((b,k)=>b.onclick=()=>go(k));PH.forEach((p,k)=>p.onclick=()=>k===n?probe(p.dataset.f):go(k));$('.cta [data-probe]').onclick=()=>probe(PH[n].dataset.f);let x0;const M=$('.media');M.addEventListener('pointerdown',e=>x0=e.pointerType==='touch'?e.clientX:null);M.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)go(n+(e.clientX<x0?1:-1));x0=null});
+ B.forEach((b,k)=>b.onclick=()=>go(k));PH.forEach((p,k)=>p.onclick=()=>k===n?vorn():go(k));$('.cta [data-probe]').onclick=vorn;let x0;const M=$('.media');M.addEventListener('pointerdown',e=>x0=e.pointerType==='touch'?e.clientX:null);M.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)go(n+(e.clientX<x0?1:-1));x0=null});
  go(0);seen(H,v=>{if(v&&!on){on=1;go(n)}else if(!v&&on){on=0;A[n].stop();an&&an.cancel()}},'-120px');addEventListener('load',()=>setTimeout(()=>A.forEach(a=>a.lade()),600))}
 /* ---- Große Flächen: Handy läuft, solange man es sieht; daneben etwas zum Antippen ---- */
 $$('.feat .hp').forEach(e=>{const a=phone(e);e.style.cursor='pointer';e.onclick=()=>probe(e.dataset.f);let on=0;const run=()=>on&&a.play(()=>setTimeout(run,2600));if(!RM)seen(e,v=>{if(v&&!on){on=1;run()}else if(!v){on=0;a.stop()}},'-15% 0px')});
