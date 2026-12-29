@@ -176,6 +176,8 @@ function getF(id){ return db.funnels.filter(function(f){ return f.id === id; })[
 function trashOk(){ return !REMOTE || HAS_TRASH === true; }
 function trashFunnel(f){
   if(!f) return;
+  /* Sammelstellen: Demo-Anfragen von taptell.de und von Hand eingetragene Marktplatz-Leads. Ohne sie gehen Anfragen verloren */
+  if(f.id === 'taptell-anfragen' || f.id === 'taptell-manuell') return toast(f.id === 'taptell-anfragen' ? 'Hier landen die Demo-Anfragen von taptell.de, deshalb nicht löschbar' : 'Hier liegen deine eingetragenen Marktplatz-Leads, deshalb nicht löschbar');
   if(STALE) return toast('Einen Moment, die Daten werden gerade aktualisiert');
   if(!trashOk()){ /* Datenbank ohne Papierkorb-Spalten: endgültig löschen wie bisher */
     return confirmBox('Funnel löschen?','„'+f.name+'“ wird dauerhaft gelöscht. Bestehende Anfragen bleiben erhalten.','Löschen',function(){ db.funnels = db.funnels.filter(function(x){ return x.id !== f.id; }); save(); render(); toast('Funnel gelöscht'); }, true);

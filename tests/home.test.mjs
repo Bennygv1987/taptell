@@ -73,3 +73,9 @@ test('Besuche zählen: nur auf taptell.de, Schritte passen zur Datenbank', () =>
   for (const k of ['view', 'sent', 'try:k', 'tryend:f', 'demo:0', 'demo:4']) assert.match(k, re);
   assert.match(s, /location\.hostname==='taptell\.de'/); assert.match(q, /if not public\.is_admin\(\)/);
 });
+
+test('Sammelstelle der Demo-Anfragen lässt sich im Dashboard nicht löschen', () => {
+  const s = readFileSync(new URL('../src/app/01-basis.js', import.meta.url), 'utf8'), f = s.slice(s.indexOf('function trashFunnel(f){'), s.indexOf('function restoreFunnel(id){'));
+  const g = f.indexOf("f.id === 'taptell-anfragen' || f.id === 'taptell-manuell'");
+  assert.ok(g > 0 && g < f.indexOf("f.status = 'draft'"));
+});
