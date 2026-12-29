@@ -4267,7 +4267,7 @@ async function pushTest(){
   if(!REMOTE){
     var reg = await navigator.serviceWorker.ready, l = scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; })[0];
     var n = l ? pushText(l) : {title:'Neue Anfrage', body:'So sieht eine Mitteilung von TapTell aus.'};
-    return reg.showNotification(n.title, {body:n.body, icon:'/assets/app/icon-192.png', tag:'tt-test', data:{url:location.pathname + '#lead=' + (l ? l.id : ''), lead:l ? l.id : null}});
+    return reg.showNotification(n.title, {body:n.body, icon:'/assets/app/icon-192.png?v=2', tag:'tt-test', data:{url:location.pathname + '#lead=' + (l ? l.id : ''), lead:l ? l.id : null}});
   }
   var r = await sb.functions.invoke('lead-notify', {body:{action:'push-test'}});
   var err = r.error || (r.data && r.data.error); if(err) throw new Error(err.message || err);

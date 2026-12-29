@@ -9,7 +9,7 @@
 <link rel="icon" href="/assets/icon/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="manifest" href="/leads.webmanifest">
-<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Leads">
@@ -4314,7 +4314,7 @@ const ACT = {
       if(v === 'hide') store('ttl-hint', '1');
       if(v === 'on'){ await pushOn(); toast('Mitteilungen sind an'); } if(v === 'off') await pushOff();
       if(v === 'app' && PU.bip){ PU.bip.prompt(); await PU.bip.userChoice; PU.bip = null; }
-      if(v === 'test'){ if(DEMO) (await navigator.serviceWorker.ready).showNotification('Solar & Energie · Raum Nürnberg', {body:'Score 100 · 45 € · nur für dich', icon:'/assets/app/icon-192.png', tag:'markt-test', data:{url:location.pathname + '#angebot=o1', offer:'o1'}}); else { const r = await sb.functions.invoke('lead-notify', {body:{action:'push-test', app:'markt'}}); if(r.error || !r.data || !r.data.sent) throw new Error('Kein Gerät erreicht. Schalte die Mitteilungen aus und wieder ein.'); } }
+      if(v === 'test'){ if(DEMO) (await navigator.serviceWorker.ready).showNotification('Solar & Energie · Raum Nürnberg', {body:'Score 100 · 45 € · nur für dich', icon:'/assets/app/icon-192.png?v=2', tag:'markt-test', data:{url:location.pathname + '#angebot=o1', offer:'o1'}}); else { const r = await sb.functions.invoke('lead-notify', {body:{action:'push-test', app:'markt'}}); if(r.error || !r.data || !r.data.sent) throw new Error('Kein Gerät erreicht. Schalte die Mitteilungen aus und wieder ein.'); } }
     }catch(e){ oops(e); } el.disabled = false; pushDraw();
   },
   flt(el){ S.flt = el.dataset.v; paint(); }, st(el){ S.st = el.dataset.v; paint(); }, ast(el){ S.ast = el.dataset.v; paint(); },

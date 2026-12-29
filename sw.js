@@ -10,7 +10,7 @@ self.addEventListener('push', function(e){
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = {title:'TapTell', body:e.data ? e.data.text() : ''}; }
   e.waitUntil(self.registration.showNotification(d.title || 'Neuer Eingang', {
     body: d.body || '',
-    icon: '/assets/app/icon-192.png',
+    icon: '/assets/app/icon-192.png?v=2',
     tag: d.tag || undefined,
     timestamp: d.ts || Date.now(),
     data: {url: d.url || '/app#home', lead: d.lead || null, offer: d.offer || null, ticket: d.ticket || null}
