@@ -279,7 +279,7 @@ html{scroll-behavior:auto}
 .hero{height:max(100svh,820px);max-height:1000px}
 .htxt{padding-top:104px;width:560px}
 .htxt h1{font-size:34px;line-height:1.12;letter-spacing:-.9px;font-weight:700;margin-top:14px}
-.ld{margin:12px auto 0;max-width:470px;text-wrap:balance}
+.ld{margin:12px auto 0;max-width:500px;text-wrap:balance}
 .cta{margin-top:20px}
 .media{margin-top:28px}
 .g0 b:nth-child(1){background:#ffe0c2}
@@ -564,6 +564,8 @@ html{scroll-behavior:auto}
 .fw{grid-template-columns:2fr 1.1fr 1.1fr 1fr}.fs1{max-width:280px;margin-top:18px}.fbr{max-width:1250px;margin:44px auto 0;padding-top:32px;border-top:1px solid #e4e4e9}.fbr div{display:flex;flex-wrap:wrap;gap:8px 22px}.fbr a{font-size:14px;color:var(--mut2)}
 @media (hover:hover) and (pointer:fine){footer a:hover{color:var(--ink)}}
 @media (max-width:809px){.fw{grid-template-columns:1fr 1fr}.fw>div:first-child{grid-column:1/-1}.fb{flex-wrap:wrap;gap:4px 20px}.fw nav a,.fbr a{padding:5px 0;margin-bottom:4px}.fbr div{gap:4px 20px}}
+/* Erster Satz der Subheadline steht am Laptop in einer eigenen Zeile */
+@media (min-width:810px){.ld>span{display:block}}
 .dm{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;visibility:hidden}
 .dm.open{visibility:visible}
 .dm-bg{position:absolute;inset:0;background:rgba(12,12,20,.32);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);opacity:0;transition:opacity 260ms ease}
@@ -667,7 +669,7 @@ html.dm-lock{overflow:hidden}
     <div class="nr"><a class="pill line" href="/app">Login</a><a class="pill dark" data-contact href="#demo-anfragen">Demo anfragen</a></div></nav>
   <div class="htxt"><p class="eye">Konfigurator, Bewerbung und Feedback fürs Handy</p>
     <h1 id="heroT">Dein Kunde tippt.<br>Du bekommst die Anfrage.</h1>
-    <p class="ld" id="heroL">Produkt konfigurieren, Job klarmachen, Besuch bewerten. Unsere Funnels fühlen sich an wie eine App und laufen direkt im Browser. Komplett von uns gebaut.</p>
+    <p class="ld" id="heroL"><span>Produkt konfigurieren, Job klarmachen, Besuch bewerten.</span> Unsere Funnels fühlen sich an wie eine App und laufen direkt im Browser. Komplett von uns gebaut.</p>
     <div class="cta"><a class="btn" data-contact href="#demo-anfragen">Demo anfragen</a><a class="btn soft" href="#ablauf"><i><svg viewBox="0 0 24 24"><path d="M9.5 7.6v8.8L16.6 12z"/></svg></i>So funktioniert’s</a></div>
   </div>
   <div class="media">
