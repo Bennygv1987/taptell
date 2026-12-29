@@ -675,7 +675,7 @@ html.dm-lock{overflow:hidden}
     <div class="trio" aria-hidden="true"><div class="hp" data-f="k"></div><div class="hp" data-f="b"></div><div class="hp" data-f="f"></div>
       <div class="res r0"><img src="/assets/gehlen/form-organisch.jpg" alt=""><div><b>Neue Anfrage</b><span>Familie Berger</span><p><i>Organisch</i><i>Naturbaumkante</i><i>Geölt</i><i>8 Personen</i></p></div><em>jetzt</em></div>
       <div class="res r1"><u style="background:#dfeafd">JB</u><div><b>Neue Bewerbung</b><span>Jonas Becker</span><p><i>Schreiner</i><i>Führerschein BE</i><i>Ab sofort</i></p></div><em>jetzt</em></div>
-      <div class="res r2"><u style="background:#fff0cf">SW</u><div><b>Neues Feedback</b><span class="st5">★★★★★</span><p><i>Tolle Beratung</i><i>Weiter zu Google</i></p></div><em>jetzt</em></div>
+      <div class="res r2"><u style="background:#fff0cf">SW</u><div><b>Neues Feedback</b><span class="st5">★★★★★</span><p><i>Tieranlagen</i><i>Atmosphäre</i><i>Weiter zu Google</i></p></div><em>jetzt</em></div>
     </div><div class="fade"></div>
   </div>
   <div class="tabs" role="group" aria-label="Funnel zeigen"><button><i></i><span>Konfigurator</span></button><button><i></i><span>Bewerbung</span></button><button><i></i><span>Feedback</span></button></div>
@@ -814,7 +814,7 @@ html.dm-lock{overflow:hidden}
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const seen=(el,f,m='0px')=>new IntersectionObserver(e=>f(e[e.length-1].isIntersecting),{rootMargin:m}).observe(el);
 /* ---- Handys: echte Funnel-Seiten, die sich selbst durchtippen. [Bild, Tipp x %, y %] ---- */
-const SEQ={k:[['k1',50,66.7],['k2',73,48,1],['k3',27,53.8,1],['k4',27,33,1],['k8',50,40.3,1]],b:[['b1',50,82.5],['b2',50,32.5,1],['b4',50,28.4,1],['b5',50,22.2,1]],f:[['f1',84,59.2],['f5',50,38,1],['f8',50,81]]},STEP=1650;
+const SEQ={k:[['k1',50,66.7],['k2',73,48,1],['k3',27,53.8,1],['k4',27,33,1],['k8',50,40.3,1]],b:[['b1',50,82.5],['b2',50,32.5,1],['b4',50,28.4,1],['b5',50,22.2,1]],f:[['z1',85,61.3,1],['z3',22,29.8,1],['z7',50,55.4]]},STEP=1650;
 function phone(el){const q=SEQ[el.dataset.f];el.innerHTML='<div class="sn"><div class="sbr"><span>9:41</span><i></i><svg viewBox="0 0 40 12"><rect x="0" y="6" width="2.4" height="5" rx="1"/><rect x="4" y="4" width="2.4" height="7" rx="1"/><rect x="8" y="1.5" width="2.4" height="9.5" rx="1"/><rect x="18" y="1" width="19" height="10" rx="3"/></svg></div><div class="pgs">'+q.map((s,i)=>`<div class="p"><img ${i?"data-":""}src="/assets/start/${s[0]}.webp" alt="">${s[3]?`<img class="s" data-src="/assets/start/${s[0]}s.webp" alt="">`:""}<u style="left:${s[1]}%;top:${s[2]}%"></u></div>`).join('')+'</div></div>';
  const P=$$('.p',el),pg=$('.pgs',el);let T=[];const at=(f,ms)=>T.push(setTimeout(f,ms)),stop=()=>{T.forEach(clearTimeout);T=[]};
  const lade=()=>$$('[data-src]',el).forEach(m=>{m.src=m.dataset.src;m.removeAttribute('data-src')});
