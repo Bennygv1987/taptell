@@ -21,6 +21,9 @@ header p{margin:28px auto 0;max-width:800px;font-size:38px;line-height:1.36;font
 .motiv img,.szene img{clip-path:inset(0 6px 0 0);position:absolute;left:50%;transform:translateX(-50%);height:auto}
 .motiv img{width:var(--b,1000px);bottom:calc(30px - var(--y,0px))}
 .szene img{clip-path:inset(0 6px 0 0);width:var(--b,1020px);bottom:calc(150px - var(--y,0px))}
+/* 3D-Szene über die ganze Folie: Bild ist 9:16, die Beitragsfolie zeigt die Mitte */
+.voll{position:absolute;left:0;top:-285px;width:1080px;height:1920px}.lang .voll{top:-195px}
+.a-raum header p{color:#4c4a57}.a-raum.nacht{color:#fff}.a-raum.nacht header p{color:rgba(255,255,255,.88)}.a-raum.nacht h1 .v{color:#cfc5ff}
 /* Karten */
 .mitte{position:absolute;left:96px;right:96px;top:420px;bottom:160px;display:flex;flex-direction:column;justify-content:center;gap:22px}
 .mitte .karte{background:#fff;border-radius:44px;box-shadow:var(--sch);padding:48px 56px}

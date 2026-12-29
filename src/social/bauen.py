@@ -26,6 +26,7 @@ def img(f, cls):
     return f'<div class="{cls}"><img src="{bild(f["bild"])}" style="{st}"></div>'
 
 def motiv(f): return kopf(f) + img(f, 'motiv') + marke()
+def raum(f): return f'<img class="voll" src="{bild("raum-" + f["bild"])}">' + kopf(f)  # ohne Logo-Kachel, sie läge auf den Gegenständen; 3D-Szene über die ganze Folie (szenen3d.py)
 def szene(f): return kopf(f) + img(f, 'szene') + marke()
 def zeilen(f): return ''.join(f'<li><span>{e(a)}</span><strong>{e(b)}</strong></li>' for a, b in f['zeilen'])
 def karte(f):
@@ -62,7 +63,7 @@ def duo(f):  # Formular links, echter Funnel rechts
 def chat(f):  # Blasen: ["l" = Kunde links | "r" = Betrieb rechts, Text]
     return kopf(f) + '<div class="mitte chat">' + ''.join(f'<div class="bl {s}"><span>{e(t)}</span></div>' for s, t in f['blasen']) + '</div>' + marke()
 def schluss(f): return f'<div class="ende"><i class="kachel">{SYM}</i>{kopf(f)}<div class="adr">taptell.de</div></div>'
-ARTEN = dict(motiv=motiv, szene=szene, karte=karte, formular=formular, liste=liste, vergleich=vergleich, handy=handy, ansicht=ansicht, faecher=faecher, chat=chat, zahl=zahl, meldung=meldung, stapel=stapel, brief=brief, duo=duo, schluss=schluss)
+ARTEN = dict(raum=raum, motiv=motiv, szene=szene, karte=karte, formular=formular, liste=liste, vergleich=vergleich, handy=handy, ansicht=ansicht, faecher=faecher, chat=chat, zahl=zahl, meldung=meldung, stapel=stapel, brief=brief, duo=duo, schluss=schluss)
 
 def seite(f, hoch=False):
     if f.get('art') not in ARTEN: raise SystemExit(f'Unbekannte Folienart: {f.get("art")} (möglich: {", ".join(ARTEN)})')
