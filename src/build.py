@@ -29,7 +29,8 @@ def page(config_tag):
 <title>TapTell – Mobile Funnels</title>
 <meta name="theme-color" id="tcol" content="#fafafa">
 <script>try{{var t=localStorage.getItem('tt-theme')==='dark'?'dark':'light',d=document.documentElement,a=localStorage.getItem('tt-accent');d.setAttribute('data-theme',t);var n=localStorage.getItem('tt-neu');if(n!=='0'){{d.classList.add('ttn');if(n==='2')d.classList.add('ttn-mini')}}if(t==='dark')document.getElementById('tcol').content='#09090b';if(/^#[0-9a-f]{{6}}$/i.test(a||'')){{d.setAttribute('data-accent','');d.style.setProperty('--bc',a)}}}}catch(e){{}}</script>
-<link rel="icon" href="{mark}">
+<link rel="icon" href="/assets/icon/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -166,7 +167,8 @@ def _leads(demo):
 <meta name="robots" content="noindex">
 <title>TapTell Leads</title>
 <script>try{{document.documentElement.setAttribute('data-theme',localStorage.getItem('tt-theme')==='dark'?'dark':'light');if(localStorage.getItem('tt-neu')!=='0')document.documentElement.classList.add('ttn')}}catch(e){{document.documentElement.classList.add('ttn')}}</script>
-<link rel="icon" href="{mark}">
+<link rel="icon" href="/assets/icon/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="manifest" href="/leads.webmanifest">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -196,7 +198,8 @@ _sti = (d/'app/12-leadscore.js').read_text(); _sti = _sti[_sti.index('function s
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Anfrage</title>
-<link rel="icon" href="{mark}">
+<link rel="icon" href="/assets/icon/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="{_cu}" crossorigin>
 <link rel="stylesheet" href="/gf/css2?family=Geist:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
@@ -222,7 +225,8 @@ print('lead.html erzeugt')
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Lead-Angebot</title>
-<link rel="icon" href="{mark}">
+<link rel="icon" href="/assets/icon/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="{_cu}" crossorigin>
 <link rel="stylesheet" href="/gf/css2?family=Geist:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">

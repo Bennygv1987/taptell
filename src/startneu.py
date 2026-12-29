@@ -85,7 +85,9 @@ def build():
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
-<link rel="icon" href="/src/logo-t.png">
+<link rel="icon" href="/assets/icon/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
+<link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" href="{F1}" crossorigin>
 <link rel="preload" as="image" type="image/webp" href="/assets/start/k1.webp">
 <script type="application/ld+json">{ld}</script>
