@@ -2,7 +2,11 @@
 
 **Stil** (Vorgabe des Nutzers, 29.12.2026): Apple-artig, viel Weiß, ruhig. Einzelne, echt wirkende 3D-Objekte aus `objekte3d.py` (Weiß, Aluminium, Chrom, Glas, etwas Eiche, Violett nur als kleiner Akzent), dahinter höchstens der ganz leichte farbige Dunst aus dem Header der Startseite. Keine bunten Gründe, keine Spielzeug-Formen, keine Szenen: Das war ihm „zu kindisch“. Auch die einfachen weißen Körper aus `motive.py` nicht mehr verwenden. Das Objekt zeigt immer das, wovon der Beitrag handelt.
 
-Ablauf: Thema → `social/<id>/beitrag.json` → `bauen.py` → Bilder ansehen → `planen.py entwurf` → Nutzer sieht ihn → `planen.py termin`. Senden erledigt der Server (`supabase/social.sql`, Edge Function `social-post`). `social/` bleibt lokal.
+Ablauf: Thema → `social/<id>/beitrag.json` → `bauen.py` → Bilder ansehen → `planen.py entwurf` → `planen.py termin` → Freigabe durch den Nutzer im Dashboard (Menüpunkt „Social Media“). Senden erledigt der Server (`supabase/social.sql`, Edge Function `social-post`). `social/` bleibt lokal.
+
+## Freigabe
+
+Ein Termin allein postet nichts: Der Server nimmt nur Beiträge mit Freigabe (`approved_at`). Freigeben kann der Admin im Dashboard, einzeln oder je Monat; `planen.py freigeben` nur auf ausdrücklichen Wunsch des Nutzers. Wird Text, Bild oder Video danach geändert, ist die Freigabe weg. Steht in den nächsten vier Tagen etwas ohne Freigabe an, meldet sich der Server einmal. Was am Termin nicht freigegeben ist, wird „verpasst“ und nie nachgeholt.
 
 ## Werkzeuge
 
