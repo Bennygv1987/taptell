@@ -1,0 +1,51 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Reel: Scan am Tisch</title><link rel="stylesheet" href="film-teile.css"><script src="film-teile.js"></script>
+<!-- Ablauf: Objekt mit Code → Sucher rastet auf dem Code ein → die Kamera fährt in den Code → Handy mit Sternen und Fragen → das Handy dreht sich um: jetzt ist es das Handy des Betriebs mit der Mitteilung. -->
+<style>
+#b{background:#fff}
+#obj{position:absolute;left:40px;top:600px;width:1000px;height:1000px}#obj img{width:100%;height:100%;display:block}
+#such{position:absolute;width:300px;height:300px;margin:-150px}#such b{position:absolute;width:76px;height:76px;border:0 solid var(--vio)}
+#such b:nth-child(1){left:0;top:0;border-width:12px 0 0 12px;border-radius:30px 0 0 0}#such b:nth-child(2){right:0;top:0;border-width:12px 12px 0 0;border-radius:0 30px 0 0}#such b:nth-child(3){left:0;bottom:0;border-width:0 0 12px 12px;border-radius:0 0 0 30px}#such b:nth-child(4){right:0;bottom:0;border-width:0 12px 12px 0;border-radius:0 0 30px 0}
+#tel{position:absolute;left:210px;top:590px;width:660px;height:1400px;transform-style:preserve-3d}
+.seite{position:absolute;inset:0;border-radius:108px;background:linear-gradient(145deg,#fdfdfe,#d6d6de);padding:16px;box-shadow:0 0 0 2px #cfcfd8,0 40px 80px rgba(24,20,50,.16),0 90px 180px rgba(24,20,50,.2)}
+.dunkel{background:linear-gradient(145deg,#4a4a50,#17171a 22%,#0b0b0d 70%,#3a3a40);box-shadow:0 0 0 2px #2a2a2e,0 60px 150px rgba(24,20,50,.34)}
+.glas{position:relative;height:100%;border-radius:92px;background:#fff;overflow:hidden}.insel{position:absolute;left:50%;top:26px;width:170px;height:48px;margin-left:-85px;border-radius:99px;background:#0b0b0d;z-index:3}
+.fr{position:absolute;left:0;right:0;top:130px;padding:0 44px;text-align:center}.fr h3{font-size:56px;line-height:1.08;font-weight:700;letter-spacing:-.042em;margin:14px 0 44px;text-wrap:balance}
+.st{display:flex;justify-content:center;gap:10px}.st svg{width:100px;height:100px}
+.op{height:112px;margin-top:20px;border:3px solid #e4e3ec;border-radius:34px;padding:0 36px;display:flex;align-items:center;justify-content:space-between;font-size:40px;font-weight:580;letter-spacing:-.025em}.op i{width:46px;height:46px;border-radius:50%;border:3px solid #d5d4de}
+.sperr{background:radial-gradient(120% 70% at 80% 0,#5a48c8 0,#2a1f6e 42%,#120d33 100%);color:#fff;text-align:center}.sperr .d{font-size:36px;font-weight:560;padding-top:120px;opacity:.9}.sperr .u{font-size:210px;line-height:1;font-weight:660;letter-spacing:-.06em}
+.m{position:absolute;left:28px;right:28px;top:440px;background:rgba(255,255,255,.96);color:var(--ink);border-radius:44px;padding:32px;display:flex;gap:24px;align-items:center;text-align:left;box-shadow:0 20px 50px rgba(8,4,40,.35)}
+.m .k{flex:none;width:92px;height:92px;border-radius:25px;background:var(--vio);color:#fff;display:grid;place-items:center}.m .k svg{height:50px}.m strong{display:block;font-size:38px;font-weight:680;letter-spacing:-.03em}.m span{display:block;margin-top:6px;font-size:34px;line-height:1.2;color:#55555c;letter-spacing:-.015em}
+#ring{position:absolute;width:150px;height:150px;margin:-75px;border-radius:50%;border:6px solid var(--vio);z-index:9}
+#ende{position:absolute;inset:0;background:#fff;text-align:center;z-index:50}#ende .h{top:890px;font-size:112px}
+#ende .sym{position:absolute;left:430px;top:570px;width:220px;height:220px;border-radius:60px;background:#fff;color:var(--vio);box-shadow:0 0 0 2px #efeef5,0 40px 90px rgba(24,20,50,.14)}#ende svg{height:122px}
+#adr{position:absolute;left:50%;top:1230px;background:var(--ink);color:#fff;font-size:50px;font-weight:680;letter-spacing:-.03em;border-radius:99px;padding:32px 64px}
+.du{position:absolute;border-radius:50%;filter:blur(110px);opacity:.6}
+</style><body><div id="b"></div><script>
+const DUNST={blau:['#c9e4fb','#d8d2ff','#e2f0fd'],warm:['#ffe0c2','#e6efc6','#fff0d6'],gelb:['#ffe39a','#ffd3d6','#fff0c4']};
+let F,T,D;const ST='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+window.start=async f=>{F=f;T=F.zeiten;D=DUNST[F.dunst||'blau'];
+  $('#b').innerHTML=`<i class="du" style="left:-120px;top:900px;width:760px;height:520px;background:${D[0]}"></i><i class="du" style="left:460px;top:980px;width:780px;height:560px;background:${D[1]}"></i><i class="du" style="left:240px;top:720px;width:600px;height:400px;background:${D[2]}"></i>`+`<div id="obj"><img src="motive/o-${F.objekt}.webp"></div><div id="such"><b></b><b></b><b></b><b></b></div>`
+   +`<div id="tel"><div class="seite" id="vorn"><div class="glas"><div class="insel"></div>${F.schritte.map(s=>`<div class="fr"><h3>${esc(s.frage)}</h3>${s.sterne?`<div class="st">${ST.repeat(5)}</div>`:s.optionen.map(o=>`<div class="op"><span>${esc(o)}</span><i></i></div>`).join('')}</div>`).join('')}</div></div>`
+   +`<div class="seite dunkel" id="hinten"><div class="glas sperr"><div class="insel"></div><div class="d">${esc(F.tag)}</div><div class="u">${esc(F.uhr)}</div><div class="m"><div class="k">${F.symbol}</div><div><strong>${esc(F.meldung[0])}</strong><span>${esc(F.meldung[1])}</span></div></div></div></div></div><div id="ring"></div>`
+   +F.texte.map((x,i)=>`<div id="t${i}">${kopf(x.text)}</div>`).join('')+`<div id="ende"><div class="sym">${F.symbol}</div>${kopf(F.ende)}<div id="adr">taptell.de</div></div>`;return fertig()};
+window.seek=t=>{
+  F.texte.forEach((x,i)=>text($('#t'+i),t,x.von,x.bis,x.von===0));const [cx,cy,cg]=F.code,qx=40+cx*1000,qy=600+cy*1000;
+  // Objekt atmet, dann Fahrt in den Code
+  const z=K(t,T.weg,T.handy+.15),zz=z*z*z,o=$('#obj'),ruhe=1+.05*out(K(t,0,T.weg));o.style.transformOrigin=`${cx*1000}px ${cy*1000}px`;o.style.transform=`translate(${(540-qx)*io(z)}px,${(1130-qy)*io(z)}px) scale(${ruhe*(1+zz*11)})`;zeig(o,z>=1?0:1-K(z,.72,1));
+  // Sucher: kommt groß, rastet ein, pulst einmal
+  const sa=feder(K(t,T.such,T.such+.6),4.6,8),s=$('#such'),g=cg*1000*1.5/300,p=1+.12*Math.sin(Math.PI*K(t,T.weg-.35,T.weg-.1));zeig(s,t<T.such||z>.5?0:Math.min(1,K(t,T.such,T.such+.15)));s.style.left=qx+(540-qx)*io(z)+'px';s.style.top=qy+(1130-qy)*io(z)+'px';s.style.transform=`scale(${(g*(2.6-1.6*sa))*p*(1+zz*11)}) rotate(${(1-sa)*18}deg)`;
+  // Handy wächst aus dem Code, dreht sich beim Wechsel zum Betrieb
+  const an=feder(K(t,T.handy-.05,T.handy+.8),4.8,7),d=io(K(t,T.karte,T.karte+.75)),tel=$('#tel'),qw=io(K(t,T.ende,T.ende+.55));zeig(tel,t<T.handy-.05||qw>=1?0:1);
+  let dr=0;F.schritte.forEach(x=>dr+=K(t,x.t-.07,x.t)*(1-K(t,x.t+.02,x.t+.2)));
+  tel.style.transform=`translateY(${(1-an)*160-Math.sin(d*Math.PI)*60}px) scale(${(.16+.84*an)*(1-.012*dr)*(1-.1*Math.sin(d*Math.PI))}) rotateY(${d*180}deg) rotateZ(${Math.sin(t*1.2)*.5}deg)`;tel.style.opacity=K(t,T.handy-.05,T.handy+.12);
+  zeig($('#vorn'),d<.5?1:0);zeig($('#hinten'),d<.5?0:1);$('#hinten').style.transform='rotateY(180deg)';
+  const n=F.schritte.length;$$('.fr').forEach((e,i)=>{const x=F.schritte[i],r=i?out(K(t,F.schritte[i-1].t+.5,F.schritte[i-1].t+.95)):1,w=i<n-1?rein(K(t,x.t+.38,x.t+.62)):0;zeig(e,r>0&&w<1?1:0);e.style.transform=`translateX(${(1-r)*640-w*640}px)`;
+    if(x.sterne)$$('.st svg',e).forEach((v,k)=>{const an=k<x.sterne&&t>=x.t+k*.06,f=feder(K(t,x.t+k*.06,x.t+k*.06+.45),4,9);v.style.fill=an?'#5b3df5':'#fff';v.style.stroke=an?'#5b3df5':'#cfceda';v.style.transform=`scale(${an?.7+.3*f:1})`});
+    else $$('.op',e).forEach((v,k)=>{const an=k===x.wahl&&t>=x.t,c=$('i',v);v.style.borderColor=an?'#5b3df5':'#e4e3ec';v.style.background=an?'#f1eeff':'#fff';v.style.transform=`scale(${k===x.wahl?1-.05*K(t,x.t-.07,x.t)*(1-K(t,x.t+.02,x.t+.18)):1})`;c.style.background=an?'#5b3df5':'#fff';c.style.borderColor=an?'#5b3df5':'#d5d4de';c.style.boxShadow=an?'inset 0 0 0 9px #fff':'none'})});
+  const j=F.schritte.findIndex(x=>t>=x.t&&t<x.t+.45),ri=$('#ring');zeig(ri,j<0?0:1-K(t,F.schritte[j].t,F.schritte[j].t+.45));if(j>=0){const x=F.schritte[j],fr=$$('.fr')[j],el=x.sterne?$$('.st svg',fr)[x.sterne-1]:$$('.op i',fr)[x.wahl],r=el.getBoundingClientRect();ri.style.left=r.left+r.width/2+'px';ri.style.top=r.top+r.height/2+'px';ri.style.transform=`scale(${.4+out(K(t,x.t,x.t+.45))*1.5})`}
+  const mm=feder(K(t,T.karte+.6,T.karte+1.3),4.2,8),m=$('.m');zeig(m,t<T.karte+.6?0:1);m.style.transform=`translateY(${(1-mm)*-260}px) scale(${.86+.14*mm})`;const wa=K(t,T.karte+.62,T.karte+1.1);if(wa>0&&wa<1)tel.style.transform+=` translateX(${Math.sin(wa*40)*7*(1-wa)}px)`;
+  const e=$('#ende');zeig(e,qw>0?1:0);e.style.clipPath=`inset(${(1-qw)*50}% ${(1-qw)*50}% ${(1-qw)*50}% ${(1-qw)*50}% round ${(1-qw)*200}px)`;
+  const sy=feder(K(t,T.ende+.35,T.ende+1.15),4,8),sm=$('#ende .sym');sm.style.transform=`translateY(${(1-sy)*90}px) scale(${.6+.4*sy})`;sm.style.opacity=K(t,T.ende+.35,T.ende+.5);
+  text($('#ende .h'),t,T.ende+.45,99);const ad=feder(K(t,T.ende+.85,T.ende+1.45),4.5,8);$('#adr').style.opacity=K(t,T.ende+.85,T.ende+1);$('#adr').style.transform=`translateX(-50%) scale(${.85+.15*ad})`;
+};
+</script></body></html>

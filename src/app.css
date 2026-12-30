@@ -408,7 +408,15 @@ table.t .sub{color:var(--mut);font-size:var(--fs-12)}
 .redpch{display:inline-flex;gap:4px}
 .redpq{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--ink2);font-size:var(--fs-13);line-height:1.45}
 .redps{white-space:nowrap}
-.redps.s-geplant,.redps.s-sendet{background:var(--brandS);color:var(--brandT)}
+.redps.s-sendet,.redps.s-frei{background:var(--brandS);color:var(--brandT)}
+.redps.s-wartet{background:var(--warnS);color:var(--warnT)}
+.redpg .ch .btn{margin-left:auto}
+.redpw{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;margin-bottom:16px}
+.redpw b{font-size:var(--fs-14);font-weight:600}
+.redpw p{margin:3px 0 0;color:var(--mut);font-size:var(--fs-13);line-height:1.45}
+.redpw .btn{flex:none}
+.modal .mf .redpx0{margin-left:-10px;color:var(--mut)}
+.modal .mf .redpx0+.sp{flex:1}
 .redps.s-fertig{background:var(--okS);color:var(--okT)}
 .redps.s-fehler,.redps.s-unklar,.redps.s-verpasst,.redps.s-teilweise{background:var(--badS);color:var(--badT)}
 .redpo{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:start}
@@ -429,6 +437,12 @@ table.t .sub{color:var(--mut);font-size:var(--fs-12)}
   .redpr{grid-template-columns:30px 56px minmax(0,1fr);gap:12px;padding:14px;align-items:start}
   .redpt{width:56px;height:70px}
   .redpr .redps{grid-column:3;justify-self:start}
+  .redpw{align-items:stretch;flex-direction:column;gap:12px}
+  .redpw .btn{justify-content:center;height:44px}
+  .modal .mf:has(.redpx0){flex-wrap:wrap}
+  .modal .mf .redpx0{order:3;flex:1 0 100%;margin:0;justify-content:center}
+  .modal .mf .redpx0+.sp{display:none}
+  .modal .mf .redpx0~.btn{flex:1;height:44px;justify-content:center}
   .redpo{grid-template-columns:minmax(0,1fr);gap:14px}
   .redpv img,.redpv video{max-height:48vh}
 }

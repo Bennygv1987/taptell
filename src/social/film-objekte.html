@@ -1,0 +1,40 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Reel: Objekte in Bewegung</title><link rel="stylesheet" href="film-teile.css"><script src="film-teile.js"></script>
+<!-- Ablauf: einzelne 3D-Objekte, jede Szene kommt und geht anders (art: fall, schub, pendel, tauch) → Karte mit Eingang → Ende. -->
+<style>
+#b{background:#fff}
+.sz{position:absolute;left:0;top:0;width:1080px;height:1920px}.sz img{position:absolute;display:block}
+#blitz{position:absolute;inset:0;background:var(--vio);z-index:8}
+#karte{top:640px;z-index:5}
+#ende{position:absolute;inset:0;background:#fff;text-align:center;z-index:50}#ende .h{top:890px;font-size:112px}
+#ende .sym{position:absolute;left:430px;top:570px;width:220px;height:220px;border-radius:60px;background:#fff;color:var(--vio);box-shadow:0 0 0 2px #efeef5,0 40px 90px rgba(24,20,50,.14)}#ende svg{height:122px}
+#adr{position:absolute;left:50%;top:1230px;background:var(--ink);color:#fff;font-size:50px;font-weight:680;letter-spacing:-.03em;border-radius:99px;padding:32px 64px}
+.du{position:absolute;border-radius:50%;filter:blur(110px);opacity:.6}
+</style><body><div id="b"></div><script>
+const DUNST={blau:['#c9e4fb','#d8d2ff','#e2f0fd'],warm:['#ffe0c2','#e6efc6','#fff0d6'],gelb:['#ffe39a','#ffd3d6','#fff0c4']};
+let F,T,D;
+window.start=async f=>{F=f;T=F.zeiten;D=DUNST[F.dunst||'blau'];
+  $('#b').innerHTML=`<i class="du" style="left:-120px;top:900px;width:760px;height:520px;background:${D[0]}"></i><i class="du" style="left:460px;top:980px;width:780px;height:560px;background:${D[1]}"></i><i class="du" style="left:240px;top:720px;width:600px;height:400px;background:${D[2]}"></i>`+F.szenen.map(s=>{const b=s.breite||980;return `<div class="sz"><img src="motive/o-${s.bild}.webp" style="width:${b}px;left:${540-b/2}px;top:${1100-b/2+(s.y||0)}px"></div>`}).join('')+'<div id="blitz"></div>'+karteHtml(F.karte)
+   +F.texte.map((x,i)=>`<div id="t${i}">${kopf(x.text)}</div>`).join('')+`<div id="ende"><div class="sym">${F.symbol}</div>${kopf(F.ende)}<div id="adr">taptell.de</div></div>`;return fertig()};
+const KO=(x)=>{if(x>=1)return 0;const a=.36;if(x<a)return 1-(x/a)*(x/a);const y=(x-a)/(1-a);return y<.6?.16*4*(y/.6)*(1-y/.6)*1:.035*4*((y-.6)/.4)*(1-(y-.6)/.4)};
+window.seek=t=>{
+  F.texte.forEach((x,i)=>text($('#t'+i),t,x.von,x.bis,x.von===0));
+  let bl=0;$$('.sz').forEach((e,i)=>{const s=F.szenen[i],a=i===0&&s.von===0,im=$('img',e),d=t-s.von;let tf='',o=d<0||t>s.bis+.6?0:1,ur='50% 78%';
+    // Auftritt
+    if(s.art==='fall'){const x=a?1:K(t,s.von,s.von+.85),h=KO(x),q=x>.34&&x<.5?Math.sin((x-.34)/.16*Math.PI):0;tf=`translateY(${-1500*h}px) scale(${1+.05*q},${1-.06*q})`}
+    else if(s.art==='schub'){const x=out(K(t,s.von,s.von+.75));tf=`translateX(${(1-x)*1150}px) rotateY(${(1-x)*-65}deg) rotate(${(1-x)*8}deg)`}
+    else if(s.art==='pendel'){const x=a?1:out(K(t,s.von,s.von+.5));ur='50% 12%';const w=(a?9:16)*Math.exp(-d*1.25)*Math.cos(d*5.2);tf=`translateY(${(1-x)*-1300}px) rotate(${w}deg)`}
+    else if(s.art==='tauch'){const x=feder(K(t,s.von,s.von+.8),4.6,7);tf=`scale(${a?1:.3+.7*x}) translateY(${a?0:(1-x)*500}px)`;o*=a?1:K(t,s.von,s.von+.12)}
+    // Abgang
+    const g=K(t,s.bis,s.bis+.45),gg=rein(g);
+    if(s.weg==='kipp'){ur='80% 88%';tf=`rotate(${gg*70}deg) translateY(${gg*900}px) `+tf}
+    else if(s.weg==='rein'){ur=`${s.punkt[0]*100}% ${s.punkt[1]*100}%`;tf=`scale(${1+gg*22}) `+tf;bl=Math.max(bl,K(g,.55,1)*(1-K(t,s.bis+.45,s.bis+.8)))}
+    else tf=`translateX(${-gg*1200}px) rotate(${-gg*14}deg) `+tf;
+    if(g>=1)o=0;zeig(e,o);im.style.transformOrigin=ur;im.style.transform=tf+` scale(${1+.035*K(d,0,3)})`});
+  zeig($('#blitz'),bl);
+  const c=$('#karte'),q=feder(K(t,T.karte,T.karte+.85),4.4,7),qw=io(K(t,T.ende,T.ende+.5));zeig(c,t<T.karte||qw>=1?0:1);c.style.transform=`translateY(${(1-q)*1100-qw*300}px) rotateX(${(1-q)*38}deg) scale(${1-.12*qw})`;c.style.opacity=t<T.karte?0:1-qw;
+  $$('.r',c).forEach((x,i)=>{const o=out(K(t,T.karte+.4+i*.14,T.karte+.8+i*.14));x.style.opacity=o;x.style.transform=`translateX(${(1-o)*60}px)`});
+  const e=$('#ende');zeig(e,qw);
+  const sy=feder(K(t,T.ende+.35,T.ende+1.15),4,8),sm=$('#ende .sym');sm.style.transform=`translateY(${(1-sy)*90}px) scale(${.6+.4*sy})`;sm.style.opacity=K(t,T.ende+.35,T.ende+.5);
+  text($('#ende .h'),t,T.ende+.45,99);const ad=feder(K(t,T.ende+.85,T.ende+1.45),4.5,8);$('#adr').style.opacity=K(t,T.ende+.85,T.ende+1);$('#adr').style.transform=`translateX(-50%) scale(${.85+.15*ad})`;
+};
+</script></body></html>

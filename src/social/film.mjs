@@ -33,7 +33,7 @@ try {
   if (nur.length) ff('-i', `${tmp}/b/%04d.jpg`, '-vf', `scale=432:-2,tile=${Math.min(5, zeiten.length)}x${Math.ceil(zeiten.length / 5)}:padding=12:color=0x99999f`, '-frames:v', '1', '-q:v', '2', path.join(ORT, 'probe.jpg'));
   else {
     writeFileSync(tmp + '/ton.wav', ton(film));
-    ff('-framerate', String(FPS), '-i', `${tmp}/b/%04d.jpg`, '-i', tmp + '/ton.wav', '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '13', '-maxrate', '20M', '-bufsize', '30M', '-profile:v', 'high', '-g', '60', '-bf', '2', '-flags', '+cgop', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-af', 'loudnorm=I=-15:TP=-1.5', '-ar', '48000', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-shortest', path.join(ORT, 'reel.mp4'));
+    ff('-framerate', String(FPS), '-i', `${tmp}/b/%04d.jpg`, '-i', tmp + '/ton.wav', '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '13', '-maxrate', '20M', '-bufsize', '30M', '-profile:v', 'high', '-g', '60', '-bf', '2', '-flags', '+cgop', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-af', 'loudnorm=I=-15:TP=-1.5', '-ar', '48000', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-shortest', path.join(ORT, 'reel.mp4'));
     ff('-i', datei(Math.round((film.titel ?? 0) * FPS)), '-q:v', '2', path.join(ORT, 'titel.jpg'));
   }
   console.log('OK', id, zeiten.length, 'Bilder in', Math.round((Date.now() - t0) / 1000), 's');

@@ -109,3 +109,17 @@ header p{margin:28px auto 0;max-width:800px;font-size:38px;line-height:1.36;font
 .duo .karte{position:absolute;left:70px;top:520px;width:520px;background:#fff;border-radius:22px;padding:44px 42px 70px;box-shadow:var(--sch);transform:rotate(-5deg);opacity:.96}.duo .feld:last-child i{height:190px}
 .duo .handy{left:auto;right:84px;top:440px;width:500px;margin:0;border-radius:78px;transform:rotate(3deg);transform-origin:50% 0}.duo .handy .glas{border-radius:66px}
 .liste:has(.punkt:nth-child(5)){top:350px;gap:18px}.liste:has(.punkt:nth-child(5)) .punkt{padding:27px 40px}
+
+/* Satz ersetzen */
+.a-ersetzen{background:#f5f5f7}.ers{position:absolute;left:96px;right:96px;top:120px;bottom:170px;display:flex;flex-direction:column;justify-content:center;gap:64px}
+.ers small{position:absolute;top:0;left:0;right:0;text-align:center;font-size:34px;font-weight:600;color:var(--mut);letter-spacing:-.015em}
+.ers .weg{font-size:64px;line-height:1.16;font-weight:600;letter-spacing:-.036em;color:#a2a2aa;text-align:center;text-wrap:balance}.ers s{text-decoration-thickness:6px;text-decoration-color:var(--vio)}
+.ers .karte{background:#fff;border-radius:52px;box-shadow:var(--sch);padding:60px 64px 68px}.ers em{display:inline-block;font-style:normal;font-size:28px;font-weight:620;color:var(--vio);background:var(--zart);border-radius:99px;padding:11px 24px}
+.ers .karte p{margin-top:34px;font-size:70px;line-height:1.13;font-weight:660;letter-spacing:-.04em;text-wrap:balance}
+/* Angebotsblatt */
+.a-angebot{background:linear-gradient(#fff 25%,#ececf2 75%)}.a-angebot header{top:92px}
+.blatt{position:absolute;left:150px;top:410px;width:780px;height:1100px;background:#fff;border-radius:14px;box-shadow:var(--sch),0 60px 120px rgba(24,20,50,.12);padding:76px 76px;transform:rotate(-1.6deg)}
+.bk{display:flex;justify-content:space-between;align-items:center}.bk b{font-size:62px;font-weight:680;letter-spacing:-.04em}.bk em{font-style:normal;font-size:26px;font-weight:600;color:var(--vio);background:var(--zart);border-radius:99px;padding:10px 22px}
+.blatt>span{display:block;margin:14px 0 44px;font-size:31px;color:var(--mut);letter-spacing:-.015em}
+.blatt p{display:flex;justify-content:space-between;align-items:center;padding:29px 0;border-top:2px solid var(--linie);font-size:36px;font-weight:560;letter-spacing:-.022em}.blatt p i{height:18px;border-radius:9px;background:#d9d9e1}
+.blatt .sum{border-top:4px solid var(--ink);font-weight:680;font-size:42px}.blatt .sum i{width:170px;height:26px;border-radius:13px;background:var(--vio)}

@@ -3,6 +3,7 @@
   planen.py stand                              geplante und gesendete Beiträge, Hauptschalter, Konten
   planen.py entwurf <id> …                     Bilder hochladen, Beitrag als Entwurf speichern
   planen.py termin <id> "2027-01-05 18:00"     einplanen (deutsche Zeit); --nachgesehen bei „unklar“
+  planen.py freigeben <id> … | bis "2027-02-24"  freigeben, nur nach ausdrücklichem OK des Nutzers (sonst macht er es im Dashboard)
   planen.py weg <id>                           Termin wieder entfernen
   planen.py pruefen                            Zugang bei Meta prüfen: zeigt Seite und Instagram-Konto
   planen.py probe <id>                         bei Instagram vorbereiten, ohne zu veröffentlichen
@@ -62,7 +63,7 @@ def rufen(body):
 def stand():
     s = sql('select "on", page_name, ig_name from social_settings;')[0]
     print('Automatik:', 'AN' if s['on'] else 'aus', '| Seite:', s['page_name'] or 'nicht bestätigt', '| Instagram:', s['ig_name'] or 'nicht bestätigt')
-    for r in sql("select id, case when kind = 'anzeige' then kind else status end as status, topic, to_char(plan_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as termin, to_char(sent_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as gesendet from social_posts order by coalesce(sent_at, plan_at, created_at);"):
+    for r in sql("select id, case when kind = 'anzeige' then kind when status = 'geplant' and approved_at is null then 'wartet' else status end as status, topic, to_char(plan_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as termin, to_char(sent_at at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI') as gesendet from social_posts order by coalesce(sent_at, plan_at, created_at);"):
         print(f"{r['status']:<10} {r['gesendet'] or r['termin'] or '–':<17} {r['id']}  ({r['topic']})")
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; w = a[0] if a else ''
@@ -72,6 +73,9 @@ if __name__ == '__main__':
         if beitrag(a[1])[1].get('spaeter'): raise SystemExit('Beitrag ist zurückgestellt')
         t = dt.datetime.strptime(a[2], '%Y-%m-%d %H:%M').replace(tzinfo=ZoneInfo('Europe/Berlin'))
         print(a[1], sql(f"select social_plan({q(a[1])}, {q(t.isoformat())}::timestamptz, {'true' if '--nachgesehen' in sys.argv else 'false'}) as s;")[0]['s'], t.strftime('%d.%m.%Y %H:%M'))
+    elif w == 'freigeben' and len(a) > 1:
+        wo = f"plan_at < {q(dt.date.fromisoformat(a[2]).isoformat())}::date::timestamp at time zone 'Europe/Berlin'" if a[1] == 'bis' else 'id in (' + ','.join(map(q, a[1:])) + ')'
+        for r in sql(f"update social_posts set approved_at = now() where status = 'geplant' and approved_at is null and {wo} returning id;"): print('freigegeben', r['id'])
     elif w == 'weg' and len(a) == 2: print(sql(f'select social_plan({q(a[1])}, null) as s;')[0]['s'])
     elif w == 'pruefen': print(rufen({'action': 'check'}))
     elif w == 'probe' and len(a) == 2: print(rufen({'action': 'probe', 'id': a[1]}))

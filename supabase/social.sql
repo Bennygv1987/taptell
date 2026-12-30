@@ -3,6 +3,7 @@
 --   * Hauptschalter social_settings.on steht auf „aus“. Die Seite und das Instagram-Konto müssen einmal bestätigt sein (page_id, ig_id).
 --   * Jeder Beitrag wird vor dem Senden belegt (social_claim) und nie von selbst wiederholt.
 --   * Älter als 6 Stunden: nicht nachholen (Status „verpasst“). Höchstens einer je Lauf.
+--   * Ohne Freigabe (approved_at) geht nichts raus. Freigeben kann der Nutzer im Dashboard (social_approve); ändert sich danach Text oder Bild, ist sie weg.
 create table if not exists public.social_posts (
   id         text primary key check (id ~ '^[a-z0-9][a-z0-9-]{1,80}$'),
   topic      text not null default '',
@@ -29,6 +30,9 @@ alter table public.social_posts add column if not exists kind text not null defa
 alter table public.social_posts add column if not exists ad jsonb;
 alter table public.social_posts drop constraint if exists social_posts_kind;
 alter table public.social_posts add constraint social_posts_kind check (kind = 'beitrag' or (kind = 'anzeige' and ad is not null and status = 'entwurf' and plan_at is null));
+-- Freigabe zum Posten. asked_at: an diese Beiträge wurde schon einmal erinnert.
+alter table public.social_posts add column if not exists approved_at timestamptz;
+alter table public.social_posts add column if not exists asked_at timestamptz;
 create index if not exists social_posts_due on public.social_posts (plan_at) where status = 'geplant';
 create table if not exists public.social_settings (
   id        int primary key default 1 check (id = 1),
@@ -60,7 +64,8 @@ declare s text;
 begin
   insert into social_posts as x (id, topic, caption, images, channels, video, kind, ad)
   values (p->>'id', coalesce(p->>'topic', ''), p->>'caption', p->'images', coalesce((select array_agg(v) from jsonb_array_elements_text(p->'channels') v), '{instagram,facebook}'), p->>'video', coalesce(p->>'kind', 'beitrag'), p->'ad')
-  on conflict (id) do update set topic = excluded.topic, caption = excluded.caption, images = excluded.images, channels = excluded.channels, video = excluded.video, kind = excluded.kind, ad = excluded.ad, updated_at = now()
+  on conflict (id) do update set topic = excluded.topic, caption = excluded.caption, images = excluded.images, channels = excluded.channels, video = excluded.video, kind = excluded.kind, ad = excluded.ad,
+    approved_at = case when (x.caption, x.images, x.channels, coalesce(x.video, '')) = (excluded.caption, excluded.images, excluded.channels, coalesce(excluded.video, '')) then x.approved_at end, updated_at = now()
     where x.status in ('entwurf', 'geplant', 'verpasst')
   returning status into s;
   if s is null then raise exception 'Beitrag % ist schon gesendet oder in Arbeit und lässt sich nicht mehr ändern', p->>'id'; end if;
@@ -79,7 +84,7 @@ begin
   if x.status in ('sendet', 'fertig') then raise exception 'Beitrag % hat den Stand „%“', p_id, x.status; end if;
   if x.status = 'unklar' and not p_checked then raise exception 'Beitrag % ist unklar: erst auf Instagram und Facebook nachsehen, ob er schon steht', p_id; end if;
   if p_at is null then
-    update social_posts set status = case when exists (select 1 from jsonb_each(result) r where r.value->>'state' = 'fertig') then 'teilweise' else 'entwurf' end, plan_at = null, updated_at = now() where id = p_id;
+    update social_posts set status = case when exists (select 1 from jsonb_each(result) r where r.value->>'state' = 'fertig') then 'teilweise' else 'entwurf' end, plan_at = null, approved_at = null, asked_at = null, updated_at = now() where id = p_id;
     return 'Termin entfernt';
   end if;
   if p_at < now() - interval '5 minutes' then raise exception 'Der Termin liegt in der Vergangenheit'; end if;
@@ -87,6 +92,24 @@ begin
     result = coalesce((select jsonb_object_agg(r.key, r.value) from jsonb_each(result) r where r.value->>'state' = 'fertig'), '{}'::jsonb)
   where id = p_id;
   return 'geplant';
+end $$;
+
+-- Freigabe aus dem Dashboard, nur Admin. p = [{id, v}], v = updated_at aus der Ansicht: Freigegeben wird genau das, was zu sehen war.
+-- p_do: ja = freigeben, nein = Freigabe zurücknehmen, weg = nicht posten (zurück zu den Entwürfen). Liefert die geänderten Kennungen.
+create or replace function public.social_approve(p jsonb, p_do text) returns text[]
+language plpgsql security definer set search_path = public as $$
+declare ids text[];
+begin
+  if not public.is_admin() then raise exception 'Kein Zugriff'; end if;
+  if p_do not in ('ja', 'nein', 'weg') then raise exception 'Unbekannt: %', p_do; end if;
+  with u as (
+    update social_posts x set approved_at = case when p_do = 'ja' then now() end, status = case when p_do = 'weg' then 'entwurf' else x.status end, plan_at = case when p_do = 'weg' then null else x.plan_at end,
+      updated_at = case when p_do = 'weg' then now() else x.updated_at end
+    from jsonb_to_recordset(p) as w(id text, v timestamptz)
+    where x.id = w.id and x.updated_at = w.v and x.status = 'geplant' and x.kind = 'beitrag'
+    returning x.id)
+  select coalesce(array_agg(id), '{}') into ids from u;
+  return ids;
 end $$;
 
 -- Belegt den nächsten fälligen Beitrag. Räumt vorher auf: Hängengebliebenes wird „unklar“, Überfälliges „verpasst“.
@@ -100,11 +123,11 @@ begin
     perform raise_alert('social:' || r.id, 'Social-Media-Beitrag unklar', 'Beitrag: ' || r.id || E'\nDer Versand ist abgebrochen. Sieh auf Instagram und Facebook nach, ob er schon steht. TapTell sendet ihn nicht noch einmal.');
   end loop;
   for r in update social_posts set status = 'verpasst', updated_at = now() where status = 'geplant' and plan_at < now() - interval '6 hours' returning * loop
-    perform raise_alert('social:' || r.id, 'Social-Media-Beitrag verpasst', 'Beitrag: ' || r.id || E'\nEr war für ' || to_char(r.plan_at at time zone 'Europe/Berlin', 'DD.MM. HH24:MI') || ' geplant und wird nicht nachgeholt. Plane ihn neu ein.');
+    perform raise_alert('social:' || r.id, 'Social-Media-Beitrag verpasst', 'Beitrag: ' || r.id || E'\nEr war für ' || to_char(r.plan_at at time zone 'Europe/Berlin', 'DD.MM. HH24:MI') || ' geplant' || case when r.approved_at is null then ', aber nicht freigegeben. Er wurde nicht gesendet.' else ' und wird nicht nachgeholt. Plane ihn neu ein.' end);
   end loop;
   if exists (select 1 from social_posts where status = 'sendet') then return null; end if;
   update social_posts set status = 'sendet', claimed_at = now(), updated_at = now()
-  where id = (select id from social_posts where status = 'geplant' and plan_at <= now() order by plan_at limit 1 for update skip locked)
+  where id = (select id from social_posts where status = 'geplant' and approved_at is not null and plan_at <= now() order by plan_at limit 1 for update skip locked)
   returning * into r;
   return case when r.id is null then null else to_jsonb(r) end;
 end $$;
@@ -121,15 +144,23 @@ begin
 end $$;
 create or replace function public.kick_social() returns void
 language plpgsql security definer set search_path = public as $$
+declare n int; d timestamptz;
 begin
   if not coalesce((select "on" from social_settings where id = 1), false) then return; end if;
-  if exists (select 1 from social_posts where (status = 'geplant' and plan_at <= now()) or (status = 'sendet' and claimed_at < now() - interval '15 minutes')) then
+  -- Steht in den nächsten vier Tagen etwas ohne Freigabe an, einmal für die nächsten zwei Wochen erinnern
+  if exists (select 1 from social_posts where status = 'geplant' and approved_at is null and asked_at is null and plan_at between now() and now() + interval '4 days') then
+    select count(*), min(plan_at) into n, d from social_posts where status = 'geplant' and approved_at is null and plan_at between now() and now() + interval '14 days';
+    update social_posts set asked_at = now() where status = 'geplant' and approved_at is null and plan_at between now() and now() + interval '14 days';
+    perform raise_alert('social:freigabe', 'Social Media: ' || n || case when n = 1 then ' Beitrag wartet' else ' Beiträge warten' end || ' auf deine Freigabe', 'Der erste ist für ' || to_char(d at time zone 'Europe/Berlin', 'DD.MM. HH24:MI') || ' geplant. Ohne Freigabe geht er nicht raus.' || E'\nFreigeben im Dashboard unter „Social Media“.');
+  end if;
+  if exists (select 1 from social_posts where (status = 'geplant' and plan_at <= now() and (approved_at is not null or plan_at < now() - interval '6 hours')) or (status = 'sendet' and claimed_at < now() - interval '15 minutes')) then
     perform social_call('{"action":"run"}');
   end if;
 end $$;
 
-revoke all on function public.social_save(jsonb), public.social_plan(text, timestamptz, boolean), public.social_claim(), public.social_call(jsonb), public.kick_social() from public, anon, authenticated;
+revoke all on function public.social_save(jsonb), public.social_plan(text, timestamptz, boolean), public.social_claim(), public.social_call(jsonb), public.kick_social(), public.social_approve(jsonb, text) from public, anon, authenticated;
 grant execute on function public.social_claim() to service_role;
+grant execute on function public.social_approve(jsonb, text) to authenticated;
 
 select cron.unschedule(jobid) from cron.job where jobname = 'taptell-social';
 select cron.schedule('taptell-social', '*/10 * * * *', $$ select public.kick_social() $$);

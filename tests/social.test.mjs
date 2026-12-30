@@ -88,3 +88,11 @@ test('Reel: Fehler beim Verarbeiten veröffentlicht nichts auf Instagram', async
   const r = await send(a, post(1, { video_url: 'https://x.de/reel.mp4', channels: ['instagram'] }), async () => {}, { wait: 0 });
   assert.equal(r.status, 'fehler'); assert.equal(m.posts('/media_publish').length, 0);
 });
+
+test('SQL: ohne Freigabe geht nichts raus, geänderter Inhalt verliert sie, freigeben kann nur ein Admin', () => {
+  const s = readFileSync(new URL('../supabase/social.sql', import.meta.url), 'utf8');
+  assert.match(s, /where status = 'geplant' and approved_at is not null and plan_at <= now\(\) order by/);
+  assert.match(s, /approved_at = case when \(x\.caption, x\.images, x\.channels, coalesce\(x\.video, ''\)\) = /);
+  assert.match(s, /function public\.social_approve[\s\S]{0,260}if not public\.is_admin\(\) then raise/); assert.match(s, /x\.updated_at = w\.v and x\.status = 'geplant'/);
+  assert.match(s, /revoke all on function [^;]*social_approve[^;]*from public, anon, authenticated/);
+});

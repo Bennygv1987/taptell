@@ -11,7 +11,7 @@ export function ton(film) {
   const tipp = (t, i) => { add(t, .09, (s) => Math.sin(TAU * 1250 * s) * Math.exp(-s * 95) + rausch() * .3 * Math.exp(-s * 300), .42); zupf(t, [587.33, 659.26, 739.99, 880, 987.77, 1174.66][i % 6], .17); };
   const wisch = (t, d, laut = .2) => { let a = 0, b = 0; add(t, d, (s, x) => { const g = .02 + .16 * Math.sin(Math.PI * x); a += g * (rausch() - a); b += g * (a - b); return b * Math.sin(Math.PI * x) ** 2; }, laut * 3); };
   // klang: jedes Reel klingt etwas anders (Tonhöhe, Zupfmuster), ohne Angabe wie das erste
-  const KL = { hell: [1.122, [0, 2, 3, 6]], tief: [.841, [0, 4, 6]] }[film.klang] ?? [1, [0, 3, 6]];
+  const KL = { hell: [1.122, [0, 2, 3, 6]], tief: [.841, [0, 4, 6]], weich: [.944, [0, 3, 5]], klar: [1.26, [0, 2, 5, 7]] }[film.klang] ?? [1, [0, 3, 6]];
   // D-Dur, ein Akkord je zwei Sekunden, ab dem Moment, in dem das Handy kommt
   const akk = [[146.83, 369.99, 440, 659.26], [123.47, 369.99, 493.88, 587.33], [98, 392, 493.88, 739.99], [110, 329.63, 493.88, 554.37]].map((c) => c.map((f) => f * KL[0])), ab = film.klang ? T.handy : 2;
   flaeche(0, 1.5, 146.83, .035); flaeche(0, 1.5, 220, .02);
@@ -21,6 +21,8 @@ export function ton(film) {
   wisch(T.weg - .1, .7, .3); wisch(T.handy, .7, .22); wisch(T.karte - .2, .7, .26); wisch(T.ende - .1, .8, .34);
   film.schritte.forEach((s, i) => { tipp(s.t, i); wisch(s.t + .35, .45, .1); });
   film.karte.zeilen.forEach((_, i) => zupf(T.karte + .4 + i * .125, [587.33, 739.99, 880, 987.77, 1174.66, 1479.98][i % 6], .07));
+  (film.szenen ?? []).forEach((x, i) => { if (x.von) wisch(x.von - .05, .5, .22); if (x.art === 'fall' && x.von) kick(x.von + .3, .7); if (x.art === 'pendel') zupf(x.von + .3, 1174.66, .08, -.3); if (i) zupf(x.von + .35, 880, .1); });
+  if (film.meldung) { zupf(T.karte + .62, 1174.66, .2, -.2); zupf(T.karte + .74, 1567.98, .2, .2); }
   (film.blasen ?? []).forEach((x) => { zupf(x[2] + .02, x[0] === 'l' ? 880 : 1174.66, .13, x[0] === 'l' ? -.4 : .4); });
   if (film.brief) for (let i = 0; i < 26; i++) add(.25 + i * .064, .03, (s) => rausch() * Math.exp(-s * 240), .1 + .04 * (i % 3), i % 2 ? .2 : -.2);
   const b = Buffer.alloc(44 + N * 4), sanft = (x) => Math.tanh(x * 1.1);

@@ -94,6 +94,8 @@ var ACT = {
   manual:function(el){ manualModal(el.getAttribute('data-v')); },
   alertDone:function(el){ alertDone(el.getAttribute('data-id')); },
   socOpen:function(el){ socOpen(el.getAttribute('data-id')); },
+  socReview:function(){ socReview(); },
+  socMonth:function(el){ socMonth(el.getAttribute('data-m')); },
   siteDays:function(el){ SITE.days = +el.getAttribute('data-v'); SITE.err = ''; $('#sitec').innerHTML = siteBody(); siteLoad(); },
   backupNow:function(){ backupNow(); },
   backupGet:function(){ backupGet(); },

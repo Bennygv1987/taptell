@@ -1,0 +1,44 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Reel: Angebot füllt sich</title><link rel="stylesheet" href="film-teile.css"><script src="film-teile.js"></script>
+<!-- Ablauf: leeres Angebotsblatt am Abend, die Uhr läuft → Fragen klappen auf, jede Antwort fliegt als Position aufs Blatt → Preise wachsen → das Blatt faltet sich zum Flieger und fliegt los. -->
+<style>
+#b{background:#f4f3f8}
+#blatt{position:absolute;left:110px;top:600px;width:860px;height:1130px;background:#fff;border-radius:22px;padding:62px 66px;box-shadow:var(--sch);transform-origin:50% 0}
+.bk{display:flex;justify-content:space-between;align-items:center;font-size:66px;font-weight:700;letter-spacing:-.045em}.bk em{font-style:normal;font-size:29px;font-weight:620;color:var(--vio);background:#ece8ff;border-radius:99px;padding:12px 26px;letter-spacing:-.01em}
+#uz{position:absolute;right:66px;top:150px;font-size:44px;font-weight:620;color:var(--mut);font-variant-numeric:tabular-nums}
+.po{position:absolute;left:66px;right:66px;height:92px;border-top:2px solid #e9e9ee;display:flex;align-items:center;justify-content:space-between;font-size:42px;font-weight:600;letter-spacing:-.028em}.po i{height:22px;border-radius:11px;background:#d3d2de;transform-origin:100% 50%}
+.po.sum{border-top:5px solid var(--ink);font-weight:720;font-size:48px;height:120px}.po.sum i{background:var(--vio);height:34px;border-radius:17px;width:230px}
+#cur{position:absolute;left:66px;top:236px;width:6px;height:60px;background:var(--vio)}
+.fk{position:absolute;left:110px;top:560px;width:860px;background:#fff;border-radius:52px;padding:44px 46px 48px;box-shadow:var(--sch);transform-origin:50% 0}
+.fk h3{font-size:54px;font-weight:700;letter-spacing:-.042em;text-align:center;margin-bottom:30px}.fk div{display:flex;gap:18px}.fk span{flex:1;height:112px;border:3px solid #e4e3ec;border-radius:32px;display:grid;place-items:center;font-size:37px;font-weight:600;letter-spacing:-.03em;text-align:center;line-height:1.05}
+.chip{position:absolute;left:0;top:0;height:92px;display:flex;align-items:center;font-size:42px;font-weight:620;letter-spacing:-.028em;white-space:nowrap;transform-origin:0 50%;border-radius:46px;padding:0 34px;z-index:7}
+#fl{position:absolute;left:340px;top:900px;width:400px}
+#ende{position:absolute;inset:0;background:#fff;text-align:center;z-index:50}#ende .h{top:890px;font-size:112px}
+#ende .sym{position:absolute;left:430px;top:570px;width:220px;height:220px;border-radius:60px;background:#fff;color:var(--vio);box-shadow:0 0 0 2px #efeef5,0 40px 90px rgba(24,20,50,.14)}#ende svg{height:122px}
+#adr{position:absolute;left:50%;top:1230px;background:var(--ink);color:#fff;font-size:50px;font-weight:680;letter-spacing:-.03em;border-radius:99px;padding:32px 64px}
+.du{position:absolute;border-radius:50%;filter:blur(110px);opacity:.6}
+</style><body><div id="b"></div><script>
+let F,T,ZI=[],VON=[];const RO=236,RH=92;
+window.start=async f=>{F=f;T=F.zeiten;const n=F.schritte.length;
+  $('#b').innerHTML=`<div id="blatt"><div class="bk">Angebot<em>Beispiel</em></div><div id="uz"></div><div id="cur"></div>${F.schritte.map((s,i)=>`<div class="po" style="top:${RO+i*RH}px"><span>${esc(s.position)}</span><i style="width:${120+i*47%80}px"></i></div>`).join('')}<div class="po sum" style="top:${RO+n*RH}px"><span>Gesamt</span><i></i></div></div>`
+   +F.schritte.map(s=>`<div class="fk"><h3>${esc(s.frage)}</h3><div>${s.optionen.map(o=>`<span>${esc(o)}</span>`).join('')}</div></div>`).join('')+F.schritte.map(s=>`<div class="chip">${esc(s.position)}</div>`).join('')
+   +'<svg id="fl" viewBox="0 0 200 160"><path d="M4 78L196 6 128 154 92 96z" fill="#fff"/><path d="M196 6L92 96 88 148 112 124z" fill="#cfc9f7"/><path d="M4 78L196 6 92 96z" fill="#efecff"/></svg>'
+   +F.texte.map((x,i)=>`<div id="t${i}">${kopf(x.text)}</div>`).join('')+`<div id="ende"><div class="sym">${F.symbol}</div>${kopf(F.ende)}<div id="adr">taptell.de</div></div>`;
+  await document.fonts.load('600 40px Inter');VON=$$('.fk').map((e,i)=>{const r=$$('span',e)[F.schritte[i].wahl].getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});return fertig()};
+window.seek=t=>{
+  F.texte.forEach((x,i)=>text($('#t'+i),t,x.von,x.bis,x.von===0));const n=F.schritte.length,b=$('#blatt');
+  const run=io(K(t,T.weg,T.weg+.6)),ho=io(K(t,T.karte,T.karte+.7)),y=L(L(600,1000,run),590,ho),wo=K(t,T.ende-.95,T.ende-.45),fa=io(wo);
+  b.style.top=y+'px';b.style.transform=`scale(${1-fa*.8}) rotate(${(-1.4*(1-run))+fa*-24}deg)`;b.style.borderRadius=22+fa*90+'px';b.style.transformOrigin='50% 40%';zeig(b,fa>=1?0:1-K(fa,.75,1));
+  const mi=Math.round(L(F.uhr[0],F.uhr[1],Math.pow(K(t,.2,T.weg),1.6))),u=$('#uz');u.textContent=`${Math.floor(mi/60)}:${String(mi%60).padStart(2,'0')} Uhr`;u.style.opacity=1-K(t,T.weg-.1,T.weg+.15);u.style.color=mi>F.uhr[1]-25?'#5b3df5':'';
+  const c=$('#cur');zeig(c,t>T.weg||Math.floor(t*2.6)%2?0:1);
+  // Fragen klappen von oben auf und wieder zu
+  $$('.fk').forEach((e,i)=>{const s=F.schritte[i],vor=i?F.schritte[i-1].t+.3:T.handy,r=out(K(t,vor,vor+.4)),g=rein(K(t,s.t+.16,s.t+.38));zeig(e,r>0&&g<1?1:0);e.style.transform=`rotateX(${(1-r)*-88+g*80}deg) translateY(${-g*60}px)`;e.style.opacity=Math.min(1,r*2)*(1-K(g,.6,1));
+    $$('span',e).forEach((o,k)=>{const an=k===s.wahl&&t>=s.t;o.style.background=an?'#5b3df5':'#fff';o.style.color=an?'#fff':'';o.style.borderColor=an?'#5b3df5':'#e4e3ec';o.style.transform=`scale(${k===s.wahl?1-.06*K(t,s.t-.07,s.t)*(1-K(t,s.t+.02,s.t+.16)):1})`})});
+  $$('.chip').forEach((e,i)=>{const s=F.schritte[i],q=io(K(t,s.t+.08,s.t+.58)),w=e.offsetWidth;zeig(e,t<s.t+.08||t>=s.t+.58?0:1);const x=L(VON[i][0]-w/2,110+66-34,q),yy=L(VON[i][1]-46,1000+RO+i*RH,q)-Math.sin(q*Math.PI)*70;e.style.transform=`translate(${x}px,${yy}px) rotate(${Math.sin(q*Math.PI)*(i%2?5:-5)}deg)`;const f=K(q,.6,1);e.style.background=`rgba(91,61,245,${1-f})`;e.style.color=f>.5?'#121214':'#fff'});
+  $$('.po').forEach((e,i)=>{const sum=i===n,s=F.schritte[i];zeig(e,sum?K(t,T.karte+.3,T.karte+.6):t>=s.t+.58?1:0);if(!sum)$('span',e).style.visibility=t>=s.t+.58?'visible':'hidden';const p=out(K(t,T.karte+.45+i*.16,T.karte+.95+i*.16)),q=$('i',e);q.style.transform=`scaleX(${p})`;q.style.opacity=p>0?1:0});
+  // Flieger
+  const f=$('#fl'),v=K(t,T.ende-.5,T.ende+.35),vv=v*v;zeig(f,t<T.ende-.6||v>=1?0:K(t,T.ende-.6,T.ende-.4));f.style.transform=`translate(${vv*900}px,${-vv*1500+Math.sin(v*Math.PI)*60}px) scale(${.7+.3*out(K(t,T.ende-.6,T.ende-.2))}) rotate(${-8-vv*14}deg)`;f.style.filter='drop-shadow(0 40px 50px rgba(24,20,50,.2))';
+  const e=$('#ende'),qw=io(K(t,T.ende+.05,T.ende+.6));zeig(e,qw);e.style.zIndex=5;f.style.zIndex=60;
+  const sy=feder(K(t,T.ende+.35,T.ende+1.15),4,8),sm=$('#ende .sym');sm.style.transform=`translateY(${(1-sy)*90}px) scale(${.6+.4*sy})`;sm.style.opacity=K(t,T.ende+.35,T.ende+.5);
+  text($('#ende .h'),t,T.ende+.45,99);const ad=feder(K(t,T.ende+.85,T.ende+1.45),4.5,8);$('#adr').style.opacity=K(t,T.ende+.85,T.ende+1);$('#adr').style.transform=`translateX(-50%) scale(${.85+.15*ad})`;
+};
+</script></body></html>

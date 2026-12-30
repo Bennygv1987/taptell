@@ -18,7 +18,7 @@ def bild(p):  # „klemmbrett“ = Motiv, sonst Pfad ab Projektordner
     q = os.path.join(HIER, 'motive', p + '.webp') if re.fullmatch(r'[a-z0-9-]+', p) else os.path.join(ROOT, p)
     if not os.path.exists(q): raise SystemExit('Bild fehlt: ' + q)
     return 'file://' + q
-def kopf(f): return f'<header><h1 style="--g:{f.get("groesse", 76 if f["art"] in ("handy", "ansicht") else 88)}px">{e(f["headline"])}</h1>' + (f'<p>{e(f["sub"])}</p>' if f.get('sub') else '') + '</header>'
+def kopf(f): return f'<header><h1 style="--g:{f.get("groesse", 76 if f["art"] in ("handy", "ansicht", "angebot") else 88)}px">{e(f["headline"])}</h1>' + (f'<p>{e(f["sub"])}</p>' if f.get('sub') else '') + '</header>'
 def marke(): return f'<div class="marke"><i>{SYM}</i></div>'
 def img(f, cls):
     st = f'--b:{f["breite"]}px;' if f.get('breite') else ''
@@ -58,14 +58,18 @@ def meldung(f):  # Sperrbildschirm mit Uhrzeit und Mitteilungen [Titel, Text]
     m = ''.join(f'<div class="mld"><i class="kachel">{SYM}</i><div><strong>{e(a)}</strong><span>{e(b)}</span></div><em>jetzt</em></div>' for a, b in f['meldungen'])
     return kopf(f) + f'<div class="handy sperre {f.get("licht", "nacht")}"><div class="glas"><div class="insel"></div><div class="tag">{e(f["tag"])}</div><div class="uhr">{e(f["uhr"])}</div>{m}</div></div>'
 def stapel(f):  # schräg liegende Karten, die letzte liegt oben
-    return kopf(f) + '<div class="stapel">' + ''.join(f'<div class="karte"><i>{i}</i>{e(t)}</div>' for i, t in enumerate(f['karten'], 1)) + '</div>' + marke()
+    return kopf(f) + '<div class="stapel">' + ''.join(f'<div class="karte"><i>{i}</i>{e(t)}</div>' for i, t in zip(f.get('zeichen', '123'), f['karten'])) + '</div>' + marke()
 def brief(f): return kopf(f) + '<div class="brief">' + ''.join(f'<p>{e(z)}</p>' for z in f['zeilen']) + '<p><u></u></p></div>'
 def duo(f):  # Formular links, echter Funnel rechts
     return kopf(f) + '<div class="duo"><div class="karte form">' + ''.join(f'<div class="feld"><label>{e(t)}</label><i></i></div>' for t in f['felder']) + f'</div>{schirm(f["ansicht"])}</div>'
+def ersetzen(f):  # alter Satz durchgestrichen, darunter der bessere; nr z. B. „1 von 5“
+    return f'<div class="ers"><small>{e(f["nr"])}</small><p class="weg"><s>{e(f["alt_satz"])}</s></p><div class="karte"><em>Besser</em><p>{e(f["neu"])}</p></div></div>' + marke()
+def angebot(f):  # Angebotsblatt ohne Preise: positionen, grau = Platz für den Preis
+    return kopf(f) + f'<div class="blatt"><div class="bk"><b>Angebot</b><em>Beispiel</em></div><span>{e(f["betreff"])}</span>' + ''.join(f'<p>{e(t)}<i style="width:{90 + i * 37 % 70}px"></i></p>' for i, t in enumerate(f['positionen'])) + '<p class="sum">Gesamt<i></i></p></div>'
 def chat(f):  # Blasen: ["l" = Kunde links | "r" = Betrieb rechts, Text]
     return kopf(f) + '<div class="mitte chat">' + ''.join(f'<div class="bl {s}"><span>{e(t)}</span></div>' for s, t in f['blasen']) + '</div>' + marke()
 def schluss(f): return f'<div class="ende"><i class="kachel">{SYM}</i>{kopf(f)}<div class="adr">taptell.de</div></div>'
-ARTEN = dict(objekt=objekt, motiv=motiv, szene=szene, karte=karte, formular=formular, liste=liste, vergleich=vergleich, handy=handy, ansicht=ansicht, faecher=faecher, chat=chat, zahl=zahl, meldung=meldung, stapel=stapel, brief=brief, duo=duo, schluss=schluss)
+ARTEN = dict(ersetzen=ersetzen, angebot=angebot, objekt=objekt, motiv=motiv, szene=szene, karte=karte, formular=formular, liste=liste, vergleich=vergleich, handy=handy, ansicht=ansicht, faecher=faecher, chat=chat, zahl=zahl, meldung=meldung, stapel=stapel, brief=brief, duo=duo, schluss=schluss)
 
 def seite(f, hoch=False):
     if f.get('art') not in ARTEN: raise SystemExit(f'Unbekannte Folienart: {f.get("art")} (möglich: {", ".join(ARTEN)})')
