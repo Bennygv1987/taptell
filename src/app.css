@@ -2752,7 +2752,7 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .tmp:focus-within{box-shadow:var(--ring)}
 .tmr .inp{flex:1;min-width:0}
 .tmr select.inp{flex:0 0 auto;width:auto}
-@media (max-width:560px){.tmr{flex-wrap:wrap}.tmr .inp{flex-basis:50%}.tmr [data-tm-nopic]{order:1;margin-left:44px}.tmr select.inp{order:1;flex:1 1 100%;margin-left:52px}}
+@media (max-width:560px){.tmr{flex-wrap:wrap}.tmr .inp{flex-basis:50%}.tmr [data-tm-nopic]{order:1;margin-left:44px}.tmr select.inp{order:1;flex:1 1 100%}}
 .tma{display:flex;gap:8px}
 .tma .inp{flex:1;min-width:0}
 .lhist{list-style:none;margin:0;padding:0}
