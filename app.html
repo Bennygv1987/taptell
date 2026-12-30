@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" as="script" href="/assets/app/a-6701cd33d720.js">
+<link rel="preload" as="script" href="/assets/app/a-0fc242f3343d.js">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <meta name="mobile-web-app-capable" content="yes">
@@ -5333,6 +5333,38 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 @keyframes bwpF{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.bwpa .s,.bwpa .k{animation:bwpF var(--dur-pop) ease both}.bwpa .kh{animation:none}}
 
+/* ===== Logbuch (49-logbuch.js) ===== */
+.lbkc{display:grid;gap:10px;margin-bottom:8px}
+.lbkc .cseg{justify-self:start}
+.lbkf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(200px,1.2fr);gap:8px}
+.lbkf .inp,.lbkf .search{width:100%;min-width:0;height:40px}
+#lbk{transition:opacity var(--dur-fast) ease}#lbk.wait{opacity:.5}
+.lbkd{margin:24px 0 4px;font-size:var(--fs-13);font-weight:600;color:var(--mut)}
+.lbkl{margin:0;padding:0;list-style:none}
+.lbkr{display:grid;grid-template-columns:44px 32px minmax(0,1fr) minmax(0,200px) minmax(0,150px);gap:4px 12px;align-items:center;min-height:56px;padding:8px;border-bottom:1px solid var(--line2)}
+.lbkr.go{cursor:pointer}
+.lbkr:focus-visible{outline:0;box-shadow:var(--ring)}
+.lbkr time{color:var(--mut);font-size:var(--fs-13);font-variant-numeric:tabular-nums}
+.lbki{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--n100);color:var(--ink2)}
+.lbki.g-login{background:var(--skyS);color:var(--skyT)}.lbki.g-del{background:var(--roseS);color:var(--roseT)}.lbki.g-who{background:var(--brandS);color:var(--brandT)}.lbki.g-in{background:var(--mintS);color:var(--mintT)}
+.lbkr p{margin:0;color:var(--ink2);font-size:var(--fs-14);line-height:1.4;overflow-wrap:anywhere}
+.lbkr p b{color:var(--ink);font-weight:600}.lbkr p i{color:var(--mut);font-style:normal}
+.lbkr small{display:block;overflow:hidden;color:var(--mut);font-size:var(--fs-12);line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.lbkn b{font-size:var(--fs-13);font-weight:600;font-variant-numeric:tabular-nums}
+.lbkb{display:flex;align-items:center;gap:6px;min-width:0;color:var(--ink2);font-size:var(--fs-13)}
+.lbkb svg{flex:none;color:var(--mut)}.lbkb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbke{padding:24px;color:var(--mut);font-size:var(--fs-13);text-align:center}
+@media (hover:hover) and (pointer:fine){.lbkr.go:hover{background:var(--n50)}}
+@media (max-width:860px){
+  .lbkf{grid-template-columns:repeat(2,minmax(0,1fr))}.lbkf .inp,.lbkf .search{height:44px}
+  .lbkp .ph{position:relative;padding-right:56px}.lbkp .ph .btn{position:absolute;top:0;right:0;width:44px;height:44px}
+  .lbkc{min-width:0}.lbkc .cseg{justify-self:stretch}
+  .lbkr{grid-template-columns:32px minmax(0,1fr) auto;align-items:start;gap:2px 12px;padding:12px 0}
+  .lbkr time{grid-area:1/3;line-height:1.6}.lbki{grid-area:1/1/4/2}.lbkt{grid-area:1/2}
+  .lbkn{grid-area:2/2/3/4;display:flex;align-items:baseline;gap:8px;min-width:0}.lbkn:empty{display:none}
+  .lbkb{grid-area:3/2/4/4;font-size:var(--fs-12);color:var(--mut)}
+}
+
 /* ===== Design „Neu“ =====
    Schicht über app.css, gilt nur mit der Klasse ttn am <html> (gesetzt von dsApply in src/app/44-design.js).
    Ohne die Klasse bleibt das Dashboard im Design „Klassisch“. Nur vorhandene Tokens verwenden. */
@@ -9678,6 +9710,6 @@ window.FP = FP;
 })();
 
 </script>
-<script src="/assets/app/a-6701cd33d720.js"></script>
+<script src="/assets/app/a-0fc242f3343d.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* ---------- routing ---------- */
-var ADMIN_VIEWS = ['editor','settings','customers','social','media'];
+var ADMIN_VIEWS = ['editor','settings','customers','social','media','log'];
 function go(view, fid){
   if(!isAdmin() && ADMIN_VIEWS.indexOf(view) >= 0) view = 'funnels';
   ldDrop();
@@ -16,7 +16,7 @@ function fromHash(){
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
   else if(/^eingang\//.test(h)){ S.view = 'home'; S.pendingLead = h.slice(8); S.pendingFull = true; }
   else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
-  else if(['home','funnels','contacts','bewerber','feedback','analytics','settings','customers','social','media'].indexOf(h) >= 0) S.view = h;
+  else if(['home','funnels','contacts','bewerber','feedback','analytics','settings','customers','social','media','log'].indexOf(h) >= 0) S.view = h;
   else if(/^settings\//.test(h)){ S.view = 'settings'; S.setTab = h.slice(9); }
   else if(h === 'templates') S.view = 'funnels'; /* alte Adresse: Vorlagen gibt es jetzt unter „Neuer Funnel“ */
   else S.view = 'home';
@@ -42,7 +42,7 @@ function render(){
   var nav = [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['analytics','Analytics','chart'],['§','Eingänge']]
     .concat(isAdmin() || hasLd || !(hasFb || hasBw) ? [['contacts','Anfragen','users',nLeadsNew]] : [], hasBw ? [['bewerber','Bewerber','userPlus',nBwNew,bwpOn()]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
       mkNav() && !isAdmin() ? [['§','Neue Kunden'],['markt','Marktplatz','zap']] : [],
-      isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['media','Mediathek','images'],['social','Social Media','calendar'],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
+      isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['media','Mediathek','images'],['social','Social Media','calendar'],['log','Logbuch','list'],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
   /* Handy: höchstens 5 Plätze unten. Passt nicht alles, kommen die übrigen Punkte, Hell/Dunkel und Abmelden unter „Mehr“ */
   var mAll = nav.filter(function(n){ return n[0] !== '§'; }), mOver = mAll.length > 5, mTabs = mOver ? mAll.slice(0, 4) : mAll, mRest = mOver ? mAll.slice(4) : [];
   var mNew = function(n){ return n[3] && n[0] !== 'funnels' && n[0] !== 'customers'; }; /* Zahl als Hinweis nur für Neues, nicht für Bestände */
@@ -74,6 +74,7 @@ function render(){
   else if(S.view === 'analytics'){ m.innerHTML = banner + viewAnalytics(); pageMount(m.querySelector('.v3'), 'analytics'); }
   else if(S.view === 'media'){ m.innerHTML = viewMedia(); mediaMount(m.querySelector('.mdp')); }
   else if(S.view === 'social'){ m.innerHTML = viewSocial(); pageMount(m.querySelector('.v3'), 'social'); }
+  else if(S.view === 'log'){ m.innerHTML = viewLog(); pageMount(m.querySelector('.v3'), 'log'); lbkMount(); }
   else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
   rowKeys(m); tabLabels(m); bwpSync();
 }

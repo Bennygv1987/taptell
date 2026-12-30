@@ -50,6 +50,8 @@ var ACT = {
   edit:function(el){ go('editor', el.getAttribute('data-id')); },
   newFunnel:function(){ newFunnelModal(); },
   scope:function(el){ scopeMenu(el); },
+  lbkG:function(el){ lbkGroup(el); },
+  lbkNew:function(){ var b = $('#lbk'); if(b) b.classList.add('wait'); lbkLoad(); },
   mmore:function(el){ var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     dropdown(el, (S.mRest || []).map(function(n){ return {k:'n'+n[0], ic:S.view === n[0] ? 'check' : n[2], l:n[1] + (n[3] ? ' (' + n[3] + ')' : ''), fn:function(){ if(n[0] === 'markt') return mkOpen(); go(n[0]); }}; })
       .concat(['-'], isAdmin() ? [] : [{k:'theme', ic:dark ? 'sun' : 'moon', l:dark ? 'Helles Design' : 'Dunkles Design', fn:function(){ ACT.theme(); }}], [{k:'out', ic:'ext', l:'Abmelden', fn:function(){ logout(); }}])); },
