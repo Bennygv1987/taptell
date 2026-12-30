@@ -21,3 +21,13 @@ test('Login: weniger Bewegung, Handy und Schleifen-Ende', () => {
   assert.match(js, /if\(!el\.isConnected\)/);
   assert.doesNotMatch(css, /transition:all|ease-in[^-]|scale\(0\)/);
 });
+test('Login: Der Stoff folgt dem Zeiger, bleibt begrenzt und kommt zur Ruhe', () => {
+  const src = js.slice(js.indexOf('function lgCloth(){'), js.indexOf('function lgSilk(el){'));
+  const cl = new Function(src + ';return lgCloth();')(); cl.fit(1.6);
+  cl.hand.down = true; cl.move(0, 0); let top = 0, b;
+  const max = () => { let m = 0; for(let i = 0; i < b.length; i += 4) m = Math.max(m, Math.abs(b[i]), Math.abs(b[i + 1])); return m; };
+  for(let i = 1; i <= 60; i++){ cl.move(i * .02, 0); b = cl.step(1 / 60); top = Math.max(top, max()); }
+  assert.ok(top > .2 && top < .75, 'Zug ' + top);
+  cl.hand.down = false; for(let i = 0; i < 600 && b; i++) b = cl.step(1 / 60);
+  assert.equal(b, null, 'nach dem Loslassen wieder glatt');
+});
