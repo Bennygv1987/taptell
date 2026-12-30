@@ -31,3 +31,13 @@ test('Login: Der Stoff folgt dem Zeiger, bleibt begrenzt und kommt zur Ruhe', ()
   cl.hand.down = false; for(let i = 0; i < 600 && b; i++) b = cl.step(1 / 60);
   assert.equal(b, null, 'nach dem Loslassen wieder glatt');
 });
+test('Login-Ansichten: Meldungen sauber, gekennzeichnet und vom Server wählbar', () => {
+  const rd = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), LGN = new Function(rd('src/app/47b-login-meldungen.js') + ';return LGN;')(), view = rd('src/app/47c-login-ansichten.js');
+  const all = [...LGN.a, ...LGN.b, ...LGN.f];
+  assert.ok(all.length >= 200, all.length + ' Meldungen'); assert.equal(new Set(all).size, all.length);
+  LGN.b.forEach(x => assert.equal(x.split('/').length, 2, x)); [...LGN.a, ...LGN.f].forEach(x => assert.ok(!/€|%|Lead/.test(x), x));
+  LGN.nah.split('|').concat(LGN.weit.split('|')).forEach(o => { const [n, la, lo] = o.split(','); assert.ok(n && la > 4720 && la < 5510 && lo > 580 && lo < 1510, o); });
+  LGN.nah.split('|').forEach(o => { const [n, la, lo] = o.split(','), km = Math.hypot((la - 5109) * 1.112, (lo - 659) * .7); assert.ok(km < 75, n + ' ' + km); });
+  assert.match(view, /Beispiele für das/); assert.match(view, /GeoBasis-DE \/ BKG/);
+  assert.match(rd('supabase/startseite.sql'), /'login', case when/);
+});

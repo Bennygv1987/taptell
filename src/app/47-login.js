@@ -1,18 +1,24 @@
 /* Anmelden: weiße Karte vor fließender Seide (WebGL). Jeder Tastendruck schlägt eine kleine Welle im Stoff,
    mit Maus oder Finger lässt er sich anfassen und ziehen (lgCloth).
+   Drei Ansichten, gewählt unter Einstellungen → Login-Bildschirm (47c-login-ansichten.js): Seide, Meldungen, Karte.
    Immer hell und in beiden Designs gleich, Stile in src/login.css. Ohne WebGL2 bleibt ein ruhiger Verlauf stehen,
    bei weniger Bewegung ein stehendes Bild. Die Zeichenschleife endet von selbst, sobald der Login verschwindet. */
 var LG = null;
-function lgShell(title, sub, inner){
-  $('#app').innerHTML = '<div class="login sdl"><canvas aria-hidden="true"></canvas><div class="sdl-c"><div class="sdl-k"><div class="sdl-b">' + TT_SYM + 'TapTell</div><h1>' + title + '</h1><p class="sdl-sub">' + sub + '</p>' + inner + '</div></div></div>';
-  var el = $('.sdl');
+function lgShell(title, sub, inner, opt){
+  opt = opt || {}; var app = $('#app'), host = opt.host || app, mode = opt.mode || lgMode();
+  var card = '<div class="sdl-c"><div class="sdl-k"><div class="sdl-b">' + TT_SYM + 'TapTell</div><h1>' + title + '</h1><p class="sdl-sub">' + sub + '</p>' + inner + '</div></div>', cv = '<canvas aria-hidden="true"></canvas>';
+  host.innerHTML = '<div class="login sdl' + (mode === 'seide' ? '' : ' sdl-2 sdl-' + mode) + '">' + (mode === 'seide' ? cv + card : card + '<div class="sdl-p" aria-hidden="true">' + (mode === 'meldungen' ? cv : '') + '</div>') + '</div>';
+  var el = host.querySelector('.sdl');
   el.querySelectorAll('.sdl-eye').forEach(function(b){
     b.onmousedown = function(e){ e.preventDefault(); };
     b.onclick = function(){ var i = b.parentNode.querySelector('input'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; b.setAttribute('aria-pressed', s); b.setAttribute('aria-label', s ? 'Passwort verbergen' : 'Passwort zeigen'); };
   });
-  el.addEventListener('input', function(e){ $('#lerr').textContent = ''; if(LG) LG.wave(e.target, .34); });
-  el.addEventListener('focusin', function(e){ if(LG && e.target.matches('input')) LG.wave(e.target, .5); });
-  LG = lgSilk(el); lgLeave(el);
+  var silk = mode === 'karte' ? null : lgSilk(el); if(!opt.host) LG = silk;
+  el.addEventListener('input', function(e){ el.querySelector('.sdl-err').textContent = ''; if(silk) silk.wave(e.target, .34); });
+  el.addEventListener('focusin', function(e){ if(silk && e.target.matches('input')) silk.wave(e.target, .5); });
+  if(mode === 'meldungen') lgNews(el.querySelector('.sdl-p')); if(mode === 'karte') lgMap(el.querySelector('.sdl-p'));
+  if(!opt.host) lgLeave(el);
+  return el;
 }
 function lgField(id, label, type, ac, more){
   return '<label class="sdl-f"><input id="' + id + '" type="' + type + '" autocomplete="' + ac + '" placeholder=" " required' + (more || '') + '><span>' + label + '</span>'
@@ -76,9 +82,9 @@ void main(){vec2 p=(2.*gl_FragCoord.xy-R)/R.y;float e=.006,h=H(p);vec3 n=normali
   g.linkProgram(p); if(!g.getProgramParameter(p, g.LINK_STATUS)){ cv.remove(); return null; } g.useProgram(p);
   var U = {}; ['R', 'M', 'T', 'W', 'N', 'E'].forEach(function(n){ U[n] = g.getUniformLocation(p, n); });
   var W = new Float32Array(24), wi = 0, T = 6, last = 0, mx = 0, my = 0, x = 0, y = 0, q = .75, slow = 0, ds = cv.dataset; for(var i = 0; i < 6; i++) W[i * 4 + 2] = -99;
-  var cl = lgCloth(), hand = cl.hand, at = function(e){ return [(e.clientX * 2 - innerWidth) / innerHeight, 1 - e.clientY / innerHeight * 2]; };
+  var cl = lgCloth(), hand = cl.hand, at = function(e){ var b = cv.getBoundingClientRect(); return [((e.clientX - b.left) * 2 - b.width) / b.height, 1 - (e.clientY - b.top) / b.height * 2]; };
   g.bindTexture(g.TEXTURE_2D, g.createTexture()); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(function(a){ g.texParameteri(g.TEXTURE_2D, a[0], a[1]); });
-  var cloth = function(d){ var s, b; if(cl.fit(innerWidth / innerHeight)){ s = cl.size(); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, s[0], s[1], 0, g.RGBA, g.FLOAT, cl.data()); g.uniform2f(U.N, s[0], s[1]); g.uniform2fv(U.E, cl.span()); }
+  var cloth = function(d){ var s, b; if(cl.fit(cv.clientWidth / Math.max(1, cv.clientHeight))){ s = cl.size(); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, s[0], s[1], 0, g.RGBA, g.FLOAT, cl.data()); g.uniform2f(U.N, s[0], s[1]); g.uniform2fv(U.E, cl.span()); }
     if((b = cl.step(d))){ s = cl.size(); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, s[0], s[1], g.RGBA, g.FLOAT, b); } };
   if(!calm){
     el.addEventListener('pointermove', function(e){ if(!e.isPrimary) return; var a = at(e); mx = a[0]; my = a[1]; cl.move(a[0], a[1], e.pointerType === 'touch'); }, {passive:true});
@@ -100,11 +106,12 @@ void main(){vec2 p=(2.*gl_FragCoord.xy-R)/R.y;float e=.006,h=H(p);vec3 n=normali
     if(d > .03) slow++; else if(slow > 0) slow -= .25; if(slow > 20 && q > .3){ q *= .75; slow = 0; }
     requestAnimationFrame(loop);
   };
-  var me = {wave:function(t, a){ if(calm) return; var b = t.getBoundingClientRect(), k = wi++ % 6 * 4, s = wi % 2 ? -1 : 1; W[k] = (2 * (b.left + b.width / 2 + s * b.width / 2) - innerWidth) / innerHeight; W[k + 1] = 1 - 2 * (b.top + b.height / 2) / innerHeight; W[k + 2] = T; W[k + 3] = a; }};
+  var me = {wave:function(t, a){ if(calm) return; var b = t.getBoundingClientRect(), c = cv.getBoundingClientRect(), A = c.width / c.height, k = wi++ % 6 * 4, s = wi % 2 ? -1 : 1; W[k] = Math.max(-A, Math.min(A, (2 * (b.left + b.width / 2 + s * b.width / 2 - c.left) - c.width) / c.height)); W[k + 1] = Math.max(-1, Math.min(1, 1 - 2 * (b.top + b.height / 2 - c.top) / c.height)); W[k + 2] = T; W[k + 3] = a; }};
   requestAnimationFrame(loop); return me;
 }
 
 function renderLogin(){
+  if(lgWait()) return;
   var demo = !REMOTE, users = demo ? (db.users || []) : [];
   lgShell('Schön, dich zu sehen.', 'Melde dich mit deinem Zugang an.',
     '<form id="lform" novalidate>' + lgField('lmail', 'E-Mail', 'email', 'username', ' inputmode="email" autocapitalize="none" spellcheck="false"') + lgField('lpw', 'Passwort', 'password', 'current-password') + lgGo('Anmelden') + '</form>'

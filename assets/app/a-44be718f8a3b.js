@@ -5513,7 +5513,7 @@ function viewSettings(){
     + '<div class="fld"><label>Standard-Webhook für neue Funnels</label><input class="inp" data-def="webhook" value="'+esc(db.defaults.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"></div>'
     + '<p class="hint" style="margin-top:-6px">Neue Funnels senden jede Anfrage zusätzlich als JSON per POST an diese Adresse, z. B. an Make, Zapier oder n8n.</p>'
     + '<p class="hint" style="margin:0">Anfragen aus veröffentlichten Funnels landen immer auch hier im Dashboard. Der Webhook kommt dazu, falls du sie woanders weiterverarbeitest. Für bestehende Funnels stellst du ihn unter Automationen ein.</p></div></div>';
-  if(isAdmin()) h += designCard() + accentCard();
+  if(isAdmin()) h += designCard() + loginCard() + accentCard();
   if(isAdmin()) h += landingCard() + siteCard();
   if(isAdmin()) h += backupCard() + errCard();
   h += '<div class="card"><div class="ch">'+I('images')+'<h3>Mediathek</h3></div><div class="cb"><button class="btn" data-a="manageMedia">Bilder verwalten</button></div></div>';
@@ -11237,7 +11237,7 @@ function resendModal(l){
     }});
 }
 /* ---------- Design „Klassisch“ und „Neu“ ----------
-   app_settings.design = {me, mini}: me = neues Design für den Admin und alle Kunden (Standard an), mini = schmales Menü, nur beim Admin.
+   app_settings.design = {me, mini, login}: me = neues Design für den Admin und alle Kunden (Standard an), mini = schmales Menü, nur beim Admin.
    „Neu“ ist nur eine Schicht aus src/app-neu.css, eingeschaltet über die Klasse ttn am <html>. Ohne Klasse bleibt alles klassisch.
    Der Browser merkt sich den Stand (tt-neu), damit beim Laden nichts umspringt: '1' Neu, '2' Neu mit schmalem Menü, '0' Klassisch. Der Marktplatz (src/markt/) richtet sich danach. */
 function dsCfg(){ return db.design || {}; }
@@ -11245,6 +11245,7 @@ function dsOn(){ return dsCfg().me !== false; }
 function dsApply(){
   var on = dsOn(), mini = on && fxSelf() && !!dsCfg().mini, r = document.documentElement;
   r.classList.toggle('ttn', on); r.classList.toggle('ttn-mini', mini);
+  if(lgOk(dsCfg().login)) lgStore(dsCfg().login);
   try{ if(on) localStorage.setItem('tt-neu', mini ? '2' : '1'); else localStorage.setItem('tt-neu', '0'); }catch(e){}
 }
 function dsSet(k, v){ db.design = Object.assign({}, db.design || {}); db.design[k] = v; save(true); render(); }
@@ -11457,19 +11458,25 @@ function socOpen(id, q){
 }
 /* Anmelden: weiße Karte vor fließender Seide (WebGL). Jeder Tastendruck schlägt eine kleine Welle im Stoff,
    mit Maus oder Finger lässt er sich anfassen und ziehen (lgCloth).
+   Drei Ansichten, gewählt unter Einstellungen → Login-Bildschirm (47c-login-ansichten.js): Seide, Meldungen, Karte.
    Immer hell und in beiden Designs gleich, Stile in src/login.css. Ohne WebGL2 bleibt ein ruhiger Verlauf stehen,
    bei weniger Bewegung ein stehendes Bild. Die Zeichenschleife endet von selbst, sobald der Login verschwindet. */
 var LG = null;
-function lgShell(title, sub, inner){
-  $('#app').innerHTML = '<div class="login sdl"><canvas aria-hidden="true"></canvas><div class="sdl-c"><div class="sdl-k"><div class="sdl-b">' + TT_SYM + 'TapTell</div><h1>' + title + '</h1><p class="sdl-sub">' + sub + '</p>' + inner + '</div></div></div>';
-  var el = $('.sdl');
+function lgShell(title, sub, inner, opt){
+  opt = opt || {}; var app = $('#app'), host = opt.host || app, mode = opt.mode || lgMode();
+  var card = '<div class="sdl-c"><div class="sdl-k"><div class="sdl-b">' + TT_SYM + 'TapTell</div><h1>' + title + '</h1><p class="sdl-sub">' + sub + '</p>' + inner + '</div></div>', cv = '<canvas aria-hidden="true"></canvas>';
+  host.innerHTML = '<div class="login sdl' + (mode === 'seide' ? '' : ' sdl-2 sdl-' + mode) + '">' + (mode === 'seide' ? cv + card : card + '<div class="sdl-p" aria-hidden="true">' + (mode === 'meldungen' ? cv : '') + '</div>') + '</div>';
+  var el = host.querySelector('.sdl');
   el.querySelectorAll('.sdl-eye').forEach(function(b){
     b.onmousedown = function(e){ e.preventDefault(); };
     b.onclick = function(){ var i = b.parentNode.querySelector('input'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; b.setAttribute('aria-pressed', s); b.setAttribute('aria-label', s ? 'Passwort verbergen' : 'Passwort zeigen'); };
   });
-  el.addEventListener('input', function(e){ $('#lerr').textContent = ''; if(LG) LG.wave(e.target, .34); });
-  el.addEventListener('focusin', function(e){ if(LG && e.target.matches('input')) LG.wave(e.target, .5); });
-  LG = lgSilk(el); lgLeave(el);
+  var silk = mode === 'karte' ? null : lgSilk(el); if(!opt.host) LG = silk;
+  el.addEventListener('input', function(e){ el.querySelector('.sdl-err').textContent = ''; if(silk) silk.wave(e.target, .34); });
+  el.addEventListener('focusin', function(e){ if(silk && e.target.matches('input')) silk.wave(e.target, .5); });
+  if(mode === 'meldungen') lgNews(el.querySelector('.sdl-p')); if(mode === 'karte') lgMap(el.querySelector('.sdl-p'));
+  if(!opt.host) lgLeave(el);
+  return el;
 }
 function lgField(id, label, type, ac, more){
   return '<label class="sdl-f"><input id="' + id + '" type="' + type + '" autocomplete="' + ac + '" placeholder=" " required' + (more || '') + '><span>' + label + '</span>'
@@ -11533,9 +11540,9 @@ void main(){vec2 p=(2.*gl_FragCoord.xy-R)/R.y;float e=.006,h=H(p);vec3 n=normali
   g.linkProgram(p); if(!g.getProgramParameter(p, g.LINK_STATUS)){ cv.remove(); return null; } g.useProgram(p);
   var U = {}; ['R', 'M', 'T', 'W', 'N', 'E'].forEach(function(n){ U[n] = g.getUniformLocation(p, n); });
   var W = new Float32Array(24), wi = 0, T = 6, last = 0, mx = 0, my = 0, x = 0, y = 0, q = .75, slow = 0, ds = cv.dataset; for(var i = 0; i < 6; i++) W[i * 4 + 2] = -99;
-  var cl = lgCloth(), hand = cl.hand, at = function(e){ return [(e.clientX * 2 - innerWidth) / innerHeight, 1 - e.clientY / innerHeight * 2]; };
+  var cl = lgCloth(), hand = cl.hand, at = function(e){ var b = cv.getBoundingClientRect(); return [((e.clientX - b.left) * 2 - b.width) / b.height, 1 - (e.clientY - b.top) / b.height * 2]; };
   g.bindTexture(g.TEXTURE_2D, g.createTexture()); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(function(a){ g.texParameteri(g.TEXTURE_2D, a[0], a[1]); });
-  var cloth = function(d){ var s, b; if(cl.fit(innerWidth / innerHeight)){ s = cl.size(); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, s[0], s[1], 0, g.RGBA, g.FLOAT, cl.data()); g.uniform2f(U.N, s[0], s[1]); g.uniform2fv(U.E, cl.span()); }
+  var cloth = function(d){ var s, b; if(cl.fit(cv.clientWidth / Math.max(1, cv.clientHeight))){ s = cl.size(); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, s[0], s[1], 0, g.RGBA, g.FLOAT, cl.data()); g.uniform2f(U.N, s[0], s[1]); g.uniform2fv(U.E, cl.span()); }
     if((b = cl.step(d))){ s = cl.size(); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, s[0], s[1], g.RGBA, g.FLOAT, b); } };
   if(!calm){
     el.addEventListener('pointermove', function(e){ if(!e.isPrimary) return; var a = at(e); mx = a[0]; my = a[1]; cl.move(a[0], a[1], e.pointerType === 'touch'); }, {passive:true});
@@ -11557,11 +11564,12 @@ void main(){vec2 p=(2.*gl_FragCoord.xy-R)/R.y;float e=.006,h=H(p);vec3 n=normali
     if(d > .03) slow++; else if(slow > 0) slow -= .25; if(slow > 20 && q > .3){ q *= .75; slow = 0; }
     requestAnimationFrame(loop);
   };
-  var me = {wave:function(t, a){ if(calm) return; var b = t.getBoundingClientRect(), k = wi++ % 6 * 4, s = wi % 2 ? -1 : 1; W[k] = (2 * (b.left + b.width / 2 + s * b.width / 2) - innerWidth) / innerHeight; W[k + 1] = 1 - 2 * (b.top + b.height / 2) / innerHeight; W[k + 2] = T; W[k + 3] = a; }};
+  var me = {wave:function(t, a){ if(calm) return; var b = t.getBoundingClientRect(), c = cv.getBoundingClientRect(), A = c.width / c.height, k = wi++ % 6 * 4, s = wi % 2 ? -1 : 1; W[k] = Math.max(-A, Math.min(A, (2 * (b.left + b.width / 2 + s * b.width / 2 - c.left) - c.width) / c.height)); W[k + 1] = Math.max(-1, Math.min(1, 1 - 2 * (b.top + b.height / 2 - c.top) / c.height)); W[k + 2] = T; W[k + 3] = a; }};
   requestAnimationFrame(loop); return me;
 }
 
 function renderLogin(){
+  if(lgWait()) return;
   var demo = !REMOTE, users = demo ? (db.users || []) : [];
   lgShell('Schön, dich zu sehen.', 'Melde dich mit deinem Zugang an.',
     '<form id="lform" novalidate>' + lgField('lmail', 'E-Mail', 'email', 'username', ' inputmode="email" autocapitalize="none" spellcheck="false"') + lgField('lpw', 'Passwort', 'password', 'current-password') + lgGo('Anmelden') + '</form>'
@@ -11595,6 +11603,146 @@ function renderSetPassword(){
       .catch(function(){ if($('#lerr')) lgBad('Keine Verbindung. Bitte versuch es noch einmal.'); });
   };
 }
+/* Beispiel-Meldungen für den Login (47-login.js): erfunden, nie echte Eingänge. Auf dem Bildschirm steht deshalb „Beispiele“ darunter.
+   LGN.a = Anfragen, LGN.b = Bewerbungen (Mann/Frau), LGN.f = Bewertungen mit Sternen. Orte: LGN.nah = rund 70 km um Grevenbroich,
+   LGN.weit = ganz Deutschland, je Name, Breite und Länge mal 100 (Koordinaten: GeoNames, CC BY 4.0). */
+var LGN = {
+  a:('eine Probefahrt angefragt|eine Solaranlage konfiguriert|einen Massivholztisch angefragt|eine Terrassenüberdachung angefragt|ein Angebot für ein neues Bad angefragt|eine Küche geplant|einen Termin für einen Reifenwechsel angefragt|eine Wärmepumpe angefragt|ein Aufmaß für neue Fenster angefragt|eine Hochzeitslocation angefragt|'
+    + 'einen Umzug mit drei Zimmern angefragt|eine Gartenplanung angefragt|einen Carport konfiguriert|eine Wallbox angefragt|einen Beratungstermin im Küchenstudio gebucht|ein Sofa konfiguriert|einen Kleiderschrank nach Maß angefragt|eine Dachsanierung angefragt|eine Fassadendämmung angefragt|einen Pool angefragt|'
+    + 'einen Kaminofen angefragt|eine Haustür konfiguriert|ein Fotoshooting angefragt|einen DJ für den 40. Geburtstag angefragt|ein Catering für 60 Gäste angefragt|eine Hüpfburg für Samstag angefragt|ein Partyzelt angefragt|einen Transporter fürs Wochenende angefragt|ein Wohnmobil für den Sommer angefragt|eine Immobilienbewertung angefragt|'
+    + 'eine Besichtigung für ein Reihenhaus angefragt|eine Baufinanzierung angefragt|ein Erstgespräch beim Steuerberater angefragt|einen Rückruf zur Autoversicherung angefragt|eine Büroreinigung angefragt|eine Treppenhausreinigung angefragt|einen Personal Trainer angefragt|ein Probetraining gebucht|einen Yogakurs angefragt|eine Tanzstunde zur Probe gebucht|'
+    + 'einen Termin zur Zahnreinigung angefragt|eine Beratung für Zahnschienen angefragt|einen Hörtest angefragt|einen Sehtest gebucht|eine Massage gebucht|einen Friseurtermin angefragt|ein Brautkleid zur Anprobe vorgemerkt|einen Verlobungsring konfiguriert|eine Hundeschule angefragt|einen Platz in der Hundepension angefragt|'
+    + 'ein E-Bike zur Probefahrt vorgemerkt|ein Leasingrad angefragt|eine Inspektion angefragt|eine Autoaufbereitung angefragt|einen Gebrauchtwagen zum Ankauf angeboten|eine Smart-Home-Beratung angefragt|eine Alarmanlage angefragt|eine Klimaanlage angefragt|eine neue Heizung angefragt|einen Rohrreiniger angefragt|'
+    + 'ein Angebot für Malerarbeiten angefragt|einen Parkettboden konfiguriert|eine Fußbodenheizung angefragt|neue Rollläden angefragt|eine Markise konfiguriert|einen Wintergarten angefragt|ein Gartenhaus konfiguriert|einen Zaun mit 40 Metern angefragt|eine Pflasterung für die Einfahrt angefragt|einen Rollrasen angefragt|'
+    + 'eine Baumfällung angefragt|einen Treppenlift angefragt|eine barrierefreie Dusche angefragt|eine Küchenarbeitsplatte aus Eiche angefragt|ein Hochbett nach Maß angefragt|eine Schallschutzkabine angefragt|einen Schreibtisch konfiguriert|einen Messestand angefragt|eine Firmenfeier für 120 Leute angefragt|einen Kochkurs angefragt|'
+    + 'eine Weinprobe gebucht|einen Kindergeburtstag angefragt|einen Tisch für zwölf Personen angefragt|eine Ferienwohnung angefragt|eine Bootstour angefragt|einen Escape Room gebucht|einen Musiklehrer angefragt|Nachhilfe in Mathe angefragt|einen Sprachkurs angefragt|einen Platz in der Fahrschule angefragt|'
+    + 'ein Webdesign-Angebot angefragt|eine Fahrzeugbeschriftung angefragt|Arbeitskleidung mit Logo angefragt|einen Imagefilm angefragt|einen Rechtsanwalt für Mietrecht angefragt|eine Energieberatung angefragt|einen Dachboden-Ausbau angefragt|eine Beratung zum Hausbau angefragt|eine Ladestation für die Firma angefragt|einen Container für Bauschutt angefragt|'
+    + 'eine Entrümpelung angefragt|eine Haushaltshilfe angefragt|einen Platz in der Tagespflege angefragt|ein Balkonkraftwerk angefragt|einen Stromspeicher angefragt|einen Whirlpool angefragt|eine Sauna konfiguriert|ein Hausboot fürs Wochenende angefragt|eine Schrankwand konfiguriert|eine Treppe aus Eiche angefragt|einen Gutschein für zwei Personen angefragt|ein neues Garagentor angefragt').split('|'),
+  b:('Maler/Malerin|Schreiner/Schreinerin|Elektriker/Elektrikerin|Dachdecker/Dachdeckerin|Koch/Köchin|Kellner/Kellnerin|Pflegefachmann/Pflegefachfrau|Erzieher/Erzieherin|Friseur/Friseurin|Verkäufer/Verkäuferin|Lagerist/Lageristin|Berufskraftfahrer/Berufskraftfahrerin|Anlagenmechaniker/Anlagenmechanikerin|Kfz-Mechatroniker/Kfz-Mechatronikerin|Bürokaufmann/Bürokauffrau|'
+    + 'Zahnarzthelfer/Zahnarzthelferin|Physiotherapeut/Physiotherapeutin|Gärtner/Gärtnerin|Metallbauer/Metallbauerin|Bäcker/Bäckerin|Konditor/Konditorin|Metzger/Metzgerin|Maurer/Maurerin|Fliesenleger/Fliesenlegerin|Tischler/Tischlerin|Projektleiter/Projektleiterin|Bauleiter/Bauleiterin|Buchhalter/Buchhalterin|Mediengestalter/Mediengestalterin|Rezeptionist/Rezeptionistin|'
+    + 'Hausmeister/Hausmeisterin|Reinigungskraft/Reinigungskraft|Servicetechniker/Servicetechnikerin|Zimmerer/Zimmerin|Optiker/Optikerin|Augenoptiker-Azubi/Augenoptiker-Azubi|Schreiner-Azubi/Schreiner-Azubi|Küchenhilfe/Küchenhilfe|Fahrlehrer/Fahrlehrerin|Aushilfe im Verkauf/Aushilfe im Verkauf').split('|'),
+  f:('ein Restaurant bewertet|einen Friseurbesuch bewertet|eine Werkstatt bewertet|einen Hotelaufenthalt bewertet|eine Küchenmontage bewertet|einen Umzug bewertet|ein Café bewertet|einen Zahnarztbesuch bewertet|eine Stadtführung bewertet|einen Freizeitpark bewertet|einen Schwimmbadbesuch bewertet|eine Badsanierung bewertet|einen Kochkurs bewertet|ein Fitnessstudio bewertet|eine Tischlieferung bewertet|'
+    + 'eine Fahrschule bewertet|einen Lieferdienst bewertet|eine Solarmontage bewertet|einen Museumsbesuch bewertet|eine Gartenpflege bewertet|ein Konzert bewertet|eine Eisdiele bewertet|einen Massagetermin bewertet|eine Ferienwohnung bewertet|einen Malerbetrieb bewertet|ein Autohaus bewertet|einen Fotografen bewertet|ein Hochzeitscatering bewertet|einen Hundesalon bewertet|eine Bäckerei bewertet|'
+    + 'einen Kletterpark bewertet|eine Reinigungsfirma bewertet|einen Wellnesstag bewertet|einen Biergarten bewertet|eine Weinprobe bewertet|einen Tierparkbesuch bewertet|eine Yogastunde bewertet|eine Dachsanierung bewertet|einen Fahrradladen bewertet|einen Handwerkertermin bewertet|eine Kinovorstellung bewertet|einen Escape Room bewertet|eine Fensterlieferung bewertet|einen Brillenkauf bewertet|eine Autovermietung bewertet|'
+    + 'einen Blumenladen bewertet|eine Beratung bewertet|einen Tanzkurs bewertet|einen Barbershop bewertet|ein Weihnachtsessen bewertet').split('|'),
+  m:'Markus Lukas Thomas Jan Tim Stefan Daniel Michael Felix Jonas Paul Leon Ali Mehmet Emre David Sebastian Christian Florian Philipp Tobias Dennis Marcel Kevin Andreas Frank Uwe Jürgen Ralf Oliver Nico Ben Moritz Julian Simon Dominik Patrick Sven Marco Antonio Piotr Ivan Luca Matteo Fabian Henrik Lars Holger Georg Yusuf'.split(' '),
+  w:'Sarah Julia Laura Lena Anna Lisa Katharina Nina Sandra Claudia Petra Sabine Melanie Jessica Vanessa Marie Sophie Emma Mia Hannah Leonie Aylin Elif Zeynep Fatma Franziska Kathrin Tanja Nicole Stefanie Christina Miriam Jana Carina Silke Birgit Martina Susanne Heike Alina Paula Clara Theresa Ewa Olga Giulia Elena Ronja Maren Greta'.split(' '),
+  nah:'Köln,5094,695|Düsseldorf,5122,679|Neuss,5120,669|Mönchengladbach,5120,644|Aachen,5078,609|Krefeld,5133,656|Duisburg,5143,677|Essen,5145,701|Leverkusen,5106,696|Bergheim,5096,664|Erkelenz,5108,632|Jüchen,5110,650|Korschenbroich,5119,651|Dormagen,5110,684|Kaarst,5123,662|Viersen,5126,639|Düren,5080,648|Kerpen,5087,674|Pulheim,5100,681|Bonn,5074,710|Wuppertal,5126,715|Solingen,5117,709|Ratingen,5130,685|Mettmann,5125,698|Hilden,5117,693|Meerbusch,5125,669|Willich,5126,655|Rommerskirchen,5103,668|Bedburg,5099,657|Jülich,5092,636|Heinsberg,5106,610|Wegberg,5114,628|Frechen,5091,681|Hürth,5087,687|Brühl,5083,690|Remscheid,5118,719|Velbert,5133,703|Oberhausen,5147,685|Moers,5145,664|Euskirchen,5066,679|Siegburg,5080,721|Troisdorf,5082,717|Grevenbroich,5109,661|Kempen,5136,642|Geldern,5152,632|Nettetal,5132,623|Bochum,5148,722|Haan,5119,701|Erkrath,5122,691|Tönisvorst,5132,649|Wesseling,5083,697|Hückelhoven,5106,623|Erftstadt,5081,679|Elsdorf,5094,657|Schwalmtal,5122,626|Bergisch Gladbach,5095,711|Mülheim an der Ruhr,5143,688|Monheim am Rhein,5109,689|Langenfeld,5111,695',
+  weit:'Berlin,5253,1338|Hamburg,5355,999|München,4813,1157|Stuttgart,4877,918|Leipzig,5134,1238|Dresden,5105,1373|Hannover,5237,974|Nürnberg,4945,1108|Bremen,5309,879|Dortmund,5151,748|Münster,5196,763|Bielefeld,5203,853|Karlsruhe,4901,842|Mannheim,4949,847|Augsburg,4837,1089|Wiesbaden,5008,824|Braunschweig,5226,1054|Kiel,5432,1013|Lübeck,5387,1069|Magdeburg,5213,1163|Erfurt,5097,1103|Rostock,5409,1215|Kassel,5132,949|Potsdam,5240,1307|Saarbrücken,4925,700|Osnabrück,5227,805|Oldenburg,5316,820|Regensburg,4902,1210|Würzburg,4980,993|Ingolstadt,4877,1141|Ulm,4842,996|Heilbronn,4914,922|Wolfsburg,5242,1078|Göttingen,5154,994|Koblenz,5036,759|Trier,4975,664|Jena,5093,1159|Siegen,5087,801|Cottbus,5176,1435|Schwerin,5363,1141|Gera,5088,1208|Zwickau,5071,1249|Chemnitz,5084,1292|Flensburg,5479,943|Konstanz,4768,914|Rosenheim,4786,1212|Landshut,4854,1215|Bamberg,4989,1089|Bayreuth,4995,1158|Passau,4857,1345|Fulda,5055,968|Hildesheim,5215,996|Celle,5262,1009|Lüneburg,5323,1041|Stralsund,5433,1306|Greifswald,5409,1339|Neubrandenburg,5355,1326|Emden,5337,720|Wilhelmshaven,5352,811|Bremerhaven,5357,857|Cuxhaven,5386,871|Paderborn,5171,876|Gütersloh,5190,838|Hamm,5167,784|Soest,5158,811|Marburg,5080,876|Gießen,5058,867|Darmstadt,4987,865|Mainz,5000,827|Worms,4963,836|Kaiserslautern,4945,775|Pforzheim,4889,870|Reutlingen,4851,920|Tübingen,4852,902|Offenburg,4848,794|Ravensburg,4778,962|Kempten,4772,1031|Memmingen,4798,1019|Aalen,4884,1009|Schweinfurt,5005,1023|Coburg,5026,1096|Hof,5032,1192|Weimar,5098,1133|Eisenach,5097,1032|Dessau,5182,1226|Görlitz,5115,1498|Bautzen,5118,1443|Plauen,5049,1214|Suhl,5061,1070|Nordhausen,5150,1080|Stendal,5261,1186|Husum,5447,905|Meppen,5269,729|Lingen,5251,731|Cloppenburg,5285,804|Bocholt,5182,661|Olpe,5103,785|Winterberg,5119,853|Straubing,4888,1257|Deggendorf,4884,1296|Amberg,4944,1186|Traunstein,4787,1264|Biberach,4810,979|Villingen-Schwenningen,4807,845|Lörrach,4762,766|Frankfurt,5012,867|Freiburg,4799,785|Halle (Saale),5148,1197|Heidelberg,4941,869|Garmisch-Partenkirchen,4749,1110|Neumünster,5407,998|Lippstadt,5168,834'
+};
+/* ---------- Login-Bildschirm wählen (nur Admin, gilt für alle): Einstellungen → Login-Bildschirm ----------
+   Gespeichert in app_settings.design.login = seide | meldungen | karte, vor dem Anmelden lesbar über site_settings (supabase/startseite.sql).
+   Der Browser merkt sich die letzte Wahl (tt-login) als Ersatz, falls der Server nicht rechtzeitig antwortet. */
+var LGM = {seide:['Seide', 'Stoff im ganzen Fenster'], meldungen:['Meldungen', 'Neue Eingänge auf Seide'], karte:['Deutschlandkarte', 'Eingänge poppen am Ort auf']};
+var LGV = {v:null, p:null};
+function lgOk(v){ return LGM.hasOwnProperty(v) ? v : ''; }
+function lgStore(v){ LGV.v = v; try{ localStorage.setItem('tt-login', v); }catch(e){} }
+function lgMode(){ return lgOk((db && db.design || {}).login) || LGV.v || 'seide'; }
+/* true = Ansicht noch unbekannt, der Login kommt gleich von selbst. Wartet höchstens 0,9 Sekunden, dann die letzte bekannte Ansicht. */
+function lgWait(){
+  if(!REMOTE || LGV.v) return false;
+  if(LGV.p) return true;
+  var old = ''; try{ old = lgOk(localStorage.getItem('tt-login')); }catch(e){}
+  var done = function(v){ if(LGV.v){ if(v) try{ localStorage.setItem('tt-login', v); }catch(e){} return; } lgStore(v || old || 'seide'); if(!S.user) render(); };
+  $('#app').innerHTML = '<div class="login"></div>'; LGV.p = setTimeout(done, 900);
+  sb.rpc('site_settings').then(function(r){ clearTimeout(LGV.p); done(r.error ? '' : lgOk((r.data || {}).login) || 'seide'); }, function(){ done(''); });
+  return true;
+}
+
+/* ---- Beispiel-Meldungen: gemischter Stapel, jede Meldung erst wieder, wenn alle dran waren ---- */
+function lgDeck(where){
+  var mix = function(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.random() * (i + 1) | 0, x = a[i]; a[i] = a[j]; a[j] = x; } return a; }, st = {}, draw = function(k, src){ if(!st[k] || !st[k].length) st[k] = mix(src); return st[k].pop(); };
+  var near = LGN.nah.split('|'), far = LGN.weit.split('|');
+  return function(){
+    var kind = draw('kind', 'aaaaaabbff'.split('')), fem = Math.random() < .5, name = draw(fem ? 'w' : 'm', LGN[fem ? 'w' : 'm']) + ' ' + 'ABDEFGHKLMNPRSTVWZ'[Math.random() * 18 | 0] + '.', t = draw(kind, LGN[kind]);
+    var o = (where === 'nah' || Math.random() < .3 ? draw('nah', near) : draw('weit', far)).split(',');
+    if(kind === 'b') t = 'eine Bewerbung als ' + t.split('/')[fem ? 1 : 0] + ' abgeschickt';
+    return {k:kind, n:name, t:t, o:o[0], la:o[1] / 100, lo:o[2] / 100, s:kind === 'f' ? (Math.random() < .72 ? 5 : 4) : 0};
+  };
+}
+var LG_KIND = {a:'msg', b:'user', f:'star'};
+function lgCard(m, ago){
+  var d = document.createElement('div'); d.className = 'sdl-m k-' + m.k;
+  d.innerHTML = '<span class="sdl-av">' + esc(m.n[0] + m.n.slice(-2, -1)) + '<i>' + I(LG_KIND[m.k]) + '</i></span><span class="sdl-tx"><b>' + esc(m.n) + '</b><span>hat ' + esc(m.t) + '</span>'
+    + (m.s ? '<span class="sdl-st">' + [1, 2, 3, 4, 5].map(function(i){ return '<svg viewBox="0 0 24 24" class="' + (i <= m.s ? 'on' : '') + '"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36 6.3 20.36l1.09-6.35-4.62-4.5 6.38-.93z"/></svg>'; }).join('') + '</span>' : '')
+    + '<small>' + I('pin') + esc(m.o) + '<em>' + ago + '</em></small></span>';
+  return d;
+}
+/* Takt: läuft nur, solange der Login zu sehen ist */
+function lgTick(el, ms, fn){ setTimeout(function(){ if(!el.isConnected) return; if(!document.hidden) fn(); lgTick(el, ms, fn); }, ms); }
+function lgNote(p, more){ var n = document.createElement('p'); n.className = 'sdl-n'; n.innerHTML = 'Beispiele für das, was über TapTell reinkommt' + (more || ''); p.appendChild(n); }
+
+/* ---- Ansicht „Meldungen“: Karten schieben sich von oben in den Stapel, alle 5 Sekunden eine neue ---- */
+function lgNews(p){
+  var next = lgDeck('nah'), box = document.createElement('div'), L = [], ago = ['gerade eben', 'vor 4 Minuten', 'vor 11 Minuten', 'vor 38 Minuten', 'vor 1 Stunde', 'vor 2 Stunden', 'vor 3 Stunden']; box.className = 'sdl-l'; p.appendChild(box); lgNote(p);
+  var place = function(){
+    var H = box.clientHeight, y = 10, gap = 12, vis = 0;
+    L.forEach(function(x, i){ var h = x.offsetHeight, fit = y < H - 40; x.style.transform = 'translate3d(0,' + y + 'px,0) scale(' + (fit ? 1 : .96) + ')'; x.style.opacity = fit ? 1 : 0; x.querySelector('em').textContent = ago[Math.min(i, ago.length - 1)]; if(fit) vis = i + 1; y += h + gap; });
+    while(L.length > vis + 1) (function(x){ x.remove(); })(L.pop());
+  };
+  var add = function(quiet){ var c = lgCard(next(), ago[0]); if(!quiet){ c.style.transform = 'translate3d(0,-36px,0) scale(.94)'; c.style.opacity = 0; } box.insertBefore(c, box.firstChild); L.unshift(c); if(!quiet) void c.offsetWidth; place(); };
+  for(var i = 0; i < 7; i++) add(true);
+  addEventListener('resize', function rs(){ if(!p.isConnected) return removeEventListener('resize', rs); place(); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+  lgTick(p, 5000, add);
+}
+
+/* ---- Ansicht „Karte“: Deutschland aus den Landkreisen (assets/geo), am Ort leuchtet der Kreis auf und die Meldung wächst aus dem Punkt ---- */
+function lgMap(p){
+  var X = function(lo){ return (lo - 5.5) * 63.5; }, Y = function(la){ return (55.2 - la) * 100; }, VW = 635, VH = 810, next = lgDeck('weit'), open = [], K = [];
+  var box = document.createElement('div'); box.className = 'sdl-g'; p.appendChild(box); lgNote(p, '<small>Karte: © GeoBasis-DE / BKG, Orte: GeoNames</small>');
+  geoKreise().then(function(ks){
+    if(!p.isConnected || !ks.length) return; K = ks;
+    var dOf = function(k){ return k.d.map(function(r){ return 'M' + r.pts.map(function(q){ return X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1); }).join('L') + 'Z'; }).join(''); }, all = ks.map(dOf).join('');
+    box.innerHTML = '<svg viewBox="-12 -12 ' + (VW + 24) + ' ' + (VH + 34) + '"><defs><linearGradient id="sdlLand" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f6f4fd"/></linearGradient></defs><g class="lo"><path d="' + all + '" transform="translate(0 11)"/></g><path class="ed" d="' + all + '"/><path class="la" d="' + all + '"/><g class="hi"></g></svg>';
+    var svg = box.firstChild, hi = svg.querySelector('.hi');
+    var inside = function(m){ for(var i = 0; i < K.length; i++) for(var j = 0; j < K[i].d.length; j++){ var r = K[i].d[j], b = r.b, x = m.lo, y = m.la, c = false; if(x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue; for(var a = 0, z = r.pts.length - 1; a < r.pts.length; z = a++){ var q = r.pts[a], w = r.pts[z]; if(q[1] > y !== w[1] > y && x < (w[0] - q[0]) * (y - q[1]) / (w[1] - q[1]) + q[0]) c = !c; } if(c) return K[i]; } return null; };
+    var show = function(){
+      var pr = p.getBoundingClientRect(), sr = svg.getBoundingClientRect(), sc = Math.min(sr.width / (VW + 24), sr.height / (VH + 34)), ox = sr.left - pr.left + (sr.width - sc * (VW + 24)) / 2 + 12 * sc, oy = sr.top - pr.top + (sr.height - sc * (VH + 34)) / 2 + 12 * sc, small = p.clientHeight < 460, W = Math.min(286, p.clientWidth - 24), m, x, y, cx, cy, up, H = 128, tries = 0, hit;
+      /* einen Ort suchen, dessen Karte ins Feld passt und keine offene überdeckt */
+      do{ m = next(); x = ox + X(m.lo) * sc; y = oy + Y(m.la) * sc; up = y - H - 18 > 12; cx = small ? (p.clientWidth - W) / 2 : Math.max(12, Math.min(p.clientWidth - W - 12, x - W * .3)); cy = small ? p.clientHeight - H - 34 : up ? y - H - 16 : y + 18;
+        hit = open.some(function(o){ return cx < o.x + W + 10 && o.x < cx + W + 10 && cy < o.y + H + 10 && o.y < cy + H + 10 || x > o.x - 8 && x < o.x + W + 8 && y > o.y - 8 && y < o.y + H + 8 || o.px > cx - 8 && o.px < cx + W + 8 && o.py > cy - 8 && o.py < cy + H + 8; });
+      }while(!small && hit && ++tries < 30);
+      if(!small && hit) return;
+      var kr = inside(m), dot = document.createElement('i'), c = lgCard(m, tries % 3 ? 'vor ' + (2 + Math.random() * 9 | 0) + ' Minuten' : 'gerade eben'), rec = {x:cx, y:cy, px:x, py:y}, ph;
+      dot.className = 'sdl-d'; dot.style.left = x / p.clientWidth * 100 + '%'; dot.style.top = y / p.clientHeight * 100 + '%'; p.appendChild(dot);
+      if(kr){ ph = document.createElementNS('http://www.w3.org/2000/svg', 'path'); ph.setAttribute('d', dOf(kr)); hi.appendChild(ph); }
+      c.style.cssText = 'left:' + cx + 'px;top:' + cy + 'px;width:' + W + 'px;transform-origin:' + (x - cx) + 'px -18px'; p.appendChild(c); /* echte Höhe: der Punkt bleibt immer frei */
+      if(!small && up){ c.style.top = y - c.offsetHeight - 16 + 'px'; c.style.transformOrigin = (x - cx) + 'px ' + (c.offsetHeight + 16) + 'px'; } if(small){ var low = y > p.clientHeight * .5; /* am Handy: Karte immer auf der anderen Hälfte */ c.style.top = low ? '14px' : p.clientHeight - c.offsetHeight - 44 + 'px'; c.style.transformOrigin = (x - cx) + 'px ' + (low ? '100%' : '0'); } open.push(rec);
+      void c.offsetWidth; dot.classList.add('on'); if(ph) ph.classList.add('on');
+      setTimeout(function(){ if(small) p.querySelectorAll('.sdl-m.on').forEach(function(o){ o.classList.remove('on'); }); c.classList.add('on'); }, 260);
+      setTimeout(function(){ c.classList.remove('on'); dot.classList.add('was'); if(ph) ph.classList.remove('on'); }, small ? 4700 : 7600);
+      setTimeout(function(){ open.splice(open.indexOf(rec), 1); c.remove(); if(ph) ph.remove(); }, small ? 5400 : 8300);
+      setTimeout(function(){ dot.classList.remove('on'); }, 34000); setTimeout(function(){ dot.remove(); }, 35500);
+    };
+    addEventListener('resize', function rs(){ if(!p.isConnected) return removeEventListener('resize', rs); p.querySelectorAll('.sdl-m,.sdl-d').forEach(function(x){ x.remove(); }); });
+    setTimeout(function(){ if(p.isConnected) show(); }, 700); setTimeout(function(){ if(p.isConnected && p.clientHeight >= 460) show(); }, 2300); lgTick(p, 4600, show);
+  });
+}
+
+/* ---- Einstellungen ---- */
+function loginCard(){
+  var on = lgOk(dsCfg().login) || 'seide', f = function(x, y, w, h, c, r){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(r || 2)+'" fill="var(--'+c+')"/>'; };
+  var form = function(x){ return f(x, 24, 22, 5, 'ink') + f(x, 35, 34, 7, 'n150') + f(x, 45, 34, 7, 'n150') + f(x, 56, 34, 7, 'ink'); }, folds = function(x, w){ return '<svg x="'+x+'" width="'+w+'" height="84" viewBox="0 0 100 84" preserveAspectRatio="none"><path d="M-5 0C30 20 20 50 60 90H20C10 60 0 40-5 30zM60 0c0 30 20 50 45 70V30C95 20 90 10 88 0z" fill="var(--brandL)" opacity=".7"/></svg>'; };
+  var note = function(x, y){ return f(x, y, 56, 15, 'card', 4) + f(x + 4, y + 4, 7, 7, 'brandP', 4) + f(x + 15, y + 4, 24, 3, 'n400') + f(x + 15, y + 9, 34, 2.5, 'n200'); };
+  var sk = {seide:f(0, 0, 160, 84, 'brandS', 1) + folds(0, 160) + f(54, 12, 52, 62, 'card', 7) + form(63), meldungen:f(0, 0, 160, 84, 'card', 1) + form(14) + f(66, 5, 89, 74, 'brandS', 6) + folds(66, 89) + note(82, 12) + note(82, 32) + note(82, 52),
+    karte:f(0, 0, 160, 84, 'card', 1) + form(14) + f(66, 5, 89, 74, 'n100', 6) + '<path d="M106 11l8 3 9-1 3 8-1 12 4 9-9 4-1 5 8 9-4 9-13 2-9-1-1-10-7-5-1-10 4-6 1-11 6-3z" fill="var(--card)" stroke="var(--brandL)"/><circle cx="103" cy="42" r="2.5" fill="var(--brand)"/>' + f(100, 22, 44, 13, 'card', 4) + f(104, 25.5, 6, 6, 'brandP', 3) + f(114, 25.5, 18, 2.5, 'n400') + f(114, 30, 24, 2, 'n200')};
+  return '<div class="card"><div class="ch">'+I('user')+'<h3>Login-Bildschirm</h3></div><div class="cb"><div class="dsw sdl-lw" role="radiogroup" aria-label="Login-Bildschirm">'
+    + Object.keys(LGM).map(function(k){ return '<button type="button" role="radio" aria-checked="'+(on === k)+'" class="'+(on === k ? 'on' : '')+'" data-lgv="'+k+'"><svg viewBox="0 0 160 84" aria-hidden="true">'+sk[k]+'</svg><span>'+LGM[k][0]+'<small>'+LGM[k][1]+'</small></span></button>'; }).join('')
+    + '</div><p class="hint">Gilt für alle, die sich anmelden, auch für deine Kunden. Die Meldungen sind erfundene Beispiele und auf dem Bildschirm so gekennzeichnet.</p><button type="button" class="btn" data-lgp>'+I('eye')+'Ansehen</button></div></div>';
+}
+function lgPreview(mode){
+  var o = document.createElement('div'), app = $('#app'), back = document.activeElement; o.className = 'sdl-v'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Vorschau Login-Bildschirm'); document.body.appendChild(o);
+  var el = lgShell('Schön, dich zu sehen.', 'Melde dich mit deinem Zugang an.', '<form novalidate autocomplete="off">' + lgField('', 'E-Mail', 'email', 'off') + lgField('', 'Passwort', 'password', 'new-password') + lgGo('Anmelden') + '</form><button type="button" class="sdl-lk">Passwort vergessen?</button>', {host:o, mode:mode});
+  var x = document.createElement('button'), close = function(){ document.removeEventListener('keydown', key, true); app.inert = false; o.classList.add('off'); setTimeout(function(){ o.remove(); }, 220); if(back && back.isConnected) back.focus({preventScroll:true}); }, key = function(e){ if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
+  x.type = 'button'; x.className = 'sdl-x'; x.innerHTML = I('x', 16) + 'Vorschau schließen'; x.onclick = close; o.appendChild(x); app.inert = true; x.focus({preventScroll:true}); document.addEventListener('keydown', key, true);
+  el.querySelector('form').onsubmit = function(e){ e.preventDefault(); close(); };
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-lgv],[data-lgp]'); if(!b || !isAdmin()) return;
+  if(b.hasAttribute('data-lgp')) return lgPreview(lgOk(dsCfg().login) || 'seide');
+  var v = lgOk(b.getAttribute('data-lgv')); if(!v || v === (lgOk(dsCfg().login) || 'seide')) return; lgStore(v); dsSet('login', v); toast('Login-Bildschirm: ' + LGM[v][0]);
+});
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },

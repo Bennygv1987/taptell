@@ -1,5 +1,5 @@
 /* ---------- Design „Klassisch“ und „Neu“ ----------
-   app_settings.design = {me, mini}: me = neues Design für den Admin und alle Kunden (Standard an), mini = schmales Menü, nur beim Admin.
+   app_settings.design = {me, mini, login}: me = neues Design für den Admin und alle Kunden (Standard an), mini = schmales Menü, nur beim Admin.
    „Neu“ ist nur eine Schicht aus src/app-neu.css, eingeschaltet über die Klasse ttn am <html>. Ohne Klasse bleibt alles klassisch.
    Der Browser merkt sich den Stand (tt-neu), damit beim Laden nichts umspringt: '1' Neu, '2' Neu mit schmalem Menü, '0' Klassisch. Der Marktplatz (src/markt/) richtet sich danach. */
 function dsCfg(){ return db.design || {}; }
@@ -7,6 +7,7 @@ function dsOn(){ return dsCfg().me !== false; }
 function dsApply(){
   var on = dsOn(), mini = on && fxSelf() && !!dsCfg().mini, r = document.documentElement;
   r.classList.toggle('ttn', on); r.classList.toggle('ttn-mini', mini);
+  if(lgOk(dsCfg().login)) lgStore(dsCfg().login);
   try{ if(on) localStorage.setItem('tt-neu', mini ? '2' : '1'); else localStorage.setItem('tt-neu', '0'); }catch(e){}
 }
 function dsSet(k, v){ db.design = Object.assign({}, db.design || {}); db.design[k] = v; save(true); render(); }
