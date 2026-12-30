@@ -15,7 +15,7 @@ function bwAll(){ return scopedLeads().filter(isBw); }
 function filteredBw(){
   if(!S.bw) S.bw = bwNew();
   var q = S.bw.q.toLowerCase();
-  return bwAll().filter(function(l){ return (S.bw.funnel === 'all' || l.funnelId === S.bw.funnel) && (S.bw.status === 'all' || l.status === S.bw.status) && (!q || [l.name, l.email, l.phone, l.funnelName, leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return bwAll().filter(function(l){ return (S.bw.funnel === 'all' || l.funnelId === S.bw.funnel) && (S.bw.status === 'all' || l.status === S.bw.status) && (!q || [l.name, l.email, l.phone, l.funnelName, leadNo(l), leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewBewerber(){
   if(!S.bw) S.bw = bwNew();

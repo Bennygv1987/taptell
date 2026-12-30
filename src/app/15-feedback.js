@@ -55,7 +55,7 @@ function filteredFb(){
   var F0 = S.fb || (S.fb = fbNew()), q = F0.q.trim().toLowerCase();
   return fbBase().filter(function(l){ return (F0.st === 'all' || fbSt(l) === F0.st) && (F0.r === 'all' || (F0.r === 'crit' ? fbCrit(l) : fbStars(l) === +F0.r))
     && (!F0.th || fbThemes(l).some(function(x){ return x.k + ':' + x.t === F0.th; }))
-    && (!q || [l.name, l.email, l.phone, l.funnelName, leadOrigin(l), l.notes].concat((l.fields || []).map(function(x){ return x.value; })).join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+    && (!q || [l.name, l.email, l.phone, l.funnelName, leadOrigin(l), leadNo(l), l.notes].concat((l.fields || []).map(function(x){ return x.value; })).join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 /* Verlauf: bis 90 Tage pro Woche, darüber pro Monat (höchstens 12 Balken) */
 function fbBuckets(ls, t){

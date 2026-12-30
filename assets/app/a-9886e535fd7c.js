@@ -3610,7 +3610,7 @@ function kindLeads(){ var k = S.cf.kind || 'all'; return scopedLeads().filter(fu
 function filteredLeads(){
   var q = S.cf.q.toLowerCase();
   var code = S.cf.code || 'all';
-  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadNo(l),leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewContacts(){
   var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length, now = Date.now();
@@ -3639,7 +3639,7 @@ function viewContacts(){
     + (rates.length ? '<button class="chipb'+(S.cf.low?' on':'')+'" data-a="clow" aria-pressed="'+!!S.cf.low+'">'+I('star', 13)+'Nur Kritik</button>' : '')
     + '<select class="inp" id="cfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(function(f){ return isCtF(f) && (kind === 'all' || fKind(f) === kind); }).map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
     + whoSelect() + originSelect()
-    + '<label class="search">'+I('search')+'<input id="cq" placeholder="Name, E-Mail, Antwort …" value="'+esc(S.cf.q)+'"></label></div>';
+    + '<label class="search">'+I('search')+'<input id="cq" placeholder="Name, Nummer, Antwort …" value="'+esc(S.cf.q)+'"></label></div>';
   if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+ST.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+esc(s[1])+'</button>'; }).join('')+(bulkClient() ? '<button class="btn sm" data-a="bulkwho" aria-haspopup="menu" aria-expanded="false">'+I('user', 13)+'Zuweisen</button>' : '')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
   if(S.cf.status === 'verloren') h += lostSum(ls);
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Anfragen')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
@@ -3716,7 +3716,7 @@ function openLead(id, swap, opt){
   fields.forEach(function(x){ var r = rateOf(x); if(r && !rate){ rate = r; rateF = x; } });
   var dn = 0, D = function(){ return ''; }, G = function(n){ return (dn ? '</div>' : '') + '<div class="ldg ldg'+n+'" style="--d:'+(++dn)+'">'; }; /* drei Gruppen: 1 Stand, 2 Inhalt, 3 Rest. In der Leiste untereinander, groß in zwei Spalten */
   var h = '<div class="ldh"><button class="btn ghost sm ldbk" data-x title="Zurück (Esc)">'+I('left', 14)+ldBackTxt()+'</button><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
-    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<a class="btn ghost sm ic ldbig" data-ldfull href="#eingang/'+esc(id)+'" title="Groß öffnen" aria-label="Groß öffnen">'+I('expand')+'</a><button class="btn ghost sm ic ldsml" data-ldside title="Als Leiste rechts zeigen" aria-label="Als Leiste rechts zeigen">'+I('sideR')+'</button><button class="btn ghost sm ic ldcl" data-x title="Schließen (Esc)" aria-label="Schließen">'+I('x')+'</button></div>';
+    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+repBtn(l)+'<a class="btn ghost sm ic ldbig" data-ldfull href="#eingang/'+esc(id)+'" title="Groß öffnen" aria-label="Groß öffnen">'+I('expand')+'</a><button class="btn ghost sm ic ldsml" data-ldside title="Als Leiste rechts zeigen" aria-label="Als Leiste rechts zeigen">'+I('sideR')+'</button><button class="btn ghost sm ic ldcl" data-x title="Schließen (Esc)" aria-label="Schließen">'+I('x')+'</button></div>';
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
@@ -3731,7 +3731,7 @@ function openLead(id, swap, opt){
   if(fb) h += fbCard(l, rate, D);
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
-  h += G(1) + '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
+  h += G(1) + repHtml(l, D) + '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
   if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-asx>'+asHtml(l)+'</div><div class="ldsec ldstx"'+D()+' data-stx>'+stxHtml(l)+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
@@ -3763,6 +3763,7 @@ function openLead(id, swap, opt){
   var loc = locShow(l); if(loc) det.push([loc.kind === 'est' ? 'Ort (geschätzt)' : 'Standort', loc.text, 'geo']);
   if(l.durationSec) det.push(['Ausfülldauer', l.durationSec < 90 ? l.durationSec + ' Sek.' : Math.round(l.durationSec / 60) + ' Min.']);
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
+  if(leadNo(l)) det.unshift(['Nummer', leadNo(l)]);
   h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo'+(loc.kind === 'est' ? ' est' : '')+'"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span></button>'+(loc.kind === 'est' ? geoInfo() : '')+'</div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
   var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
   if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-hist>'+histHtml(l)+'</div>';
@@ -3784,6 +3785,7 @@ function openLead(id, swap, opt){
   d.querySelector('[data-ldside]').onclick = function(){ ldMode(false); };
   var sc = d.querySelector('.ldsd'); if(sc) sc.ontoggle = function(){ S.ldSc = sc.open; };
   var rs = d.querySelector('[data-ldmail]'); if(rs) rs.onclick = function(){ resendModal(l); };
+  var rp = d.querySelector('[data-ldrep]'); if(rp) rp.onclick = function(){ repModal(l); };
   var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   sexBind(d, l); nameBind(d, l);
@@ -4509,8 +4511,8 @@ function leadsCsv(){
   var ls = S.view === 'feedback' ? filteredFb() : filteredLeads(), keys = [];
   ls.forEach(function(l){ (l.fields||[]).forEach(function(f){ if(f.type !== 'signature' && keys.indexOf(f.label) < 0) keys.push(f.label); }); });
   var q = function(v){ v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
-  var head = ['Eingang','Funnel','Herkunft','Status','Grund','Zuständig','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät'].concat(estOk() ? ['Ort (ungefähr)'] : [], ['Dauer (Sek.)']));
-  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [fmtDT(l.createdAt), l.funnelName, leadOrigin(l), stName(l), l.lostReason || '', (whoOf(l) || {}).n || '', l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l)].concat(estOk() ? [leadPlace(l)] : [], [l.durationSec||''])).map(q).join(';'); });
+  var head = ['Nummer','Eingang','Funnel','Herkunft','Status','Grund','Zuständig','Name','E-Mail','Telefon','Wert'].concat(keys, ['Gerät'].concat(estOk() ? ['Ort (ungefähr)'] : [], ['Dauer (Sek.)']));
+  var rows = ls.map(function(l){ var m = {}; (l.fields||[]).forEach(function(f){ m[f.label] = f.value; }); return [leadNo(l), fmtDT(l.createdAt), l.funnelName, leadOrigin(l), stName(l), l.lostReason || '', (whoOf(l) || {}).n || '', l.name, l.email, l.phone, l.total||''].concat(keys.map(function(k){ return m[k]; }), [leadDev(l)].concat(estOk() ? [leadPlace(l)] : [], [l.durationSec||''])).map(q).join(';'); });
   return [head.map(q).join(';')].concat(rows).join('\n');
 }
 
@@ -4643,7 +4645,7 @@ function bwAll(){ return scopedLeads().filter(isBw); }
 function filteredBw(){
   if(!S.bw) S.bw = bwNew();
   var q = S.bw.q.toLowerCase();
-  return bwAll().filter(function(l){ return (S.bw.funnel === 'all' || l.funnelId === S.bw.funnel) && (S.bw.status === 'all' || l.status === S.bw.status) && (!q || [l.name, l.email, l.phone, l.funnelName, leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return bwAll().filter(function(l){ return (S.bw.funnel === 'all' || l.funnelId === S.bw.funnel) && (S.bw.status === 'all' || l.status === S.bw.status) && (!q || [l.name, l.email, l.phone, l.funnelName, leadNo(l), leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewBewerber(){
   if(!S.bw) S.bw = bwNew();
@@ -4747,7 +4749,7 @@ function filteredFb(){
   var F0 = S.fb || (S.fb = fbNew()), q = F0.q.trim().toLowerCase();
   return fbBase().filter(function(l){ return (F0.st === 'all' || fbSt(l) === F0.st) && (F0.r === 'all' || (F0.r === 'crit' ? fbCrit(l) : fbStars(l) === +F0.r))
     && (!F0.th || fbThemes(l).some(function(x){ return x.k + ':' + x.t === F0.th; }))
-    && (!q || [l.name, l.email, l.phone, l.funnelName, leadOrigin(l), l.notes].concat((l.fields || []).map(function(x){ return x.value; })).join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+    && (!q || [l.name, l.email, l.phone, l.funnelName, leadOrigin(l), leadNo(l), l.notes].concat((l.fields || []).map(function(x){ return x.value; })).join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 /* Verlauf: bis 90 Tage pro Woche, darüber pro Monat (höchstens 12 Balken) */
 function fbBuckets(ls, t){
@@ -9048,6 +9050,7 @@ function clientModal(id, tab){
     } else {
       var d = c.data || {}, fi = function(k, label, ph, type){ return '<div class="fld"><label>'+label+'</label><input class="inp" data-cd="'+k+'" value="'+esc(d[k]||'')+'" placeholder="'+esc(ph||'')+'"'+(type?' type="'+type+'"':'')+'></div>'; };
       t += '<div class="dsec" style="margin-top:0">Firma</div><div class="row2"><div class="fld"><label>Firmenname</label><input class="inp" data-cf="name" value="'+esc(c.name)+'"></div><div class="fld"><label>Branche</label><select class="inp" data-cd="industry"><option value="">Bitte wählen</option>'+INDUSTRIES.map(function(x){ return '<option'+(d.industry===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div></div>'
+        + '<div class="fld"><label for="ccode">Kürzel für Nummern (1 bis 2 Buchstaben)</label><input class="inp" id="ccode" data-cd="code" maxlength="2" autocapitalize="characters" autocomplete="off" value="'+esc(d.code||'')+'" placeholder="'+nrCode({name:c.name})+'"><p class="hint">Neue Eingänge heißen dann zum Beispiel '+nrCode(c)+'1538A. A steht für Anfrage, B für Bewerbung, F für Feedback.</p></div>'
         + '<div class="dsec">Kontakt</div><div class="row2">'+fi('person','Ansprechpartner','Max Mustermann')+'<div class="fld"><label>E-Mail</label><input class="inp" data-cf="contact" type="email" value="'+esc(c.contact||'')+'" placeholder="info@kunde.de"></div></div><div class="row2">'+fi('phone','Telefon','+49 …','tel')+fi('website','Website','https://kunde.de','url')+'</div>'
         + '<div class="dsec">Anschrift</div>'+fi('street','Straße und Hausnummer','Musterstraße 1')+'<div class="row2" style="grid-template-columns:120px minmax(0,1fr)">'+fi('zip','PLZ','12345')+fi('city','Ort','Musterstadt')+'</div>'
         + '<div class="dsec">Vertrag</div><div class="row3"><div class="fld"><label>Paket</label><select class="inp" data-cd="plan"><option value="">–</option>'+PLANS.map(function(x){ return '<option'+(d.plan===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div>'+fi('price','Preis / Monat (€)','0','number')+fi('since','Vertragsbeginn','','date')+'</div>'
@@ -9190,10 +9193,10 @@ function loadScript(src, sri){ return new Promise(function(res, rej){ var s = do
 var SNAP = {funnels:{}, leads:{}, clients:{}, settings:''}, syncing = false, syncAgain = false;
 function funnelToRow(f){ ensureSlug(f); var r = {id:f.id, name:f.name, slug:f.slug, status:f.status, client_id:f.clientId || null, shared:!!f.shared, theme:f.theme, settings:f.settings, pages:f.pages, created_at:new Date(f.createdAt||Date.now()).toISOString(), updated_at:new Date(f.updatedAt||Date.now()).toISOString()}; if(HAS_PUB) r.published = f.published || null; if(HAS_TRASH){ r.deleted_at = f.deletedAt ? new Date(f.deletedAt).toISOString() : null; r.deleted_status = f.deletedStatus || null; } return r; }
 function rowToFunnel(r, st){ return {deletedAt:r.deleted_at ? Date.parse(r.deleted_at) : null, deletedStatus:r.deleted_status || null, id:r.id, name:r.name, slug:r.slug, overviewColor:r.overview_color || '', status:r.status, clientId:r.client_id, shared:r.shared, published:r.published || null, versions:HAS_VT ? [] : (r.versions || []), theme:Object.assign({}, T.THEME_BASE, r.theme||{}), settings:r.settings||{}, pages:r.pages||[], createdAt:Date.parse(r.created_at), updatedAt:Date.parse(r.updated_at), stats:st || {views:0, starts:0, completes:0, pages:{}, daily:{}}}; }
-var LEAD_COLS = ['id','funnelId','funnelName','name','email','phone','total','status','notes','createdAt','confirmedAt','stageAt','followOn','lostReason','history','assignee','offer'];
+var LEAD_COLS = ['id','funnelId','funnelName','name','email','phone','total','status','notes','createdAt','confirmedAt','stageAt','followOn','lostReason','history','assignee','offer','nr'];
 var HAS_STAGE = false; /* Spalten aus supabase/nachfassen.sql vorhanden? Erst dann mitspeichern */
 function leadToRow(l){ var data = {}; Object.keys(l).forEach(function(k){ if(LEAD_COLS.indexOf(k) < 0) data[k] = l[k]; }); var r = {id:l.id, funnel_id:l.funnelId || null, funnel_name:l.funnelName || '', name:l.name || null, email:l.email || null, phone:l.phone || null, total:l.total || 0, status:l.status || 'neu', notes:l.notes || '', data:data, created_at:new Date(l.createdAt||Date.now()).toISOString()}; if(HAS_STAGE){ r.follow_on = l.followOn || null; r.lost_reason = l.lostReason || null; r.assignee = l.assignee || null; } return r; }
-function rowToLead(r){ if(r.follow_on !== undefined) HAS_STAGE = true; return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0, stageAt:r.stage_at ? Date.parse(r.stage_at) : 0, followOn:r.follow_on || '', lostReason:r.lost_reason || '', history:r.history || [], assignee:r.assignee || ''}, r.offer ? {offer:r.offer} : {}); }
+function rowToLead(r){ if(r.follow_on !== undefined) HAS_STAGE = true; return Object.assign({}, r.data || {}, {id:r.id, funnelId:r.funnel_id, funnelName:r.funnel_name, name:r.name, email:r.email, phone:r.phone, total:+r.total || 0, status:r.status, notes:r.notes || '', createdAt:Date.parse(r.created_at), confirmedAt:r.confirmed_at ? Date.parse(r.confirmed_at) : 0, stageAt:r.stage_at ? Date.parse(r.stage_at) : 0, followOn:r.follow_on || '', lostReason:r.lost_reason || '', history:r.history || [], assignee:r.assignee || '', nr:r.nr || ''}, r.offer ? {offer:r.offer} : {}); }
 function clientToRow(c){ return {id:c.id, name:c.name, logo:c.logo || null, contact:c.contact || null, data:c.data || {}, created_at:new Date(c.createdAt||Date.now()).toISOString()}; }
 function rowToClient(r){ return {id:r.id, name:r.name, logo:r.logo || '', contact:r.contact || '', data:r.data || {}, createdAt:Date.parse(r.created_at)}; }
 function settingsPayload(){ var o = {brand:db.brand, defaults:db.defaults, fonts:db.fonts}; if(db.accent) o.accent = db.accent; if(db.landing) o.landing = db.landing; if(db.landingHero) o.landingHero = db.landingHero; if(db.avatar) o.avatar = db.avatar; if(db.avatarAlt) o.avatarAlt = db.avatarAlt; if(db.fx) o.fx = db.fx; if(db.design) o.design = db.design; if(db.funnelOrder) o.funnelOrder = db.funnelOrder.filter(function(id){ return db.funnels.some(function(f){ return f.id === id; }); }); return o; }
@@ -9568,7 +9571,7 @@ function liveMerge(rows, had){
     var l = rowToLead(r), h = JSON.stringify(leadToRow(l)), mine = by[l.id], snap = SNAP.leads[l.id];
     if(had[l.id] !== snap) return;
     if(!mine){ if(snap) return; db.leads.push(l); SNAP.leads[l.id] = h; fresh.push(l); }
-    else if((snap !== h || (mine.confirmedAt || 0) !== (l.confirmedAt || 0)) && JSON.stringify(leadToRow(mine)) === snap){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, l); SNAP.leads[l.id] = h; changed++; }
+    else if((snap !== h || (mine.confirmedAt || 0) !== (l.confirmedAt || 0) || (mine.nr || '') !== (l.nr || '')) && JSON.stringify(leadToRow(mine)) === snap){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, l); SNAP.leads[l.id] = h; changed++; }
   });
   if(fresh.length) db.leads.sort(function(a, b){ return b.createdAt - a.createdAt; });
   return {fresh:fresh, changed:changed};
@@ -10336,7 +10339,8 @@ function alertsHtml(){
     + (BTR.alerts.length > 3 ? '<p class="hint">und '+(BTR.alerts.length - 3)+' weitere</p>' : '') + '</section>';
 }
 async function alertDone(id){
-  var r = await sb.from('admin_alerts').update({resolved_at:new Date().toISOString()}).eq('id', id); if(r.error) return toast('Nicht gespeichert: ' + r.error.message);
+  if(REMOTE){ var r = await sb.from('admin_alerts').update({resolved_at:new Date().toISOString()}).eq('id', id); if(r.error) return toast('Nicht gespeichert: ' + r.error.message); }
+  $$('.ldrp').forEach(function(x){ if(x.dataset.al === String(id)) x.remove(); });
   BTR.alerts = BTR.alerts.filter(function(a){ return String(a.id) !== String(id); }); render();
 }
 function backupBody(){
@@ -11849,6 +11853,53 @@ document.addEventListener('click', function(e){
   if(b.hasAttribute('data-lgp')) return lgPreview(lgOk(dsCfg().login) || 'seide');
   var v = lgOk(b.getAttribute('data-lgv')); if(!v || v === (lgOk(dsCfg().login) || 'seide')) return; lgStore(v); dsSet('login', v); toast('Login-Bildschirm: ' + LGM[v][0]);
 });
+/* ---------- Problem melden (supabase/meldungen.sql) ----------
+   Fragezeichen in der Kopfzeile eines Eingangs, für Kunden (und den Admin in „Portal ansehen“). Der Admin bekommt Mail und Mitteilung,
+   die Meldung steht bei ihm auf der Startseite und im Eingang, bis er sie erledigt. Gespeichert in admin_alerts, key „meldung:…“. */
+/* Kurze Nummer, z. B. G1538A: vergibt die Datenbank beim Eingang (supabase/nummern.sql), sie ändert sich nie. In der Demo wird sie nur gerechnet. */
+function nrCode(c){
+  var k = c && c.data && c.data.code; if(/^[a-z]{1,2}$/i.test(k || '')) return k.toUpperCase();
+  return ((c && c.name || '').replace(/^\s*(holz|elektro|solar|tischlerei|schreinerei|restaurant|hotel|autohaus|praxis|firma|die|der|das)\s+(?=[a-zäöüß])/i, '').toUpperCase().replace(/Ä/g, 'A').replace(/Ö/g, 'O').replace(/Ü/g, 'U').replace(/[^A-Z]/g, '')[0]) || 'T';
+}
+function leadNo(l){
+  if(l.nr || REMOTE) return l.nr || '';
+  var h = 7; String(l.id).split('').forEach(function(x){ h = (h * 31 + x.charCodeAt(0)) % 9000; });
+  return nrCode(leadClient(l)) + (1000 + h) + ({feedback:'F', bewerbung:'B'}[leadKind(l)] || 'A');
+}
+function repWord(l){ return {feedback:'diesem Feedback', bewerbung:'dieser Bewerbung'}[leadKind(l)] || 'dieser Anfrage'; }
+var REP_WHY = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingegangen'];
+function repBtn(l){ return isAdmin() ? '' : '<button class="btn ghost sm ic" data-ldrep title="Problem melden" aria-label="Problem melden">' + I('help') + '</button>'; }
+function repModal(l){
+  var why = '';
+  modal({title:'Problem mit ' + repWord(l) + ' melden', sub:[leadName(l), leadNo(l) && 'Nummer ' + leadNo(l)].filter(Boolean).join(' · '), size:'rpm', body:'<div class="rpw" role="group" aria-label="Was stimmt nicht?">' + REP_WHY.map(function(x){ return '<button type="button" class="chip" aria-pressed="false" data-rpw="' + x + '">' + x + '</button>'; }).join('') + '</div>'
+    + '<div class="fld"><label for="rpt">Was ist das Problem?</label><textarea class="inp" id="rpt" rows="4" maxlength="600" placeholder="Kurz beschreiben"></textarea></div>',
+    foot:'<button class="btn" data-close>Abbrechen</button><span style="flex:1"></span><button class="btn pri" data-rpgo disabled>' + I('send', 14) + 'Melden</button>',
+    onOpen:function(el, close){
+      var t = el.querySelector('#rpt'), go = el.querySelector('[data-rpgo]'), ok = function(){ go.disabled = !(why || t.value.trim()); };
+      t.oninput = ok; if(matchMedia('(pointer:fine)').matches) t.focus();
+      el.addEventListener('click', async function(e){
+        var c = e.target.closest('[data-rpw]');
+        if(c){ why = why === c.dataset.rpw ? '' : c.dataset.rpw; $$('[data-rpw]', el).forEach(function(x){ var on = x.dataset.rpw === why; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); return ok(); }
+        if(!e.target.closest('[data-rpgo]') || go.disabled) return;
+        go.disabled = true;
+        try{ await repSend(l, why, t.value.trim()); close(); toast('Danke, ist gemeldet. Wir schauen uns das an.'); }
+        catch(err){ go.disabled = false; toast(/lead_report|schema cache/i.test(err.message || '') ? 'Datenbank-Update fehlt: supabase/meldungen.sql ausführen.' : 'Nicht gesendet: ' + (err.message || err)); }
+      });
+    }});
+}
+async function repSend(l, why, note){
+  if(REMOTE){ var r = await sb.rpc('lead_report', {p_lead:l.id, p_reason:why, p_note:note}); if(r.error) throw r.error; return; }
+  var c = leadClient(l), at = new Date().toISOString();
+  BTR.alerts.unshift({id:'d' + Date.now(), key:'meldung:' + l.id, title:'Problem mit ' + ({feedback:'einem Feedback', bewerbung:'einer Bewerbung'}[leadKind(l)] || 'einer Anfrage') + ' gemeldet', lead_id:l.id, count:1, last_at:at,
+    body:[c && 'Kunde: ' + c.name, why && 'Grund: ' + why, note && 'Nachricht: ' + note.replace(/\s*\n+\s*/g, ' / '), 'Nummer: ' + leadNo(l)].filter(Boolean).join('\n')});
+}
+/* Offene Meldungen im Eingang, nur für den Admin */
+function repHtml(l, D){
+  if(!isAdmin()) return '';
+  return BTR.alerts.filter(function(a){ return a.lead_id === l.id && /^meldung:/.test(a.key || ''); }).map(function(a){
+    var g = function(k){ var x = String(a.body || '').split('\n').filter(function(y){ return y.indexOf(k + ': ') === 0; })[0]; return x ? x.slice(k.length + 2) : ''; };
+    return '<div class="ldsec ldrp"' + D() + ' data-al="' + esc(a.id) + '"><div>' + I('help', 18) + '<div><b>Problem gemeldet</b><p>' + esc([g('Grund'), g('Nachricht')].filter(Boolean).join(': ')) + '</p><small>' + esc([g('Von'), fmtRel(Date.parse(a.last_at))].filter(Boolean).join(' · ')) + '</small></div><button class="btn sm" data-a="alertDone" data-id="' + esc(a.id) + '">' + I('check', 13) + 'Erledigt</button></div></div>'; }).join('');
+}
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },

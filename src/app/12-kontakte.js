@@ -4,7 +4,7 @@ function kindLeads(){ var k = S.cf.kind || 'all'; return scopedLeads().filter(fu
 function filteredLeads(){
   var q = S.cf.q.toLowerCase();
   var code = S.cf.code || 'all';
-  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return kindLeads().filter(function(l){ var r; return (S.cf.funnel === 'all' || l.funnelId === S.cf.funnel) && (S.cf.status === 'all' || l.status === S.cf.status) && (code === 'all' || leadRef(l) === code) && whoOk(l) && (!S.cf.low || ((r = leadRate(l)) && r.v / r.max <= .6)) && (!q || [l.name,l.email,l.phone,l.funnelName,leadOrigin(l),leadNo(l),leadAll(l)].join(' ').toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
 }
 function viewContacts(){
   var ls = filteredLeads(), nSel = Object.keys(S.csel).filter(function(k){ return S.csel[k]; }).length, now = Date.now();
@@ -33,7 +33,7 @@ function viewContacts(){
     + (rates.length ? '<button class="chipb'+(S.cf.low?' on':'')+'" data-a="clow" aria-pressed="'+!!S.cf.low+'">'+I('star', 13)+'Nur Kritik</button>' : '')
     + '<select class="inp" id="cfun" aria-label="Funnel"><option value="all">Alle Funnels</option>'+scopedFunnels().filter(function(f){ return isCtF(f) && (kind === 'all' || fKind(f) === kind); }).map(function(f){ return '<option value="'+f.id+'"'+(S.cf.funnel===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select>'
     + whoSelect() + originSelect()
-    + '<label class="search">'+I('search')+'<input id="cq" placeholder="Name, E-Mail, Antwort …" value="'+esc(S.cf.q)+'"></label></div>';
+    + '<label class="search">'+I('search')+'<input id="cq" placeholder="Name, Nummer, Antwort …" value="'+esc(S.cf.q)+'"></label></div>';
   if(nSel) h += '<div class="cbulk"><b>'+nSel+' ausgewählt</b><span class="sp"></span><span class="lbl">Status:</span>'+ST.map(function(s){ return '<button class="btn sm" data-a="bulk" data-v="'+s[0]+'">'+esc(s[1])+'</button>'; }).join('')+(bulkClient() ? '<button class="btn sm" data-a="bulkwho" aria-haspopup="menu" aria-expanded="false">'+I('user', 13)+'Zuweisen</button>' : '')+(isAdmin()?'<button class="btn sm danger" data-a="bulkdel">'+I('trash',13)+'Löschen</button>':'')+'</div>';
   if(S.cf.status === 'verloren') h += lostSum(ls);
   if(!ls.length) h += '<div class="hempty">'+I('inbox', 22)+'<b>'+(VL.length ? 'Nichts gefunden' : 'Noch keine Anfragen')+'</b><span>'+(VL.length ? 'Für diese Auswahl gibt es keine Eingänge. Probier einen anderen Filter.' : 'Teste einen Funnel in der Vorschau – die Einträge landen hier.')+'</span></div>';
@@ -110,7 +110,7 @@ function openLead(id, swap, opt){
   fields.forEach(function(x){ var r = rateOf(x); if(r && !rate){ rate = r; rateF = x; } });
   var dn = 0, D = function(){ return ''; }, G = function(n){ return (dn ? '</div>' : '') + '<div class="ldg ldg'+n+'" style="--d:'+(++dn)+'">'; }; /* drei Gruppen: 1 Stand, 2 Inhalt, 3 Rest. In der Leiste untereinander, groß in zwei Spalten */
   var h = '<div class="ldh"><button class="btn ghost sm ldbk" data-x title="Zurück (Esc)">'+I('left', 14)+ldBackTxt()+'</button><button class="btn ghost sm ic" data-nav="-1" title="Vorheriger Eingang (↑)"'+(pos <= 0 ? ' disabled' : '')+'>'+I('chevUp')+'</button><button class="btn ghost sm ic" data-nav="1" title="Nächster Eingang (↓)"'+(pos < 0 || pos >= nav.length - 1 ? ' disabled' : '')+'>'+I('chevDown')+'</button>'
-    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+'<a class="btn ghost sm ic ldbig" data-ldfull href="#eingang/'+esc(id)+'" title="Groß öffnen" aria-label="Groß öffnen">'+I('expand')+'</a><button class="btn ghost sm ic ldsml" data-ldside title="Als Leiste rechts zeigen" aria-label="Als Leiste rechts zeigen">'+I('sideR')+'</button><button class="btn ghost sm ic ldcl" data-x title="Schließen (Esc)" aria-label="Schließen">'+I('x')+'</button></div>';
+    + (pos >= 0 ? '<span class="ldpos">'+(pos + 1)+' von '+nav.length+'</span>' : '')+'<span class="sp"></span>'+(rsCan(l) ? '<button class="btn ghost sm" data-ldmail aria-label="Mail nachsenden" title="Mail an den Betrieb oder an die Person noch einmal schicken, mit Vorschau">'+I('send',14)+'<span>Mail nachsenden</span></button>' : '')+(realAdmin() && !S.as ? '<button class="btn ghost sm" data-ldlink title="Link zu diesem Eingang für den Kunden kopieren, ohne Login">'+I('link',14)+'Kundenlink</button>' : '')+repBtn(l)+'<a class="btn ghost sm ic ldbig" data-ldfull href="#eingang/'+esc(id)+'" title="Groß öffnen" aria-label="Groß öffnen">'+I('expand')+'</a><button class="btn ghost sm ic ldsml" data-ldside title="Als Leiste rechts zeigen" aria-label="Als Leiste rechts zeigen">'+I('sideR')+'</button><button class="btn ghost sm ic ldcl" data-x title="Schließen (Esc)" aria-label="Schließen">'+I('x')+'</button></div>';
   h += '<div class="db"><div class="ldc">';
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
@@ -125,7 +125,7 @@ function openLead(id, swap, opt){
   if(fb) h += fbCard(l, rate, D);
   else if(rate) h += '<div class="ldrate"'+D()+'>'+starsHtml(rate, 'lg pop')+'<div><b>'+String(rate.v).replace('.', ',')+' <small>von '+rate.max+'</small></b><span>'+esc(rate.txt || rateF.label)+'</span></div></div>';
   /* Status */
-  h += G(1) + '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
+  h += G(1) + repHtml(l, D) + '<div class="ldsec"'+D()+'><h3>Status</h3><div class="ldst" role="radiogroup" aria-label="Status">'+stList(l).map(function(s){ return '<button role="radio" aria-checked="'+(stNow === s[0])+'" data-st="'+s[0]+'" class="'+(stNow === s[0] ? 'on' : '')+'">'+stIcon(s[0])+'<span>'+esc(s[1])+'</span></button>'; }).join('')+'</div></div>';
   if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-asx>'+asHtml(l)+'</div><div class="ldsec ldstx"'+D()+' data-stx>'+stxHtml(l)+'</div>';
   /* Antworten */
   if(fb) fields = fields.filter(function(x){ return x !== rateF && !isCmt(x); }); /* stehen schon oben */
@@ -157,6 +157,7 @@ function openLead(id, swap, opt){
   var loc = locShow(l); if(loc) det.push([loc.kind === 'est' ? 'Ort (geschätzt)' : 'Standort', loc.text, 'geo']);
   if(l.durationSec) det.push(['Ausfülldauer', l.durationSec < 90 ? l.durationSec + ' Sek.' : Math.round(l.durationSec / 60) + ' Min.']);
   if(f && isAdmin() && f.clientId && clientById(f.clientId)) det.push(['Kunde', clientById(f.clientId).name]);
+  if(leadNo(l)) det.unshift(['Nummer', leadNo(l)]);
   h += '<div class="ldsec"'+D()+'><h3>Details</h3><div class="lddet">'+det.map(function(x){ return x[2] === 'geo' ? '<div class="ldgeo'+(loc.kind === 'est' ? ' est' : '')+'"><button type="button" class="ldgeob" data-a="geo" data-id="'+l.id+'" aria-label="'+x[0]+': '+esc(x[1])+', auf der Karte zeigen"><span class="gtx"><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+esc(x[1])+'</b></span><span class="gpin">'+I('pin', 13)+'</span></button>'+(loc.kind === 'est' ? geoInfo() : '')+'</div>' : '<div><span>'+x[0]+'</span><b title="'+esc(x[1])+'">'+(x[2] === 'src' ? srcIcon(srcOf(l)) : '')+esc(x[1])+'</b></div>'; }).join('')+'</div></div>';
   var tms = leadTimesHtml(l, f); if(tms) h += '<div class="ldsec"'+D()+'><h3>Zeit pro Seite</h3><div class="ldtm">'+tms+'</div></div>';
   if(!fb) h += '<div class="ldsec ldstx"'+D()+' data-hist>'+histHtml(l)+'</div>';
@@ -178,6 +179,7 @@ function openLead(id, swap, opt){
   d.querySelector('[data-ldside]').onclick = function(){ ldMode(false); };
   var sc = d.querySelector('.ldsd'); if(sc) sc.ontoggle = function(){ S.ldSc = sc.open; };
   var rs = d.querySelector('[data-ldmail]'); if(rs) rs.onclick = function(){ resendModal(l); };
+  var rp = d.querySelector('[data-ldrep]'); if(rp) rp.onclick = function(){ repModal(l); };
   var lk = d.querySelector('[data-ldlink]'); if(lk) lk.onclick = function(){ copyLeadLink(l, lk); };
   $$('[data-nav]', d).forEach(function(b){ b.onclick = function(){ var n = nav[pos + +b.dataset.nav]; if(n) openLead(n, true); }; });
   sexBind(d, l); nameBind(d, l);

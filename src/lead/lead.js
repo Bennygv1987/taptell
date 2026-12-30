@@ -32,6 +32,7 @@ function moreHtml(){
   if(device(d.ua)) det.push(['Gerät', device(d.ua)]);
   if((GEO_EST_ALL || AUTO === 'a') && place(d.geo)) det.push(['Ort (geschätzt)', place(d.geo), 1]);
   if(d.duration) det.push(['Ausfülldauer', d.duration < 90 ? d.duration + ' Sek.' : Math.round(d.duration / 60) + ' Min.']);
+  if(L.no) det.unshift(['Nummer', L.no]);
   var ts = d.times || [], mx = Math.max.apply(null, ts.map(function(x){ return +x.s || 0; }).concat([1]));
   return '<article class="card more in"><section><h2>Details</h2><div class="det">' + det.map(function(x){ return '<div' + (x[2] ? ' class="geo"' : '') + '><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b>' + (x[2] ? '<button type="button" class="tipb" aria-label="Hinweis zum Standort" aria-expanded="false" aria-describedby="gtip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 11.500v4.500M12 8v.010"/></svg></button><em class="tip" id="gtip" role="tooltip">' + esc(GEO_HINT) + '</em>' : '') + '</div>'; }).join('') + '</div></section>'
     + (ts.length ? '<section><h2>Zeit pro Seite</h2><div class="tm">' + ts.map(function(x){ return '<div><span>' + esc(x.n) + '</span><i><b style="width:' + Math.max(3, Math.round(x.s / mx * 100)) + '%"></b></i><em>' + secs(x.s) + '</em></div>'; }).join('') + '</div></section>' : '') + '</article>';
@@ -110,14 +111,14 @@ function view(){
   var bill = (L.items || []).map(function(x){ return '<div><dt>' + esc(x.label) + (x.detail ? '<small>' + esc(x.detail) + '</small>' : '') + '</dt><dd>' + money(x.amount) + '</dd></div>'; }).join('');
   document.title = name + ' · ' + {feedback:'Feedback', bewerbung:'Bewerbung', anfrage:'Anfrage'}[kind()];
   app.innerHTML = (DEMO ? '<div class="test">Testansicht mit Beispieldaten. Hier wird nichts gespeichert.</div>' : '')
-    + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time></div>'
+    + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time>' + (AUTO === 'a' ? '' : '<button type="button" class="rpb" title="Problem melden" aria-label="Problem melden"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3M12 17h.01"/></svg></button>') + '</div>'
     + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + avSvg(L.avatar, L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
     + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
     + '<div class="wo"></div><section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section><div class="fu"></div>'
     + (L.note ? '<section><h2><label for="nt">Notiz</label></h2><form class="nf"><textarea id="nt" rows="2" maxlength="1000" placeholder="z. B. Angebot bis Freitag zugesagt"></textarea><button type="submit">Notiz speichern</button></form><p class="ntx" role="status"></p></section>' : '')
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
     + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>' + moreHtml()
-    + '<p class="foot">Wer diesen Link hat, sieht diesen Eingang. Bitte nur im Team weitergeben.</p>';
+    + '<p class="foot">Wer diesen Link hat, sieht diesen Eingang. Bitte nur im Team weitergeben.</p>' + repHtml();
   paint();
 }
 /* Sofort anzeigen, bei einem Fehler zurück auf den alten Stand */
@@ -151,10 +152,33 @@ function later(d, miss){
 }
 app.addEventListener('submit', function(e){
   e.preventDefault();
+  if(e.target.className === 'rpf') return report(e.target);
   if(e.target.className === 'wf'){ var wi = e.target.querySelector('input'), w = wi.value.trim(); if(!w) return wi.focus(); w = (L.stages.reasons || []).filter(function(r){ return r.toLowerCase() === w.toLowerCase(); })[0] || w; if(w !== L.reason) why(w); else wi.value = ''; return; }
   var t = app.querySelector('#nt'), b = app.querySelector('.nf button'), x = app.querySelector('.ntx'), v = t.value.trim(); if(!v) return t.focus();
   b.disabled = true; x.textContent = '';
   call('lead_link_note', {p_text:v}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); seen(); paint(); t.value = ''; x.textContent = 'Gespeichert. Die Notiz steht jetzt im Dashboard.'; b.disabled = false; }).catch(function(){ x.textContent = 'Nicht gespeichert. Prüfe deine Verbindung und versuch es noch einmal.'; b.disabled = false; });
+});
+/* Problem melden: kleines Fenster, geht als Mail an den Admin (supabase/meldungen.sql). Admin-Links („.a“) haben es nicht. */
+var REP = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingegangen'];
+function repHtml(){
+  if(AUTO === 'a') return '';
+  return '<dialog class="rp" aria-labelledby="rph"><form class="rpf" novalidate><h2 id="rph">Problem mit ' + {feedback:'diesem Feedback', bewerbung:'dieser Bewerbung', anfrage:'dieser Anfrage'}[kind()] + ' melden</h2>' + (L.no ? '<p>Nummer ' + esc(L.no) + '</p>' : '')
+    + '<div class="lt" role="group" aria-label="Was stimmt nicht?">' + REP.map(function(r){ return '<button type="button" aria-pressed="false" data-rep="' + r + '">' + r + '</button>'; }).join('') + '</div><textarea rows="4" maxlength="600" aria-label="Was ist das Problem?" placeholder="Was ist das Problem?"></textarea><p class="rpx" role="alert"></p><div class="rpa"><button type="button" class="rpc">Abbrechen</button><button type="submit" class="go">Melden</button></div></form></dialog>';
+}
+function report(f){
+  var w = f.querySelector('[aria-pressed="true"]'), t = f.querySelector('textarea'), b = f.querySelector('.go'), x = f.querySelector('.rpx'), v = t.value.trim();
+  if(!w && !v){ x.textContent = 'Beschreib kurz, was nicht stimmt.'; return t.focus(); }
+  b.disabled = true; x.textContent = '';
+  call('lead_link_report', {p_reason:w ? w.getAttribute('data-rep') : '', p_note:v}).then(function(r){
+    if(r.gone) return note(GONE[0], GONE[1]);
+    f.innerHTML = '<div class="done" role="status">' + I('ok') + '<div>Danke, ist gemeldet<span>Wir schauen uns das an.</span></div></div><div class="rpa"><button type="button" class="rpc">Schließen</button></div>'; f.querySelector('.rpc').focus();
+  }).catch(function(){ x.textContent = 'Nicht gesendet. Versuch es gleich noch einmal.'; b.disabled = false; });
+}
+app.addEventListener('click', function(e){
+  var d = app.querySelector('.rp'), r = e.target.closest('[data-rep]');
+  if(e.target.closest('.rpb')){ if(!d.querySelector('textarea')) d.outerHTML = repHtml(); app.querySelector('.rp').showModal(); }
+  else if(r){ var on = r.getAttribute('aria-pressed') === 'true'; Array.prototype.forEach.call(d.querySelectorAll('[data-rep]'), function(y){ y.setAttribute('aria-pressed', !on && y === r ? 'true' : 'false'); }); }
+  else if(d && (e.target === d || e.target.closest('.rpc'))) d.close();
 });
 /* Hinweis am i: Tippen öffnet und schließt, ein Tipp daneben oder Escape schließt */
 function tip(on){ var t = app.querySelector('.tipb'); if(t){ t.setAttribute('aria-expanded', on ? 'true' : 'false'); } }
@@ -213,16 +237,17 @@ function load(){
   }).catch(function(){ note('Gerade keine Verbindung', 'Die Daten konnten nicht geladen werden.'); app.querySelector('.card').insertAdjacentHTML('beforeend', '<button class="go" style="margin-top:20px" id="again">Noch einmal versuchen</button>'); document.getElementById('again').onclick = load; });
 }
 function demo(fn, b){
+  if(fn === 'lead_link_report') return {ok:true};
   if(fn === 'lead_link_note' || fn === 'lead_link_reason') return {ok:true};
   if(fn === 'lead_link_assign') return {assignee:b.p_who || null};
   if(fn === 'lead_link_later'){ var dd = new Date(Date.now() + (b.p_days || 3) * 864e5); return {snooze:dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0')}; }
-  if(fn === 'lead_link_get' && KEY === 'demo-b') return {name:'Lena Hoffmann', email:'lena@beispiel.de', phone:'+49 151 2345678', status:'neu', created_at:new Date(Date.now() - 9e5).toISOString(), confirmed_at:null, funnel:'Azubi Tischler', feedback:false, kind:'bewerbung', brand:{name:'Muster GmbH'},
+  if(fn === 'lead_link_get' && KEY === 'demo-b') return {no:'M4821B', name:'Lena Hoffmann', email:'lena@beispiel.de', phone:'+49 151 2345678', status:'neu', created_at:new Date(Date.now() - 9e5).toISOString(), confirmed_at:null, funnel:'Azubi Tischler', feedback:false, kind:'bewerbung', brand:{name:'Muster GmbH'},
     fields:[{label:'Welche Stelle?', value:'Ausbildung Tischler/in'}, {label:'Ab wann?', value:'August 2027'}, {label:'Führerschein', value:'Klasse B'}, {label:'Telefon', value:'+49 151 2345678', inputType:'tel'}, {label:'E-Mail', value:'lena@beispiel.de', inputType:'email'}, {label:'Über dich', value:'Ich baue in meiner Freizeit gern Möbel und habe ein Praktikum in einer Schreinerei gemacht.'}],
     items:[], details:{origin:'Instagram', ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0', geo:{city:'Bonn', region:'Nordrhein-Westfalen', country:'DE'}, duration:96}};
-  if(fn === 'lead_link_get' && KEY === 'demo-f') return {name:'', email:'', phone:'', status:'neu', created_at:new Date(Date.now() - 36e5).toISOString(), confirmed_at:null, funnel:'Wie war dein Besuch?', feedback:true, kind:'feedback', brand:{name:'Restaurant Muster'},
+  if(fn === 'lead_link_get' && KEY === 'demo-f') return {no:'R2093F', name:'', email:'', phone:'', status:'neu', created_at:new Date(Date.now() - 36e5).toISOString(), confirmed_at:null, funnel:'Wie war dein Besuch?', feedback:true, kind:'feedback', brand:{name:'Restaurant Muster'},
     fields:[{label:'Wie zufrieden warst du?', value:'4/5 (Gut)', type:'rating'}, {label:'Was hat dir gefallen?', value:'Essen, Service'}, {label:'Was können wir besser machen?', value:'Etwas längere Wartezeit auf die Getränke.'}],
     items:[], details:{origin:'Direkt', geo:{city:'Köln', region:'Nordrhein-Westfalen', country:'DE'}, duration:41}};
-  if(fn === 'lead_link_get') return {name:'Max Mustermann', email:'max@beispiel.de', phone:'+49 170 1234567', total:12900, status:'neu', created_at:new Date(Date.now() - 6e5).toISOString(), confirmed_at:null, funnel:'Badplaner', feedback:false, currency:'EUR', brand:{name:'Muster GmbH'},
+  if(fn === 'lead_link_get') return {no:'M1538A', name:'Max Mustermann', email:'max@beispiel.de', phone:'+49 170 1234567', total:12900, status:'neu', created_at:new Date(Date.now() - 6e5).toISOString(), confirmed_at:null, funnel:'Badplaner', feedback:false, currency:'EUR', brand:{name:'Muster GmbH'},
     fields:[{label:'Was planst du?', value:'Neues Bad'}, {label:'Wann soll es losgehen?', value:'So bald wie möglich'}, {label:'Telefon', value:'+49 170 1234567', inputType:'tel'}, {label:'E-Mail', value:'max@beispiel.de', inputType:'email'}, {label:'Nachricht', value:'Wir möchten die Wanne durch eine bodengleiche Dusche ersetzen.'}],
     items:[{label:'Komplettbad', detail:'8 m²', amount:11400}, {label:'Bodengleiche Dusche', amount:1500}],
     details:{origin:'Social Media', ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0', geo:{city:'Köln', region:'Nordrhein-Westfalen', country:'DE'}, duration:142,

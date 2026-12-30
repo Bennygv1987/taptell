@@ -102,7 +102,8 @@ function alertsHtml(){
     + (BTR.alerts.length > 3 ? '<p class="hint">und '+(BTR.alerts.length - 3)+' weitere</p>' : '') + '</section>';
 }
 async function alertDone(id){
-  var r = await sb.from('admin_alerts').update({resolved_at:new Date().toISOString()}).eq('id', id); if(r.error) return toast('Nicht gespeichert: ' + r.error.message);
+  if(REMOTE){ var r = await sb.from('admin_alerts').update({resolved_at:new Date().toISOString()}).eq('id', id); if(r.error) return toast('Nicht gespeichert: ' + r.error.message); }
+  $$('.ldrp').forEach(function(x){ if(x.dataset.al === String(id)) x.remove(); });
   BTR.alerts = BTR.alerts.filter(function(a){ return String(a.id) !== String(id); }); render();
 }
 function backupBody(){

@@ -20,7 +20,7 @@ async function sendAlert(admin: any, id: number) {
   let { data: profs, error } = await admin.from('profiles').select('id, email, extra_mails').eq('role', 'admin');
   if (error) throw new Error(error.message);
   const base = (env('APP_URL') || 'https://taptell.de/app').replace(/\/app\/?$/, '').replace(/\/$/, ''), link = `/app#${a.lead_id ? 'lead=' + a.lead_id : 'home'}`;
-  const sent: any = { push: 0, mail: '' };
+  const sent: any = { push: 0, mail: '' }, told = String(a.key).startsWith('meldung:'); // vom Kunden gemeldet (supabase/meldungen.sql), keine Störung
   // Push zuerst: Er funktioniert auch, wenn gerade der Mailversand das Problem ist
   if (env('VAPID_PUBLIC_KEY') && env('VAPID_PRIVATE_KEY')) {
     webpush.setVapidDetails(env('VAPID_SUBJECT') || 'mailto:anfragen@taptell.de', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
@@ -37,9 +37,9 @@ async function sendAlert(admin: any, id: number) {
   else if (to.length) {
     try {
       const lines = String(a.body).split('\n').map((l) => { const i = l.indexOf(': '); return i > 0 && i < 20 ? `<tr><td style="padding:4px 16px 4px 0;color:#71717a;vertical-align:top">${esc(l.slice(0, i))}</td><td style="padding:4px 0">${esc(l.slice(i + 2))}</td></tr>` : `<tr><td colspan="2" style="padding:4px 0">${esc(l)}</td></tr>`; }).join('');
-      const html = `<div style="font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#18181b;max-width:560px;margin:0 auto;padding:24px"><h1 style="font-size:20px;margin:0 0 12px">${esc(a.title)}</h1><table style="border-collapse:collapse;font-size:15px">${lines}</table>${a.count > 1 ? `<p style="color:#71717a;margin:12px 0 0">Schon ${a.count}-mal seit ${esc(new Date(a.first_at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }))} Uhr.</p>` : ''}<p style="margin:20px 0"><a href="${esc(base + link)}" style="background:#18181b;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block">${a.lead_id ? 'Eingang öffnen' : 'Dashboard öffnen'}</a></p><p style="color:#71717a;font-size:13px;margin:0">Dieselbe Störung melden wir höchstens alle 6 Stunden.</p></div>`;
+      const html = `<div style="font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#18181b;max-width:560px;margin:0 auto;padding:24px"><h1 style="font-size:20px;margin:0 0 12px">${esc(a.title)}</h1><table style="border-collapse:collapse;font-size:15px">${lines}</table>${a.count > 1 ? `<p style="color:#71717a;margin:12px 0 0">Schon ${a.count}-mal seit ${esc(new Date(a.first_at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }))} Uhr.</p>` : ''}<p style="margin:20px 0"><a href="${esc(base + link)}" style="background:#18181b;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block">${a.lead_id ? 'Eingang öffnen' : 'Dashboard öffnen'}</a></p><p style="color:#71717a;font-size:13px;margin:0">${told ? (a.reply_to ? 'Antworte einfach auf diese Mail, dann landet deine Antwort direkt beim Kunden.' : 'Gemeldet über den Link ohne Login. Eine Antwort auf diese Mail erreicht den Kunden nicht.') : 'Dieselbe Störung melden wir höchstens alle 6 Stunden.'}</p></div>`;
       const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000),
-        body: JSON.stringify({ from: env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>', to, subject: 'Störung: ' + a.title, html }) });
+        body: JSON.stringify({ from: env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>', to, subject: (told ? '' : 'Störung: ') + a.title, html, ...(a.reply_to ? { reply_to: a.reply_to } : {}) }) });
       sent.mail = r.ok ? 'ok' : (await r.text()).slice(0, 200);
     } catch (e) { sent.mail = String((e as Error)?.message ?? e).slice(0, 200); }
   }
