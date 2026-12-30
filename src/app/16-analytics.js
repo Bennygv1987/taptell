@@ -3,14 +3,15 @@
 /* W: Breite der Zeichenfläche – breitere Karten bekommen eine breitere Fläche, damit das Diagramm nicht übermäßig hoch wird */
 function chart14(days, W0, marks, pick){
   var mx = Math.max.apply(null, days.map(function(d){ return d.v; }).concat([5]));
-  var W = W0 || 640, H = 220, pad = 28, bw = (W - pad) / days.length;
+  /* Am Handy fast in Originalgröße zeichnen, sonst schrumpft die Beschriftung auf 4 px */
+  var sm = innerWidth <= 640, W = sm ? 330 : W0 || 640, H = sm ? 180 : 220, pad = 28, bw = (W - pad) / days.length;
   var svg = '<svg class="chart" viewBox="0 0 '+W+' '+(H+24)+'" style="width:100%;height:auto;display:block">';
   [0,.5,1].forEach(function(g){ var y = 10 + (H-20)*(1-g); svg += '<line x1="'+pad+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" class="cg"/><text class="ctx" x="'+(pad-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="10">'+Math.round(mx*g)+'</text>'; });
   days.forEach(function(d, ix){
     var x = pad + ix*bw + bw*0.24, w = bw*0.52, vh = (H-20) * d.v / mx, lh = (H-20) * d.l / mx;
     svg += '<rect x="'+x+'" y="'+(H-10-vh)+'" width="'+w+'" height="'+Math.max(vh,0)+'" rx="4" class="cv"><title>'+d.k+': '+d.v+' Aufrufe</title></rect>';
     svg += '<rect x="'+(x+w*0.2)+'" y="'+(H-10-lh)+'" width="'+(w*0.6)+'" height="'+Math.max(lh,0)+'" rx="3" class="cl"><title>'+d.k+': '+d.l+' Eingänge</title></rect>';
-    if(ix % Math.max(2, Math.ceil(days.length / 10)) === 0) svg += '<text x="'+(x+w/2)+'" y="'+(H+12)+'" text-anchor="middle" font-size="10" class="ctx">'+d.k.slice(8)+'.'+d.k.slice(5,7)+'.</text>';
+    if(ix % Math.max(sm && days.length < 6 ? 1 : 2, Math.ceil(days.length / (sm ? 6 : 10))) === 0) svg += '<text x="'+(x+w/2)+'" y="'+(H+12)+'" text-anchor="middle" font-size="10" class="ctx">'+d.k.slice(8)+'.'+d.k.slice(5,7)+'.</text>';
     var mk = marks && marks[d.k]; if(mk){ var cx = x + w/2; svg += '<g class="cm noprint"><title>'+esc(mk.join(' · '))+'</title><line x1="'+cx+'" x2="'+cx+'" y1="10" y2="'+(H-10)+'"/><circle cx="'+cx+'" cy="10" r="5"/></g>'; }
     if(pick) svg += '<rect class="cpick" data-a="rgDay" data-v="'+d.k+'" x="'+(pad + ix*bw)+'" y="0" width="'+bw+'" height="'+(H+16)+'"><title>'+chDate(d.k)+': '+d.v+' Besuche, '+d.l+' Eingänge'+(mk ? ' · '+esc(mk.join(' · ')) : '')+'</title></rect>';
   });

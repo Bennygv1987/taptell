@@ -178,7 +178,7 @@
   .ttn .ctab .cst .stb>svg.i{opacity:.5}
   .ttn .ctab.htable tbody tr>td.cval{display:block;grid-column:2;grid-row:3;padding-top:4px}
   .ttn .ctab.htable tbody tr>td.csc{display:block;grid-column:3;grid-row:3;padding-top:4px}
-  .ttn .ctab.htable tbody tr>td.cwho{display:block;grid-column:4;grid-row:3;padding-top:4px}
+  .ttn .ctab.htable tbody tr>td.cwho{display:block;grid-column:4;grid-row:3;padding:4px 3px 2px 0}
   .ttn .ctab.htable .lsc.lsc{width:auto;min-width:46px}
   .ttn .ctab td.cval:has(.dim),.ttn .ctab td.csc:not(:has(.lsc)){visibility:hidden}
 }
@@ -207,6 +207,14 @@
   /* Kennzahlen mit Zusatzzeile: zwei nebeneinander */
   .ttn .fns .hks,.ttn .ana .hks,.ttn .cus .hks,.ttn .portal .hks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
   .ttn .fns .hk,.ttn .ana .hk,.ttn .cus .hk,.ttn .portal .hk{padding:0!important;border:0!important;align-content:start}
+  /* Übersicht: drei nebeneinander, ab vier zwei mal zwei; Zeilen stehen über alle Karten auf einer Höhe */
+  .ttn .home.v3>.hks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 0;overflow:visible}
+  .ttn .home.v3>.hks:has(>.hk:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ttn .v3:not(.cts)>.hks .hk .lb{white-space:normal;align-self:end}
+  .ttn .v3>.hks .hk{grid-row:span 4;grid-template-rows:subgrid;container-type:normal}
+  .ttn .home>.hks .hk .lb{font-size:var(--fs-12)}
+  .ttn .cts>.hks .hk .spk{display:none}
+  .ttn .cts>.hks .hk{flex:1 1 auto;padding:0 6px 0 10px}.ttn .cts>.hks .hk:first-child{padding-left:0}
   .ttn .cts .hk .lb{font-size:var(--fs-12);letter-spacing:-.01em}
   .ttn .v3 .hk:last-child{padding-right:0}
   .ttn .einst .row2:has(.colr){grid-template-columns:minmax(0,1fr)}

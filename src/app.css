@@ -379,7 +379,7 @@ table.t .sub{color:var(--mut);font-size:var(--fs-12)}
 .bars .br .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
 .bars .tr{height:26px;background:var(--n100);border-radius:var(--r-sm);overflow:hidden;position:relative}
 .bars .tr i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:var(--r-sm)}
-.bars .tr span{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:var(--fs-12);font-weight:600;color:var(--pt);mix-blend-mode:normal}
+.bars .tr span{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:var(--fs-12);font-weight:600;color:var(--ink)}
 .bars .vv{text-align:right;color:var(--mut)}
 .bars .vv b{color:var(--ink)}
 .dist{display:grid;gap:8px}
@@ -3090,3 +3090,39 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 @media (max-width:640px){.fot em{display:none}.focr{flex-wrap:wrap}.fogrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fob{gap:8px;padding-left:10px}.fofan{scale:.85;margin-left:-4px}.fotile>.btn{margin-right:2px}}
 @media (pointer:coarse){.fotile>.btn{min-width:44px;min-height:44px}.fopick label{min-height:48px}}
 @media (prefers-reduced-motion:reduce){.fotile.over,.foout.over{scale:1}.fofan i{transition:none}}
+
+/* ===== Finger statt Maus =====
+   Felder mindestens 16 px, sonst zoomt das iPhone beim Antippen in die Seite. Knöpfe mindestens 40 px hoch;
+   was optisch klein bleiben soll, bekommt eine unsichtbar größere Fläche. Gilt für beide Designs. */
+@media (pointer:coarse){
+  :is(.main,.modal,.drw,.dd) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){font-size:var(--fs-16)}
+  :is(.main,.modal,.drw) .btn:not(.ed *){min-height:40px}
+  :is(.main,.modal,.drw) .btn.ic:not(.ed *){min-width:40px}
+  :is(.main,.modal,.drw) :is(.seg,.hseg) button:not(.ed *){min-height:38px}
+  .main .search:not(.ed *){min-height:44px}.main .search input:not(.ed *){align-self:stretch;min-width:0}
+  :is(.main,.modal,.drw) .inp:not(textarea,[type=color],.ed *){min-height:44px}
+  :is(.main,.modal,.drw) .ibtn:not(.ed *){min-width:40px;min-height:40px}
+  :is(.main,.modal,.drw) .stb{min-height:40px}
+  .dd button{min-height:44px}
+  .hnm,.fbk-n,.asb{position:relative}
+  :is(.hnm,.fbk-n,.asb)::after{content:"";position:absolute;inset:-10px -4px}
+  .asb::after{inset:-6px 0 -6px -8px}
+}
+/* Handy: Fenster nutzen die Breite, lange Felder und Namen stehen allein in ihrer Zeile */
+@media (max-width:640px){
+  .mbg{padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+  .modal{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  .modal .row2:not([style*="grid-template-columns"]){grid-template-columns:minmax(0,1fr);gap:0}
+  .cfr{flex-wrap:wrap;gap:6px 12px}
+  .cfr:not(.usr)>div:first-child{flex:1 0 100%!important}
+  .cfr:not(.usr)>.tgl{flex:1;justify-content:flex-start;min-height:40px}
+  .main .card>.ch{flex-wrap:wrap;row-gap:4px}
+  .main .card>.ch>h3{white-space:nowrap}
+  .main .card>.ch:has(.legend)>p{order:3;flex:1 0 100%}
+  .bars .br{grid-template-columns:minmax(0,9fr) minmax(0,10fr) 48px;gap:10px}
+  .cfr.usr>div{flex:1 1 calc(100% - 60px)!important;overflow-wrap:anywhere}
+  .cfr.usr>.btn{flex:1 0 auto}
+  .chip{min-height:36px}
+  .tabbar:has(button:nth-child(7)){gap:0;padding-inline:4px}.tabbar:has(button:nth-child(7)) button{flex:1 1 auto;padding-inline:0}
+  .stn .stn-n{gap:2px}.stn .stn-n button{flex:1 1 auto;justify-content:center;padding-inline:8px}.stn .stn-n button>svg{display:none}
+}

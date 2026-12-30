@@ -52,6 +52,8 @@ function stFx(el, st){
 /* ---------- Werbekosten: Kosten pro Lead (CPL) und pro Bewerbung (CPA) ----------
    Ausgaben trägt der Admin je Kunde und Monat ein (c.data.spend = [{m:'JJJJ-MM', v:Euro, t:'lead'|'job'}]).
    Für einen Zeitraum zählt der Anteil jedes Monats tageweise. Kunden sehen die Karte nur mit c.data.showCost. */
+/* Seit 30.12.2026 überall ausgeblendet (Karte, Schalter, Eingabe), auf Wunsch des Nutzers. Eingetragene Beträge bleiben gespeichert. Wieder an: true */
+var COST_ON = false;
 function spendIn(clients, t, from, to){
   var sum = 0;
   clients.forEach(function(c){ ((c.data || {}).spend || []).forEach(function(x){
@@ -70,6 +72,7 @@ function costClients(){
   return (db.clients || []).filter(function(c){ return ids[c.id]; });
 }
 function costVisible(cs){
+  if(!COST_ON) return false;
   var has = cs.some(function(c){ return ((c.data || {}).spend || []).length; });
   if(!has) return false;
   if(isAdmin() && !S.as) return true;
@@ -84,16 +87,16 @@ function dashTab(c){
   var mNow = new Date().toISOString().slice(0, 7);
   return '<div class="dsec" style="margin-top:0">Anzeige im Dashboard</div>'
     + tg('flame', !d.noFlame, 'Flamme und „NEU“ bei neuen Anfragen', 'Zeigt neue, noch nicht geöffnete Anfragen mit animierter Flamme.')
-    + tg('cost', !!d.showCost, 'Kosten pro Anfrage und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was eine Anfrage oder eine Bewerbung gekostet hat. Du siehst es immer.')
+    + (!COST_ON ? '' : tg('cost', !!d.showCost, 'Kosten pro Anfrage und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was eine Anfrage oder eine Bewerbung gekostet hat. Du siehst es immer.'))
     + '<div class="dsec">Anfragen-Score</div><div class="fld"><label>Einzugsgebiet</label><select class="inp" data-drad>'+[[0, 'Egal, Entfernung zählt nicht'], [15, 'bis 15 km'], [25, 'bis 25 km'], [50, 'bis 50 km'], [100, 'bis 100 km'], [200, 'bis 200 km'], [400, 'bis 400 km']].map(function(o){ return '<option value="'+o[0]+'"'+((+d.radius || 0) === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
     + '<p class="hint" style="margin:-4px 0 8px">Anfragen innerhalb des Gebiets bekommen volle Punkte, weiter entfernte etwas weniger. Gemessen ab der Anschrift des Kunden, '+(GEO_EST_ALL ? 'geschätzte Standorte zählen schwächer.' : 'gezählt wird nur ein angegebener Ort.')+(d.zip || d.city || c.zip || c.city ? '' : ' Dafür braucht der Kunde eine Anschrift mit PLZ oder Ort.')+'</p>'
     + winTab(c)
     + '<div class="dsec">Darstellung</div><p class="hint" style="margin:0 0 10px">So sieht der Kunde sein Dashboard. Er kann es selbst unter „Meine Daten“ ändern.</p>' + fxPanel((c.data || {}).fx || {}, 'data-cfx')
     + '<div class="dsec">Profilbilder</div><p class="hint" style="margin:0 0 10px">So sehen der Kunde und seine Mails die Kontakte. Der Kunde kann es selbst unter „Meine Daten“ ändern.</p>' + avPicker(avStyleOf(c.id))
-    + '<div class="dsec">Werbeausgaben</div>'
+    + (!COST_ON ? '' : '<div class="dsec">Werbeausgaben</div>'
     + '<div class="spl">'+(sp.length ? sp.map(function(x){ var i = (d.spend || []).indexOf(x); return '<div class="spr"><input class="inp" type="month" data-sp="m" data-i="'+i+'" value="'+esc(x.m || '')+'" aria-label="Monat"><div class="spv"><input class="inp" type="number" min="0" step="1" inputmode="decimal" data-sp="v" data-i="'+i+'" value="'+esc(x.v == null ? '' : x.v)+'" aria-label="Betrag in Euro"><span>€</span></div><div class="spd"><span>Stand</span><input class="inp" type="date" data-sp="to" data-i="'+i+'" value="'+esc(x.to || spendTo(x.m))+'" min="'+esc((x.m || '') + '-01')+'" max="'+esc(spendTo(x.m))+'" aria-label="Ausgegeben bis"></div><select class="inp" data-sp="t" data-i="'+i+'" aria-label="Wofür"><option value="lead"'+(x.t !== 'job' ? ' selected' : '')+'>für Anfragen</option><option value="job"'+(x.t === 'job' ? ' selected' : '')+'>für Bewerbungen</option></select><button class="btn ghost sm ic" data-spdel="'+i+'" aria-label="Eintrag löschen">'+I('trash', 14)+'</button></div>'; }).join('') : '<p class="hint" style="margin:0 0 10px">Noch keine Ausgaben eingetragen.</p>')+'</div>'
     + '<button class="btn sm" data-spadd="'+mNow+'">'+I('plus', 13)+'Monat hinzufügen</button>'
-    + '<p class="hint">Eine Zeile pro Monat: Trag ein, was bisher ausgegeben ist, etwa „Diesen Monat“ aus dem Meta-Werbeanzeigenmanager, und überschreib den Betrag, so oft du willst. Der Stand springt dabei auf heute. TapTell verteilt den Betrag gleichmäßig auf die Tage bis zum Stand.</p>';
+    + '<p class="hint">Eine Zeile pro Monat: Trag ein, was bisher ausgegeben ist, etwa „Diesen Monat“ aus dem Meta-Werbeanzeigenmanager, und überschreib den Betrag, so oft du willst. Der Stand springt dabei auf heute. TapTell verteilt den Betrag gleichmäßig auf die Tage bis zum Stand.</p>');
 }
 function spendTo(m){ var t = dayKey(Date.now()); if(!/^\d{4}-\d\d$/.test(m || '')) return t; if(t.slice(0, 7) === m) return t; var d = new Date(+m.slice(0, 4), +m.slice(5), 0); return m + '-' + String(d.getDate()).padStart(2, '0'); }
 function dashSpend(c, x){
