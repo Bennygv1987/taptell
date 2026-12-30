@@ -48,6 +48,7 @@ def page(config_tag):
 <style>
 {r('app.css')}
 {r('app-neu.css')}
+{r('login.css')}
 </style>
 {config_tag}
 </head>

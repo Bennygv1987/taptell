@@ -55,47 +55,11 @@ function fixSlugs(){
   return fixed;
 }
 
-/* ---------- login ---------- */
-function renderLogin(){
-  var demo = !REMOTE;
-  var users = demo ? (db.users||[]) : [];
-  $('#app').innerHTML = '<div class="login"><div class="lcard"><div class="lbrand">'+(ttnOn() ? '<span class="ttk">'+TT_SYM+'</span>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">')+'<span>'+(demo?'Demo-Modus':'Mobile Funnels')+'</span></div>'
-    + '<h2>Willkommen zurück</h2><p class="lsub">Melde dich mit deinem Zugang an.</p>'
-    + '<form id="lform"><div class="fld"><label>E-Mail</label><input class="inp" id="lmail" type="email" autocomplete="username" required></div><div class="fld"><label>Passwort</label><input class="inp" id="lpw" type="password" autocomplete="current-password" required></div>'
-    + '<div id="lerr" class="lerr"></div><button class="btn pri" style="width:100%;justify-content:center;height:40px" type="submit">Anmelden</button></form>'
-    + (demo ? '' : '<button class="btn ghost sm" data-a="forgot" style="margin:12px auto 0;display:flex">Passwort vergessen?</button>')
-    + (demo ? '<div class="ldemo"><div class="flab">Demo-Zugänge (Passwort: demo)</div>' + users.map(function(u){ return '<button class="btn sm" data-a="demoLogin" data-id="'+u.id+'" style="width:100%;justify-content:flex-start;margin-bottom:6px">'+I(u.role==='admin'?'settings':'user',14)+'<span style="flex:1;text-align:left">'+esc(u.email)+'</span><span class="tag'+(u.role==='admin'?' a':'')+'">'+(u.role==='admin'?'Admin':esc((clientById(u.clientId)||{}).name||'Kunde'))+'</span></button>'; }).join('') + '<p class="hint" style="margin-top:8px">Im Demo-Modus liegt alles nur in diesem Browser. Mit Supabase verbunden werden daraus echte Logins.</p></div>' : '')
-    + '</div></div>';
-  setTimeout(function(){ var m = $('#lmail'); if(m) m.focus(); }, 30);
-  $('#lform').onsubmit = function(e){
-    e.preventDefault();
-    var email = $('#lmail').value.trim().toLowerCase(), pw = $('#lpw').value, err = $('#lerr');
-    if(demo){
-      var u = (db.users||[]).filter(function(x){ return x.email.toLowerCase() === email && x.password === pw; })[0];
-      if(!u){ err.textContent = 'E-Mail oder Passwort falsch.'; return; }
-      loginLocal(u);
-    } else {
-      err.textContent = ''; var btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Anmelden …';
-      sb.auth.signInWithPassword({email:email, password:pw}).then(function(r){
-        if(r.error){ err.textContent = r.error.message === 'Invalid login credentials' ? 'E-Mail oder Passwort falsch.' : r.error.message; btn.disabled = false; btn.textContent = 'Anmelden'; return; }
-        afterLogin(r.data.user);
-      });
-    }
-  };
-}
+/* ---------- login: Ansicht in 47-login.js ---------- */
 function loginLocal(u){
   S.user = {id:u.id, email:u.email, name:u.name, role:u.role, clientId:u.clientId || null, avatar:u.avatar || ''}; S.as = null;
   try{ sessionStorage.setItem('fs.session', u.id); }catch(e){}
   S.view = 'home'; render();
-}
-function renderSetPassword(){
-  $('#app').innerHTML = '<div class="login"><div class="lcard"><div class="lbrand">'+(ttnOn() ? '<span class="ttk">'+TT_SYM+'</span>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true"><img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">')+'<span>Zugang einrichten</span></div><h2>Passwort festlegen</h2><p class="lsub">Lege ein Passwort für <b>'+esc(S.user.email)+'</b> fest.</p><form id="pform"><div class="fld"><label>Neues Passwort</label><input class="inp" id="pw1" type="password" minlength="8" autocomplete="new-password" required></div><div class="fld"><label>Wiederholen</label><input class="inp" id="pw2" type="password" minlength="8" autocomplete="new-password" required></div><div id="lerr" class="lerr"></div><button class="btn pri" style="width:100%;justify-content:center;height:40px" type="submit">Speichern & weiter</button></form></div></div>';
-  $('#pform').onsubmit = function(e){
-    e.preventDefault(); var a = $('#pw1').value, b = $('#pw2').value, err = $('#lerr');
-    if(a.length < 8){ err.textContent = 'Mindestens 8 Zeichen.'; return; }
-    if(a !== b){ err.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
-    sb.auth.updateUser({password:a}).then(function(r){ if(r.error){ err.textContent = r.error.message; return; } S.needPw = false; try{ history.replaceState(null,'','#funnels'); }catch(x){} toast('Passwort gespeichert'); render(); });
-  };
 }
 function logout(){
   S.user = null; S.as = null; S.view = 'home'; S.lastSeen = null; S.homeSeen = false;

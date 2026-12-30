@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" as="script" href="/assets/app/a-acca756d12e7.js">
+<link rel="preload" as="script" href="/assets/app/a-882c288a33ac.js">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <meta name="mobile-web-app-capable" content="yes">
@@ -5479,6 +5479,50 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .dsw button.on{border-color:var(--a);box-shadow:0 0 0 1px var(--a)}
 .dsw svg{width:100%;height:auto;display:block;border-radius:var(--r-md)}
 
+/* ===== Anmelden: Karte vor Seide (src/app/47-login.js). Immer hell, in „Neu“ und „Klassisch“ gleich, deshalb eigene Tokens ===== */
+.login:not(:has(.lcard,.sdl-k)){background:var(--bg)}
+.sdl{--sd-i:#16161a;--sd-m:#646771;--sd-f:#f4f4f6;--sd-w:#fff;--sd-e:#b3263f;--sd-o:#5b3df5;color-scheme:light;position:relative;display:block;height:100%;padding:0;overflow:auto;color:var(--sd-i);background:linear-gradient(150deg,#fdfcff,#e6e2f4 45%,#fbf9ff 70%,#e2ddf1)}
+.sdl canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.sdl-c{position:relative;min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px 20px max(24px,env(safe-area-inset-bottom))}
+.sdl-k{width:100%;max-width:412px;padding:36px 32px 18px;border-radius:34px;background:var(--sd-w);box-shadow:0 1px 1px rgba(40,30,90,.05),0 40px 80px -30px rgba(50,40,110,.38);animation:sdlIn .5s var(--ease-out) both}
+@keyframes sdlIn{from{opacity:0;transform:translateY(12px)}}
+.sdl-b{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:650;letter-spacing:-.03em}.sdl-b svg{height:25px;width:auto;flex:none;color:inherit}
+.sdl-k h1{margin:30px 0 0;font-size:36px;font-weight:600;letter-spacing:-.045em;line-height:1.04;text-wrap:balance}
+.sdl-sub{margin:8px 0 26px;font-size:16px;color:var(--sd-m);text-wrap:pretty}.sdl-sub b{color:var(--sd-i);font-weight:550;overflow-wrap:anywhere}
+.sdl-f{position:relative;display:block}.sdl-f+.sdl-f{margin-top:10px}
+.sdl-f input{width:100%;height:60px;border:0;border-radius:18px;background:var(--sd-f);color:var(--sd-i);padding:22px 52px 4px 18px;font-size:16px;font-weight:500;outline:0;appearance:none;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .2s ease,background-color .2s ease}
+.sdl-f input:focus{background:var(--sd-w);box-shadow:inset 0 0 0 1.5px var(--sd-i)}
+.sdl-f span{position:absolute;left:18px;top:19px;font-size:16px;line-height:22px;color:var(--sd-m);pointer-events:none;transform-origin:0 0;transition:transform .2s var(--ease-out)}
+.sdl-f input:focus+span,.sdl-f input:not(:placeholder-shown)+span{transform:translateY(-10px) scale(.75)}
+.sdl-f input:-webkit-autofill+span{transform:translateY(-10px) scale(.75)}
+.sdl-f input:-webkit-autofill{-webkit-text-fill-color:var(--sd-i);box-shadow:inset 0 0 0 60px var(--sd-f)}
+.sdl-k button{font:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.sdl-k button:focus-visible{outline:2px solid var(--sd-o);outline-offset:2px}
+.sdl-k .sdl-eye{position:absolute;right:8px;top:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--sd-m);transition:transform var(--dur-press) var(--ease-out)}
+.sdl-k button svg:not(.i){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sdl-eye .sl{stroke-dasharray:24;stroke-dashoffset:0;transition:stroke-dashoffset .2s var(--ease-out)}.sdl-eye[aria-pressed=true] .sl{stroke-dashoffset:24}
+.sdl-err{min-height:22px;margin:10px 0 6px;font-size:14px;line-height:22px;font-weight:500;color:var(--sd-e)}
+.sdl-k .sdl-go{position:relative;display:block;width:100%;height:58px;border-radius:18px;background:var(--sd-i);color:var(--sd-w);font-size:16px;font-weight:600;overflow:hidden;transition:transform var(--dur-press) var(--ease-out),background-color .2s ease}
+.sdl-go b{display:inline-flex;align-items:center;gap:10px;font-weight:600;transition:opacity .16s ease,transform .2s var(--ease-out)}
+.sdl-k .sdl-go svg{width:18px;height:18px;stroke-width:2;transition:transform .2s var(--ease-out)}
+.sdl-go i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;border:2.2px solid rgba(255,255,255,.28);border-top-color:#fff;opacity:0}
+.busy .sdl-go{pointer-events:none}.busy .sdl-go b{opacity:0;transform:translateY(-8px)}.busy .sdl-go i{opacity:1;animation:sdlSp .6s linear infinite}
+@keyframes sdlSp{to{transform:rotate(1turn)}}
+.sdl-k .sdl-lk{display:block;min-height:44px;margin:6px auto 0;padding:0 12px;font-size:15px;color:var(--sd-m);transition:transform var(--dur-press) var(--ease-out),color .2s ease}
+.sdl-k .sdl-eye:active,.sdl-k .sdl-go:active,.sdl-k .sdl-lk:active,.sdl-demo button:active{transform:scale(.97)}
+.sdl-demo{margin:18px 0 14px;font-size:14px;color:var(--sd-m)}.sdl-demo p{margin:0 0 8px}
+.sdl-k .sdl-demo button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 14px;border-radius:14px;color:var(--sd-i);background:var(--sd-f);transition:transform var(--dur-press) var(--ease-out)}.sdl-demo button+button{margin-top:6px}
+.sdl-demo span{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}.sdl-demo small{color:var(--sd-m);font-size:13px}
+.sdl-k form.nudge{animation:sdlNu .34s var(--ease-out)}
+@keyframes sdlNu{25%{transform:translateX(-7px)}60%{transform:translateX(5px)}}
+.sdl.out{position:fixed;inset:0;z-index:999;pointer-events:none;transition:opacity .42s ease}.sdl.off{opacity:0}
+.out .sdl-k{animation:none;transition:opacity .2s ease,transform .3s var(--ease-out)}.off .sdl-k{opacity:0;transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.sdl-k .sdl-go:hover{background:#303038}.sdl-go:hover svg{transform:translateX(3px)}.sdl-k .sdl-lk:hover{color:var(--sd-i)}}
+@media (max-width:480px){.sdl-k{padding:28px 22px 12px;border-radius:30px}}
+@media (max-height:640px){.sdl-k h1{margin-top:18px}.sdl-sub{margin-bottom:18px}}
+@media (prefers-reduced-motion:reduce){.sdl-k{animation-name:sdlFd}.sdl-k form.nudge{animation:none}.off .sdl-k{transform:none}}
+@keyframes sdlFd{from{opacity:0}}
+
 </style>
 <script src="config.js"></script>
 </head>
@@ -9428,6 +9472,6 @@ window.FP = FP;
 })();
 
 </script>
-<script src="/assets/app/a-acca756d12e7.js"></script>
+<script src="/assets/app/a-882c288a33ac.js"></script>
 </body>
 </html>
