@@ -5032,9 +5032,9 @@ function bwpSync(){
   else if(BWP.m && !BWP.fn) BWP.m.close();
 }
 function bwpCard(c, tg){
-  var on = !!(c.data || {}).bwPrivate;
-  if(!on && !(db.funnels || []).some(function(f){ return f.clientId === c.id && isBwF(f); })) return '';
-  return tg('bwp', on, 'Bewerbungen als vertraulich kennzeichnen', 'Schloss im Menü, ein Satz über den Bewerbungen und einmal pro Gerät ein Hinweis zum Datenschutz. Der Zugriff bleibt für alle mit dem Login gleich.')
+  /* Schalter immer zeigen: Ohne Bewerbungs-Funnel sagt er, warum beim Kunden noch nichts zu sehen ist */
+  var on = !!(c.data || {}).bwPrivate, has = (db.funnels || []).some(function(f){ return f.clientId === c.id && isBwF(f); });
+  return tg('bwp', on, 'Bewerbungen als vertraulich kennzeichnen', 'Schloss im Menü, ein Satz über den Bewerbungen und einmal pro Gerät ein Hinweis zum Datenschutz. Der Zugriff bleibt für alle mit dem Login gleich.' + (has ? '' : ' <b>Dieser Kunde hat gerade keinen Bewerbungs-Funnel, deshalb sieht er davon noch nichts.</b>'))
     + '<button type="button" class="btn sm" data-bwpv style="margin:0 0 8px">' + I('eye', 13) + 'Hinweis ansehen</button>';
 }
 document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('[data-bwpv]')) bwpBox(true); });

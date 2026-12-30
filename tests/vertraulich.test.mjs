@@ -8,7 +8,7 @@ function make(o){
   const env = {S, db:{funnels:[]}, I:() => '', isAdmin:() => S.user.role === 'admin' && !S.as, myClientId:() => S.as || 'k1', clientById:() => c, isBwF:() => true, go:v => calls.go.push(v),
     modal:x => { const m = {ok:{}, close(){ x.onClose(); }}; x.onOpen({classList:{add(){}}, querySelector:() => m.ok}, m.close); calls.modal.push(m); return m; },
     localStorage:{getItem:k => store[k] ?? null, setItem:(k, v) => { store[k] = v; }}, location:{hash:'#bewerber'}, document:{addEventListener(){}}};
-  const api = new Function(...Object.keys(env), src + ';return {bwpOn,bwpNeed,bwpAsk,bwpSync};')(...Object.values(env));
+  const api = new Function(...Object.keys(env), src + ';return {bwpOn,bwpNeed,bwpAsk,bwpSync,bwpCard};')(...Object.values(env));
   return {...api, S, store, calls};
 }
 test('Standard aus, Admin sieht nie einen Hinweis', () => {
@@ -29,4 +29,8 @@ test('Zurück führt zur Übersicht und merkt sich nichts', () => {
 test('Portal ansehen (Admin) speichert nichts im Browser', () => {
   const a = make({on:true, role:'admin', as:'k1'}); assert.equal(a.bwpNeed(), true);
   a.bwpSync(); a.calls.modal[0].ok.onclick(); assert.deepEqual(a.store, {}); assert.equal(a.bwpNeed(), false);
+});
+test('Schalter steht immer im Kundenfenster, ohne Bewerbungs-Funnel mit Erklärung', () => {
+  const h = make({}).bwpCard({id:'k9', data:{}}, (k, on, t, sub) => k + on + sub);
+  assert.match(h, /^bwpfalse/); assert.match(h, /keinen Bewerbungs-Funnel/);
 });
