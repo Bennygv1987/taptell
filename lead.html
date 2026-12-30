@@ -381,7 +381,7 @@ function view(){
     + (L.note ? '<section><h2><label for="nt">Notiz</label></h2><form class="nf"><textarea id="nt" rows="2" maxlength="1000" placeholder="z. B. Angebot bis Freitag zugesagt"></textarea><button type="submit">Notiz speichern</button></form><p class="ntx" role="status"></p></section>' : '')
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
     + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>' + moreHtml()
-    + '<p class="foot">Wer diesen Link hat, sieht diesen Eingang. Bitte nur im Team weitergeben.</p>' + repHtml();
+    + '<p class="foot">' + (L.private ? 'Vertrauliche Bewerbung. Wer diesen Link hat, sieht sie. Bitte nur an Personen weitergeben, die an der Auswahl beteiligt sind.' : 'Wer diesen Link hat, sieht diesen Eingang. Bitte nur im Team weitergeben.') + '</p>' + repHtml();
   paint();
 }
 /* Sofort anzeigen, bei einem Fehler zurück auf den alten Stand */
@@ -504,7 +504,7 @@ function demo(fn, b){
   if(fn === 'lead_link_note' || fn === 'lead_link_reason') return {ok:true};
   if(fn === 'lead_link_assign') return {assignee:b.p_who || null};
   if(fn === 'lead_link_later'){ var dd = new Date(Date.now() + (b.p_days || 3) * 864e5); return {snooze:dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0')}; }
-  if(fn === 'lead_link_get' && KEY === 'demo-b') return {no:'M4821B', name:'Lena Hoffmann', email:'lena@beispiel.de', phone:'+49 151 2345678', status:'neu', created_at:new Date(Date.now() - 9e5).toISOString(), confirmed_at:null, funnel:'Azubi Tischler', feedback:false, kind:'bewerbung', brand:{name:'Muster GmbH'},
+  if(fn === 'lead_link_get' && KEY === 'demo-b') return {private:true, no:'M4821B', name:'Lena Hoffmann', email:'lena@beispiel.de', phone:'+49 151 2345678', status:'neu', created_at:new Date(Date.now() - 9e5).toISOString(), confirmed_at:null, funnel:'Azubi Tischler', feedback:false, kind:'bewerbung', brand:{name:'Muster GmbH'},
     fields:[{label:'Welche Stelle?', value:'Ausbildung Tischler/in'}, {label:'Ab wann?', value:'August 2027'}, {label:'Führerschein', value:'Klasse B'}, {label:'Telefon', value:'+49 151 2345678', inputType:'tel'}, {label:'E-Mail', value:'lena@beispiel.de', inputType:'email'}, {label:'Über dich', value:'Ich baue in meiner Freizeit gern Möbel und habe ein Praktikum in einer Schreinerei gemacht.'}],
     items:[], details:{origin:'Instagram', ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0', geo:{city:'Bonn', region:'Nordrhein-Westfalen', country:'DE'}, duration:96}};
   if(fn === 'lead_link_get' && KEY === 'demo-f') return {no:'R2093F', name:'', email:'', phone:'', status:'neu', created_at:new Date(Date.now() - 36e5).toISOString(), confirmed_at:null, funnel:'Wie war dein Besuch?', feedback:true, kind:'feedback', brand:{name:'Restaurant Muster'},

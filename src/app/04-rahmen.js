@@ -40,7 +40,7 @@ function render(){
   var cl = !isAdmin() ? clientById(myClientId()) : null;
   /* „Eingänge“: alles, was über die Funnels hereinkommt. Kunden sehen nur die Arten, die sie haben */
   var nav = [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['analytics','Analytics','chart'],['§','Eingänge']]
-    .concat(isAdmin() || hasLd || !(hasFb || hasBw) ? [['contacts','Anfragen','users',nLeadsNew]] : [], hasBw ? [['bewerber','Bewerber','userPlus',nBwNew]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
+    .concat(isAdmin() || hasLd || !(hasFb || hasBw) ? [['contacts','Anfragen','users',nLeadsNew]] : [], hasBw ? [['bewerber','Bewerber','userPlus',nBwNew,bwpOn()]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
       mkNav() && !isAdmin() ? [['§','Neue Kunden'],['markt','Marktplatz','zap']] : [],
       isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['media','Mediathek','images'],['social','Social Media','calendar'],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
   /* Handy: höchstens 5 Plätze unten. Passt nicht alles, kommen die übrigen Punkte, Hell/Dunkel und Abmelden unter „Mehr“ */
@@ -52,7 +52,7 @@ function render(){
   var html = '<div class="shell"><aside class="side">' + brand
     + (isAdmin() ? (function(){ var s = scopeId(), c = s && s !== '-' ? clientById(s) : null; return '<button class="scope" data-a="scope" title="Arbeitsbereich wechseln"><span class="sav">'+(c && c.logo ? '<i style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)"></i>' : I(!s?'grid':s==='-'?'layers':'folder',14))+'</span><span class="stx"><small>Arbeitsbereich'+(!s && hiddenCount() ? ' · '+hiddenCount()+' ausgeblendet' : '')+'</small><b>'+esc(scopeLabel())+'</b></span>'+I('chevDown',14)+'</button>'; })() : '')
     /* Suche bewusst ohne Knopf (Wunsch des Betreibers), erreichbar über Cmd/Strg+K */
-    + nav.map(function(n){ if(n[0] === '§') return '<div class="sec">'+n[1]+'</div>'; return '<button class="nav'+(S.view===n[0]?' on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2])+n[1]+(n[3]?'<span class="ct">'+n[3]+'</span>':'')+'</button>'; }).join('')
+    + nav.map(function(n){ if(n[0] === '§') return '<div class="sec">'+n[1]+'</div>'; return '<button class="nav'+(S.view===n[0]?' on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2])+n[1]+(n[4]?'<span class="nlk" title="Vertraulich">'+I('lock',13)+'</span>':'')+(n[3]?'<span class="ct">'+n[3]+'</span>':'')+'</button>'; }).join('')
     + '<div class="foot"><button class="fwho" data-a="profile" title="Meine Daten bearbeiten">'+(S.user.avatar ? '<div class="av pic" style="background-image:url(&quot;'+esc(S.user.avatar)+'&quot;)"></div>' : '<div class="av">'+esc((S.user.name||S.user.email||'?')[0].toUpperCase())+'</div>')+'<div style="flex:1;min-width:0"><div style="color:var(--ink);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(S.user.name||S.user.email)+'</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(S.user.role==='admin'?'Administrator':'Kunde')+'</div></div></button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy">'+I('bell',15)+'</button>'+(isAdmin() ? '' : '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',15)+'</button>')+'<button class="btn ghost sm ic" data-a="logout" title="Abmelden">'+I('ext',15)+'</button></div>'+(cl && dsOn() ? '<div class="bytt">'+TT_SYM+'Läuft mit TapTell</div>' : '')+'</aside>'
     /* Handy: Kopfzeile + Tab-Leiste unten (die Seitenleiste ist dort ausgeblendet) */
     + '<header class="mtop">'+(cl ? dsOn() ? brandNeu(cl) : '<b>'+esc(cl.name)+'</b>' : dsOn() ? '<span class="ttk">'+TT_SYM+'</span>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+(isAdmin() ? '' : '<img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">'))
@@ -60,7 +60,7 @@ function render(){
       + '<button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy" aria-label="Mitteilungen aufs Handy">'+I('bell',16)+'</button><button class="btn ghost sm ic" data-a="profile" title="Meine Daten" aria-label="Meine Daten">'+I('user',16)+'</button>'
       + (mOver ? '' : '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel" aria-label="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',16)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden" aria-label="Abmelden">'+I('ext',16)+'</button>')+'</header>'
     + '<main class="main" id="main"></main>'
-    + '<nav class="tabbar" aria-label="Navigation">' + mTabs.map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+'>'+I(n[2],20)+(mNew(n)?'<em>'+n[3]+'</em>':'')+'<span>'+n[1]+'</span></button>'; }).join('')
+    + '<nav class="tabbar" aria-label="Navigation">' + mTabs.map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+'>'+I(n[2],20)+(mNew(n)?'<em>'+n[3]+'</em>':'')+'<span>'+n[1]+(n[4]?I('lock',10):'')+'</span></button>'; }).join('')
       + (mOver ? '<button class="'+(mRest.some(function(n){ return n[0] === S.view; })?'on':'')+'" data-a="mmore" aria-haspopup="menu">'+I('more',20)+(mRest.some(mNew)?'<em class="dot"></em>':'')+'<span>Mehr</span></button>' : '') + '</nav></div>';
   $('#app').innerHTML = html;
   var m = $('#main');
@@ -75,6 +75,6 @@ function render(){
   else if(S.view === 'media'){ m.innerHTML = viewMedia(); mediaMount(m.querySelector('.mdp')); }
   else if(S.view === 'social'){ m.innerHTML = viewSocial(); pageMount(m.querySelector('.v3'), 'social'); }
   else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
-  rowKeys(m); tabLabels(m);
+  rowKeys(m); tabLabels(m); bwpSync();
 }
 

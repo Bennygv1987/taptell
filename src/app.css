@@ -3126,3 +3126,37 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
   .tabbar:has(button:nth-child(7)){gap:0;padding-inline:4px}.tabbar:has(button:nth-child(7)) button{flex:1 1 auto;padding-inline:0}
   .stn .stn-n{gap:2px}.stn .stn-n button{flex:1 1 auto;justify-content:center;padding-inline:8px}.stn .stn-n button>svg{display:none}
 }
+
+/* ===== Bewerbungen vertraulich (15b-vertraulich.js) ===== */
+.nlk{display:inline-grid;margin-left:-4px}.nav .nlk svg.i{color:var(--mut)}
+.tabbar button span svg.i{display:inline-block;margin-left:2px;vertical-align:-1px}
+.bwpl.bwpl,.cts .ph p.bwpl{display:flex;align-items:flex-start;gap:6px;margin:4px 0 0;color:var(--mut);font-size:var(--fs-13);line-height:1.45}
+.bwpl svg{flex:none;margin-top:3px}
+.mbg.bwpg{backdrop-filter:blur(14px)}
+.modal.bwpm{width:min(440px,100%)}
+.bwpm .mh{display:none}
+.bwpm .mb{padding:0 28px 24px}
+.bwpm h2{margin:20px 0 0;font-size:var(--fs-22);letter-spacing:-.02em;line-height:1.2;text-align:center}
+.bwpm .mb>p{margin:8px 0 0;color:var(--mut);font-size:var(--fs-14);line-height:1.5;text-align:center;text-wrap:balance}
+.bwpm ul{display:grid;gap:12px;margin:20px 0 0;padding:16px 0 0;border-top:1px solid var(--line2);list-style:none}
+.bwpm li{display:flex;gap:12px;color:var(--ink2);font-size:var(--fs-14);line-height:1.45}
+.bwpm li svg{flex:none;margin-top:2px;color:var(--mut)}
+.bwpm .mf{border-top:0;padding:0 28px 28px}
+.bwpm .mf .btn{flex:1;justify-content:center;min-height:44px}
+.bwpa{margin:0 -28px;padding:20px 0 4px;border-radius:var(--r-xl) var(--r-xl) 0 0;background:radial-gradient(56% 54% at 50% 46%,color-mix(in srgb,var(--brandP) 34%,transparent),transparent)}
+.bwpa svg{display:block;width:100%;max-width:360px;margin:0 auto;overflow:visible}
+.bwpa .s rect{fill:var(--card)}
+.bwpa .a{fill:var(--brandS)}.bwpa .p{fill:var(--brandP)}
+.bwpa .l{fill:none;stroke:var(--n150);stroke-width:6;stroke-linecap:round}.bwpa .l.d{stroke:var(--n200)}
+.bwpa .kb{fill:var(--ink)}.bwpa .kk{fill:var(--card)}
+.bwpa .kh{fill:none;stroke:var(--card);stroke-width:3.5;stroke-linecap:round}
+.bwpa g{transform-box:fill-box;transform-origin:50% 100%}
+.bwpa .s{animation:bwpIn 420ms var(--ease-out) both}
+.bwpa .s2{animation-delay:40ms}.bwpa .s3{animation-delay:90ms}
+.bwpa .k{transform-origin:50% 50%;animation:bwpK 360ms var(--ease-out) 220ms both}
+.bwpa .kh{animation:bwpH 260ms var(--ease-out) 520ms both}
+@keyframes bwpIn{from{opacity:0;transform:translateY(14px)}}
+@keyframes bwpK{from{opacity:0;transform:scale(.9)}}
+@keyframes bwpH{from{transform:translateY(-5px)}}
+@keyframes bwpF{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.bwpa .s,.bwpa .k{animation:bwpF var(--dur-pop) ease both}.bwpa .kh{animation:none}}

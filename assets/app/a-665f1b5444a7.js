@@ -2186,6 +2186,7 @@ var IP = {
   receipt:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   tag:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   quote:'<path d="M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6"/>', shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
+  lock:'<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   space:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>', minus:'<path d="M4 12h16"/>', code:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',
   
@@ -2898,7 +2899,7 @@ function render(){
   var cl = !isAdmin() ? clientById(myClientId()) : null;
   /* „Eingänge“: alles, was über die Funnels hereinkommt. Kunden sehen nur die Arten, die sie haben */
   var nav = [['home','Übersicht','grid'],['funnels','Funnels','funnel',vf.length],['analytics','Analytics','chart'],['§','Eingänge']]
-    .concat(isAdmin() || hasLd || !(hasFb || hasBw) ? [['contacts','Anfragen','users',nLeadsNew]] : [], hasBw ? [['bewerber','Bewerber','userPlus',nBwNew]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
+    .concat(isAdmin() || hasLd || !(hasFb || hasBw) ? [['contacts','Anfragen','users',nLeadsNew]] : [], hasBw ? [['bewerber','Bewerber','userPlus',nBwNew,bwpOn()]] : [], isAdmin() || hasFb ? [['feedback','Feedback','msg',nFbNew]] : [],
       mkNav() && !isAdmin() ? [['§','Neue Kunden'],['markt','Marktplatz','zap']] : [],
       isAdmin() ? [['§','Verwaltung'],['customers','Kunden','folder',(db.clients||[]).length],['media','Mediathek','images'],['social','Social Media','calendar'],['settings','Einstellungen','settings',realAdmin() ? errCount() : 0]].concat(mkNav() ? [['markt','Marktplatz','zap']] : []) : []);
   /* Handy: höchstens 5 Plätze unten. Passt nicht alles, kommen die übrigen Punkte, Hell/Dunkel und Abmelden unter „Mehr“ */
@@ -2910,7 +2911,7 @@ function render(){
   var html = '<div class="shell"><aside class="side">' + brand
     + (isAdmin() ? (function(){ var s = scopeId(), c = s && s !== '-' ? clientById(s) : null; return '<button class="scope" data-a="scope" title="Arbeitsbereich wechseln"><span class="sav">'+(c && c.logo ? '<i style="background:#fff center/contain no-repeat url(&quot;'+esc(c.logo)+'&quot;)"></i>' : I(!s?'grid':s==='-'?'layers':'folder',14))+'</span><span class="stx"><small>Arbeitsbereich'+(!s && hiddenCount() ? ' · '+hiddenCount()+' ausgeblendet' : '')+'</small><b>'+esc(scopeLabel())+'</b></span>'+I('chevDown',14)+'</button>'; })() : '')
     /* Suche bewusst ohne Knopf (Wunsch des Betreibers), erreichbar über Cmd/Strg+K */
-    + nav.map(function(n){ if(n[0] === '§') return '<div class="sec">'+n[1]+'</div>'; return '<button class="nav'+(S.view===n[0]?' on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2])+n[1]+(n[3]?'<span class="ct">'+n[3]+'</span>':'')+'</button>'; }).join('')
+    + nav.map(function(n){ if(n[0] === '§') return '<div class="sec">'+n[1]+'</div>'; return '<button class="nav'+(S.view===n[0]?' on':'')+'" data-a="nav" data-v="'+n[0]+'">'+I(n[2])+n[1]+(n[4]?'<span class="nlk" title="Vertraulich">'+I('lock',13)+'</span>':'')+(n[3]?'<span class="ct">'+n[3]+'</span>':'')+'</button>'; }).join('')
     + '<div class="foot"><button class="fwho" data-a="profile" title="Meine Daten bearbeiten">'+(S.user.avatar ? '<div class="av pic" style="background-image:url(&quot;'+esc(S.user.avatar)+'&quot;)"></div>' : '<div class="av">'+esc((S.user.name||S.user.email||'?')[0].toUpperCase())+'</div>')+'<div style="flex:1;min-width:0"><div style="color:var(--ink);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(S.user.name||S.user.email)+'</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(S.user.role==='admin'?'Administrator':'Kunde')+'</div></div></button><button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy">'+I('bell',15)+'</button>'+(isAdmin() ? '' : '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',15)+'</button>')+'<button class="btn ghost sm ic" data-a="logout" title="Abmelden">'+I('ext',15)+'</button></div>'+(cl && dsOn() ? '<div class="bytt">'+TT_SYM+'Läuft mit TapTell</div>' : '')+'</aside>'
     /* Handy: Kopfzeile + Tab-Leiste unten (die Seitenleiste ist dort ausgeblendet) */
     + '<header class="mtop">'+(cl ? dsOn() ? brandNeu(cl) : '<b>'+esc(cl.name)+'</b>' : dsOn() ? '<span class="ttk">'+TT_SYM+'</span>' : '<img class="lg-m" src="'+TT_MARK+'" alt="" aria-hidden="true">'+(isAdmin() ? '' : '<img class="lg-l" src="'+TT_LOGO+'" alt="TapTell"><img class="lg-d" src="'+TT_LOGO_W+'" alt="" aria-hidden="true">'))
@@ -2918,7 +2919,7 @@ function render(){
       + '<button class="btn ghost sm ic" data-a="push" title="Mitteilungen aufs Handy" aria-label="Mitteilungen aufs Handy">'+I('bell',16)+'</button><button class="btn ghost sm ic" data-a="profile" title="Meine Daten" aria-label="Meine Daten">'+I('user',16)+'</button>'
       + (mOver ? '' : '<button class="btn ghost sm ic" data-a="theme" title="Hell oder dunkel" aria-label="Hell oder dunkel">'+I(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon',16)+'</button><button class="btn ghost sm ic" data-a="logout" title="Abmelden" aria-label="Abmelden">'+I('ext',16)+'</button>')+'</header>'
     + '<main class="main" id="main"></main>'
-    + '<nav class="tabbar" aria-label="Navigation">' + mTabs.map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+'>'+I(n[2],20)+(mNew(n)?'<em>'+n[3]+'</em>':'')+'<span>'+n[1]+'</span></button>'; }).join('')
+    + '<nav class="tabbar" aria-label="Navigation">' + mTabs.map(function(n){ return '<button class="'+(S.view===n[0]?'on':'')+'" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+'>'+I(n[2],20)+(mNew(n)?'<em>'+n[3]+'</em>':'')+'<span>'+n[1]+(n[4]?I('lock',10):'')+'</span></button>'; }).join('')
       + (mOver ? '<button class="'+(mRest.some(function(n){ return n[0] === S.view; })?'on':'')+'" data-a="mmore" aria-haspopup="menu">'+I('more',20)+(mRest.some(mNew)?'<em class="dot"></em>':'')+'<span>Mehr</span></button>' : '') + '</nav></div>';
   $('#app').innerHTML = html;
   var m = $('#main');
@@ -2933,7 +2934,7 @@ function render(){
   else if(S.view === 'media'){ m.innerHTML = viewMedia(); mediaMount(m.querySelector('.mdp')); }
   else if(S.view === 'social'){ m.innerHTML = viewSocial(); pageMount(m.querySelector('.v3'), 'social'); }
   else if(S.view === 'settings'){ m.innerHTML = viewSettings(); pageMount(m.querySelector('.v3'), 'settings'); }
-  rowKeys(m); tabLabels(m);
+  rowKeys(m); tabLabels(m); bwpSync();
 }
 
 /* ================= Schnellsuche (⌘K) und Tastaturbedienung =================
@@ -3857,6 +3858,7 @@ function leadNavList(){
 function openLead(id, swap, opt){
   opt = opt || {};
   var l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
+  if(isBw(l) && bwpNeed()) return bwpAsk(function(){ openLead(id, swap, opt); });
   if(isHot(l)){ markSeen(l); $$('tr[data-id="'+id+'"] .hot').forEach(function(x){ x.classList.add('out'); setTimeout(function(){ x.remove(); }, 260); }); }
   openedByClient(l);
   var old = ldNow(); /* schon offen: Inhalt tauschen, auch beim Klick in die Liste daneben */
@@ -3874,7 +3876,7 @@ function openLead(id, swap, opt){
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
   h += '<div class="ldhero"'+D()+'>'+leadAv(l)+''+nameHead(l)+(realAdmin() && !S.as && !fb ? sexPick(l) : '')
-    + '<div class="ldmeta"><span class="ldk t-'+tone+'">'+I(kic, 13)+KL[kind]+'</span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</span>'+(l.total ? '<span class="dot"></span><b>'+FP.money(l.total)+'</b>' : '')+'</div>';
+    + '<div class="ldmeta"><span class="ldk t-'+tone+'">'+I(kic, 13)+KL[kind]+'</span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</span>'+(l.total ? '<span class="dot"></span><b>'+FP.money(l.total)+'</b>' : '')+'</div>'+(kind === 'bewerbung' && bwpOn() ? bwpLine() : '');
   var acts = [];
   if(l.phone) acts.push('<a class="lda pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel')+'Anrufen</a>', '<a class="lda" href="'+esc(waLink(l.phone))+'" target="_blank" rel="noopener">'+I('wa')+'WhatsApp</a>');
   if(l.email) acts.push('<a class="lda'+(l.phone ? '' : ' pri')+'" href="mailto:'+esc(l.email)+'">'+I('mail')+'E-Mail</a>');
@@ -4594,6 +4596,7 @@ function dashTab(c){
   var mNow = new Date().toISOString().slice(0, 7);
   return '<div class="dsec" style="margin-top:0">Anzeige im Dashboard</div>'
     + tg('flame', !d.noFlame, 'Flamme und „NEU“ bei neuen Anfragen', 'Zeigt neue, noch nicht geöffnete Anfragen mit animierter Flamme.')
+    + bwpCard(c, tg)
     + (!COST_ON ? '' : tg('cost', !!d.showCost, 'Kosten pro Anfrage und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was eine Anfrage oder eine Bewerbung gekostet hat. Du siehst es immer.'))
     + '<div class="dsec">Anfragen-Score</div><div class="fld"><label>Einzugsgebiet</label><select class="inp" data-drad>'+[[0, 'Egal, Entfernung zählt nicht'], [15, 'bis 15 km'], [25, 'bis 25 km'], [50, 'bis 50 km'], [100, 'bis 100 km'], [200, 'bis 200 km'], [400, 'bis 400 km']].map(function(o){ return '<option value="'+o[0]+'"'+((+d.radius || 0) === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
     + '<p class="hint" style="margin:-4px 0 8px">Anfragen innerhalb des Gebiets bekommen volle Punkte, weiter entfernte etwas weniger. Gemessen ab der Anschrift des Kunden, '+(GEO_EST_ALL ? 'geschätzte Standorte zählen schwächer.' : 'gezählt wird nur ein angegebener Ort.')+(d.zip || d.city || c.zip || c.city ? '' : ' Dafür braucht der Kunde eine Anschrift mit PLZ oder Ort.')+'</p>'
@@ -4811,7 +4814,7 @@ function viewBewerber(){
   var d7 = AL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = AL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(AL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
   var card = function(cls, tone, ic, lb, val, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" data-to="'+val+'">0</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
-  var h = '<div class="page v3 cts bws"><div class="ph hrv"><div><h1>Bewerber</h1><p>Alle Bewerbungen aus deinen Recruiting-Funnels.</p></div><div class="sp"></div>'+leadTrashBtn()+manBtn('bewerbung')+'</div>';
+  var h = '<div class="page v3 cts bws"><div class="ph hrv"><div><h1>Bewerber</h1>'+(bwpOn() ? bwpLine() : '<p>Alle Bewerbungen aus deinen Recruiting-Funnels.</p>')+'</div><div class="sp"></div>'+leadTrashBtn()+manBtn('bewerbung')+'</div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'userPlus', 'Neu', counts.neu, wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht angerufen</span>')
     + card('', 'sky', 'tel', 'Im Gespräch', counts.kontaktiert + counts.angebot, '<span class="x">Telefonat oder Probearbeit</span>')
@@ -4984,6 +4987,57 @@ function viewFeedback(){
   return h + '</div></section></div>';
 }
 
+/* ---------- Bewerbungen vertraulich ----------
+   Pro Kunde zuschaltbar (c.data.bwPrivate, Kundenfenster → Dashboard, Standard aus). Dann sieht der Kunde ein Schloss im Menü,
+   eine Zeile über den Bewerbern und in jeder Bewerbung und einmal pro Gerät das Hinweisfenster.
+   Das ist ein Hinweis, kein Zugriffsschutz: Alle mit dem Login sehen weiter alles. */
+var BWP = {seen:{}, m:null, fn:null};
+function bwpOn(){ var c = !isAdmin() && clientById(myClientId()); return !!(c && c.data && c.data.bwPrivate); }
+function bwpKey(){ return 'tt-bwp-' + myClientId(); }
+function bwpNeed(){
+  if(!bwpOn() || BWP.seen[bwpKey()]) return false;
+  if(S.as) return true; /* Ansicht des Admins: nichts dauerhaft merken */
+  try{ return localStorage.getItem(bwpKey()) !== '1'; }catch(e){ return true; }
+}
+function bwpDone(){ BWP.seen[bwpKey()] = 1; if(!S.as) try{ localStorage.setItem(bwpKey(), '1'); }catch(e){} }
+function bwpLine(){ return '<p class="bwpl">' + I('lock', 13) + '<span>Vertraulich. Nur für Personen, die an der Auswahl beteiligt sind.</span></p>'; }
+/* Unterlagen mit Schloss: gezeichnet, damit es auf jedem Bildschirm scharf ist */
+function bwpArt(){
+  return '<div class="bwpa" aria-hidden="true"><svg viewBox="0 0 320 168"><defs><filter id="bwpS" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-opacity=".12"/></filter></defs>'
+    + '<g class="s s1"><rect x="92" y="34" width="92" height="118" rx="12" transform="rotate(-9 138 93)" filter="url(#bwpS)"/></g>'
+    + '<g class="s s2"><rect x="136" y="34" width="92" height="118" rx="12" transform="rotate(9 182 93)" filter="url(#bwpS)"/></g>'
+    + '<g class="s s3"><rect x="109" y="22" width="102" height="130" rx="13" filter="url(#bwpS)"/><circle class="a" cx="134" cy="48" r="13"/><circle class="p" cx="134" cy="44.500" r="4.500"/><path class="p" d="M125.500 56.500a8.500 7 0 0117 0a13 13 0 01-17 0z"/>'
+    + '<path class="l d" d="M156 43h38M156 53h24"/><path class="l" d="M124 78h72M124 91h72M124 104h52M124 122h38"/></g>'
+    + '<g class="k"><rect class="kb" x="180" y="96" width="56" height="56" rx="17" filter="url(#bwpS)"/><path class="kh" d="M201 122v-5a7 7 0 0114 0v5"/><rect class="kk" x="197" y="121" width="22" height="16" rx="4.500"/></g></svg></div>';
+}
+function bwpBox(preview){
+  var ok = false;
+  return modal({title:'Vertrauliche Bewerbungen', size:'bwpm', body:bwpArt()
+      + '<h2>Vertrauliche Bewerbungen</h2><p>Bewerbungen enthalten persönliche Daten und unterliegen dem Datenschutz. Bitte geh sorgfältig damit um.</p>'
+      + '<ul><li>' + I('user', 16) + '<span>Öffne sie nur, wenn du an der Auswahl beteiligt bist.</span></li><li>' + I('shield', 16) + '<span>Gib Kontaktdaten und Unterlagen nicht weiter.</span></li><li>' + I('trash', 16) + '<span>Lösche heruntergeladene Dateien, sobald du sie nicht mehr brauchst.</span></li></ul>',
+    foot:'<button class="btn" data-close>' + (preview ? 'Schließen' : 'Zurück') + '</button><button class="btn pri" data-ok>Verstanden</button>',
+    onOpen:function(el, close){ el.classList.add('bwpg'); var b = el.querySelector('[data-ok]'); b.onclick = function(){ ok = true; close(); }; },
+    onClose:function(){
+      if(preview) return;
+      var fn = BWP.fn; BWP.m = BWP.fn = null;
+      if(ok){ bwpDone(); if(fn) fn(); }
+      else if(S.user && (S.view === 'bewerber' || /^#eingang\//.test(location.hash))) go('home');
+    }});
+}
+/* fn: läuft nach „Verstanden“ (Bewerbung öffnen) */
+function bwpAsk(fn){ if(fn) BWP.fn = fn; if(!BWP.m) BWP.m = bwpBox(); }
+/* nach jedem Zeichnen: auf der Seite „Bewerber“ fragen, beim Wegnavigieren das Fenster schließen */
+function bwpSync(){
+  if(S.view === 'bewerber'){ if(bwpNeed()) bwpAsk(); }
+  else if(BWP.m && !BWP.fn) BWP.m.close();
+}
+function bwpCard(c, tg){
+  var on = !!(c.data || {}).bwPrivate;
+  if(!on && !(db.funnels || []).some(function(f){ return f.clientId === c.id && isBwF(f); })) return '';
+  return tg('bwp', on, 'Bewerbungen als vertraulich kennzeichnen', 'Schloss im Menü, ein Satz über den Bewerbungen und einmal pro Gerät ein Hinweis zum Datenschutz. Der Zugriff bleibt für alle mit dem Login gleich.')
+    + '<button type="button" class="btn sm" data-bwpv style="margin:0 0 8px">' + I('eye', 13) + 'Hinweis ansehen</button>';
+}
+document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('[data-bwpv]')) bwpBox(true); });
 /* ---------- views: analytics ---------- */
 /* 14-Tage-Balkendiagramm (Aufrufe hell, Leads kräftig) */
 /* W: Breite der Zeichenfläche – breitere Karten bekommen eine breitere Fläche, damit das Diagramm nicht übermäßig hoch wird */
@@ -9269,7 +9323,7 @@ function clientModal(id, tab){
       el.addEventListener('change', function(e){
         var x = e.target;
         if(x.hasAttribute('data-fouse')){ c.data = c.data || {}; if(x.checked) c.data.followUse = true; else delete c.data.followUse; save(); re(); toast(x.checked ? 'Nachfassen an' : 'Nachfassen aus'); }
-        if(x.hasAttribute('data-dk')){ c.data = c.data || {}; var dk = x.getAttribute('data-dk'); if(dk === 'flame') c.data.noFlame = !x.checked; else c.data.showCost = x.checked; save(); toast(dk === 'flame' ? (x.checked ? 'Flamme an' : 'Flamme aus') : (x.checked ? 'Kunde sieht die Kosten' : 'Kosten nur für dich')); }
+        if(x.hasAttribute('data-dk')){ c.data = c.data || {}; var dk = x.getAttribute('data-dk'); if(dk === 'bwp') c.data.bwPrivate = x.checked; else if(dk === 'flame') c.data.noFlame = !x.checked; else c.data.showCost = x.checked; save(); toast(dk === 'bwp' ? (x.checked ? 'Bewerbungen als vertraulich gekennzeichnet' : 'Kennzeichnung entfernt') : dk === 'flame' ? (x.checked ? 'Flamme an' : 'Flamme aus') : (x.checked ? 'Kunde sieht die Kosten' : 'Kosten nur für dich')); }
         if(x.hasAttribute('data-drad')){ c.data = c.data || {}; var rv = +x.value || 0; if(rv) c.data.radius = rv; else delete c.data.radius; save(); LS_CACHE = {}; toast(rv ? 'Einzugsgebiet: bis ' + rv + ' km' : 'Entfernung zählt nicht'); }
         if(x.hasAttribute('data-sp')) dashSpend(c, x);
         if(x.hasAttribute('data-cfx')){ c.data = c.data || {}; c.data.fx = Object.assign({}, c.data.fx || {}); c.data.fx[x.getAttribute('data-cfx')] = x.checked; save(); }

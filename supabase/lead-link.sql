@@ -133,6 +133,8 @@ begin
     -- Mitarbeiter des Kunden zum Zuweisen (Name und Bild), nie bei Feedback
     'assignee', l.assignee, 'team', case when lead_link_feedback(f) then '[]'::jsonb else lead_link_team(f, l.assignee) end,
     'funnel', coalesce(l.funnel_name, f.name), 'feedback', lead_link_feedback(f), 'kind', lead_link_kind(f),
+    -- Kunde kennzeichnet Bewerbungen als vertraulich (clients.data.bwPrivate): nur ein anderer Satz unten auf der Seite
+    'private', lead_link_kind(f) = 'bewerbung' and coalesce((select c.data->'bwPrivate' = 'true'::jsonb from clients c where c.id = f.client_id), false),
     'avatar', coalesce((select c.data->>'avatar' from clients c where c.id = f.client_id), (select data->>'avatar' from app_settings where id = 1)), 'currency', coalesce(f.settings->>'currency', 'EUR'),
     'brand', jsonb_build_object('name', f.theme->>'logoText', 'logo', f.theme->>'logoImg', 'color', coalesce(nullif(f.settings#>>'{automation,notify,design,color}', ''), f.theme->>'primary'), 'shape', f.settings#>>'{automation,notify,design,shape}', 'custom', nullif(f.settings#>>'{automation,notify,design,color}', '') is not null),
     'fields', coalesce((select jsonb_agg(jsonb_build_object('label', x->'label', 'value', x->'value', 'type', x->'type', 'inputType', x->'inputType', 'image', x->'image') order by n)

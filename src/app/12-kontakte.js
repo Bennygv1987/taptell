@@ -98,6 +98,7 @@ function leadNavList(){
 function openLead(id, swap, opt){
   opt = opt || {};
   var l = db.leads.filter(function(x){ return x.id === id; })[0]; if(!l) return;
+  if(isBw(l) && bwpNeed()) return bwpAsk(function(){ openLead(id, swap, opt); });
   if(isHot(l)){ markSeen(l); $$('tr[data-id="'+id+'"] .hot').forEach(function(x){ x.classList.add('out'); setTimeout(function(){ x.remove(); }, 260); }); }
   openedByClient(l);
   var old = ldNow(); /* schon offen: Inhalt tauschen, auch beim Klick in die Liste daneben */
@@ -115,7 +116,7 @@ function openLead(id, swap, opt){
   var fb = kind === 'feedback', stNow = fb ? fbSt(l) : l.status;
   /* Kopf */
   h += '<div class="ldhero"'+D()+'>'+leadAv(l)+''+nameHead(l)+(realAdmin() && !S.as && !fb ? sexPick(l) : '')
-    + '<div class="ldmeta"><span class="ldk t-'+tone+'">'+I(kic, 13)+KL[kind]+'</span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</span>'+(l.total ? '<span class="dot"></span><b>'+FP.money(l.total)+'</b>' : '')+'</div>';
+    + '<div class="ldmeta"><span class="ldk t-'+tone+'">'+I(kic, 13)+KL[kind]+'</span><span>'+esc(l.funnelName || '')+'</span><span class="dot"></span><span title="'+fmtDT(l.createdAt)+'">'+fmtRel(l.createdAt)+'</span>'+(l.total ? '<span class="dot"></span><b>'+FP.money(l.total)+'</b>' : '')+'</div>'+(kind === 'bewerbung' && bwpOn() ? bwpLine() : '');
   var acts = [];
   if(l.phone) acts.push('<a class="lda pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel')+'Anrufen</a>', '<a class="lda" href="'+esc(waLink(l.phone))+'" target="_blank" rel="noopener">'+I('wa')+'WhatsApp</a>');
   if(l.email) acts.push('<a class="lda'+(l.phone ? '' : ' pri')+'" href="mailto:'+esc(l.email)+'">'+I('mail')+'E-Mail</a>');
