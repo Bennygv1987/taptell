@@ -5010,11 +5010,18 @@ function bwpArt(){
     + '<path class="l d" d="M156 43h38M156 53h24"/><path class="l" d="M124 78h72M124 91h72M124 104h52M124 122h38"/></g>'
     + '<g class="k"><rect class="kb" x="180" y="96" width="56" height="56" rx="17" filter="url(#bwpS)"/><path class="kh" d="M201 122v-5a7 7 0 0114 0v5"/><rect class="kk" x="197" y="121" width="22" height="16" rx="4.500"/></g></svg></div>';
 }
+/* Gesetz dahinter, sinngemäß und mit Link zum Wortlaut (geprüft am 30.12.2026). Ändert sich etwas, hier nachziehen */
+function bwpLaw(){
+  var row = function(url, name, txt){ return '<a href="' + url + '" target="_blank" rel="noopener noreferrer"><b>' + name + '</b><span>' + txt + '</span>' + I('ext', 13) + '</a>'; };
+  return '<div class="bwpw"><small>Gesetzlich geregelt</small>'
+    + row('https://www.gesetze-im-internet.de/bdsg_2018/__26.html', '§ 26 BDSG', 'Bewerberdaten nur nutzen, soweit es für die Einstellung nötig ist.')
+    + row('https://eur-lex.europa.eu/eli/reg/2016/679/oj/deu', 'Art. 5 DSGVO', 'Persönliche Daten vor unbefugtem Zugriff schützen.') + '</div>';
+}
 function bwpBox(preview){
   var ok = false;
   return modal({title:'Vertrauliche Bewerbungen', size:'bwpm', body:bwpArt()
       + '<h2>Vertrauliche Bewerbungen</h2><p>Bewerbungen enthalten persönliche Daten und unterliegen dem Datenschutz. Bitte geh sorgfältig damit um.</p>'
-      + '<ul><li>' + I('user', 16) + '<span>Öffne sie nur, wenn du an der Auswahl beteiligt bist.</span></li><li>' + I('shield', 16) + '<span>Gib Kontaktdaten und Unterlagen nicht weiter.</span></li><li>' + I('trash', 16) + '<span>Lösche heruntergeladene Dateien, sobald du sie nicht mehr brauchst.</span></li></ul>',
+      + '<ul><li>' + I('user', 16) + '<span>Öffne sie nur, wenn du an der Auswahl beteiligt bist.</span></li><li>' + I('shield', 16) + '<span>Gib Kontaktdaten und Unterlagen nicht weiter.</span></li><li>' + I('trash', 16) + '<span>Lösche heruntergeladene Dateien, sobald du sie nicht mehr brauchst.</span></li></ul>' + bwpLaw(),
     foot:'<button class="btn" data-close>' + (preview ? 'Schließen' : 'Zurück') + '</button><button class="btn pri" data-ok>Verstanden</button>',
     onOpen:function(el, close){ el.classList.add('bwpg'); var b = el.querySelector('[data-ok]'); b.onclick = function(){ ok = true; close(); }; },
     onClose:function(){
