@@ -147,6 +147,7 @@ async function finishFresh(u, C){
 }
 function notesJoin(rows, priv){ var by = {}; priv.forEach(function(p){ by[p.client_id] = p.notes; }); rows.forEach(function(r){ if(by[r.id]) r.data = Object.assign({}, r.data, {notes:by[r.id]}); }); return rows; }
 async function fetchRemote(){
+  if(realAdmin()) priceMark().catch(function(){}); /* ab hier gelten nur spätere Preisänderungen (42d-angebot-preis.js) */
   /* Ohne Live-Stand (published): der ist so groß wie der Entwurf und wird erst nach dem ersten Anzeigen nachgeladen (loadPublished) */
   var q = await Promise.all([sb.from('clients').select('*'), funnelQuery(), sb.from('leads').select('*').order('created_at', {ascending:false}).limit(10000), sb.rpc('funnel_stats'), sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), realAdmin() ? sb.from('profiles').select('*') : Promise.resolve({data:[]}), realAdmin() ? sb.from('recipient_lists').select('*') : Promise.resolve({data:[]}), funnelSource().select('published').limit(0), sb.from('funnel_versions').select('id').limit(0)]);
   if(q[6].error){ console.warn('recipient_lists:', q[6].error.message); q[6] = {data:[]}; } /* Tabelle erst nach automation.sql vorhanden */
@@ -255,6 +256,8 @@ async function syncFunnels(){
   for(var f of db.funnels.concat(db.trash || [])){
     var row = funnelToRow(f), id = row.id, next = JSON.stringify(row);
     if(next === snapshots[id]) continue;
+    /* Hat ein Kunde inzwischen einen Preis übernommen, zuerst nachziehen, sonst käme mit diesem Speichern der alte zurück */
+    if(offerConf(clientById(f.clientId)).on && await priceSync()){ row = funnelToRow(f); next = JSON.stringify(row); if(next === snapshots[id]) continue; }
     if(await liftImages(f)){ row = funnelToRow(f); next = JSON.stringify(row); if(f.id === S.fid && S.view === 'editor') pubUi(); }
     var result;
     if(snapshots[id]){

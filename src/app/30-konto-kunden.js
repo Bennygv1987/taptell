@@ -146,7 +146,7 @@ function clientModal(id, tab){
   modal({title:c.name, sub:'Kunde verwalten', size:'mid', body:'<div id="cmb">'+body()+'</div>', foot:'<button class="btn" data-viewas>'+I('eye',14)+'Portal ansehen</button><span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>',
     onClose:function(){ if(S.view === 'customers') render(); },
     onOpen:function(el, close){
-      var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); if(tab === 'follow') followPaint(el, followClient(c)); tabShow(el); if(tab === 'market') mkTabMount(el, c); };
+      var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); if(tab === 'follow') followPaint(el, followClient(c)); if(tab === 'offer') offerLogPaint(el, c); tabShow(el); if(tab === 'market') mkTabMount(el, c); };
       winWire(el, c);
       offerWire(el, c, function(){ re(); });
       teamWire(el, c, function(){ var tt = el.querySelector('[data-ct="users"]'); if(tt) tt.textContent = 'Team (' + ((db.users || []).filter(function(u){ return u.clientId === c.id; }).length + teamOf(c).length) + ')'; });

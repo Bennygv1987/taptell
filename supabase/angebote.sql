@@ -77,3 +77,71 @@ begin
 end $$;
 revoke all on function public.set_client_offer(text, jsonb) from public, anon;
 grant execute on function public.set_client_offer(text, jsonb) to authenticated;
+
+-- Preis aus einem Angebot auch für neue Anfragen übernehmen: ändert den Preis an der Antwort im Funnel (Live-Stand und Entwurf).
+-- Darf der Admin immer, der Kunde nur mit clients.data.offer.prices (stellt nur der Admin ein). Bestehende Anfragen und Angebote bleiben, wie sie sind.
+-- Jede Änderung steht in price_log; damit gleicht ein offenes Admin-Dashboard seinen Stand ab, bevor es einen Funnel speichert (priceSync).
+create table if not exists public.price_log (
+  id bigint generated always as identity primary key,
+  funnel_id text not null references public.funnels(id) on delete cascade,
+  client_id text, kind text not null, key text not null default '', opt text not null default '', label text not null default '',
+  p_from numeric not null, p_to numeric not null, by_id uuid, by_name text not null default '', at timestamptz not null default now()
+);
+create index if not exists price_log_client on public.price_log (client_id, id desc);
+alter table public.price_log enable row level security;
+revoke all on public.price_log from public, anon, authenticated;
+grant select on public.price_log to authenticated;
+drop policy if exists "admin liest" on public.price_log;
+create policy "admin liest" on public.price_log for select using (public.is_admin());
+
+create or replace function public.price_num(v jsonb) returns numeric language sql immutable set search_path = public as $$
+  select case when v #>> '{}' ~ '^-?\d{1,9}(\.\d{1,12})?$' then (v #>> '{}')::numeric else 0 end;
+$$;
+-- Aktueller Preis in einem Stand {pages, settings}: null = Antwort gibt es nicht (mehr)
+create or replace function public.price_get(st jsonb, p_kind text, p_key text, p_opt text) returns numeric language sql immutable set search_path = public as $$
+  select case when p_kind = 'base' then price_num(st->'settings'->'basePrice') else (
+    select price_num(o->p_kind) from jsonb_array_elements(st->'pages') p, jsonb_array_elements(case when jsonb_typeof(p->'blocks') = 'array' then p->'blocks' else '[]' end) b,
+      jsonb_array_elements(case when jsonb_typeof(b->'props'->'options') = 'array' then b->'props'->'options' else '[]' end) o
+    where b->>'type' = 'choice' and coalesce(nullif(b->'props'->>'key', ''), b->>'id') = p_key and o->>'id' = p_opt limit 1) end;
+$$;
+-- Setzt den Preis überall, wo noch der alte steht
+create or replace function public.price_put(st jsonb, p_kind text, p_key text, p_opt text, p_from numeric, p_to numeric) returns jsonb
+language plpgsql immutable set search_path = public as $$
+declare x text[];
+begin
+  if p_kind = 'base' then return case when price_num(st->'settings'->'basePrice') = p_from then jsonb_set(st, '{settings,basePrice}', to_jsonb(p_to)) else st end; end if;
+  for x in select array['pages', (pn - 1)::text, 'blocks', (bn - 1)::text, 'props', 'options', (n - 1)::text, p_kind]
+    from jsonb_array_elements(st->'pages') with ordinality p(pv, pn), jsonb_array_elements(case when jsonb_typeof(pv->'blocks') = 'array' then pv->'blocks' else '[]' end) with ordinality b(bv, bn),
+      jsonb_array_elements(case when jsonb_typeof(bv->'props'->'options') = 'array' then bv->'props'->'options' else '[]' end) with ordinality o(ov, n)
+    where bv->>'type' = 'choice' and coalesce(nullif(bv->'props'->>'key', ''), bv->>'id') = p_key and ov->>'id' = p_opt and price_num(ov->p_kind) = p_from
+  loop st := jsonb_set(st, x, to_jsonb(p_to)); end loop;
+  return st;
+end $$;
+
+-- p = {kind: price | unitPrice | base, key, opt, from, to, label}. Antwort {ok:true} oder {now: Preis}, wenn im Funnel inzwischen etwas anderes steht.
+create or replace function public.offer_price(p_lead text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare f funnels; v_conf jsonb; k text := p->>'kind'; q text := coalesce(p->>'key', ''); o text := coalesce(p->>'opt', ''); a numeric; b numeric; n numeric; st jsonb;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  select x.* into f from leads l join funnels x on x.id = l.funnel_id
+    where l.id = p_lead and x.deleted_at is null and (is_admin() or (x.shared and x.client_id = my_client())) for update of x;
+  if f.id is null then raise exception 'Anfrage nicht gefunden'; end if;
+  select data->'offer' into v_conf from clients where id = f.client_id;
+  if not coalesce((v_conf->>'on')::boolean, false) then raise exception 'Angebote sind für diesen Kunden nicht aktiv'; end if;
+  if not coalesce(is_admin(), false) and not coalesce((v_conf->>'prices')::boolean, false) then raise exception 'Preise für neue Anfragen ändert hier nur TapTell'; end if;
+  if coalesce(k, '') not in ('price', 'unitPrice', 'base') or length(q) > 200 or length(o) > 200
+    or coalesce(p->>'from', '') !~ '^\d{1,7}(\.\d{1,12})?$' or coalesce(p->>'to', '') !~ '^\d{1,7}(\.\d{1,2})?$' then raise exception 'Ungültiger Preis'; end if;
+  a := (p->>'from')::numeric; b := trim_scale((p->>'to')::numeric);
+  -- Maßgeblich ist, was Besucher sehen: der Live-Stand, sonst der Entwurf
+  n := price_get(coalesce(f.published, jsonb_build_object('pages', f.pages, 'settings', f.settings)), k, q, o);
+  if n is null then raise exception 'Diese Antwort gibt es im Funnel nicht mehr'; end if;
+  if n <> a then return jsonb_build_object('now', n); end if;
+  st := price_put(jsonb_build_object('pages', f.pages, 'settings', f.settings), k, q, o, a, b);
+  update funnels set pages = st->'pages', settings = st->'settings', published = case when published is null then null else price_put(published, k, q, o, a, b) end where id = f.id;
+  insert into price_log (funnel_id, client_id, kind, key, opt, label, p_from, p_to, by_id, by_name)
+    values (f.id, f.client_id, k, q, o, left(coalesce(p->>'label', ''), 200), a, b, auth.uid(), coalesce((select nullif(name, '') from profiles where id = auth.uid()), ''));
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.offer_price(text, jsonb), public.price_num(jsonb), public.price_get(jsonb, text, text, text), public.price_put(jsonb, text, text, text, numeric, numeric) from public, anon, authenticated;
+grant execute on function public.offer_price(text, jsonb) to authenticated;

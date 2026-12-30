@@ -3000,6 +3000,8 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .ofi.karten::before{top:6px;height:14px;border-radius:3px;background:#dcdad4}.ofi.karten::after{top:24px;height:22px;border-radius:3px;background:linear-gradient(90deg,#dcdad4 46%,transparent 46% 54%,#dcdad4 54%)}
 .ofh,.ofp{display:grid;grid-template-columns:minmax(0,1fr) 58px 96px 32px;gap:6px;align-items:center}
 .ofh{font-size:var(--fs-12);color:var(--mut);margin-bottom:4px}.ofp{margin-bottom:10px}.ofp [data-p=d]{grid-column:1/4}.ofp [data-p=p],.ofp [data-p=q]{text-align:right}
+.ofnx{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:var(--fs-12);color:var(--mut)}.ofnx:empty{display:none}
+.ofnx>*{transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-press) var(--ease-out);@starting-style{opacity:0}}.ofnx [data-nxgo]{color:var(--ink)}.ofnd{display:inline-flex;align-items:center;gap:6px;color:var(--ink2)}
 .ofrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);color:var(--ink);text-align:left;cursor:pointer;touch-action:manipulation;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease}
 .ofrow span{flex:1;min-width:0}.ofrow b{display:block;font-weight:600}.ofrow small{color:var(--mut);font-size:var(--fs-12)}.ofrow:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){.ofrow:hover,.ofs button:hover{border-color:var(--mut)}}

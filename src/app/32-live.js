@@ -40,6 +40,7 @@ async function liveTick(full){
       var st = await sb.rpc('funnel_stats'); LIVE.statsAt = Date.now();
       if(!st.error && db === db0) (st.data || []).forEach(function(x){ var f = getF(x.funnel_id); if(f) f.stats = {views:+x.views || 0, starts:+x.starts || 0, completes:+x.completes || 0, pages:x.pages || {}, daily:x.daily || {}}; });
     }
+    if(realAdmin() && (db.clients || []).some(function(c){ return offerConf(c).prices; })) await priceSync();
     if(M.fresh.length || M.changed){ LIVE.dirty = true; cacheSoon(); livePaint(); }
     var seen = {}; visibleLeads().forEach(function(l){ seen[l.id] = 1; });
     var mine = M.fresh.filter(function(l){ return seen[l.id]; });

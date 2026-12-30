@@ -20,8 +20,13 @@ export async function POST(req) {
   try { id = String((await req.json()).id || ''); } catch (e) {}
   if (!/^Bearer \S{20,}$/.test(auth) || !/^[\w-]{1,64}$/.test(id)) return json({ok: false}, 400);
   try {
-    const r = await fetch(CFG.supabaseUrl + '/rest/v1/funnels?select=id,slug&id=eq.' + id, {headers: {apikey: CFG.supabaseAnonKey, Authorization: auth}});
-    const row = r.ok ? (await r.json())[0] : null;
+    /* Admins lesen die Tabelle, Kunden nur ihre Sicht (sie dürfen Preise aus einem Angebot übernehmen) */
+    let row = null;
+    for (const t of ['funnels', 'client_funnels']) {
+      const r = await fetch(CFG.supabaseUrl + '/rest/v1/' + t + '?select=id,slug&id=eq.' + id, {headers: {apikey: CFG.supabaseAnonKey, Authorization: auth}});
+      row = r.ok ? (await r.json())[0] : null;
+      if (row) break;
+    }
     if (!row) return json({ok: false}, 403);
     const api = purgeApi();
     if (!api) return json({ok: false, grund: 'kein CDN'});

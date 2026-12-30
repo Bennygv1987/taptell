@@ -14,6 +14,7 @@ test('A rename sends no embedded images or live copy, including on timeout retry
     funnelToRow: f => f,
     liftImages: async () => 0,
     pubFresh: id => fresh.push(id),
+    offerConf: () => ({}), clientById: () => null, priceSync: async () => 0,
     sb:{from:() => ({update: patch => ({eq:() => ({select:() => ({single(){
       calls.push(JSON.parse(JSON.stringify(patch)));
       return {error: fail ? Error('statement timeout') : null};
@@ -31,6 +32,23 @@ test('A rename sends no embedded images or live copy, including on timeout retry
   await ctx.syncFunnels();
   assert.deepEqual(fresh, ['f'], 'Veröffentlichen schon');
   assert.deepEqual(calls[2], {published:{at:2}});
+});
+test('Preis, den ein Kunde inzwischen übernommen hat, wird beim Speichern nicht zurückgeschrieben', async () => {
+  const cut = (a, b) => source.slice(source.indexOf(a), source.indexOf(b, source.indexOf(a)));
+  const st = (price) => ({pages:[{title:'Alt', blocks:[{id:'b', type:'choice', props:{key:'g', options:[{id:'a', price}]}}]}], settings:{}}), calls = [];
+  const f = {id:'f', clientId:'c', ...st(250), published:st(250)}, log = [{id:7, funnel_id:'f', kind:'price', key:'g', opt:'a', p_from:250, p_to:280}], price = (s) => s.pages[0].blocks[0].props.options[0].price;
+  const chain = {select:() => chain, gt:(k, v) => { chain.v = v; return chain; }, order:() => chain, limit:async () => ({data:log.filter((x) => x.id > chain.v)})};
+  const ctx = {
+    SNAP:{funnels:{f:JSON.stringify(f)}}, S:{}, REMOTE:true, realAdmin:() => true, getF:() => f, db:{funnels:[f]}, FP:{allBlocks:(s) => s.pages.flatMap((p) => p.blocks)},
+    funnelToRow:({_dirty, ...x}) => x, liftImages:async () => 0, pubFresh:() => {}, offerConf:() => ({on:true}), clientById:() => ({}),
+    sb:{from:(t) => t === 'price_log' ? chain : {update:(patch) => ({eq:() => ({select:() => ({single:async () => { calls.push(JSON.parse(JSON.stringify(patch))); return {}; }})})})}}
+  };
+  vm.runInNewContext(functions + cut('function pricePut(', 'async function offerPrice(') + 'var PRICE_ID = 6, PRICE_COLS = "";' + cut('async function priceSync()', '/* ---- Kundenfenster'), ctx);
+  f.pages[0].title = 'Neu';
+  await ctx.syncFunnels();
+  assert.equal(calls.length, 1); assert.deepEqual(Object.keys(calls[0]), ['pages'], 'Live-Stand bleibt unberührt');
+  assert.deepEqual([calls[0].pages[0].title, price(calls[0]), price(f.published)], ['Neu', 280, 280]);
+  await ctx.syncFunnels(); assert.equal(calls.length, 1);
 });
 
 const lift = source.slice(source.indexOf('var MEDIA_BASE'), source.indexOf('async function syncFunnels()'));
