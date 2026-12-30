@@ -119,6 +119,7 @@ function openLead(id, swap, opt){
   var acts = [];
   if(l.phone) acts.push('<a class="lda pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel')+'Anrufen</a>', '<a class="lda" href="'+esc(waLink(l.phone))+'" target="_blank" rel="noopener">'+I('wa')+'WhatsApp</a>');
   if(l.email) acts.push('<a class="lda'+(l.phone ? '' : ' pri')+'" href="mailto:'+esc(l.email)+'">'+I('mail')+'E-Mail</a>');
+  if(offerOn(l)) acts.push('<button type="button" class="lda" data-ofact>'+I('receipt')+'Angebot</button>');
   h += (acts.length ? '<div class="ldacts">'+acts.join('')+'</div>' : '') + '</div>';
   /* Bewertung groß */
   if(fb) h += fbCard(l, rate, D);

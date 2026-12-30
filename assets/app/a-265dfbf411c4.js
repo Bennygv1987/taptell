@@ -3723,6 +3723,7 @@ function openLead(id, swap, opt){
   var acts = [];
   if(l.phone) acts.push('<a class="lda pri" href="tel:'+esc(String(l.phone).replace(/\s/g, ''))+'">'+I('tel')+'Anrufen</a>', '<a class="lda" href="'+esc(waLink(l.phone))+'" target="_blank" rel="noopener">'+I('wa')+'WhatsApp</a>');
   if(l.email) acts.push('<a class="lda'+(l.phone ? '' : ' pri')+'" href="mailto:'+esc(l.email)+'">'+I('mail')+'E-Mail</a>');
+  if(offerOn(l)) acts.push('<button type="button" class="lda" data-ofact>'+I('receipt')+'Angebot</button>');
   h += (acts.length ? '<div class="ldacts">'+acts.join('')+'</div>' : '') + '</div>';
   /* Bewertung groß */
   if(fb) h += fbCard(l, rate, D);
@@ -10728,7 +10729,8 @@ function jobModal(f){
     }});
 }
 /* ---------- Angebote: Zusatz-Modul je Kunde (clients.data.offer.on, Standard aus) ----------
-   Aus einer Anfrage wird ein Angebot in einer von drei Vorlagen, alles bearbeitbar, Ausgabe über den Druckdialog als PDF.
+   Aus einer Anfrage werden ein fertiger E-Mail-Text (mit Angebot im Anhang oder nur mit dem Preis) und ein Angebot in einer von drei
+   Vorlagen, alles bearbeitbar. TapTell verschickt davon nichts: Text kopieren, PDF laden (42b-angebot-pdf.js), senden aus dem eigenen Postfach.
    Gespeichert wird nur über offer_save (supabase/angebote.sql): prüft Zugriff und Modul, vergibt die Nummer. Liegt in leads.offer. */
 var OF_STY = [['klar', 'Klar', 'Klassischer Brief, viel Weißraum'], ['buehne', 'Bühne', 'Dunkler Kopf mit großem Preis'], ['karten', 'Karten', 'Modern, in ruhigen Flächen']];
 function offerConf(c){ return ((c && c.data) || {}).offer || {}; }
@@ -10752,14 +10754,38 @@ function offerPic(l){
   FP.allBlocks(f).forEach(function(b){ if(b.type !== 'choice') return; var v = a[b.props.key || b.id]; if(v == null) return; [].concat(v).forEach(function(id){ var o = (b.props.options || []).filter(function(x){ return x.id === id; })[0]; if(o && o.img && !hit) hit = o.img; }); });
   return hit;
 }
+/* Positionen aus den Antworten: jede Auswahl mit Preis, dazu die gewählten Antworten ohne Aufpreis aus denselben Fragen („inklusive“).
+   Hat der Funnel keine Preise, eine Position mit allen Angaben, dann fehlt nur noch der Preis. */
+function offerPos(l){
+  var f = getF(l.funnelId), a = l.answers || {}, pick = [], its = (l.items || []).filter(function(i){ return +i.amount; }).map(function(i){ return {t:i.label, d:i.detail || '', q:'1', p:ofShow(+i.amount)}; });
+  if(f) FP.allBlocks(f).forEach(function(b){ if(b.type !== 'choice') return; var v = a[b.props.key || b.id], os = b.props.options || [], pr = function(o){ return +o.price || +o.unitPrice; }; if(v == null) return; [].concat(v).forEach(function(id){ var o = os.filter(function(x){ return x.id === id; })[0]; if(o && o.label) pick.push({t:o.label, p:!!pr(o), prod:os.some(pr), k:b.props.key || ''}); }); });
+  if(!its.length){ var d = pick.filter(function(x){ return !/zeit|termin|wann|entscheid|kontakt|anrede|budget/i.test(x.k); }).map(function(x){ return x.t; }).join(', '); return [{t:offerConf(leadClient(l)).title || (d ? 'Ihre Auswahl' : ''), d:d, q:'1', p:l.total ? ofShow(+l.total) : ''}]; }
+  var out = [], rest = its.slice();
+  pick.forEach(function(x){ if(!x.prod) return; if(!x.p) return out.push({t:x.t, d:'', q:'1', p:''}); for(var i = 0; i < rest.length; i++) if(rest[i].t === x.t){ out.push(rest.splice(i, 1)[0]); break; } });
+  return rest.concat(out);
+}
+/* ---- E-Mail an den Interessenten: Text aus der Vorlage des Kunden, gefüllt mit den Angaben und dem Preis ---- */
+var OF_MSUB = 'Ihr Angebot von {{betrieb}}', OF_MSUBP = 'Ihre Anfrage bei {{betrieb}}',
+  OF_MTXT = 'Guten Tag {{name}},\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie Ihr persönliches Angebot {{nummer}}.\n\nDas haben Sie ausgewählt:\n{{auswahl}}\n\nGesamtpreis: {{preis}}\n{{rabatt}}\nDas Angebot gilt bis zum {{gueltig}}.\n\n{{schritt}}\n\nViele Grüße\n{{ansprechpartner}}\n{{betrieb}}\n{{telefon}}',
+  OF_MTXTP = 'Guten Tag {{name}},\n\nvielen Dank für Ihre Anfrage. Wir haben Ihre Angaben geprüft und den Preis für Sie berechnet.\n\nDas haben Sie ausgewählt:\n{{auswahl}}\n\nGesamtpreis: {{preis}}\n{{rabatt}}\nDer Preis gilt bis zum {{gueltig}}. Auf Wunsch schicken wir Ihnen gerne ein ausführliches Angebot.\n\n{{schritt}}\n\nViele Grüße\n{{ansprechpartner}}\n{{betrieb}}\n{{telefon}}';
+function offerMail(l, o){
+  var c = leadClient(l) || {name:'', data:{}}, k = offerConf(c), only = o.mode === 'mail', S0 = offerSum(o), v = {
+    name:o.name || '', nummer:(l.offer && l.offer.no) || '', betrieb:c.name || '', ansprechpartner:o.who || '', telefon:o.tel ? 'Telefon ' + o.tel : '', gueltig:ofDate(o.until), schritt:o.ctaX || '',
+    preis:S0.total ? ofEur(S0.total) + (S0.vat ? ' inkl. MwSt.' : '') : '', rabatt:S0.off ? pct2(S0.pct) + ' % ' + (o.discT || 'Rabatt') + ' sind schon abgezogen, Sie sparen ' + ofEur(S0.old - S0.total) + '.' : '',
+    auswahl:(o.pos || []).filter(function(p){ return p.t || p.d; }).map(function(p){ var q = String(p.q == null ? '' : p.q).trim(); return '• ' + (q && q !== '1' ? q + ' × ' : '') + (p.t || '') + (p.d ? (p.t ? ': ' : '') + String(p.d).replace(/\s*\n\s*/g, ', ') : ''); }).join('\n')
+  };
+  /* Bleibt ein Platzhalter leer, verschwindet seine Zeile bzw. die Lücke davor */
+  var fill = function(s){ return String(s).split('\n').map(function(z){ var n = 0, full = 0, y = z.replace(/ ?\{\{\s*(\w+)\s*\}\}/g, function(m, x){ n++; var w = v[x.toLowerCase()]; if(w) full++; return w ? (m[0] === ' ' ? ' ' : '') + w : ''; }); return n && !full && (!y.trim() || /gilt|preis:/i.test(y)) ? null : y; }).filter(function(z){ return z !== null; }).join('\n').replace(/\n{3,}/g, '\n\n').trim(); };
+  return {to:l.email || '', sub:o.mSub != null ? o.mSub : fill((only ? k.mSubP : k.mSub) || (only ? OF_MSUBP : OF_MSUB)).replace(/\n/g, ' '), txt:o.mTxt != null ? o.mTxt : fill((only ? k.mTxtP : k.mTxt) || (only ? OF_MTXTP : OF_MTXT))};
+}
+function offerFile(l, o){ return ['Angebot', (l.offer && l.offer.no) || '', o.name || ''].filter(Boolean).join(' ').replace(/[\\/:*?"<>|\s]+/g, '-') + '.pdf'; }
 function offerNew(l){
   var c = leadClient(l), k = offerConf(c), d = c.data || {}, v = l.values || {}, w = whoOf(l), nm = l.name || '';
   var ans = function(re){ var x = (l.fields || []).filter(function(y){ return !/mail/i.test((y.label || '') + (y.key || '')) && y.inputType !== 'email' && re.test(y.label || '') || re.test(y.key || ''); })[0]; return x ? String(x.value || '') : ''; };
-  var pos = (l.items || []).filter(function(i){ return +i.amount; }).map(function(i){ return {t:i.label, d:i.detail || '', q:'1', p:ofShow(+i.amount)}; });
-  return {style:k.style || 'klar', title:k.title || 'Ihr Angebot', name:nm, street:ans(/stra(ß|ss)e|anschrift|adresse/i), city:[ans(/^plz|postleitzahl/i), ans(/^(ort|stadt|wohnort)/i)].filter(Boolean).join(' '),
+  return {mode:k.mode || 'pdf', style:k.style || 'klar', title:k.title || 'Ihr Angebot', name:nm, street:ans(/stra(ß|ss)e|anschrift|adresse/i), city:[ans(/^plz|postleitzahl/i), ans(/^(ort|stadt|wohnort)/i)].filter(Boolean).join(' '),
     date:dayKey(Date.now()), until:dayKey(Date.now() + (+k.days || 30) * 864e5),
     intro:k.intro || 'Guten Tag {{name}},\nvielen Dank für Ihre Anfrage. Auf Basis Ihrer Angaben bieten wir Ihnen gerne Folgendes an:',
-    pos:pos.length ? pos : [{t:'', d:'', q:'1', p:l.total ? ofShow(+l.total) : ''}], disc:k.disc || '', discT:k.discT || 'Rabatt', vat:k.vat == null ? '19' : k.vat, net:!!k.net, pic:!!offerPic(l),
+    pos:offerPos(l), disc:k.disc || '', discT:k.discT || 'Rabatt', vat:k.vat == null ? '19' : k.vat, net:!!k.net, pic:!!offerPic(l),
     cond:k.cond || '', ctaT:k.ctaT || 'Beratung bei uns vor Ort', ctaX:k.ctaX || 'Sehen und fühlen Sie alles in Ruhe, bevor Sie sich entscheiden. Rufen Sie uns kurz an, wir finden einen Termin.',
     who:w ? w.n : (k.who || d.person || ''), tel:k.tel || d.phone || '', mail:k.mail || c.contact || '', foot:k.foot || offerFootDef(c)};
 }
@@ -10786,7 +10812,7 @@ function offerHtml(l, o){
   var meta = '<dl class="mt">' + [['Angebot', (l.offer && l.offer.no) || 'Entwurf'], ['Datum', ofDate(o.date)], ['Gültig bis', ofDate(o.until)]].filter(function(x){ return x[1]; }).map(function(x){ return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
   var intro = '<p class="in">' + nl(String(o.intro || '').replace(/ ?\{\{name\}\}/g, o.name ? ' ' + o.name : '')) + '</p>', rows = (o.pos || []).filter(function(p){ return p.t || p.p; });
   var vatT = S0.vat ? 'inkl. ' + String(S0.vat).replace('.', ',') + ' % MwSt.' : '', dT = esc(o.discT || 'Rabatt'), pT = String(S0.pct).replace('.', ',') + ' %', old = S0.off ? '<s>' + ofEur(S0.old) + '</s>' : '';
-  var tab = '<table><thead><tr><th>Leistung</th><th class="r">Menge</th><th class="r">Betrag</th></tr></thead><tbody>' + rows.map(function(p){ var q = p.q === '' || p.q == null ? 1 : ofNum(p.q); return '<tr><td><b>' + esc(p.t) + '</b>' + (p.d ? '<small>' + esc(p.d) + '</small>' : '') + '</td><td class="r">' + esc(p.q || '1') + '</td><td class="r">' + ofEur(ofNum(p.p) * q) + '</td></tr>'; }).join('') + '</tbody></table>';
+  var tab = '<table><thead><tr><th>Leistung</th><th class="r">Menge</th><th class="r">Betrag</th></tr></thead><tbody>' + rows.map(function(p){ var q = p.q === '' || p.q == null ? 1 : ofNum(p.q); return '<tr><td><b>' + esc(p.t) + '</b>' + (p.d ? '<small>' + esc(p.d) + '</small>' : '') + '</td><td class="r">' + esc(p.q || '1') + '</td><td class="r">' + (ofNum(p.p) || !S0.sub ? ofEur(ofNum(p.p) * q) : 'inklusive') + '</td></tr>'; }).join('') + '</tbody></table>';
   var sum = '<div class="sm">' + (S0.off || o.net ? '<div><span>Zwischensumme' + (o.net ? ' netto' : '') + '</span><span>' + ofEur(S0.sub) + '</span></div>' : '') + (S0.off ? '<div class="dc"><span>' + pT + ' ' + dT + '</span><span>−' + ofEur(S0.off) + '</span></div>' : '')
     + (o.net && S0.vat ? '<div><span>MwSt. ' + pct2(S0.vat) + ' %</span><span>' + ofEur(S0.tax) + '</span></div>' : '') + '<div class="gt"><span>Gesamt</span><span>' + old + '<b>' + ofEur(S0.total) + '</b></span></div>' + (!o.net && S0.vat ? '<div class="sv" style="display:block">darin ' + ofEur(S0.tax) + ' MwSt. (' + pct2(S0.vat) + ' %)</div>' : '') + (S0.vat ? '' : '<div class="sv" style="display:block">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</div>') + '</div>';
   var cond = String(o.cond || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
@@ -10813,47 +10839,69 @@ function offerSec(l, D){
   if(!offerOn(l)) return ''; var o = l.offer;
   return '<div class="ldsec"' + D() + ' data-offer><h3>Angebot</h3>' + offerSecIn(l, o) + '</div>';
 }
-function offerSecIn(l, o){ return '<button type="button" class="ofrow" data-ofopen>' + I('receipt', 18) + '<span><b>' + (o ? esc(o.no) : 'Angebot erstellen') + '</b><small>' + (o ? ofEur(offerSum(o).total) + ' · gültig bis ' + ofDate(o.until) : 'Mit den Angaben aus der Anfrage vorausgefüllt') + '</small></span>' + '<i class="ofc">' + I('down', 14) + '</i>' + '</button>'; }
+function offerSecIn(l, o){ return '<button type="button" class="ofrow" data-ofopen>' + I('receipt', 18) + '<span><b>' + (o ? esc(o.no) : 'Angebot vorbereitet') + '</b><small>' + (o ? ofEur(offerSum(o).total) + ' · gültig bis ' + ofDate(o.until) : (function(){ var s = offerSum(offerNew(l)).total; return s ? ofEur(s) + ' · nur noch prüfen' : 'Nur der Preis fehlt noch'; })()) + '</small></span>' + '<i class="ofc">' + I('down', 14) + '</i>' + '</button>'; }
 function offerModal(l, done){
   var o = l.offer ? clone(l.offer) : offerNew(l), c = leadClient(l), dirty = !l.offer, hasPic = !!offerPic(l);
   var fi = function(k, lb, ph, t){ return '<div class="fld"><label>' + lb + '</label><input class="inp" data-o="' + k + '" value="' + esc(o[k] == null ? '' : o[k]) + '" placeholder="' + esc(ph || '') + '"' + (t ? ' type="' + t + '"' : '') + '></div>'; }, ta = function(k, lb, n, h){ return '<div class="fld"><label>' + lb + '</label><textarea class="inp" rows="' + n + '" data-o="' + k + '">' + esc(o[k] || '') + '</textarea>' + (h ? '<div class="hint">' + h + '</div>' : '') + '</div>'; };
   var posH = function(){ return o.pos.map(function(p, i){ return '<div class="ofp" data-i="' + i + '"><input class="inp" data-p="t" value="' + esc(p.t) + '" placeholder="Leistung" aria-label="Leistung"><input class="inp" data-p="q" value="' + esc(p.q) + '" inputmode="decimal" aria-label="Menge"><input class="inp" data-p="p" value="' + esc(p.p) + '" inputmode="decimal" placeholder="0,00" aria-label="Einzelpreis in Euro"><button type="button" class="btn ghost sm icon" data-pdel aria-label="Position entfernen">' + I('trash', 14) + '</button><input class="inp" data-p="d" value="' + esc(p.d) + '" placeholder="Beschreibung (freiwillig)" aria-label="Beschreibung"></div>'; }).join(''); };
-  var form = '<div class="ofs" role="radiogroup" aria-label="Vorlage">' + OF_STY.map(function(s){ return '<button type="button" role="radio" data-osty="' + s[0] + '" aria-checked="' + (o.style === s[0]) + '" class="' + (o.style === s[0] ? 'on' : '') + '"><i class="ofi ' + s[0] + '"></i>' + s[1] + '</button>'; }).join('') + '</div>'
-    + fi('title', 'Überschrift', 'Massivholztisch Eiche') + '<div class="dsec">Empfänger</div>' + fi('name', 'Name', 'Lena Hoffmann') + '<div class="row2">' + fi('street', 'Straße', '') + fi('city', 'PLZ und Ort', '') + '</div><div class="row2">' + fi('date', 'Datum', '', 'date') + fi('until', 'Gültig bis', '', 'date') + '</div>' + ta('intro', 'Einleitung', 4)
-    + '<div class="dsec">Positionen</div><div class="ofh"><span>Leistung</span><span>Menge</span><span>Einzelpreis €</span></div><div id="ofpos">' + posH() + '</div><button type="button" class="btn sm" data-padd>' + I('plus', 13) + 'Position</button>'
+  var mailH = function(){ return '<div class="ofmail"><div class="oft">' + I('mail', 14) + '<b>E-Mail an ' + esc(leadName(l)) + '</b></div>'
+    + '<div class="ofln"><span>An</span><b data-mto>' + esc(l.email || 'Keine E-Mail-Adresse') + '</b>' + (l.email ? '<button type="button" class="btn ghost sm icon" data-mcp="to" aria-label="Adresse kopieren">' + I('dup', 14) + '</button>' : '') + '</div>'
+    + '<div class="ofln"><label for="ofmsub">Betreff</label><input id="ofmsub" data-m="mSub"><button type="button" class="btn ghost sm icon" data-mcp="sub" aria-label="Betreff kopieren">' + I('dup', 14) + '</button></div>'
+    + '<textarea data-m="mTxt" rows="12" aria-label="Text der E-Mail"></textarea><div class="ofmb"><button type="button" class="btn sm" data-mreset hidden>Text zurücksetzen</button><span></span>' + (l.email ? '<button type="button" class="btn sm" data-mopen>Im Mailprogramm öffnen</button>' : '') + '<button type="button" class="btn sm pri" data-mcp="txt">' + I('dup', 13) + 'Text kopieren</button></div></div>'; };
+  var seg = '<div class="segf ofk" role="group" aria-label="Was bekommt der Interessent">' + [['pdf', 'Mit Angebot als PDF'], ['mail', 'Nur E-Mail mit Preis']].map(function(x){ return '<button type="button" data-omode="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  var form = '<div class="dsec">Preis prüfen</div><div class="ofh"><span>Leistung</span><span>Menge</span><span>Einzelpreis €</span></div><div id="ofpos">' + posH() + '</div><button type="button" class="btn sm" data-padd>' + I('plus', 13) + 'Position</button>'
     + '<div class="dsec">Rabatt und Steuer</div><div class="row2">' + fi('disc', 'Rabatt in %', '15') + fi('discT', 'Bezeichnung', 'Rabatt') + '</div><div class="row2"><div class="fld"><label>MwSt.</label><select class="inp" data-o="vat">' + [['19', '19 %'], ['7', '7 %'], ['0', 'Keine (§ 19 UStG)']].map(function(x){ return '<option value="' + x[0] + '"' + (String(o.vat) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div><div class="fld"><label>Preise sind</label><select class="inp" data-o="net"><option value="">inklusive MwSt.</option><option value="1"' + (o.net ? ' selected' : '') + '>netto</option></select></div></div>'
-    + (hasPic ? '<label class="tgl"><span>Bild aus der Anfrage zeigen<small class="hint" style="display:block;margin:0">In „Bühne“ und „Karten“</small></span><input type="checkbox" data-ob="pic"' + (o.pic ? ' checked' : '') + '><span class="sw"></span></label>' : '')
-    + '<div class="dsec">Nächster Schritt</div>' + fi('ctaT', 'Überschrift', '') + ta('ctaX', 'Text', 3) + fi('who', 'Ansprechpartner', '') + '<div class="row2">' + fi('tel', 'Telefon', '') + fi('mail', 'E-Mail', '') + '</div><div class="dsec">Kleingedrucktes</div>' + ta('cond', 'Gut zu wissen', 4, 'Eine Zeile je Punkt, z. B. Lieferzeit oder Anzahlung.') + ta('foot', 'Fußzeile', 6, 'Leerzeile = neue Spalte. Zum Beispiel Bankverbindung, Handelsregister, USt-IdNr.');
-  modal({title:l.offer ? 'Angebot ' + l.offer.no : 'Angebot erstellen', sub:'Für ' + leadName(l), size:'wide ofm', body:'<div class="ofg"><div class="off">' + form + '</div><div class="ofv"><div class="ofpp"><iframe title="Vorschau" tabindex="-1"></iframe></div></div></div>', foot:'<button class="btn" data-close>Schließen</button><span style="flex:1"></span><button class="btn" data-osave>Speichern</button><button class="btn pri" data-opdf>' + I('file', 14) + 'Als PDF</button>',
+    + '<div class="dsec ofx">Gestaltung</div>'
+    + '<div class="ofs ofx" role="radiogroup" aria-label="Vorlage">' + OF_STY.map(function(s){ return '<button type="button" role="radio" data-osty="' + s[0] + '" aria-checked="' + (o.style === s[0]) + '" class="' + (o.style === s[0] ? 'on' : '') + '"><i class="ofi ' + s[0] + '"></i>' + s[1] + '</button>'; }).join('') + '</div>'
+    + (hasPic ? '<label class="tgl ofx"><span>Bild aus der Anfrage zeigen<small class="hint" style="display:block;margin:0">In „Bühne“ und „Karten“</small></span><input type="checkbox" data-ob="pic"' + (o.pic ? ' checked' : '') + '><span class="sw"></span></label>' : '')
+    + '<div class="ofx">' + fi('title', 'Überschrift', 'Massivholztisch Eiche') + '</div>' + '<div class="dsec">Empfänger</div>' + fi('name', 'Name', 'Lena Hoffmann') + '<div class="row2 ofx">' + fi('street', 'Straße', '') + fi('city', 'PLZ und Ort', '') + '</div><div class="row2">' + fi('date', 'Datum', '', 'date') + fi('until', 'Gültig bis', '', 'date') + '</div><div class="ofx">' + ta('intro', 'Einleitung im Angebot', 4) + '</div>'
+    + '<div class="dsec">Nächster Schritt</div><div class="ofx">' + fi('ctaT', 'Überschrift', '') + '</div>' + ta('ctaX', 'Text', 3) + fi('who', 'Ansprechpartner', '') + '<div class="row2">' + fi('tel', 'Telefon', '') + fi('mail', 'E-Mail', '') + '</div><div class="ofx"><div class="dsec">Kleingedrucktes</div>' + ta('cond', 'Gut zu wissen', 4, 'Eine Zeile je Punkt, z. B. Lieferzeit oder Anzahlung.') + ta('foot', 'Fußzeile', 6, 'Leerzeile = neue Spalte. Zum Beispiel Bankverbindung, Handelsregister, USt-IdNr.') + '</div>';
+  modal({title:l.offer ? 'Angebot ' + l.offer.no : 'Angebot', sub:'Prüfen, Text kopieren, aus deinem Postfach senden', size:'wide ofm', body:'<div class="ofg"><div class="off">' + form + '</div><div class="ofv">' + seg + mailH() + '<div class="ofx"><div class="oft">' + I('file', 14) + '<b>Anhang</b><button type="button" class="btn ghost sm" data-oprint>Drucken</button></div><div class="ofpp"><iframe title="Vorschau des Angebots" tabindex="-1"></iframe></div></div></div></div>', foot:'<button class="btn" data-close>Schließen</button><span style="flex:1"></span><button class="btn" data-osave>Speichern</button><button class="btn pri" data-opdf>' + I('file', 14) + '<span>' + (matchMedia('(pointer:coarse)').matches && navigator.canShare ? 'Angebot teilen' : 'PDF herunterladen') + '</span></button>',
     onOpen:function(el, close){
       var fr = el.querySelector('iframe'), box = el.querySelector('.ofpp'), t = null;
-      var fit = function(){ var s = box.clientWidth / 794, d = fr.contentDocument, h = d && d.body ? Math.max(1077, d.body.scrollHeight) : 1077; fr.style.transform = 'scale(' + s + ')'; fr.style.height = h + 'px'; box.style.height = h * s + 'px'; };
-      var paint = function(){ var y = el.querySelector('.ofv').scrollTop, d = fr.contentDocument; d.open(); d.write(offerHtml(l, o).replace('</head>', '<style>html{overflow:hidden}</style></head>')); d.close(); fit(); setTimeout(fit, 250); el.querySelector('.ofv').scrollTop = y; };
+      var fit = function(){ var s = box.clientWidth / 794, d = fr.contentDocument, h = d && d.body ? Math.max(1077, d.body.scrollHeight) : 1077; fr.style.transform = 'scale(' + s + ')'; if(s) fr.style.height = h + 'px', box.style.height = h * s + 'px'; };
+      var q = function(s){ return el.querySelector(s); }, mt = q('[data-m=mTxt]'), ms = q('[data-m=mSub]'), grow = function(){ mt.style.height = 'auto'; mt.style.height = mt.scrollHeight + 2 + 'px'; };
+      var mail = function(){ var m = offerMail(l, o); if(document.activeElement !== ms) ms.value = m.sub; if(document.activeElement !== mt){ mt.value = m.txt; grow(); } q('[data-mreset]').hidden = o.mTxt == null && o.mSub == null; };
+      var mode = function(){ var m = o.mode === 'mail'; q('.ofg').classList.toggle('only', m); q('[data-opdf]').hidden = m; $$('[data-omode]', el).forEach(function(b){ var on = b.dataset.omode === (m ? 'mail' : 'pdf'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+      var paint = function(){ mail(); if(o.mode === 'mail') return; var y = el.querySelector('.ofv').scrollTop, d = fr.contentDocument; d.open(); d.write(offerHtml(l, o).replace('</head>', '<style>html{overflow:hidden}</style></head>')); d.close(); fit(); setTimeout(fit, 250); el.querySelector('.ofv').scrollTop = y; };
       var soon = function(){ dirty = true; clearTimeout(t); t = setTimeout(paint, 160); };
-      var ro = window.ResizeObserver && new ResizeObserver(function(){ if(!el.isConnected) return ro.disconnect(); fit(); }); if(ro) ro.observe(el.querySelector('.ofv')); paint();
-      el.addEventListener('input', function(e){ var x = e.target, k = x.getAttribute('data-o'), p = x.getAttribute('data-p'); if(k) o[k] = k === 'net' ? !!x.value : x.value; else if(p) o.pos[+x.closest('.ofp').dataset.i][p] = x.value; else if(x.hasAttribute('data-ob')) o.pic = x.checked; else return; soon(); });
-      var sv = async function(b){ if(!dirty) return true; if(!o.pos.some(function(p){ return p.t && ofNum(p.p); })){ toast('Bitte mindestens eine Position mit Preis eintragen'); return false; } b.disabled = true; try{ await offerSave(l, o); dirty = false; el.querySelector('.mh h2').textContent = 'Angebot ' + l.offer.no; if(done) done(); return true; }catch(err){ toast(/offer_save|schema cache/i.test(err.message || '') ? 'Datenbank-Update fehlt: supabase/angebote.sql ausführen.' : 'Nicht gespeichert: ' + (err.message || err)); return false; }finally{ b.disabled = false; } };
+      var ro = window.ResizeObserver && new ResizeObserver(function(){ if(!el.isConnected) return ro.disconnect(); fit(); }); if(ro) ro.observe(el.querySelector('.ofv')); mode(); paint(); requestAnimationFrame(grow);
+      if(!offerSum(o).total && matchMedia('(pointer:fine)').matches) setTimeout(function(){ var x = q('.ofp [data-p=p]'); if(x) x.focus(); }, 80);
+      el.addEventListener('input', function(e){ var x = e.target, k = x.getAttribute('data-o'), p = x.getAttribute('data-p'), m = x.getAttribute('data-m'); if(m){ o[m] = x.value; dirty = true; if(x === mt) grow(); q('[data-mreset]').hidden = false; return; } if(k) o[k] = k === 'net' ? !!x.value : x.value; else if(p) o.pos[+x.closest('.ofp').dataset.i][p] = x.value; else if(x.hasAttribute('data-ob')) o.pic = x.checked; else return; soon(); });
+      var sv = async function(b){ if(!dirty) return true; if(!o.pos.some(function(p){ return p.t && ofNum(p.p); })){ toast('Bitte mindestens eine Position mit Preis eintragen'); return false; } b.disabled = true; try{ await offerSave(l, o); dirty = false; el.querySelector('.mh h2').textContent = 'Angebot ' + l.offer.no; mail(); if(done) done(); return true; }catch(err){ toast(/offer_save|schema cache/i.test(err.message || '') ? 'Datenbank-Update fehlt: supabase/angebote.sql ausführen.' : 'Nicht gespeichert: ' + (err.message || err)); return false; }finally{ b.disabled = false; } };
       el.addEventListener('click', async function(e){
         var x;
         if((x = e.target.closest('[data-osty]'))){ o.style = x.getAttribute('data-osty'); $$('[data-osty]', el).forEach(function(b){ b.classList.toggle('on', b === x); b.setAttribute('aria-checked', b === x); }); soon(); }
+        else if((x = e.target.closest('[data-omode]'))){ if((o.mode === 'mail') !== (x.dataset.omode === 'mail')){ o.mode = x.dataset.omode; delete o.mTxt; delete o.mSub; dirty = true; mode(); paint(); } }
+        else if(e.target.closest('[data-mreset]')){ delete o.mTxt; delete o.mSub; dirty = true; mail(); }
+        else if((x = e.target.closest('[data-mcp]'))){ var w0 = x.dataset.mcp; if(w0 === 'txt' && !await sv(x)) return; var m0 = offerMail(l, o); copyText(m0[w0], {to:'Adresse kopiert', sub:'Betreff kopiert', txt:'E-Mail-Text kopiert'}[w0]); }
+        else if((x = e.target.closest('[data-mopen]'))){ if(await sv(x)){ var m1 = offerMail(l, o); location.href = 'mailto:' + encodeURIComponent(m1.to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(m1.sub) + '&body=' + encodeURIComponent(m1.txt.replace(/\n/g, '\r\n')); } }
         else if(e.target.closest('[data-padd]')){ o.pos.push({t:'', d:'', q:'1', p:''}); el.querySelector('#ofpos').innerHTML = posH(); var li = $$('.ofp', el).pop(); li.querySelector('input').focus(); soon(); }
         else if((x = e.target.closest('[data-pdel]'))){ o.pos.splice(+x.closest('.ofp').dataset.i, 1); el.querySelector('#ofpos').innerHTML = posH(); soon(); }
         else if((x = e.target.closest('[data-osave]'))){ if(await sv(x)){ paint(); toast('Angebot gespeichert'); } }
-        else if((x = e.target.closest('[data-opdf]'))){ var w = window.open('', '_blank'); if(!w) return toast('Bitte Pop-ups für TapTell erlauben, um das PDF zu öffnen'); if(await sv(x)){ paint(); offerPrint(l, w); } else w.close(); }
+        else if((x = e.target.closest('[data-oprint]'))){ var w = window.open('', '_blank'); if(!w) return toast('Bitte Pop-ups für TapTell erlauben, um das Angebot zu drucken'); if(await sv(x)){ paint(); offerPrint(l, w); } else w.close(); }
+        else if((x = e.target.closest('[data-opdf]'))){
+          if(!await sv(x)) return; paint(); x.disabled = true;
+          try{ var m2 = offerMail(l, o), how = await offerGive(await offerPdf(offerHtml(l, o), 'Angebot ' + l.offer.no), offerFile(l, o), m2.sub, m2.txt); if(how === 'file') toast('Angebot heruntergeladen'); }
+          catch(err){ console.error(err); toast(err && err.message === 'zeichen' ? 'Bitte über „Drucken“ als PDF sichern, der Name enthält besondere Zeichen' : 'PDF nicht möglich, bitte über „Drucken“ sichern'); }
+          x.disabled = false;
+        }
       });
     }});
 }
-function offerBind(d, l){ var s = d.querySelector('[data-offer]'); if(s) s.addEventListener('click', function(e){ if(e.target.closest('[data-ofopen]')) offerModal(l, function(){ if(s.isConnected) s.innerHTML = '<h3>Angebot</h3>' + offerSecIn(l, l.offer); }); }); }
+function offerBind(d, l){ var s = d.querySelector('[data-offer]'), b = d.querySelector('[data-ofact]'); if(b && s) b.onclick = function(){ s.querySelector('[data-ofopen]').click(); }; if(s) s.addEventListener('click', function(e){ if(e.target.closest('[data-ofopen]')) offerModal(l, function(){ if(s.isConnected) s.innerHTML = '<h3>Angebot</h3>' + offerSecIn(l, l.offer); }); }); }
 
 /* ---- Kundenfenster → Angebote: Modul an/aus und die Vorgaben für jedes neue Angebot ---- */
 function offerTab(c){
   var k = offerConf(c), fi = function(n, lb, ph, t){ return '<div class="fld"><label>' + lb + '</label><input class="inp" data-of="' + n + '" value="' + esc(k[n] == null ? '' : k[n]) + '" placeholder="' + esc(ph || '') + '"' + (t ? ' type="' + t + '"' : '') + '></div>'; }, ta = function(n, lb, r, ph, h){ return '<div class="fld"><label>' + lb + '</label><textarea class="inp" rows="' + r + '" data-of="' + n + '" placeholder="' + esc(ph || '') + '">' + esc(k[n] || '') + '</textarea>' + (h ? '<div class="hint">' + h + '</div>' : '') + '</div>'; };
-  var h = '<label class="tgl crow"><span style="flex:1"><b>Angebote aus Anfragen erstellen</b><span class="sub" style="display:block">In jeder Anfrage erscheint „Angebot erstellen“, für dich und für den Kunden.</span></span><input type="checkbox" data-ofon' + (k.on ? ' checked' : '') + '><span class="sw"></span></label>';
+  var h = '<label class="tgl crow"><span style="flex:1"><b>Angebote aus Anfragen erstellen</b><span class="sub" style="display:block">In jeder Anfrage liegen E-Mail-Text und Angebot fertig bereit, für dich und für den Kunden. Gesendet wird aus dem eigenen Postfach.</span></span><input type="checkbox" data-ofon' + (k.on ? ' checked' : '') + '><span class="sw"></span></label>';
   if(!k.on) return h;
-  return h + '<div class="dsec">Vorlage</div><div class="ofs" role="radiogroup" aria-label="Vorlage">' + OF_STY.map(function(s){ var on = (k.style || 'klar') === s[0]; return '<button type="button" role="radio" data-ofsty="' + s[0] + '" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" title="' + s[2] + '"><i class="ofi ' + s[0] + '"></i>' + s[1] + '</button>'; }).join('') + '</div><p class="hint">Je Angebot änderbar. Farbe leer lassen = Farbe des Funnels.</p>'
+  return h + '<div class="fld"><label>Standard</label><select class="inp" data-of="mode"><option value="">E-Mail mit Angebot als PDF</option><option value="mail"' + (k.mode === 'mail' ? ' selected' : '') + '>Nur E-Mail mit Preis</option></select></div><div class="dsec">Vorlage</div><div class="ofs" role="radiogroup" aria-label="Vorlage">' + OF_STY.map(function(s){ var on = (k.style || 'klar') === s[0]; return '<button type="button" role="radio" data-ofsty="' + s[0] + '" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" title="' + s[2] + '"><i class="ofi ' + s[0] + '"></i>' + s[1] + '</button>'; }).join('') + '</div><p class="hint">Je Angebot änderbar. Farbe leer lassen = Farbe des Funnels.</p>'
     + '<div class="row3">' + fi('color', 'Farbe', '#2f4a3c') + fi('prefix', 'Nummern beginnen mit', 'AN') + fi('start', 'Erste Nummer', '1', 'number') + '</div>'
     + '<div class="dsec">Preis</div><div class="row3">' + fi('disc', 'Rabatt in %', 'keiner') + fi('discT', 'Bezeichnung', 'Rabatt') + fi('days', 'Gültig (Tage)', '30', 'number') + '</div><div class="row2"><div class="fld"><label>MwSt.</label><select class="inp" data-of="vat">' + [['19', '19 %'], ['7', '7 %'], ['0', 'Keine (§ 19 UStG)']].map(function(x){ return '<option value="' + x[0] + '"' + (String(k.vat == null ? 19 : k.vat) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div><div class="fld"><label>Preise sind</label><select class="inp" data-of="net"><option value="">inklusive MwSt.</option><option value="1"' + (k.net ? ' selected' : '') + '>netto</option></select></div></div>'
-    + '<div class="dsec">Texte</div>' + fi('title', 'Überschrift', 'Ihr Massivholztisch') + ta('intro', 'Einleitung', 3, 'Guten Tag {{name}}, vielen Dank für Ihre Anfrage …', '{{name}} setzt den Namen ein.') + fi('ctaT', 'Nächster Schritt', 'Beratung bei uns vor Ort') + ta('ctaX', 'Text dazu', 2, 'Sehen und fühlen Sie alles in Ruhe, bevor Sie sich entscheiden …') + ta('cond', 'Gut zu wissen', 3, 'Lieferzeit 6 bis 8 Wochen\n50 % Anzahlung bei Auftrag', 'Eine Zeile je Punkt.')
+    + '<div class="dsec">E-Mail mit Angebot</div>' + fi('mSub', 'Betreff', OF_MSUB) + ta('mTxt', 'Text', 9, OF_MTXT, 'Leer lassen = dieser Standardtext. Platzhalter: {{name}}, {{auswahl}}, {{preis}}, {{rabatt}}, {{gueltig}}, {{nummer}}, {{schritt}}, {{ansprechpartner}}, {{betrieb}}, {{telefon}}')
+    + '<div class="dsec">E-Mail nur mit Preis</div>' + fi('mSubP', 'Betreff', OF_MSUBP) + ta('mTxtP', 'Text', 9, OF_MTXTP)
+    + '<div class="dsec">Texte im Angebot</div>' + fi('title', 'Überschrift', 'Ihr Massivholztisch') + ta('intro', 'Einleitung', 3, 'Guten Tag {{name}}, vielen Dank für Ihre Anfrage …', '{{name}} setzt den Namen ein.') + fi('ctaT', 'Nächster Schritt', 'Beratung bei uns vor Ort') + ta('ctaX', 'Text dazu', 2, 'Sehen und fühlen Sie alles in Ruhe, bevor Sie sich entscheiden …') + ta('cond', 'Gut zu wissen', 3, 'Lieferzeit 6 bis 8 Wochen\n50 % Anzahlung bei Auftrag', 'Eine Zeile je Punkt.')
     + '<div class="row3">' + fi('who', 'Ansprechpartner', (c.data || {}).person || '') + fi('tel', 'Telefon', (c.data || {}).phone || '') + fi('mail', 'E-Mail', c.contact || '') + '</div>' + ta('foot', 'Fußzeile', 5, offerFootDef(c), 'Leerzeile = neue Spalte. Hier gehören Bankverbindung, Handelsregister und USt-IdNr. hin.');
 }
 function offerWire(el, c, re){
@@ -10861,6 +10909,121 @@ function offerWire(el, c, re){
   el.addEventListener('input', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-of'); if(k) put(k, k === 'net' ? !!e.target.value : e.target.value); });
   el.addEventListener('change', function(e){ if(e.target.hasAttribute('data-ofon')){ put('on', e.target.checked); re(); toast(e.target.checked ? 'Angebote an' : 'Angebote aus'); } });
   el.addEventListener('click', function(e){ var x = e.target.closest('[data-ofsty]'); if(x){ put('style', x.getAttribute('data-ofsty')); $$('[data-ofsty]', el).forEach(function(b){ b.classList.toggle('on', b === x); b.setAttribute('aria-checked', b === x); }); } });
+}
+/* ---------- Angebot als echte PDF-Datei, ohne Druckfenster ----------
+   Baut dieselbe Seite wie die Vorschau unsichtbar auf und überträgt sie Element für Element in ein PDF: Flächen, Linien, Bilder und
+   echter Text (durchsuchbar, scharf). Schrift ist Helvetica, die jedes Programm eingebaut hat; jede Zeile wird auf die Breite der
+   Vorschau gebracht. Kommt ein Zeichen vor, das Helvetica im PDF nicht kennt (z. B. „ł“), wirft offerPdf einen Fehler und
+   die Oberfläche nimmt den Druckdialog. */
+var PF_W = {
+  r:'278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584 0 744 1000 222 556 333 1000 556 556 333 1000 667 333 1000 1000 611 1000 1000 222 222 333 333 350 556 1000 333 1000 500 333 944 1000 500 667 278 333 556 556 556 556 260 556 333 737 370 556 584 0 737 333 400 549 333 333 333 576 537 278 333 333 365 556 834 834 834 611 667 667 667 667 667 667 1000 722 667 667 667 667 278 278 278 278 722 722 778 778 778 778 778 584 778 722 722 722 722 667 667 611 556 556 556 556 556 556 889 500 556 556 556 556 278 278 278 278 556 556 556 556 556 556 556 549 611 556 556 556 556 500 556 500'.split(' ').map(Number),
+  b:'278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584 0 744 1000 278 556 500 1000 556 556 333 1000 667 333 1000 1000 611 1000 1000 278 278 500 500 350 556 1000 333 1000 556 333 944 1000 500 667 278 333 556 556 556 556 280 556 333 737 370 556 584 0 737 333 400 549 333 333 333 576 556 278 333 333 365 556 834 834 834 611 722 722 722 722 722 722 1000 722 667 667 667 667 278 278 278 278 722 722 778 778 778 778 778 584 778 722 722 722 722 667 667 611 556 556 556 556 556 556 889 556 556 556 556 556 278 278 278 278 611 611 611 611 611 611 611 549 611 611 611 611 611 556 611 556'.split(' ').map(Number)
+};
+/* Text → Zeichencodes der PDF-Schrift (Windows-1252), null = Zeichen gibt es dort nicht */
+function pfCodes(s){
+  var X = {8364:128, 8218:130, 402:131, 8222:132, 8230:133, 8224:134, 8225:135, 8240:137, 352:138, 8249:139, 338:140, 381:142, 8216:145, 8217:146, 8220:147, 8221:148, 8226:149, 8211:150, 8212:151, 8482:153, 353:154, 8250:155, 339:156, 382:158, 376:159, 8722:150, 160:32, 8239:32, 8201:32, 8209:45, 173:-1, 8203:-1, 10:32, 9:32, 13:32}, out = [];
+  s = String(s).normalize('NFC');
+  for(var i = 0; i < s.length; i++){ var c = s.charCodeAt(i), v = X[c] != null ? X[c] : (c >= 32 && c < 127) || (c >= 161 && c < 256) ? c : null; if(v == null) return null; if(v >= 0) out.push(v); }
+  return out;
+}
+function pfWidth(codes, bold){ var w = PF_W[bold ? 'b' : 'r']; return codes.reduce(function(n, c){ return n + (w[c - 32] || 0); }, 0) / 1000; }
+/* Fertige Seiten ([{ops, imgs}]) zu einer Datei zusammensetzen. imgs: {name:{w, h, bytes (JPEG)}} */
+function pfFile(pages, imgs, title){
+  var enc = function(s){ var b = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
+  var parts = [], len = 0, off = [], put = function(x){ var b = typeof x === 'string' ? enc(x) : x; parts.push(b); len += b.length; }, obj = function(n, head, data){ off[n] = len; put(n + ' 0 obj\n' + head); if(data != null){ put('\nstream\n'); put(data); put('\nendstream'); } put('\nendobj\n'); };
+  var u16 = 'FEFF'; String(title || '').split('').forEach(function(c){ u16 += ('000' + c.charCodeAt(0).toString(16)).slice(-4); });
+  var names = Object.keys(imgs), n = 6 + names.length, kids = pages.map(function(_, i){ return (n + i * 2) + ' 0 R'; });
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, '<</Type/Catalog/Pages 2 0 R/Lang(de-DE)/ViewerPreferences<</DisplayDocTitle true>>>>');
+  obj(2, '<</Type/Pages/Count ' + pages.length + '/Kids[' + kids.join(' ') + ']>>');
+  obj(3, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>'); obj(4, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>');
+  obj(5, '<</Title<' + u16 + '>/Producer(TapTell)>>');
+  names.forEach(function(k, i){ var m = imgs[k]; obj(6 + i, '<</Type/XObject/Subtype/Image/Width ' + m.w + '/Height ' + m.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + m.bytes.length + '>>', m.bytes); });
+  pages.forEach(function(ops, i){
+    obj(n + i * 2, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<<' + names.map(function(k, j){ return '/' + k + ' ' + (6 + j) + ' 0 R'; }).join('') + '>>>>/Contents ' + (n + i * 2 + 1) + ' 0 R>>');
+    var s = enc(ops); obj(n + i * 2 + 1, '<</Length ' + s.length + '>>', s);
+  });
+  var at = len, cnt = n + pages.length * 2;
+  put('xref\n0 ' + cnt + '\n0000000000 65535 f \n'); for(var i = 1; i < cnt; i++) put(('000000000' + off[i]).slice(-10) + ' 00000 n \n');
+  put('trailer\n<</Size ' + cnt + '/Root 1 0 R/Info 5 0 R>>\nstartxref\n' + at + '\n%%EOF');
+  var all = new Uint8Array(len), p = 0; parts.forEach(function(b){ all.set(b, p); p += b.length; }); return all;
+}
+/* Wo eine neue Seite beginnt: nie mitten in einer Zeile oder einem Block. boxes = [oben, unten], Maße in CSS-Pixeln */
+function pfBreaks(h, boxes, first, next){
+  var cuts = [0], lim = first;
+  while(h > lim + .5 && cuts.length < 30){
+    var y = lim; boxes.forEach(function(b){ if(b[0] < lim && b[1] > lim + .5 && b[0] > cuts[cuts.length - 1] + 40) y = Math.min(y, b[0]); });
+    cuts.push(y); lim = y + next;
+  }
+  return cuts;
+}
+async function offerPdf(html, title){
+  var fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;height:1123px;border:0;visibility:hidden'; document.body.appendChild(fr);
+  try{
+    var d = fr.contentDocument, w = fr.contentWindow; d.open(); d.write(html); d.close();
+    await Promise.all([].map.call(d.images, function(i){ return i.complete ? 0 : new Promise(function(r){ i.onload = i.onerror = r; setTimeout(r, 6000); }); }));
+    if(d.fonts){ d.body.offsetHeight; await Promise.race([d.fonts.ready, new Promise(function(r){ setTimeout(r, 4000); })]); }
+    var cv = document.createElement('canvas').getContext('2d', {willReadFrequently:true}), CC = {};
+    cv.canvas.width = cv.canvas.height = 1;
+    var rgba = function(c){ if(CC[c]) return CC[c]; cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); var p = cv.getImageData(0, 0, 1, 1).data; return CC[c] = [p[0], p[1], p[2], p[3] / 255]; };
+    var mix = function(c, a, bg){ return [0, 1, 2].map(function(i){ return Math.round(c[i] * a + bg[i] * (1 - a)); }); };
+    /* Alles einsammeln: {y, b, f(top)} – f schreibt die Befehle für die Seite, die bei top beginnt */
+    var out = [], imgs = {}, boxes = [], n = 0, pend = [], N = function(x){ return (Math.round(x * 1000) / 1000).toString(); }, K = .75, H = 841.89;
+    var col = function(c){ return c.slice(0, 3).map(function(v){ return N(v / 255); }).join(' '); };
+    var path = function(x, y, bw, bh, r){ r = Math.min(r, bw / 2, bh / 2); if(r < .3) return [x, y, bw, bh].map(N).join(' ') + ' re'; var k = r * .5523, X = x + bw, Y = y + bh; return N(x + r) + ' ' + N(y) + ' m ' + N(X - r) + ' ' + N(y) + ' l ' + [X - r + k, y, X, y + r - k, X, y + r].map(N).join(' ') + ' c ' + N(X) + ' ' + N(Y - r) + ' l ' + [X, Y - r + k, X - r + k, Y, X - r, Y].map(N).join(' ') + ' c ' + N(x + r) + ' ' + N(Y) + ' l ' + [x + r - k, Y, x, Y - r + k, x, Y - r].map(N).join(' ') + ' c ' + N(x) + ' ' + N(y + r) + ' l ' + [x, y + r - k, x + r - k, y, x + r, y].map(N).join(' ') + ' c h'; };
+    var rect = function(x, y, bw, bh, c, r){ if(bw <= 0 || bh <= 0) return; out.push({y:y, b:y + bh, f:function(t){ return col(c) + ' rg ' + path(x * K, H - (y - t + bh) * K, bw * K, bh * K, (r || 0) * K) + ' f'; }}); };
+    var rad = function(v, r){ return /%/.test(v) ? Math.min(r.width, r.height) * parseFloat(v) / 100 : parseFloat(v) || 0; };
+    var text = function(node, cs, bg, op){
+      var s = node.nodeValue, re = /\S+/g, m, runs = [], rg = d.createRange(); if(!s.trim()) return;
+      while((m = re.exec(s))){
+        rg.setStart(node, m.index); rg.setEnd(node, m.index + m[0].length); var rs = [].filter.call(rg.getClientRects(), function(q){ return q.width > 0; }); if(!rs.length) continue;
+        /* Wort über mehrere Zeilen getrennt (sehr lange Adressen): Zeichen für Zeichen aufteilen */
+        var bits = []; if(rs.length > 1 && Math.abs(rs[0].top - rs[rs.length - 1].top) > 2){ for(var i = 0; i < m[0].length; i++){ rg.setStart(node, m.index + i); rg.setEnd(node, m.index + i + 1); var q = rg.getBoundingClientRect(), z = bits[bits.length - 1]; if(z && Math.abs(z.r.top - q.top) < 2) z.e = m.index + i + 1; else bits.push({a:m.index + i, e:m.index + i + 1, r:q}); } } else bits = [{a:m.index, e:m.index + m[0].length, r:rs[0]}];
+        bits.forEach(function(x){ var l = runs[runs.length - 1]; if(l && Math.abs(l.r.top - x.r.top) < 2) l.e = x.e; else runs.push(x); });
+      }
+      var fs = parseFloat(cs.fontSize), bold = +cs.fontWeight >= 550, c0 = rgba(cs.color), c = mix(c0, c0[3] * op, bg), strike = /line-through/.test(cs.textDecorationLine);
+      runs.forEach(function(x){
+        rg.setStart(node, x.a); rg.setEnd(node, x.e); var r = rg.getBoundingClientRect(), t = s.slice(x.a, x.e).replace(/\s+/g, ' '), codes = pfCodes(cs.textTransform === 'uppercase' ? t.toUpperCase() : t);
+        if(!codes) throw new Error('zeichen'); if(!codes.length) return;
+        var base = r.top + r.height * .8, tz = Math.max(50, Math.min(150, r.width / (pfWidth(codes, bold) * fs) * 100)), str = codes.map(function(v){ return v === 40 || v === 41 || v === 92 ? '\\' + String.fromCharCode(v) : String.fromCharCode(v); }).join('');
+        out.push({y:r.top, b:r.bottom, f:function(top){ var y = H - (base - top) * K; return 'BT /F' + (bold ? 2 : 1) + ' ' + N(fs * K) + ' Tf ' + N(tz) + ' Tz ' + col(c) + ' rg ' + N(r.left * K) + ' ' + N(y) + ' Td (' + str + ') Tj ET' + (strike ? ' ' + col(c) + ' rg ' + [r.left * K, y + fs * K * .27, r.width * K, Math.max(.5, fs * K * .06)].map(N).join(' ') + ' re f' : ''); }});
+      });
+    };
+    var walk = function(el, bg, op){
+      var cs = w.getComputedStyle(el), r = el.getBoundingClientRect(); if(cs.display === 'none') return; op *= +cs.opacity;
+      var c = rgba(cs.backgroundColor), ra = rad(cs.borderTopLeftRadius, r); if(c[3] > .01){ bg = mix(c, c[3] * op, bg); if(el !== d.body && el !== d.documentElement) rect(r.left, r.top, r.width, r.height, bg, ra); }
+      [['Top', r.left, r.top, r.width, 0], ['Bottom', r.left, r.bottom, r.width, 1]].forEach(function(e){ var bw = parseFloat(cs['border' + e[0] + 'Width']), bc = rgba(cs['border' + e[0] + 'Color']); if(bw && cs['border' + e[0] + 'Style'] !== 'none' && bc[3]) rect(e[1], e[4] ? e[2] - bw : e[2], e[3], bw, mix(bc, bc[3] * op, bg)); });
+      if(/^(TR|H1|H2|FOOTER|HEADER)$/.test(el.tagName) || /(^| )(bt|sm|hero|top|two|in|ad)( |$)/.test(el.className)) boxes.push([r.top, r.bottom]);
+      if(el.tagName === 'LI'){ var ps = w.getComputedStyle(el, '::before'); if(ps.position === 'absolute'){ var pc = rgba(ps.backgroundColor), pw = parseFloat(ps.width), ph = parseFloat(ps.height); rect(r.left + (parseFloat(ps.left) || 0), r.top + (parseFloat(ps.top) || 0), pw, ph, mix(pc, pc[3] * op, bg), pw / 2); } }
+      if(el.tagName === 'IMG'){ if(r.width > 1 && r.height > 1) pend.push([el, cs, r, bg, ra, out.push({y:r.top, b:r.bottom, f:function(){ return ''; }}) - 1]); return; }
+      [].forEach.call(el.childNodes, function(k){ if(k.nodeType === 3) text(k, cs, bg, op); else if(k.nodeType === 1 && !/^(STYLE|SCRIPT)$/.test(k.tagName)) walk(k, bg, op); });
+    };
+    walk(d.body, [255, 255, 255], 1);
+    await Promise.all(pend.map(async function(p){
+      var el = p[0], cs = p[1], r = p[2], L = parseFloat(cs.paddingLeft) || 0, T0 = parseFloat(cs.paddingTop) || 0, bw = r.width - 2 * L, bh = r.height - 2 * T0, im = new Image();
+      im.crossOrigin = 'anonymous'; await new Promise(function(ok){ im.onload = im.onerror = ok; setTimeout(ok, 6000); im.src = el.src; });
+      var iw = im.naturalWidth || el.naturalWidth, ih = im.naturalHeight || el.naturalHeight; if(!im.naturalWidth && !/svg/i.test(el.src) || !iw || !ih) return;
+      var S = 3, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(bw * S); c.height = Math.round(bh * S); x.fillStyle = 'rgb(' + p[3].join(',') + ')'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
+      var k = cs.objectFit === 'cover' ? Math.max(c.width / iw, c.height / ih) : cs.objectFit === 'contain' ? Math.min(c.width / iw, c.height / ih) : 0, dw = k ? iw * k : c.width, dh = k ? ih * k : c.height;
+      x.drawImage(im, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+      var bin; try{ bin = atob(c.toDataURL('image/jpeg', .92).split(',')[1]); }catch(e){ return; }
+      var by = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
+      var nm = 'I' + (++n); imgs[nm] = {w:c.width, h:c.height, bytes:by};
+      out[p[5]].f = function(t){ var X = (r.left + L) * K, Y = H - (r.top + T0 + bh - t) * K; return 'q ' + path(X, Y, bw * K, bh * K, L ? 0 : p[4] * K) + ' W n ' + [bw * K, 0, 0, bh * K, X, Y].map(N).join(' ') + ' cm /' + nm + ' Do Q'; };
+    }));
+    /* Ränder wie im Druck: unten 11 mm frei, ab Seite 2 oben 13 mm */
+    var end = Math.max.apply(null, out.map(function(o){ return o.b; })), cuts = pfBreaks(end, boxes, 1123 - 41.6, 1123 - 41.6 - 49.1);
+    var pages = cuts.map(function(y, i){ var to = cuts[i + 1] == null ? Infinity : cuts[i + 1], top = i ? y - 49.1 : 0; return '1 1 1 rg 0 0 595.28 841.89 re f\n' + out.filter(function(o){ return o.y >= y - .5 && o.y < to - .5; }).map(function(o){ return o.f(top); }).join('\n'); });
+    return new Blob([pfFile(pages, imgs, title)], {type:'application/pdf'});
+  } finally { fr.remove(); }
+}
+/* Am Handy das Teilen-Menü (Mail, WhatsApp, Dateien) samt Text, am Computer ein Download */
+async function offerGive(blob, name, sub, txt){
+  if(matchMedia('(pointer:coarse)').matches && navigator.canShare){
+    var f = new File([blob], name, {type:'application/pdf'}), s = {files:[f], title:sub, text:txt};
+    if(navigator.canShare(s)) try{ await navigator.share(s); return 'share'; }catch(e){ if(e && e.name === 'AbortError') return 'stop'; }
+  }
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000); return 'file';
 }
 /* ================= MAIL NACHSENDEN =================
    Einzelne Mail zu einem Eingang von Hand schicken, mit Vorschau aus den echten Daten (nur Admin).

@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const src = readFileSync(new URL('../src/app/42-angebot.js', import.meta.url), 'utf8');
+const read = (n) => readFileSync(new URL('../src/app/' + n, import.meta.url), 'utf8'), src = read('42-angebot.js') + read('42b-angebot-pdf.js');
+const DB = {c: {name: 'Muster & Sohn', data: {offer: {on: true}, street: 'Weg 1', zip: '41515', city: 'Ort'}}};
 const env = new Function('db', `var location={origin:'https://x'},REMOTE=false,I=function(){return ''},isBw=function(){return false},notFb=function(){return true};
-var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})},getF=function(){return {theme:{primary:'#2f4a3c'},pages:[]}},toHex=function(x){return x},FP={allBlocks:function(){return []}},leadClient=function(){return db.c},whoOf=function(){return null};
-${src}; return {offerSum,ofNum,offerHtml,offerFootDef,offerOn};`)({c: {name: 'Muster & Sohn', data: {offer: {on: true}, street: 'Weg 1', zip: '41515', city: 'Ort'}}});
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})},getF=function(){return db.f||{theme:{primary:'#2f4a3c'},pages:[]}},toHex=function(x){return x},FP={allBlocks:function(f){return f.pages}},leadClient=function(){return db.c},whoOf=function(){return null};
+${src}; return {offerSum,ofNum,offerHtml,offerFootDef,offerOn,offerPos,offerMail,offerFile,pfCodes,pfWidth,pfBreaks,pfFile};`)(DB);
 
 test('Zahlen aus deutscher Eingabe', () => {
   assert.deepEqual(['2.480', '2.480,50', '15,5', '15.5', '1.234.567', ''].map(env.ofNum), [2480, 2480.5, 15.5, 15.5, 1234567, 0]);
@@ -26,4 +27,34 @@ test('alle drei Vorlagen: Rabatt sichtbar, Eingaben maskiert, kein Annehmen', ()
     assert.match(h, /15 % Winterrabatt/); assert.match(h, /850,00/); assert.match(h, /Guten Tag Eva,/); assert.match(h, /Beratung bei uns vor Ort/);
     assert.ok(!h.includes('<script>') && !/annehmen/i.test(h));
   }
+});
+
+const opt = (id, label, price) => ({id, label, price}), ch = (key, ...options) => ({type: 'choice', props: {key, options}});
+test('Positionen: Antworten mit Preis in Reihenfolge, ohne Aufpreis als „inklusive“, Fragen ohne Preise gar nicht', () => {
+  DB.f = {pages: [ch('g', opt('a', 'Platte', 1990)), ch('o', opt('b', 'Natur'), opt('c', 'Rauch', 240)), ch('zeitpunkt', opt('d', 'Bald'))]};
+  const l = {answers: {g: 'a', o: 'b', zeitpunkt: 'd'}, items: [{label: 'Grundpreis', amount: 100}, {label: 'Platte', amount: 1990}]};
+  assert.deepEqual(env.offerPos(l).map((p) => [p.t, p.p]), [['Grundpreis', '100'], ['Platte', '1.990'], ['Natur', '']]);
+  const h = env.offerHtml(l, {style: 'klar', title: 'x', pos: env.offerPos(l), vat: '19'}); assert.match(h, /inklusive/);
+  /* Funnel ohne Preise: eine Position mit allen Angaben, nur der Preis fehlt */
+  DB.f = {pages: [ch('g', opt('a', '6 Personen')), ch('o', opt('b', 'Oval')), ch('zeitpunkt', opt('d', 'Bald'))]};
+  assert.deepEqual(env.offerPos({answers: {g: 'a', o: ['b'], zeitpunkt: 'd'}, items: []}), [{t: 'Ihre Auswahl', d: '6 Personen, Oval', q: '1', p: ''}]);
+  DB.f = null;
+});
+test('E-Mail-Text: Angaben, Preis und Rabatt drin, leere Platzhalter hinterlassen keine Lücken', () => {
+  const l = {email: 'eva@x.de', offer: {no: 'AN-2026-0007'}}, o = {name: 'Eva', pos: [{t: 'Platte', p: '1000', q: '1'}, {t: 'Bank', d: 'Eiche', p: '100', q: '2'}], disc: '15', discT: 'Winterrabatt', vat: '19', until: '2027-01-29', ctaX: 'Rufen Sie uns an.', who: 'Max'};
+  const m = env.offerMail(l, o);
+  for (const x of ['Guten Tag Eva,', 'Angebot AN-2026-0007.', '• Platte\n• 2 × Bank: Eiche', '1.020,00', '15 % Winterrabatt', '29.01.2027', 'Rufen Sie uns an.', 'Max\nMuster & Sohn']) assert.ok(m.txt.replace(/\u00a0/g, ' ').includes(x), x);
+  const p = env.offerMail({email: 'eva@x.de'}, {...o, mode: 'mail', disc: '', until: '', name: ''}).txt;
+  assert.ok(p.startsWith('Guten Tag,') && !/Anhang|Rabatt|gilt bis|\{\{|\n{3}/.test(p), p);
+  assert.equal(env.offerMail(l, {...o, mTxt: 'Eigener Text'}).txt, 'Eigener Text');
+  assert.equal(env.offerFile(l, {name: 'Eva / Berg'}), 'Angebot-AN-2026-0007-Eva-Berg.pdf');
+});
+test('PDF: Zeichen, Umbruch und Aufbau der Datei', () => {
+  assert.deepEqual(env.pfCodes('Ä€–'), [196, 128, 150]); assert.equal(env.pfCodes('Łukasz'), null);
+  assert.ok(Math.abs(env.pfWidth(env.pfCodes('Angebot'), false) - 3.725) < .01);
+  assert.deepEqual(env.pfBreaks(900, [], 1081, 1032), [0]);
+  assert.deepEqual(env.pfBreaks(1500, [[1060, 1100]], 1081, 1032), [0, 1060]);
+  const s = Buffer.from(env.pfFile(['BT ET', 'q Q'], {}, 'Müller')).toString('latin1'), at = +/startxref\n(\d+)/.exec(s)[1];
+  assert.ok(s.startsWith('%PDF-1.4') && s.slice(at, at + 4) === 'xref' && /\/Count 2/.test(s) && s.endsWith('%%EOF'));
+  [...s.slice(at).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert.ok(s.slice(+m[1]).startsWith((i + 1) + ' 0 obj')));
 });
