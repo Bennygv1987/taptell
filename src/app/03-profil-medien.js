@@ -32,6 +32,7 @@ function profileModal(target, after){
     + (self ? '<div class="fld"><label>Stil der Profilbilder</label>'+avPicker(avCtx())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt für deine Ansicht und für alle Kunden, die keinen eigenen Stil haben.' : 'Gilt für alle Logins deines Betriebs und für die Mails.')+'</p></div>' : '')
     + (self && isAdmin() && !S.as ? '<div class="fld"><label>Ersatzstil für „Personen“</label><select class="inp" data-avalt>'+AV_STYLES.filter(function(x){ return !AV_SEXED[x[0]]; }).map(function(x){ return '<option value="'+x[0]+'"'+(avAlt() === x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select><p class="hint">Wenn sich aus dem Vornamen nicht sicher sagen lässt, ob Mann oder Frau, und du es im Lead nicht festgelegt hast. Gilt für alle Kunden.</p></div>' : '')
     + (self && !realAdmin() && stageOn() && clientById(S.user.clientId) ? '<div class="fld"><label>Mitarbeiter</label><button type="button" class="btn sm" data-team>'+I('users', 13)+'Mitarbeiter verwalten</button><p class="hint">Zum Zuweisen von Anfragen, ohne eigenen Login.</p></div>' : '')
+    + (self && !realAdmin() && offerConf(clientById(S.user.clientId)).on ? '<div class="fld"><label>E-Mail und Angebot</label><button type="button" class="btn sm" data-ofsetup>'+I('edit', 13)+'Vorlagen anpassen</button><p class="hint">Deine Texte und dein Angebot für jede neue Anfrage.</p></div>' : '')
     + (self ? '<div class="fld"><label>Darstellung</label>'+fxPanel(fxOwn())+'<p class="hint">'+(S.user.role === 'admin' ? 'Gilt nur für deine Ansicht. Für Kunden stellst du es im Kundenfenster ein.' : 'Gilt für alle Logins deines Betriebs.')+'</p></div>' : '')
     + (self && realAdmin() && !S.as ? '<div class="fld"><label>Meine weiteren Adressen</label><input class="inp" id="pmails" value="" placeholder="ich@firma.de, privat@mail.de"><p class="hint">Bekommen Automationen wie du: Öffnen markiert dort nichts als gelesen.</p></div>' : '')
     + (self ? '<div class="fld"><label>Neues Passwort</label><input class="inp" id="ppw" type="password" autocomplete="new-password" placeholder="Leer lassen, um es zu behalten"></div>' : '');
@@ -42,6 +43,7 @@ function profileModal(target, after){
       var pm = el.querySelector('#pmails'), fill = function(v){ if(pm){ pm.value = pm.defaultValue = v || ''; } };
       if(pm){ if(REMOTE) sb.from('profiles').select('extra_mails').eq('id', S.user.id).maybeSingle().then(function(r){ if(r.data) fill(r.data.extra_mails); }); else { try{ fill(localStorage.getItem('tt.extraMails')); }catch(x){} } }
       var tb = el.querySelector('[data-team]'); if(tb) tb.onclick = function(){ teamModal(clientById(S.user.clientId), render); };
+      var os = el.querySelector('[data-ofsetup]'); if(os) os.onclick = function(){ offerSetup(clientById(S.user.clientId), {}); };
       var del = el.querySelector('#pdel'), redraw = function(){ el.querySelector('#ppv').innerHTML = big(); del.hidden = !pic; };
       el.querySelector('#pfile').onchange = function(e){ var f = e.target.files[0]; if(f) readAvatar(f, function(src){ pic = src; redraw(); }); };
       del.onclick = function(){ pic = ''; redraw(); };

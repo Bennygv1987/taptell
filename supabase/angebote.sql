@@ -30,3 +30,50 @@ begin
 end $$;
 revoke all on function public.offer_save(text, jsonb) from public, anon;
 grant execute on function public.offer_save(text, jsonb) to authenticated;
+
+-- Vorlagen für E-Mail und Angebot (clients.data.offer), eingerichtet vom Admin oder vom Kunden-Login für den eigenen Betrieb.
+-- p = {set:{feld: wert oder null}, tpl:[{id, n, m, …} oder {id, del:true}]}: Es kommen nur geänderte Felder, damit sich zwei Mitarbeiter nicht überschreiben.
+-- An- und ausschalten („on“) kann nur der Admin, das läuft nicht hierüber.
+create or replace function public.set_client_offer(p_client text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare cid text; cur jsonb; t jsonb; x jsonb; k text; v jsonb; i int; n jsonb; adm boolean := coalesce(is_admin(), false);
+  c_set constant text[] := array['mode','style','color','title','days','disc','discT','vat','net','prefix','start','intro','cond','ctaT','ctaX','who','tel','mail','foot','mSub','mTxt','mSubP','mTxtP'];
+  c_tpl constant text[] := array['id','n','m','who','tel','mail','mSub','mTxt','mSubP','mTxtP'];
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  cid := case when adm then p_client else my_client() end;
+  if cid is null or cid is distinct from p_client then raise exception 'Kein Zugriff'; end if;
+  if jsonb_typeof(p) is distinct from 'object' or length(p::text) > 200000 then raise exception 'Ungültige Eingabe'; end if;
+  select coalesce(data->'offer', '{}'::jsonb) into cur from clients where id = cid for update;
+  if not found then raise exception 'Kunde nicht gefunden'; end if;
+  if not adm and not coalesce((cur->>'on')::boolean, false) then raise exception 'Angebote sind nicht aktiv'; end if;
+  for k, v in select * from jsonb_each(coalesce(p->'set', '{}'::jsonb)) loop
+    if not k = any(c_set) then raise exception 'Unbekanntes Feld'; end if;
+    if jsonb_typeof(v) = 'null' then cur := cur - k; continue; end if;
+    if jsonb_typeof(v) <> (case when k = 'net' then 'boolean' else 'string' end) or length(v #>> '{}') > 6000
+      or (k = 'color' and v #>> '{}' !~* '^#([0-9a-f]{3}|[0-9a-f]{6})$') or (k = 'style' and v #>> '{}' not in ('klar', 'buehne', 'karten')) or (k = 'mode' and v #>> '{}' not in ('pdf', 'mail'))
+      or (k in ('days', 'start') and v #>> '{}' !~ '^\d{1,7}$') then raise exception 'Ungültiger Wert: %', k; end if;
+    cur := cur || jsonb_build_object(k, v);
+  end loop;
+  t := case when jsonb_typeof(cur->'tpl') = 'array' then cur->'tpl' else '[]'::jsonb end;
+  for x in select * from jsonb_array_elements(coalesce(p->'tpl', '[]'::jsonb)) loop
+    if coalesce(x->>'id', '') !~ '^[A-Za-z0-9_-]{1,40}$' then raise exception 'Ungültige Vorlage'; end if;
+    select (o - 1)::int into i from jsonb_array_elements(t) with ordinality e(y, o) where y->>'id' = x->>'id' limit 1;
+    if coalesce((x->>'del')::boolean, false) then if i is not null then t := t - i; end if; continue; end if;
+    if length(btrim(coalesce(x->>'n', ''))) not between 1 and 60 then raise exception 'Die Vorlage braucht einen Namen'; end if;
+    n := '{}'::jsonb;
+    for k, v in select * from jsonb_each(x) loop
+      if not k = any(c_tpl) then raise exception 'Unbekanntes Feld'; end if;
+      if jsonb_typeof(v) <> 'string' or length(v #>> '{}') > 6000 then raise exception 'Ungültiger Wert: %', k; end if;
+      n := n || jsonb_build_object(k, v);
+    end loop;
+    if i is null then t := t || jsonb_build_array(n); else t := jsonb_set(t, array[i::text], n); end if;
+  end loop;
+  if jsonb_array_length(t) > 50 then raise exception 'Zu viele Vorlagen'; end if;
+  cur := case when jsonb_array_length(t) = 0 then cur - 'tpl' else cur || jsonb_build_object('tpl', t) end;
+  if length(cur::text) > 400000 then raise exception 'Zu viel Text'; end if;
+  update clients set data = coalesce(data, '{}'::jsonb) || jsonb_build_object('offer', cur) where id = cid;
+  return cur;
+end $$;
+revoke all on function public.set_client_offer(text, jsonb) from public, anon;
+grant execute on function public.set_client_offer(text, jsonb) to authenticated;

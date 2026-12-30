@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read = (n) => readFileSync(new URL('../src/app/' + n, import.meta.url), 'utf8'), src = read('42-angebot.js') + read('42b-angebot-pdf.js');
 const DB = {c: {name: 'Muster & Sohn', data: {offer: {on: true}, street: 'Weg 1', zip: '41515', city: 'Ort'}}};
-const env = new Function('db', `var location={origin:'https://x'},REMOTE=false,I=function(){return ''},isBw=function(){return false},notFb=function(){return true};
+const env = new Function('db', `var location={origin:'https://x'},REMOTE=false,dayKey=function(t){return new Date(t).toISOString().slice(0,10)},I=function(){return ''},isBw=function(){return false},notFb=function(){return true};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})},getF=function(){return db.f||{theme:{primary:'#2f4a3c'},pages:[]}},toHex=function(x){return x},FP={allBlocks:function(f){return f.pages}},leadClient=function(){return db.c},whoOf=function(){return null};
-${src}; return {offerSum,ofNum,offerHtml,offerFootDef,offerOn,offerPos,offerMail,offerFile,pfCodes,pfWidth,pfBreaks,pfFile};`)(DB);
+${src}; return {offerSum,ofNum,offerHtml,offerFootDef,offerOn,offerPos,offerMail,offerFile,offerNew,ofPick,ofContact,ofRaw,OF_DEF,pfCodes,pfWidth,pfBreaks,pfFile};`)(DB);
 
 test('Zahlen aus deutscher Eingabe', () => {
   assert.deepEqual(['2.480', '2.480,50', '15,5', '15.5', '1.234.567', ''].map(env.ofNum), [2480, 2480.5, 15.5, 15.5, 1234567, 0]);
@@ -57,4 +57,20 @@ test('PDF: Zeichen, Umbruch und Aufbau der Datei', () => {
   const s = Buffer.from(env.pfFile(['BT ET', 'q Q'], {}, 'Müller')).toString('latin1'), at = +/startxref\n(\d+)/.exec(s)[1];
   assert.ok(s.startsWith('%PDF-1.4') && s.slice(at, at + 4) === 'xref' && /\/Count 2/.test(s) && s.endsWith('%%EOF'));
   [...s.slice(at).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert.ok(s.slice(+m[1]).startsWith((i + 1) + ' 0 obj')));
+});
+test('Vorlagen: je Mitarbeiter eigener Text, sonst Standard, Antworten als Platzhalter', () => {
+  const off = DB.c.data.offer; DB.c.data.team = [{id: 'm1', n: 'Anna Berg'}];
+  DB.c.data.offer = {on: true, who: 'Büro', tel: '1', mTxt: 'Standard für {{vorname}}', tpl: [{id: 't1', n: 'Anna', m: 'm1', tel: '2', mTxt: 'Hallo {{vorname}},\nGröße {{größe}}\nTelefon: {{telefon}}\n{{quatsch}}\n{{ansprechpartner}}'}, {id: 't2', n: 'Kurz', mSub: 'Kurz'}]};
+  const l = {funnelId: 'f', name: 'Eva Maria Holz', fields: [{label: 'Größe (cm)', value: '200 × 100'}], items: [{label: 'Tisch', amount: 100}]}, c = env.ofContact(l, 't1');
+  assert.deepEqual([c.who, c.tel], ['Anna Berg', '2']);
+  const miss = [], m = env.offerMail(l, {...c, name: l.name, tpl: 't1', pos: []}, true, miss);
+  assert.equal(m.txt, 'Hallo \u0001Eva\u0002,\nGröße \u0001200 × 100\u0002\nTelefon: \u00012\u0002\n\u0001Anna Berg\u0002'); assert.deepEqual(miss, ['quatsch']);
+  /* Leeres Feld erbt vom Standard, der vom mitgelieferten Text; gelöschte Vorlage = Standard */
+  assert.equal(env.offerMail(l, {name: l.name, tpl: 't2', pos: []}).txt, 'Standard für Eva');
+  assert.equal(env.offerMail(l, {name: l.name, tpl: 't2', pos: []}).sub, 'Kurz');
+  assert.equal(env.offerMail(l, {name: l.name, tpl: 'weg', pos: []}).txt, 'Standard für Eva');
+  DB.c.data.offer.mTxt = 'Kostet {{preis}}.'; assert.match(env.offerMail(l, {tpl: '', vat: '19', pos: [{t: 'x', p: '10'}]}).txt, /MwSt\.$/); assert.doesNotMatch(env.offerMail(l, {tpl: '', vat: '19', pos: [{t: 'x', p: '10'}]}).txt, /\.\.$/);
+  assert.equal(env.ofRaw(DB.c, null, 'mTxtP'), env.OF_DEF.mTxtP);
+  assert.equal(env.offerNew(l).tpl, ''); assert.equal(env.offerNew(l).who, 'Büro');
+  DB.c.data.offer = off; delete DB.c.data.team;
 });
