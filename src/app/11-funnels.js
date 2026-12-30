@@ -33,6 +33,9 @@ function overviewMenuLabel(f){
 function viewFunnels(){
   var SF = scopedFunnels(), SL = scopedLeads();
   var fs = SF.filter(function(f){ return (S.filter === 'all' || f.status === S.filter) && (!S.q || f.name.toLowerCase().indexOf(S.q.toLowerCase()) >= 0) && (!S.fclient || (S.fclient === '-' ? !f.clientId : f.clientId === S.fclient)); });
+  /* Ordner nur ohne Filter: Suche und Filter zeigen immer alles, mit dem Ordner an der Karte */
+  var flat = S.filter !== 'all' || !!S.q || !!S.fclient, inF = folderBy(S.folder); if(S.folder && !inF) S.folder = ''; if(flat) inF = null;
+  if(!flat) fs = fs.filter(function(f){ return inF ? inF.f.indexOf(f.id) >= 0 : !folderOf(f.id); });
   var nFb = SL.filter(isFb).length, hasL = SF.some(function(f){ return !isFbF(f); }), CF = hasL ? SF.filter(function(f){ return !isFbF(f); }) : SF, LL = hasL ? SL.filter(notFb) : SL;
   var views = 0, leads = LL.length, cv = 0, comp = 0; SF.forEach(function(f){ views += f.stats.views; }); CF.forEach(function(f){ cv += f.stats.views; comp += f.stats.completes; });
   var week = LL.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
@@ -40,19 +43,21 @@ function viewFunnels(){
   var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div>'+(isAdmin() && trashOk() ? '<button class="btn ic trash-btn" data-a="trash" title="Papierkorb" aria-label="Papierkorb'+((db.trash || []).length ? ', '+(db.trash || []).length+' Funnel' : '')+'">'+I('trash',15)+((db.trash || []).length ? '<span class="cnt">'+(db.trash || []).length+'</span>' : '')+'</button>' : '')+'<button class="btn ic rfb" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
   h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), dsOn() ? viewsTxt(SF) : 'gesamt', 'eye', series14(SF, 'v')), kpi(inName(CF), fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen'+(hasL && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox', series14(CF, 'l')), kpi('Ø Conversion', (cv ? (comp/cv*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(CF, 'v'), l = series14(CF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
   h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label>'+'</div>';
-  var solo = dsOn() && scopeId() && SF.length === 1 && fs.length === 1;
+  var solo = dsOn() && scopeId() && SF.length === 1 && fs.length === 1 && !inF;
   if(solo) h = h.replace('<div class="toolbar">', '<div class="toolbar" hidden>');
+  if(!solo && inF) h += '<div class="focr"><button type="button" class="btn foout" data-a="openFold" data-id="">'+I('left', 14)+'Alle Funnels</button><h2>'+esc(inF.n)+'</h2><span>'+fs.length+(fs.length === 1 ? ' Funnel' : ' Funnels')+'</span><span style="flex:1"></span><button type="button" class="btn sm" data-a="editFold" data-id="'+esc(inF.id)+'">'+I('edit', 13)+'Bearbeiten</button></div>';
+  else if(!solo && !flat && isAdmin()) h += foldersHtml(SF);
   h += solo ? '<div class="solo"><div class="grid">' : '<div class="grid">';
   fs.forEach(function(f){
     var lc = leadsOf(f.id).length;
     h += '<div class="fcard" data-a="edit" data-id="'+f.id+'"><div class="menu"><button class="btn sm ic" data-a="fmenu" data-id="'+f.id+'" aria-label="'+esc(overviewMenuLabel(f))+'">'+I('more')+'</button></div><div class="thumb"'+(OVERVIEW_COLORS[f.overviewColor] ? ' data-mark="'+esc(f.overviewColor)+'"' : '')+'>'+mini(f)+'</div>'
       + '<div class="meta"><div class="nm"><span>'+esc(f.name)+'</span><span class="pill '+(f.status==='live'?'live':'draft')+'" style="flex:none">'+(f.status==='live'?'Live':'Entwurf')+'</span></div>'
-      + '<div class="who">'+(f.clientId && clientById(f.clientId) ? I('folder',12)+'<span>'+esc(clientById(f.clientId).name)+'</span>'+(f.shared?'<span class="sh" title="Für den Kunden freigeschaltet">'+I('eye',12)+'</span>':'') : '<span>Intern</span>')+'<span class="dt">· '+fmtRel(f.updatedAt)+'</span>'+(f.pages.some(function(p){ return p.ab && p.ab.on; }) ? '<span class="pe ab on">'+I('split',11)+'A/B-Test</span>' : '')+'</div>'
+      + '<div class="who">'+(f.clientId && clientById(f.clientId) ? I('folder',12)+'<span>'+esc(clientById(f.clientId).name)+'</span>'+(f.shared?'<span class="sh" title="Für den Kunden freigeschaltet">'+I('eye',12)+'</span>':'') : '<span>Intern</span>')+'<span class="dt">· '+fmtRel(f.updatedAt)+'</span>'+(flat && folderOf(f.id) ? '<span class="foin">'+I('folder', 11)+esc(folderOf(f.id).n)+'</span>' : '')+(f.pages.some(function(p){ return p.ab && p.ab.on; }) ? '<span class="pe ab on">'+I('split',11)+'A/B-Test</span>' : '')+'</div>'
       + '<div class="fst"><div><b>'+fmtNum(f.stats.views)+'</b><small>Aufrufe</small></div><div><b>'+lc+'</b><small>'+inName(f)+'</small></div><div><b>'+conv(f).toFixed(1).replace('.',',')+' %</b><small>Conversion</small></div></div></div></div>';
   });
   if(solo) return h + '</div>' + soloHtml(fs[0]) + '</div></div>';
-  h += '<button class="newcard" data-a="newFunnel"><div class="pl">'+I('plus',20)+'</div><b style="color:var(--ink)">Neuer Funnel</b><span style="font-size:var(--fs-13)">Vorlage, KI oder leer</span></button></div>';
-  if(!fs.length && S.q) h += '<div class="empty" style="margin-top:16px">Keine Funnels gefunden.</div>';
+  h += inF ? (fs.length ? '' : '<div class="empty" style="grid-column:1/-1">Der Ordner ist leer. Zieh in der Übersicht Funnels auf ihn oder tippe auf „Bearbeiten“.</div>') + '</div>' : '<button class="newcard" data-a="newFunnel"><div class="pl">'+I('plus',20)+'</div><b style="color:var(--ink)">Neuer Funnel</b><span style="font-size:var(--fs-13)">Vorlage, KI oder leer</span></button></div>';
+  if(!fs.length && flat) h += '<div class="empty" style="margin-top:16px">Keine Funnels gefunden.</div>';
   return h + '</div>';
 }
 function viewsTxt(fs){ var n = sumDaily(fs, 'v', Date.now() - 6 * 864e5, Date.now()); return n ? '<b>+'+fmtNum(n)+'</b> in den letzten 7 Tagen' : 'gesamt'; }
@@ -123,6 +128,7 @@ function funnelMenu(btn, id){
     {k:'t', l:'Testlink kopieren', ic:'link', fn:function(){ copyTestUrl(f); }},
     {k:'r', l:'Umbenennen', ic:'type', fn:function(){ promptBox('Funnel umbenennen','Name',f.name,function(v){ f.name = v; save(); render(); }); }},
     {k:'color', l:'Übersichtsfarbe', ic:'palette', fn:function(){ overviewColorPicker(f, btn); }},
+    {k:'fo', l:folderOf(id) ? 'Anderer Ordner oder zurück' : 'In Ordner verschieben', ic:'folder', fn:function(){ folderPick(btn, id); }},
     {k:'d', l:'Duplizieren', ic:'dup', fn:function(){ duplicateFunnel(f); }},
     {k:'mf', l:'Nach vorne schieben', ic:'chevUp', fn:function(){ moveFunnel(id, -1); }},
     {k:'mb', l:'Nach hinten schieben', ic:'chevDown', fn:function(){ moveFunnel(id, 1); }},
@@ -170,7 +176,13 @@ function moveFunnel(id, d){
       el.style.transition = 'transform var(--dur-modal) var(--ease-out)'; el.style.transform = '';
     });
   }
+  /* Ziel zum Ablegen: Ordner-Kachel oder „Alle Funnels“ im Ordner. Darüber wird die Karte klein und nichts rückt nach */
+  function target(x, y){
+    var t = null; D.targets.forEach(function(el){ var r = el.getBoundingClientRect(); var m = el.classList.contains('foout') ? 16 : 0; if(x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m) t = el; });
+    if(t === D.drop) return; if(D.drop) D.drop.classList.remove('over'); D.drop = t; if(t) t.classList.add('over'); D.card.classList.toggle('todrop', !!t); D.lastT = null;
+  }
   function hit(x, y){
+    target(x, y); if(D.drop) return;
     var grid = D.grid, cards = Array.prototype.filter.call(grid.children, function(c){ return c !== D.card && c.classList.contains('fcard'); });
     for(var i = 0; i < cards.length; i++){
       var r = layoutRect(cards[i]); if(x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
@@ -186,7 +198,8 @@ function moveFunnel(id, d){
     D.started = true; D.r = r; D.grid = c.parentNode; D.origNext = c.nextSibling;
     D.ph = document.createElement('div'); D.ph.className = 'fcard-ph'; D.ph.style.height = r.height + 'px';
     D.grid.insertBefore(D.ph, c);
-    c.classList.add('fdrag'); c.style.cssText = 'position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;margin:0;z-index:60;transition:scale var(--dur-pop) var(--ease-out),box-shadow var(--dur-pop) var(--ease-out);transform:translate(0,0)';
+    c.classList.add('fdrag'); c.style.cssText = 'position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;margin:0;z-index:60;transform-origin:'+(D.x0 - r.left)+'px '+(D.y0 - r.top)+'px;transition:scale var(--dur-pop) var(--ease-out),opacity var(--dur-pop) ease,box-shadow var(--dur-pop) var(--ease-out);transform:none;translate:0px 0px';
+    D.targets = $$('.fotile[data-fold],.foout');
     requestAnimationFrame(function(){ if(D && D.card === c) c.classList.add('lift'); });
     document.documentElement.classList.add('fdragging');
     if(D.touch && navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
@@ -196,9 +209,16 @@ function moveFunnel(id, d){
   function tick(){
     if(!D || !D.started) return;
     var sc = D.sc, r = sc === document.scrollingElement ? {top:0, bottom:window.innerHeight} : sc.getBoundingClientRect(), edge = 70, v = 0;
-    if(D.y < r.top + edge) v = -Math.ceil((r.top + edge - D.y) / 5); else if(D.y > r.bottom - edge) v = Math.ceil((D.y - (r.bottom - edge)) / 5);
+    if(D.drop); else if(D.y < r.top + edge) v = -Math.ceil((r.top + edge - D.y) / 5); else if(D.y > r.bottom - edge) v = Math.ceil((D.y - (r.bottom - edge)) / 5);
     if(v){ var before = sc.scrollTop; sc.scrollTop += Math.max(-18, Math.min(18, v)); if(sc.scrollTop !== before){ D.lastT = null; hit(D.x, D.y); } }
     D.raf = requestAnimationFrame(tick);
+  }
+  function dropInto(d){
+    var c = d.card, r = d.drop.getBoundingClientRect(), id = c.getAttribute('data-id'), to = d.drop.getAttribute('data-fold') || '', done = false;
+    var fin = function(){ if(done) return; done = true; document.documentElement.classList.remove('fdragging'); c.remove(); d.ph.remove(); folderMove(id, to); };
+    if(RM()) return fin();
+    c.style.transition = 'translate var(--dur-pop) var(--ease-out),scale var(--dur-pop) var(--ease-out),opacity var(--dur-pop) ease';
+    c.style.translate = (r.left + r.width / 2 - d.x0)+'px '+(r.top + r.height / 2 - d.y0)+'px'; c.classList.add('gone'); setTimeout(fin, 200);
   }
   function end(cancel){
     if(!D) return; var d = D; D = null;
@@ -206,11 +226,14 @@ function moveFunnel(id, d){
     window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onCancel); window.removeEventListener('keydown', onKey, true);
     if(!d.started) return;
     blockClick = true; setTimeout(function(){ blockClick = false; }, 0);
+    if(d.drop) d.drop.classList.remove('over');
+    if(d.drop && !cancel) return dropInto(d);
+    d.card.classList.remove('todrop');
     if(cancel) flip(d.grid, function(){ d.grid.insertBefore(d.ph, d.origNext && d.origNext.parentNode === d.grid ? d.origNext : null); });
     var c = d.card, pr = layoutRect(d.ph);
     c.classList.remove('lift');
-    c.style.transition = 'transform var(--dur-modal) var(--ease-out),scale var(--dur-modal) var(--ease-out),box-shadow var(--dur-modal) var(--ease-out)';
-    c.style.transform = 'translate('+(pr.left - d.r.left)+'px,'+(pr.top - d.r.top)+'px)';
+    c.style.transition = 'translate var(--dur-modal) var(--ease-out),scale var(--dur-modal) var(--ease-out),box-shadow var(--dur-modal) var(--ease-out)';
+    c.style.translate = (pr.left - d.r.left)+'px '+(pr.top - d.r.top)+'px';
     var done = false, fin = function(){
       if(done) return; done = true;
       if(d.ph.parentNode) d.ph.parentNode.replaceChild(c, d.ph);
@@ -220,7 +243,7 @@ function moveFunnel(id, d){
       if(!cancel) applyFunnelOrder(Array.prototype.map.call(d.grid.querySelectorAll(':scope > .fcard[data-id]'), function(x){ return x.getAttribute('data-id'); }));
     };
     if(RM()) return fin();
-    c.addEventListener('transitionend', function(e){ if(e.propertyName === 'transform') fin(); });
+    c.addEventListener('transitionend', function(e){ if(e.target === c && e.propertyName === 'translate') fin(); });
     setTimeout(fin, 320);
   }
   function onMove(e){
@@ -233,7 +256,7 @@ function moveFunnel(id, d){
       start();
     }
     e.preventDefault();
-    D.card.style.transform = 'translate('+dx+'px,'+dy+'px)';
+    D.card.style.translate = dx+'px '+dy+'px';
     hit(D.x, D.y);
   }
   function onUp(e){ if(D && e.pointerId === D.id) end(false); }

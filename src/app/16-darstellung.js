@@ -1,5 +1,5 @@
 /* ---------- Darstellung: zuschaltbare Effekte ----------
-   Admin: eigene Ansicht in app_settings.fx (Meine Daten). Kunde: c.data.fx, gesetzt vom Admin (Kunden → Dashboard)
+   Admin: eigene Ansicht in app_settings.fx (Einstellungen → Aussehen). Kunde: c.data.fx, gesetzt vom Admin (Kunden → Dashboard)
    oder vom Kunden selbst (Meine Daten, über set_client_fx in supabase/darstellung.sql). Nicht gesetzt = Standard aus FX. */
 var FX = [
   ['kpi', 'Kennzahlen mit Glanz', 'Zahlen bekommen beim Laden einen Lichtstreif, Kurven zeichnen sich ein.', true],

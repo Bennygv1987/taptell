@@ -13,28 +13,46 @@ function landingCard(){
     + '<p class="hint" style="margin:-4px 0 0">'+(neu ? 'Gilt nur für „Neu“, die Texte von A und B bleiben gespeichert.' : 'Gilt für A und B, „Neu“ hat eigene Texte.')+' Alles nach dem ersten Punkt kommt '+(neu ? '' : 'in Variante B ')+'in die zweite Zeile. Eigene Stelle: einen Strich | setzen.</p>'
     + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+ids.map(function(k){ return '<a class="btn sm" href="'+esc(base)+'/landing/'+LANDINGS[k][2]+'" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau '+LANDINGS[k][0].replace('Variante ', '')+'</a>'; }).join('')+'</div></div></div>';
 }
-function viewSettings(){
-  var b = db.brand;
-  var h = '<div class="page v3 set"><div class="ph"><div><h1>Einstellungen</h1><p>Brand-Kit, Integrationen und Datenverwaltung.</p></div></div><div class="setgrid">';
-  h += '<div class="card"><div class="ch">'+I('palette')+'<h3>Brand-Kit</h3></div><div class="cb"><p class="hint" style="margin:0 0 14px">Standard-Design für neue Funnels. Mit einem Klick auf bestehende Funnels übertragbar.</p>'
-    + '<div class="row2"><div class="fld"><label>Primärfarbe</label>'+colorField('brand','primary',b.primary)+'</div><div class="fld"><label>Hintergrund</label>'+colorField('brand','bg',b.bg)+'</div></div>'
-    + '<div class="row2"><div class="fld"><label>Schrift</label>'+fontSelect('brand','font',b.font)+'</div><div class="fld"><label>Überschriften</label>'+fontSelect('brand','headingFont',b.headingFont)+'</div></div>'
-    + '<div class="fld"><label>Logo-Text</label><input class="inp" data-brand="logoText" value="'+esc(b.logoText)+'" placeholder="Dein Firmenname"></div>'
-    + '<div class="fld"><label>Ecken-Radius</label><div class="rng"><input type="range" aria-label="Ecken-Radius" min="0" max="28" data-brand="radius" data-num value="'+b.radius+'"><span>'+b.radius+'px</span></div></div>'
-    + '<button class="btn" data-a="brandApply">'+I('refresh')+'Auf alle Funnels anwenden</button></div></div>';
-  h += '<div class="card"><div class="ch">'+I('zap')+'<h3>Integrationen</h3></div><div class="cb">'
-    + '<div class="fld"><label>Standard-Webhook für neue Funnels</label><input class="inp" data-def="webhook" value="'+esc(db.defaults.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"></div>'
-    + '<p class="hint" style="margin-top:-6px">Neue Funnels senden jede Anfrage zusätzlich als JSON per POST an diese Adresse, z. B. an Make, Zapier oder n8n.</p>'
-    + '<p class="hint" style="margin:0">Anfragen aus veröffentlichten Funnels landen immer auch hier im Dashboard. Der Webhook kommt dazu, falls du sie woanders weiterverarbeitest. Für bestehende Funnels stellst du ihn unter Automationen ein.</p></div></div>';
-  if(isAdmin()) h += designCard() + loginCard() + accentCard();
-  if(isAdmin()) h += landingCard() + siteCard();
-  if(isAdmin()) h += backupCard() + errCard();
-  h += '<div class="card"><div class="ch">'+I('images')+'<h3>Mediathek</h3></div><div class="cb"><button class="btn" data-a="manageMedia">Bilder verwalten</button></div></div>';
-  h += listsCard();
-  if(!REMOTE) h += '<div class="card"><div class="ch">'+I('file')+'<h3>Daten exportieren</h3></div><div class="cb"><p class="hint" style="margin:0 0 12px">Alle Daten aus diesem Browser (Funnels, Anfragen, Brand-Kit) als JSON.</p><button class="btn" data-a="exportAll">'+I('copy')+'Daten kopieren</button></div></div>';
-  h += '<div class="card"><div class="ch">'+I('upload')+'<h3>'+(REMOTE ? 'Funnel importieren' : 'Daten importieren')+'</h3></div><div class="cb"><textarea class="inp" id="impj" aria-label="JSON" placeholder="'+(REMOTE ? 'Funnel-JSON' : 'Backup- oder Funnel-JSON')+' hier einfügen …" style="min-height:80px;font-family:ui-monospace,monospace;font-size:var(--fs-12)"></textarea><div style="margin-top:10px"><button class="btn" data-a="importJ">Importieren</button></div></div></div>';
-  return h + '</div></div>';
+/* Vier Bereiche statt einer langen Kartenwand. Hier steht nur, was für ganz TapTell gilt; was einen Kunden oder Funnel betrifft, steht dort. */
+var SET_TABS = [['look','Aussehen','palette'],['site','Startseite','globe'],['funnels','Funnels','funnel'],['system','Sicherheit','shield']];
+function setTab(){ return SET_TABS.some(function(t){ return t[0] === S.setTab; }) ? S.setTab : 'look'; }
+function avatarCard(){
+  return '<div class="card"><div class="ch">'+I('users')+'<h3>Profilbilder</h3></div><div class="cb">'+avPicker(avCtx())+'<p class="hint">Gilt für dich und alle Kunden ohne eigenen Stil.</p>'
+    + (AV_SEXED[avCtx()] ? '<div class="fld" style="margin:16px 0 0"><label for="avalt">Wenn der Vorname nicht eindeutig ist</label><select class="inp" id="avalt" data-avalt>'+AV_STYLES.filter(function(x){ return !AV_SEXED[x[0]]; }).map(function(x){ return '<option value="'+x[0]+'"'+(avAlt() === x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select></div>' : '')+'</div></div>';
 }
+function fxCard(){
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return '<div class="card"><div class="ch">'+I('sparkles')+'<h3>Effekte</h3></div><div class="cb">'+fxPanel(fxOwn())
+    + '<div class="fxl"><label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>Dunkle Ansicht</b><span class="sub" style="display:block">Nur in diesem Browser.</span></span><input type="checkbox" data-setdark'+(dark ? ' checked' : '')+'><span class="sw"></span></label></div>'
+    + '<p class="hint">Gilt nur für dich. Für Kunden stellst du es im Kundenfenster ein.</p></div></div>';
+}
+function hookCard(){
+  return '<div class="card"><div class="ch">'+I('zap')+'<h3>Webhook für neue Funnels</h3></div><div class="cb"><div class="fld" style="margin:0"><input class="inp" type="url" aria-label="Adresse des Webhooks" data-def="webhook" value="'+esc(db.defaults.webhook||'')+'" placeholder="https://hook.eu1.make.com/…"><p class="hint">Neue Funnels schicken jeden Eingang zusätzlich an diese Adresse, z. B. an Make oder Zapier. Bestehende Funnels stellst du unter Automationen um.</p></div></div></div>';
+}
+function importCard(){
+  return '<div class="card"><div class="ch">'+I('upload')+'<h3>'+(REMOTE ? 'Funnel importieren' : 'Daten importieren')+'</h3></div><div class="cb"><textarea class="inp" id="impj" aria-label="JSON" placeholder="'+(REMOTE ? 'Funnel-JSON' : 'Backup- oder Funnel-JSON')+' hier einfügen …" style="min-height:80px;font-family:ui-monospace,monospace;font-size:var(--fs-12)"></textarea><div style="margin-top:10px;display:flex;gap:8px"><button class="btn" data-a="importJ">Importieren</button>'
+    + (REMOTE ? '' : '<button class="btn" data-a="exportAll">'+I('copy')+'Alle Daten kopieren</button>')+'</div></div></div>';
+}
+function viewSettings(){
+  var t = setTab(), bad = realAdmin() ? errCount() : 0, col = function(){ return '<div class="stn-c">'+[].join.call(arguments, '')+'</div>'; };
+  return '<div class="page v3 einst"><div class="ph"><div><h1>Einstellungen</h1><p>Was für ganz TapTell gilt. Alles zu einem Kunden findest du im Kundenfenster.</p></div></div>'
+    + '<div class="stn"><nav class="stn-n" aria-label="Bereiche der Einstellungen">'+SET_TABS.map(function(x){ return '<button type="button" class="'+(t === x[0] ? 'on' : '')+'"'+(t === x[0] ? ' aria-current="page"' : '')+' data-a="setTab" data-v="'+x[0]+'">'+I(x[2])+x[1]+(x[0] === 'system' && bad ? '<em>'+bad+'</em>' : '')+'</button>'; }).join('')+'</nav><div class="stn-g">'
+    + (t === 'look' ? col(designCard(), accentCard(), loginCard()) + col(avatarCard(), fxCard()) : t === 'site' ? col(landingCard()) + col(siteCard()) : t === 'funnels' ? col(listsCard()) + col(hookCard(), importCard()) : col(backupCard() || '<div class="empty">Backup und Fehlerprotokoll gibt es nur im echten Dashboard.</div>') + col(errCard()))
+    + '</div></div></div>';
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('.einst [data-avs]'); if(!b || !isAdmin()) return;
+  db.avatar = b.getAttribute('data-avs'); save(); render(); var n = $('.einst [data-avs="'+db.avatar+'"]'); if(n) n.focus({preventScroll:true});
+});
+document.addEventListener('change', function(e){
+  var x = e.target; if(!x.closest || !x.closest('.einst') || !isAdmin()) return;
+  if(x.hasAttribute('data-avalt')){ db.avatarAlt = x.value; save(); render(); }
+  else if(x.hasAttribute('data-setdark')) ACT.theme();
+  else if(x.hasAttribute('data-fx')){
+    var k = x.getAttribute('data-fx');
+    Promise.resolve(fxSaveOwn(k, x.checked)).then(function(){ render(); var n = $('.einst [data-fx="'+k+'"]'); if(n) n.focus({preventScroll:true}); }).catch(function(err){ x.checked = !x.checked; toast('Konnte die Einstellung nicht speichern: ' + (err.message || err)); });
+  }
+});
 /* Schnellfarben: jede gewählte Farbe landet in der Palette des Kunden (ohne Kunde: im Funnel) und steht in allen Farbfeldern bereit */
 function swHost(){ var f = typeof F === 'function' ? F() : null; if(!f) return null; var c = f.clientId && clientById(f.clientId); if(c){ c.data = c.data || {}; return {o:c.data, who:c.name}; } f.theme = f.theme || {}; return {o:f.theme, who:''}; }
 function swList(){ var h = swHost(); return h ? (h.o.swatches || []) : []; }

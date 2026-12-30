@@ -11,7 +11,7 @@ vm.runInContext(src, ctx);
 const p = (id, status, plan_at, mehr) => ({ id, status, plan_at, topic: id, caption: 'Text', images: [{ path: id + '/1.jpg' }], channels: ['instagram'], result: {}, ...mehr });
 
 test('Redaktionsplan: nur der Admin kommt hin, und ändern lässt sich dort nur die Freigabe', () => {
-  assert.match(lies('src/app/04-rahmen.js'), /!isAdmin\(\) && \['editor','settings','customers','social'\]/);
+  assert.match(lies('src/app/04-rahmen.js'), /ADMIN_VIEWS = \[[^\]]*'social'/); assert.match(lies('src/app/04-rahmen.js'), /!isAdmin\(\) && ADMIN_VIEWS\.indexOf\(S\.view\) >= 0\) S\.view = 'funnels'/);
   assert.doesNotMatch(src, /\.(insert|update|upsert|delete)\(/); assert.deepEqual([...src.matchAll(/\.rpc\('(\w+)'/g)].map(x => x[1]), ['social_approve']);
   assert.match(lies('supabase/social.sql'), /"admin reads" on public\.social_posts for select to authenticated using \(public\.is_admin\(\)\)/);
 });

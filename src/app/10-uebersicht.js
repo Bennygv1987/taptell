@@ -118,8 +118,8 @@ function fKind(f){ var k0 = f && f.settings && f.settings.kind; if(k0 && HK[k0])
   return 'anfrage'; }
 /* Leads und Feedback laufen getrennt: eigene Ansicht, eigener Status, eigene Zahlen */
 function isFbF(f){ return fKind(f) === 'feedback'; }
-/* Wie die Eingänge eines Funnels oder einer Gruppe heißen: nur Bewerbungen, nur Feedback, sonst Anfragen */
-function inName(fs){ fs = [].concat(fs || []).filter(Boolean); return fs.length && fs.every(isFbF) ? 'Feedbacks' : fs.length && fs.every(isBwF) ? 'Bewerbungen' : 'Anfragen'; }
+/* Wie die Eingänge eines Funnels oder einer Gruppe heißen: nur Bewerbungen, nur Feedback, nur Anfragen, gemischt Eingänge */
+function inName(fs){ fs = [].concat(fs || []).filter(Boolean); return fs.length && fs.every(isFbF) ? 'Feedbacks' : fs.length && fs.every(isBwF) ? 'Bewerbungen' : fs.some(isBwF) || fs.some(isFbF) ? 'Eingänge' : 'Anfragen'; }
 function leadKind(l){ return fKind(getF(l.funnelId) || {name:l.funnelName}); }
 function isFb(l){ return leadKind(l) === 'feedback'; }
 function notFb(l){ return !isFb(l); }
@@ -133,7 +133,6 @@ function leadSrc(l){ var u = l.utm || {}, s = String(u.utm_source || '').toLower
   if(u.fbclid || /insta|facebook|meta|fb/.test(s)) return 'Social Media';
   if(u.gclid || /google/.test(s)) return 'Google';
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Direkt & Website'; }
-function leadOrg(l){ return leadOrigin(l) || ((l.utm || {}).utm_source ? leadSrc(l) : 'Direkt'); }
 function homeSince(){
   if(S.lastSeen == null){ var k = 'tt.seen.' + ((S.user && S.user.id) || 'x'), prev = 0; try{ prev = +localStorage.getItem(k) || 0; localStorage.setItem(k, Date.now()); }catch(e){}
     S.lastSeen = prev && Date.now() - prev < 30 * 864e5 ? prev : Date.now() - 864e5; }
@@ -159,7 +158,7 @@ function viewHome(){
   var VF = scopedFunnels(), VL = scopedLeads().slice().sort(function(a, b){ return b.createdAt - a.createdAt; }), since = homeSince(), now = Date.now();
   var days = homePeriod(), from = (S.hp || 'm') !== 'heute' ? now - (days - 1) * 864e5 : new Date().setHours(0, 0, 0, 0), pfrom = from - days * 864e5;
   var inP = function(l, a, b){ return l.createdAt >= a && l.createdAt < b; };
-  var nNew = VL.filter(function(l){ return l.createdAt > since; }).length;
+  var nNew = VL.filter(function(l){ return l.createdAt > since; }).length, nOpen = VL.filter(function(l){ return (isFb(l) ? fbSt(l) : l.status) === 'neu'; }).length;
   /* Kennzahlen zählen nur Leads; Feedback hat eine eigene Karte. Gibt es nur Feedback-Funnels, gelten sie für Feedback. */
   var LF = VF.filter(function(f){ return !isFbF(f); }), FF = VF.filter(isFbF), onlyFb = !LF.length && FF.length > 0, both = LF.length > 0 && FF.length > 0;
   var KF = onlyFb ? FF : LF, LL = onlyFb ? VL : VL.filter(notFb), FL = VL.filter(isFb);
@@ -175,7 +174,7 @@ function viewHome(){
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
   var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
   var h = '<div class="page home v3">';
-  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+waveHtml()+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.')+'</p></div><div class="sp"></div>'
+  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+waveHtml()+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.'+(nOpen ? ' <b>'+nOpen+(nOpen === 1 ? ' Eingang' : ' Eingänge')+'</b> '+(nOpen === 1 ? 'steht' : 'stehen')+' noch auf „Neu“.' : ''))+'</p></div><div class="sp"></div>'
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m','q'].map(function(k){ return '<button role="tab" class="'+(hp===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   h += alertsHtml();
   /* Kennzahlen */

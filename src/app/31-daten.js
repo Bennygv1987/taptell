@@ -177,6 +177,7 @@ function applyRemote(R){
   db.funnels = R.funnels.filter(function(r){ return !r.deleted_at; }).map(function(r){ return rowToFunnel(r, stats[r.id]); }).sort(function(a, b){ return b.updatedAt - a.updatedAt; });
   db.trash = R.funnels.filter(function(r){ return r.deleted_at; }).map(function(r){ return rowToFunnel(r, stats[r.id]); }).sort(function(a, b){ return b.deletedAt - a.deletedAt; });
   db.leads = R.leads.map(rowToLead);
+  if(realAdmin()) db.folders = foldLoad(R);
   db.lists = R.lists.map(rowToList);
   db.users = R.profiles.map(function(p){ return {id:p.id, email:p.email, name:p.name, role:p.role, clientId:p.client_id, avatar:p.avatar || ''}; });
   if(set.brand) db.brand = set.brand; if(set.defaults) db.defaults = set.defaults; if(set.fonts) db.fonts = set.fonts; db.landing = landingV(set.landing); db.landingHero = set.landingHero && typeof set.landingHero === 'object' ? set.landingHero : null; db.avatar = typeof set.avatar === 'string' ? set.avatar : null; db.avatarAlt = typeof set.avatarAlt === 'string' ? set.avatarAlt : null; db.fx = set.fx && typeof set.fx === 'object' ? set.fx : null; db.design = set.design && typeof set.design === 'object' ? set.design : null; db.accent = accentOk(set.accent || ''); applyAccent(db.accent);

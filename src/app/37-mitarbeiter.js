@@ -6,7 +6,6 @@
 function teamOf(c){ return ((c && c.data) || {}).team || []; }
 function mayWho(m, kind){ return !m.k || m.k === (kind === 'bewerbung' ? 'b' : 'a'); }
 function teamFor(l){ return teamOf(leadClient(l)).filter(function(m){ return mayWho(m, leadKind(l)) || m.id === l.assignee; }); }
-function leadClient(l){ var f = getF(l.funnelId); return f && f.clientId ? clientById(f.clientId) : null; }
 function whoOf(l){ return l.assignee ? teamOf(leadClient(l)).filter(function(m){ return m.id === l.assignee; })[0] || null : null; }
 function memAv(m){ return m.pic ? '<span class="avc pic" style="background-image:url(&quot;'+esc(m.pic)+'&quot;)"></span>' : '<span class="avc ba">'+avSvg('initials', m.n)+'</span>'; }
 function hasTeam(ls){ return ls.some(function(l){ return !isFb(l) && teamFor(l).length; }); }

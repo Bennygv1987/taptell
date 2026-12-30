@@ -3,7 +3,6 @@
 var TTMedia = (function(){
   'use strict';
   var local, imported;
-  var pageSize = 12;
   async function imageId(src){
     var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src));
     return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
@@ -49,7 +48,6 @@ var TTMedia = (function(){
     }
     for(var f of db.funnels) scan([f.theme,f.pages,f.published,f.versions],f.name);
     for(var c of db.clients || []) scan(c.logo,c.name);
-    scan(db.brand,'Brand-Kit');
     for(var [src,name] of found){
       var row = {id:await imageId(src),name:name,src:src,added_at:'1970-01-01T00:00:00Z'};
       await localTransaction('readwrite', function(st){
@@ -58,18 +56,26 @@ var TTMedia = (function(){
       });
     }
   }
-  async function list(server, db, page){
-    var start = page * pageSize;
+  /* start = wie viele schon da sind, q sucht im Namen */
+  async function list(server, db, start, size, q){
+    q = String(q || '').trim();
     if(server){
-      var result = await server.from('media_images').select('id,name,src').not('src','is',null)
-        .order('added_at',{ascending:false}).order('id').range(start,start+pageSize);
+      var query = server.from('media_images').select('id,name,src,added_at').not('src','is',null);
+      if(q) query = query.ilike('name', '%'+q.replace(/[\\%_]/g, '\\$&')+'%');
+      var result = await query.order('added_at',{ascending:false}).order('id').range(start,start+size-1);
       if(result.error) throw result.error;
       return result.data;
     }
     if(!imported) imported = importDemo(db).catch(function(e){ imported = null; throw e; });
     await imported;
     var all = await localTransaction('readonly', st => st.getAll());
-    return all.filter(r => r.src).sort((a,b) => b.added_at.localeCompare(a.added_at) || a.id.localeCompare(b.id)).slice(start,start+pageSize+1);
+    return all.filter(r => r.src && (!q || r.name.toLowerCase().includes(q.toLowerCase()))).sort((a,b) => b.added_at.localeCompare(a.added_at) || a.id.localeCompare(b.id)).slice(start,start+size);
   }
-  return {storeImage, remove, list, pageSize};
+  async function rename(server, id, name){
+    if(server){
+      var result = await server.from('media_images').update({name:name}).eq('id',id).select('id').single();
+      if(result.error) throw result.error;
+    } else await localTransaction('readwrite', function(st){ var get = st.get(id); get.onsuccess = () => { if(get.result) st.put(Object.assign(get.result,{name:name})); }; });
+  }
+  return {storeImage, remove, rename, list};
 })();

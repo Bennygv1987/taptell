@@ -17,7 +17,7 @@ function liveMerge(rows, had){
 function liveQuiet(){ var a = document.activeElement; return !LIVE.down && !$('.mbg,.drw,.dd,.fnd,.pvw') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !String(getSelection && getSelection() || ''); }
 function livePaint(){
   if(!LIVE.dirty || !S.user) return;
-  if(['home','funnels','contacts','feedback'].indexOf(S.view) < 0){ LIVE.dirty = S.view === 'editor' ? false : LIVE.dirty; return; }
+  if(['home','funnels','contacts','bewerber','feedback'].indexOf(S.view) < 0){ LIVE.dirty = S.view === 'editor' ? false : LIVE.dirty; return; }
   if(!liveQuiet()){ if($('.drw.ld')) S.ldDirty = true; return; }
   LIVE.dirty = false;
   var m = $('#main'), y = window.scrollY, my = m ? m.scrollTop : 0, f = document.activeElement, key = f && f.dataset && f.dataset.a ? '[data-a="'+f.dataset.a+'"]'+(f.dataset.id ? '[data-id="'+f.dataset.id+'"]' : f.dataset.v ? '[data-v="'+f.dataset.v+'"]' : '') : '';

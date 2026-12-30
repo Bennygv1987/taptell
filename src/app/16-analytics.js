@@ -86,7 +86,7 @@ function spellHtml(ls){
 }
 /* Gesamtansicht: alle Funnels des Arbeitsbereichs bzw. des Kunden zusammen */
 function analyticsAll(VF, h, fb){
-  var LN = inName(VF), st1 = function(v){ return v ? v.toFixed(1).replace('.', ',') : '–'; };
+  var LN = inName(VF), bw = VF.every(isBwF), st1 = function(v){ return v ? v.toFixed(1).replace('.', ',') : '–'; };
   var R = rgAll(VF), D = R.data;
   if(R.err) return h + rgErr(R.err) + '</div>';
   if(!D) return h + '<div class="sa-skel"><i></i><i></i><i></i><i></i></div></div>';
@@ -96,27 +96,28 @@ function analyticsAll(VF, h, fb){
     rows.push({f:f, q:q, ls:ls, val:ls.reduce(function(a,l){ return a + (l.total||0); }, 0)}); });
   var avg = allLeads.length ? allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0) / allLeads.length : 0, days = rgDays(sum), ser = function(list, k){ return list.length > 2 ? list.map(function(x){ return x[k]; }) : null; };
   h += '<div class="rg-body'+(R.loading ? ' wait' : '')+'">';
-  h += kpiRow([kpi('Besuche', fmtNum(t.v), VF.length+' Funnels zusammen', 'eye', ser(days, 'v')), kpi('Starts', fmtNum(t.s), (t.v?Math.round(t.s/t.v*100):0)+' % Start-Rate', 'play'), kpi(LN, fmtNum(allLeads.length), 'alle Funnels', 'inbox', ser(days, 'l')), kpi(fb ? 'Abschlussquote' : 'Conversion', (t.v?(t.c/t.v*100):0).toFixed(1).replace('.',',')+' %', 'Besuch → Abschluss', 'percent'), fb ? kpi('Ø Bewertung', st1(fbAvg(allLeads)), 'alle Feedback-Funnels', 'star') : kpi('Ø Anfragewert', fmtMoney(avg), fmtMoney(allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0))+' gesamt', 'receipt')]);
+  h += kpiRow([kpi('Besuche', fmtNum(t.v), VF.length+' Funnels zusammen', 'eye', ser(days, 'v')), kpi('Starts', fmtNum(t.s), (t.v?Math.round(t.s/t.v*100):0)+' % Start-Rate', 'play'), kpi(LN, fmtNum(allLeads.length), 'alle Funnels', 'inbox', ser(days, 'l')), kpi(fb ? 'Abschlussquote' : 'Conversion', (t.v?(t.c/t.v*100):0).toFixed(1).replace('.',',')+' %', 'Besuch → Abschluss', 'percent'), fb ? kpi('Ø Bewertung', st1(fbAvg(allLeads)), 'alle Feedback-Funnels', 'star') : bw ? null : kpi('Ø Anfragewert', fmtMoney(avg), fmtMoney(allLeads.reduce(function(a,l){ return a + (l.total||0); }, 0))+' gesamt', 'receipt')].filter(Boolean));
   if(days.length > 1) h += '<div class="card" style="margin-bottom:16px"><div class="ch"><h3>'+(days.wk ? 'Besuche je Woche' : 'Besuche je Tag')+'</h3><p>alle Funnels</p><span style="flex:1"></span><div class="legend"><span><i class="lv"></i>Besuche</span><span><i class="ll"></i>'+LN+'</span></div></div><div class="cb">'+chart14(days, 1040, null, !days.wk)+'</div></div>';
   rows.sort(function(a, b){ return b.ls.length - a.ls.length || b.q.v - a.q.v; });
-  h += '<div class="card" style="overflow:auto"><div class="ch"><h3>Funnels im Vergleich</h3><p>Klick öffnet die Details</p></div><table class="t"><thead><tr><th>Funnel</th><th>Besuche</th><th>Starts</th><th>'+LN+'</th><th>'+(fb ? 'Abschlussquote' : 'Conversion')+'</th><th>'+(fb ? 'Ø Bewertung' : 'Ø Wert')+'</th>'+(days.length > 2 ? '<th style="width:140px">Trend</th>' : '')+'</tr></thead><tbody>'
-    + rows.map(function(r){ var f = r.f, cv = r.q.v ? r.q.c / r.q.v * 100 : 0; return '<tr data-a="afid" data-id="'+f.id+'"><td><div class="nm">'+esc(f.name)+'</div><div class="sub">'+(f.status==='live'?'<span class="pill live" style="background:none;padding:0">Live</span>':'Entwurf')+(f.clientId && isAdmin() && !scopeId() && clientById(f.clientId) ? ' · '+esc(clientById(f.clientId).name) : '')+'</div></td><td>'+fmtNum(r.q.v)+'</td><td>'+fmtNum(r.q.s)+'</td><td><b>'+r.ls.length+'</b></td><td>'+cv.toFixed(1).replace('.',',')+' %</td><td>'+(fb ? st1(fbAvg(r.ls)) : r.ls.length ? fmtMoney(r.val / r.ls.length) : '–')+'</td>'+(days.length > 2 ? '<td class="trend">'+spark(ser(rgDays(r.q.d), 'v'))+'</td>' : '')+'</tr>'; }).join('')
+  h += '<div class="card" style="overflow:auto"><div class="ch"><h3>Funnels im Vergleich</h3><p>Klick öffnet die Details</p></div><table class="t"><thead><tr><th>Funnel</th><th>Besuche</th><th>Starts</th><th>'+LN+'</th><th>'+(fb ? 'Abschlussquote' : 'Conversion')+'</th>'+(bw ? '' : '<th>'+(fb ? 'Ø Bewertung' : 'Ø Wert')+'</th>')+(days.length > 2 ? '<th style="width:140px">Trend</th>' : '')+'</tr></thead><tbody>'
+    + rows.map(function(r){ var f = r.f, cv = r.q.v ? r.q.c / r.q.v * 100 : 0; return '<tr data-a="afid" data-id="'+f.id+'"><td><div class="nm">'+esc(f.name)+'</div><div class="sub">'+(f.status==='live'?'<span class="pill live" style="background:none;padding:0">Live</span>':'Entwurf')+(f.clientId && isAdmin() && !scopeId() && clientById(f.clientId) ? ' · '+esc(clientById(f.clientId).name) : '')+'</div></td><td>'+fmtNum(r.q.v)+'</td><td>'+fmtNum(r.q.s)+'</td><td><b>'+r.ls.length+'</b></td><td>'+cv.toFixed(1).replace('.',',')+' %</td>'+(bw ? '' : '<td>'+(fb ? st1(fbAvg(r.ls)) : r.ls.length ? fmtMoney(r.val / r.ls.length) : '–')+'</td>')+(days.length > 2 ? '<td class="trend">'+spark(ser(rgDays(r.q.d), 'v'))+'</td>' : '')+'</tr>'; }).join('')
     + '</tbody></table></div>';
   return h + '</div></div>';
 }
 function viewAnalytics(){
-  /* Leads und Feedback nie vermischen: oben umschalten, ein gewählter Funnel bestimmt die Gruppe */
-  var AF = scopedFunnels(), nF = AF.filter(isFbF).length, pick = S.afid && S.afid !== 'all' && AF.filter(function(x){ return x.id === S.afid; })[0];
-  if(pick) S.akind = isFbF(pick) ? 'feedback' : 'lead';
-  if(S.akind !== 'feedback' || !nF) S.akind = nF && nF === AF.length ? 'feedback' : 'lead';
+  /* Anfragen, Bewerbungen und Feedback nie vermischen: oben umschalten, ein gewählter Funnel bestimmt die Gruppe */
+  var AF = scopedFunnels(), pick = S.afid && S.afid !== 'all' && AF.filter(function(x){ return x.id === S.afid; })[0];
+  var kindOf = function(x){ return isFbF(x) ? 'feedback' : isBwF(x) ? 'bewerbung' : 'lead'; }, kinds = [['lead','Anfragen','users'],['bewerbung','Bewerbungen','userPlus'],['feedback','Feedback','msg']].filter(function(k){ return AF.some(function(x){ return kindOf(x) === k[0]; }); });
+  if(pick) S.akind = kindOf(pick);
+  if(!kinds.some(function(k){ return k[0] === S.akind; })) S.akind = (kinds[0] || ['lead'])[0];
   var fb = S.akind === 'feedback';
-  var VF = AF.filter(function(x){ return isFbF(x) === fb; }), multi = VF.length > 1;
+  var VF = AF.filter(function(x){ return kindOf(x) === S.akind; }), multi = VF.length > 1;
   if(S.afid === 'all' && !multi) S.afid = null;
   if(S.afid !== 'all' && (!S.afid || VF.map(function(x){ return x.id; }).indexOf(S.afid) < 0)) S.afid = multi ? 'all' : (VF[0] || {}).id;
   var f = S.afid === 'all' ? null : getF(S.afid), LN = inName(f);
   var who = isAdmin() && scopeId() ? scopeLabel() : '';
   var h = '<div class="page v3 ana"><div class="ph"><div><h1>Analytics'+(who?' <span style="color:var(--mut);font-weight:500">· '+esc(who)+'</span>':'')+'</h1><p>'+(S.afid==='all' ? 'Alle Funnels'+(who?' von '+esc(who):'')+' zusammen – und im Vergleich.' : 'Performance, Drop-off und Antwortverteilung pro Funnel.')+'</p></div><div class="sp"></div>'+'<button class="btn ic rfb noprint" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<select class="inp" style="width:240px;height:36px" id="afun">'+(multi?'<option value="all"'+(S.afid==='all'?' selected':'')+'>Alle Funnels ('+VF.length+')</option>':'')+VF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.afid?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select><button class="btn sm noprint" data-a="printReport" title="Als PDF speichern oder ausdrucken – z. B. für das Gespräch mit dem Kunden">'+I('down',13)+'Bericht</button>'+(f && isAdmin() ? '<button class="btn sm noprint" data-a="ownVisits" title="Eigene Besuche aus der Auswertung nehmen">'+I('eyeOff',13)+'Eigene Besuche</button>' : '')+'</div>';
-  if(nF && nF < AF.length) h += '<div class="seg amode akind noprint" role="group" aria-label="Bereich">'+[['lead',inName(AF.filter(function(x){ return !isFbF(x); })),'users'],['feedback','Feedback','msg']].map(function(k){ return '<button class="'+(S.akind === k[0] ? 'on' : '')+'" aria-pressed="'+(S.akind === k[0])+'" data-a="akind" data-v="'+k[0]+'">'+I(k[2], 14)+k[1]+'</button>'; }).join('')+'</div>';
+  if(kinds.length > 1) h += '<div class="seg amode akind noprint" role="group" aria-label="Bereich">'+kinds.map(function(k){ return '<button class="'+(S.akind === k[0] ? 'on' : '')+'" aria-pressed="'+(S.akind === k[0])+'" data-a="akind" data-v="'+k[0]+'">'+I(k[2], 14)+k[1]+'</button>'; }).join('')+'</div>';
   if(!VF.length) return h + '<div class="empty">Noch keine Funnels vorhanden.</div></div>';
   if(S.afid === 'all') return analyticsAll(VF, h + rgBar(), fb);
   h += '<div class="seg amode" role="tablist"><button role="tab" class="'+(S.amode === 'smart' || S.amode === 'cmp' ? '' : 'on')+'" data-a="amode" data-v="" aria-selected="'+(S.amode !== 'smart' && S.amode !== 'cmp')+'">'+I('chart', 14)+'Übersicht</button><button role="tab" class="'+(S.amode === 'smart' ? 'on' : '')+'" data-a="amode" data-v="smart" aria-selected="'+(S.amode === 'smart')+'">'+I('sparkles', 14)+'Smart Analytics</button><button role="tab" class="'+(S.amode === 'cmp' ? 'on' : '')+'" data-a="amode" data-v="cmp" aria-selected="'+(S.amode === 'cmp')+'">'+I('split', 14)+'Vergleich</button></div>';

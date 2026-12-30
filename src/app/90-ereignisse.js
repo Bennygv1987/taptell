@@ -52,10 +52,14 @@ var ACT = {
   scope:function(el){ scopeMenu(el); },
   mmore:function(el){ var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     dropdown(el, (S.mRest || []).map(function(n){ return {k:'n'+n[0], ic:S.view === n[0] ? 'check' : n[2], l:n[1] + (n[3] ? ' (' + n[3] + ')' : ''), fn:function(){ if(n[0] === 'markt') return mkOpen(); go(n[0]); }}; })
-      .concat(['-', {k:'theme', ic:dark ? 'sun' : 'moon', l:dark ? 'Helles Design' : 'Dunkles Design', fn:function(){ ACT.theme(); }}, {k:'out', ic:'ext', l:'Abmelden', fn:function(){ logout(); }}])); },
-  manageMedia:function(){ mediaModal(); },
+      .concat(['-'], isAdmin() ? [] : [{k:'theme', ic:dark ? 'sun' : 'moon', l:dark ? 'Helles Design' : 'Dunkles Design', fn:function(){ ACT.theme(); }}], [{k:'out', ic:'ext', l:'Abmelden', fn:function(){ logout(); }}])); },
+  setTab:function(el){ S.setTab = el.getAttribute('data-v'); render(); var m = $('#main'); if(m) m.scrollTop = 0; var b = $('.stn-n .on'); if(b) b.focus({preventScroll:true}); },
   landing:function(el){ var v = landingV(el.getAttribute('data-v')); if(landingV(db.landing) === v) return; db.landing = v; save(true); render(); toast('Startseite: ' + LANDINGS[v][0] + ' ist aktiv'); },
   fmenu:function(el){ funnelMenu(el, el.getAttribute('data-id')); },
+  openFold:function(el){ S.folder = el.getAttribute('data-id'); render(); var b = S.folder ? $('.foout') : $('.fob'); if(b) b.focus({preventScroll:true}); },
+  foldMenu:function(el){ folderMenu(el, el.getAttribute('data-id')); },
+  editFold:function(el){ folderModal(el.getAttribute('data-id')); },
+  newFold:function(){ folderModal(''); },
   ffilter:function(el){ S.filter = el.getAttribute('data-v'); render(); },
   lfile:function(el){ openLeadFile(el.getAttribute('data-p')); },
   geo:function(el){ var l = db.leads.filter(function(x){ return x.id === el.getAttribute('data-id'); })[0]; if(l) openGeo(l); },
@@ -99,7 +103,6 @@ var ACT = {
   siteDays:function(el){ SITE.days = +el.getAttribute('data-v'); SITE.err = ''; $('#sitec').innerHTML = siteBody(); siteLoad(); },
   backupNow:function(){ backupNow(); },
   backupGet:function(){ backupGet(); },
-  brandApply:function(){ confirmBox('Brand-Kit anwenden?','Farben, Schriften, Radius und Logo-Text werden auf alle Funnels übertragen.','Anwenden',function(){ db.funnels.forEach(function(f){ ['primary','bg','font','headingFont','logoText','radius'].forEach(function(k){ f.theme[k] = db.brand[k]; }); }); save(); toast('Brand-Kit angewendet'); }); },
   exportAll:function(){ copyText(JSON.stringify(db), 'Backup kopiert'); },
   importJ:function(){ var v = ($('#impj')||{}).value; if(!v) return; try{ var o = JSON.parse(v);
       /* Live würde das alles löschen, was nicht in der Datei steht. Echte Backups spielt supabase/backup-einspielen.mjs ein. */
@@ -318,7 +321,6 @@ function setScoped(scope, k, v){
   else if(scope === 'pp'){ curPage()[k] = v; }
   else if(scope === 't'){ f.theme[k] = v; }
   else if(scope === 's'){ f.settings[k] = v; }
-  else if(scope === 'brand'){ db.brand[k] = v; save(); return; }
   touch();
 }
 
@@ -329,7 +331,7 @@ document.addEventListener('click', function(e){
     mediaModal(function(src){ applyEditorImage(imageInput,src); }); return;
   }
   var ddWas = !!$('.dd') && !e.target.closest('.dd');
-  if(!e.target.closest('.dd') && !e.target.closest('[data-a="fmenu"]') && !e.target.closest('[data-a="pmenu"]')) closeDD();
+  if(!e.target.closest('.dd') && !e.target.closest('[data-a="fmenu"],[data-a="foldMenu"]') && !e.target.closest('[data-a="pmenu"]')) closeDD();
   // table row checkboxes / selects should not open lead
   var stb = e.target.closest('[data-a="stmenu"]'); if(stb){ stMenu(stb); return; }
   var lfb = e.target.closest('tr[data-a="lead"] [data-a="lfile"],[data-stop] [data-a="lfile"]'); if(lfb){ openLeadFile(lfb.getAttribute('data-p')); return; }
@@ -362,7 +364,6 @@ document.addEventListener('input', function(e){
   if(el.hasAttribute('data-ll')){ var lo = lists()[+el.getAttribute('data-ll')], lk = el.getAttribute('data-lk'); if(!lo) return; lo[lk] = lk === 'emails' ? splitMails(el.value) : el.value; save(); return; }
   if(el.hasAttribute('data-fslug')){ var sf = F(), sv = slug(el.value), hint = $('#fslugh'), serr = slugError(sv, sf.id), bad = !!serr; el.parentNode.classList.toggle('err', bad); if(hint){ hint.classList.toggle('errt', bad); hint.textContent = serr || publicUrl({slug:sv}); } if(!bad){ sf.slug = sv; touch(); } return; }
   if(el.id === 'fname' || el.hasAttribute('data-fn')){ var f = F(); snap(); f.name = el.value || 'Unbenannt'; touch(); if(el.id === 'fname') el.size = Math.max(8, el.value.length); else { var fn = $('#fname'); if(fn) fn.value = f.name; } return; }
-  if(el.hasAttribute('data-brand')){ var k0 = el.getAttribute('data-brand'), v0 = readVal(el); db.brand[k0] = v0; syncColor(el, 'brand', k0, v0); rangeLabel(el); save(); return; }
   if(el.hasAttribute('data-lhero')){ var hv = el.value.replace(/\s+/g, ' ').trim(), hk = el.getAttribute('data-lhero'), ho = Object.assign({}, db.landingHero || {}); if(hv) ho[hk] = hv; else delete ho[hk]; db.landingHero = Object.keys(ho).length ? ho : null; save(); return; }
   if(el.hasAttribute('data-def')){ db.defaults[el.getAttribute('data-def')] = el.value; save(); return; }
   /* Meta Conversions API: liegt unter settings.automation, damit es nie an Besucher ausgeliefert wird */

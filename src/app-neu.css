@@ -21,7 +21,7 @@
 .ttn .side{overflow-x:hidden}
 .ttn .side .foot{gap:0}.ttn .side .foot .btn,.ttn .side .foot>button:not(.fwho){width:26px;padding:0;justify-content:center}
 /* Kopf */
-.ttn .page.v3:not(.set){max-width:none;margin:0;padding:36px clamp(24px,2.6vw,48px) 64px}
+.ttn .page.v3{max-width:none;margin:0;padding:36px clamp(24px,2.6vw,48px) 64px}
 .ttn .btn.pri{background:var(--a);color:var(--pt)}
 .ttn[data-theme="dark"] .btn.pri{color:var(--pt)}
 @media (hover:hover) and (pointer:fine){.ttn .btn.pri:hover{background:var(--a2);color:var(--pt)}}
@@ -152,7 +152,7 @@
 .ttn-mini .side .scope{width:36px;padding:0;justify-content:center}
 @media (max-width:900px){
   .ttn .shell,.ttn.ttn-mini .shell{grid-template-columns:minmax(0,1fr)}
-  .ttn .page.v3:not(.set){padding:20px 20px 110px}
+  .ttn .page.v3{padding:20px 20px 110px}
   .ttn .v3 .hks{margin:20px 0 26px;overflow-x:auto;scrollbar-width:none}
   .ttn .v3 .hk,.ttn .v3 .hk.hi{padding:0 4px 0 12px}.ttn .v3 .hk:first-child{padding-left:0}
   .ttn .v3 .hk .v{overflow:visible;white-space:nowrap}
@@ -209,7 +209,7 @@
   .ttn .fns .hk,.ttn .ana .hk,.ttn .cus .hk,.ttn .portal .hk{padding:0!important;border:0!important;align-content:start}
   .ttn .cts .hk .lb{font-size:var(--fs-12);letter-spacing:-.01em}
   .ttn .v3 .hk:last-child{padding-right:0}
-  .ttn .set .row2:has(.colr){grid-template-columns:minmax(0,1fr)}
+  .ttn .einst .row2:has(.colr){grid-template-columns:minmax(0,1fr)}
   /* Tabellen in Kunden und Analytics: Zeilen mit beschrifteten Werten (data-l aus tabLabels) */
   .ttn #main .t:has(td[data-l]),.ttn #main .t:has(td[data-l]) tbody{display:block;width:100%;min-width:0}
   .ttn #main .t:has(td[data-l]) thead{display:none}
