@@ -39,7 +39,7 @@ function offerSetup(c, opt){
   var chips = function(){
     var used = {}; T().forEach(function(t){ if(t.m) used[t.m] = 1; });
     return '<div class="chips-l oftl" role="group" aria-label="Vorlage wählen">' + [{id:'', n:'Standard'}].concat(T()).map(function(t){ var m = team().filter(function(x){ return x.id === t.m; })[0]; return '<button type="button" class="chip' + (t.id === cur ? ' on' : '') + '" aria-pressed="' + (t.id === cur) + '" data-vt="' + esc(t.id) + '">' + (m ? memAv(m) : '') + esc(t.n) + '</button>'; }).join('')
-      + team().filter(function(m){ return !used[m.id]; }).map(function(m){ return '<button type="button" class="chip add" data-vm="' + esc(m.id) + '" aria-label="Eigene Vorlage für ' + esc(m.n) + ' anlegen">' + I('plus', 13) + esc(m.n) + '</button>'; }).join('')
+      + team().filter(function(m){ return !used[m.id] && mayWho(m, 'anfrage'); }).map(function(m){ return '<button type="button" class="chip add" data-vm="' + esc(m.id) + '" aria-label="Eigene Vorlage für ' + esc(m.n) + ' anlegen">' + I('plus', 13) + esc(m.n) + '</button>'; }).join('')
       + '<button type="button" class="chip add" data-vnew>' + I('plus', 13) + 'Neue Vorlage</button></div>';
   };
   var mailForm = function(){

@@ -398,7 +398,7 @@ async function sendNotify(admin: any, cfg: any, lead: any, funnel: any, to: stri
   const art = funnelKind(funnel), subject = renderText(kindText(cfg?.subject, 'subject', art), vars) + suffix;
   if (cfg?.format === 'card' && funnel.client_id) {
     const { data: c } = await admin.from('clients').select('stages:data->stages, team:data->team').eq('id', funnel.client_id).maybeSingle();
-    funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.map((x: any) => ({ id: x.id, n: x.n })) : [];
+    funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.filter((x: any) => !x?.k || x.k === (art === 'bewerbung' ? 'b' : 'a')).map((x: any) => ({ id: x.id, n: x.n })) : [];
   }
   if (cfg?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
   // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
