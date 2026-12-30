@@ -12,7 +12,7 @@ function leadNo(l){
   return nrCode(leadClient(l)) + (1000 + h) + ({feedback:'F', bewerbung:'B'}[leadKind(l)] || 'A');
 }
 function repWord(l){ return {feedback:'diesem Feedback', bewerbung:'dieser Bewerbung'}[leadKind(l)] || 'dieser Anfrage'; }
-var REP_WHY = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingegangen'];
+var REP_WHY = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingegangen', 'Sonstiges']; /* „Sonstiges“ nur mit Text */
 function repBtn(l){ return isAdmin() ? '' : '<button class="btn ghost sm ic" data-ldrep title="Problem melden" aria-label="Problem melden">' + I('help') + '</button>'; }
 function repModal(l){
   var why = '';
@@ -20,11 +20,11 @@ function repModal(l){
     + '<div class="fld"><label for="rpt">Was ist das Problem?</label><textarea class="inp" id="rpt" rows="4" maxlength="600" placeholder="Kurz beschreiben"></textarea></div>',
     foot:'<button class="btn" data-close>Abbrechen</button><span style="flex:1"></span><button class="btn pri" data-rpgo disabled>' + I('send', 14) + 'Melden</button>',
     onOpen:function(el, close){
-      var t = el.querySelector('#rpt'), go = el.querySelector('[data-rpgo]'), ok = function(){ go.disabled = !(why || t.value.trim()); };
+      var t = el.querySelector('#rpt'), go = el.querySelector('[data-rpgo]'), ok = function(){ go.disabled = !(t.value.trim() || (why && why !== 'Sonstiges')); };
       t.oninput = ok; if(matchMedia('(pointer:fine)').matches) t.focus();
       el.addEventListener('click', async function(e){
         var c = e.target.closest('[data-rpw]');
-        if(c){ why = why === c.dataset.rpw ? '' : c.dataset.rpw; $$('[data-rpw]', el).forEach(function(x){ var on = x.dataset.rpw === why; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); return ok(); }
+        if(c){ why = why === c.dataset.rpw ? '' : c.dataset.rpw; $$('[data-rpw]', el).forEach(function(x){ var on = x.dataset.rpw === why; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); if(why === 'Sonstiges') t.focus(); return ok(); }
         if(!e.target.closest('[data-rpgo]') || go.disabled) return;
         go.disabled = true;
         try{ await repSend(l, why, t.value.trim()); close(); toast('Danke, ist gemeldet. Wir schauen uns das an.'); }

@@ -159,7 +159,7 @@ app.addEventListener('submit', function(e){
   call('lead_link_note', {p_text:v}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); seen(); paint(); t.value = ''; x.textContent = 'Gespeichert. Die Notiz steht jetzt im Dashboard.'; b.disabled = false; }).catch(function(){ x.textContent = 'Nicht gespeichert. Prüfe deine Verbindung und versuch es noch einmal.'; b.disabled = false; });
 });
 /* Problem melden: kleines Fenster, geht als Mail an den Admin (supabase/meldungen.sql). Admin-Links („.a“) haben es nicht. */
-var REP = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingegangen'];
+var REP = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingegangen', 'Sonstiges'];
 function repHtml(){
   if(AUTO === 'a') return '';
   return '<dialog class="rp" aria-labelledby="rph"><form class="rpf" novalidate><h2 id="rph">Problem mit ' + {feedback:'diesem Feedback', bewerbung:'dieser Bewerbung', anfrage:'dieser Anfrage'}[kind()] + ' melden</h2>' + (L.no ? '<p>Nummer ' + esc(L.no) + '</p>' : '')
@@ -167,7 +167,7 @@ function repHtml(){
 }
 function report(f){
   var w = f.querySelector('[aria-pressed="true"]'), t = f.querySelector('textarea'), b = f.querySelector('.go'), x = f.querySelector('.rpx'), v = t.value.trim();
-  if(!w && !v){ x.textContent = 'Beschreib kurz, was nicht stimmt.'; return t.focus(); }
+  if(!v && (!w || w.getAttribute('data-rep') === 'Sonstiges')){ x.textContent = 'Beschreib kurz, was nicht stimmt.'; return t.focus(); }
   b.disabled = true; x.textContent = '';
   call('lead_link_report', {p_reason:w ? w.getAttribute('data-rep') : '', p_note:v}).then(function(r){
     if(r.gone) return note(GONE[0], GONE[1]);
@@ -177,7 +177,7 @@ function report(f){
 app.addEventListener('click', function(e){
   var d = app.querySelector('.rp'), r = e.target.closest('[data-rep]');
   if(e.target.closest('.rpb')){ if(!d.querySelector('textarea')) d.outerHTML = repHtml(); app.querySelector('.rp').showModal(); }
-  else if(r){ var on = r.getAttribute('aria-pressed') === 'true'; Array.prototype.forEach.call(d.querySelectorAll('[data-rep]'), function(y){ y.setAttribute('aria-pressed', !on && y === r ? 'true' : 'false'); }); }
+  else if(r){ var on = r.getAttribute('aria-pressed') === 'true'; Array.prototype.forEach.call(d.querySelectorAll('[data-rep]'), function(y){ y.setAttribute('aria-pressed', !on && y === r ? 'true' : 'false'); }); if(!on && r.getAttribute('data-rep') === 'Sonstiges') d.querySelector('textarea').focus(); }
   else if(d && (e.target === d || e.target.closest('.rpc'))) d.close();
 });
 /* Hinweis am i: Tippen öffnet und schließt, ein Tipp daneben oder Escape schließt */
