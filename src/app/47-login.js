@@ -141,7 +141,7 @@ function renderSetPassword(){
     if(a.length < 8) return lgBad('Mindestens 8 Zeichen.');
     if(a !== b) return lgBad('Die Passwörter stimmen nicht überein.');
     k.classList.add('busy');
-    sb.auth.updateUser({password:a}).then(function(r){ if(r.error) return lgBad(r.error.message); S.needPw = false; try{ history.replaceState(null, '', '#funnels'); }catch(x){} toast('Passwort gespeichert'); render(); })
+    sb.auth.updateUser({password:a}).then(function(r){ if(r.error) return lgBad(r.error.message); S.needPw = false; try{ history.replaceState(null, '', '#funnels'); }catch(x){} toast('Passwort gespeichert'); render(); hiAsk(); })
       .catch(function(){ if($('#lerr')) lgBad('Keine Verbindung. Bitte versuch es noch einmal.'); });
   };
 }

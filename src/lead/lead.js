@@ -158,11 +158,12 @@ app.addEventListener('submit', function(e){
   b.disabled = true; x.textContent = '';
   call('lead_link_note', {p_text:v}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); seen(); paint(); t.value = ''; x.textContent = 'Gespeichert. Die Notiz steht jetzt im Dashboard.'; b.disabled = false; }).catch(function(){ x.textContent = 'Nicht gespeichert. Prüfe deine Verbindung und versuch es noch einmal.'; b.disabled = false; });
 });
+/*%%REPART%%*/
 /* Problem melden: kleines Fenster, geht als Mail an den Admin (supabase/meldungen.sql). Admin-Links („.a“) haben es nicht. */
 var REP = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingegangen', 'Sonstiges'];
 function repHtml(){
   if(AUTO === 'a') return '';
-  return '<dialog class="rp" aria-labelledby="rph"><form class="rpf" novalidate><h2 id="rph">Problem mit ' + {feedback:'diesem Feedback', bewerbung:'dieser Bewerbung', anfrage:'dieser Anfrage'}[kind()] + ' melden</h2>' + (L.no ? '<p>Nummer ' + esc(L.no) + '</p>' : '')
+  return '<dialog class="rp" aria-labelledby="rph"><form class="rpf" novalidate>' + repArt(esc(L.no || '')) + '<h2 id="rph">Problem mit ' + {feedback:'diesem Feedback', bewerbung:'dieser Bewerbung', anfrage:'dieser Anfrage'}[kind()] + '</h2><p>Sag uns kurz, was nicht stimmt. Wir kümmern uns.</p>'
     + '<div class="lt" role="group" aria-label="Was stimmt nicht?">' + REP.map(function(r){ return '<button type="button" aria-pressed="false" data-rep="' + r + '">' + r + '</button>'; }).join('') + '</div><textarea rows="4" maxlength="600" aria-label="Was ist das Problem?" placeholder="Was ist das Problem?"></textarea><p class="rpx" role="alert"></p><div class="rpa"><button type="button" class="rpc">Abbrechen</button><button type="submit" class="go">Melden</button></div></form></dialog>';
 }
 function report(f){
@@ -171,7 +172,7 @@ function report(f){
   b.disabled = true; x.textContent = '';
   call('lead_link_report', {p_reason:w ? w.getAttribute('data-rep') : '', p_note:v}).then(function(r){
     if(r.gone) return note(GONE[0], GONE[1]);
-    f.innerHTML = '<div class="done" role="status">' + I('ok') + '<div>Danke, ist gemeldet<span>Wir schauen uns das an.</span></div></div><div class="rpa"><button type="button" class="rpc">Schließen</button></div>'; f.querySelector('.rpc').focus();
+    f.innerHTML = repArt(esc(L.no || ''), true) + '<h2 id="rph" role="status">Ist angekommen</h2><p>Danke für den Hinweis' + (L.no ? ' zu ' + esc(L.no) : '') + '. Wir schauen uns das an und kümmern uns.</p><div class="rpa"><button type="button" class="rpc go">Alles klar</button></div>'; f.querySelector('.rpc').focus();
   }).catch(function(){ x.textContent = 'Nicht gesendet. Versuch es gleich noch einmal.'; b.disabled = false; });
 }
 app.addEventListener('click', function(e){

@@ -12,6 +12,30 @@
 <link rel="preconnect" href="https://ounjoeqznxlnnvcvyaoj.supabase.co" crossorigin>
 <link rel="stylesheet" href="/gf/css2?family=Geist:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
 <style>
+/* ===== Gezeichnete Grafiken in Popups (15c-popups.js), im Dashboard und auf der Lead-Seite ===== */
+.bwpa{margin:0 -28px;padding:20px 0 4px;border-radius:var(--r-xl) var(--r-xl) 0 0;background:radial-gradient(56% 54% at 50% 46%,color-mix(in srgb,var(--brandP) 34%,transparent),transparent)}
+.bwpa svg{display:block;width:100%;max-width:360px;margin:0 auto;overflow:visible;stroke:none}
+.bwpa .w{fill:var(--card)}.bwpa .a{fill:var(--brandS)}.bwpa .p{fill:var(--brandP)}
+.bwpa .l{fill:none;stroke:var(--n150);stroke-width:6;stroke-linecap:round}.bwpa .l.d{stroke:var(--n200)}
+.bwpa .kb{fill:var(--ink)}.bwpa .kk{fill:var(--card)}
+.bwpa .kh{fill:none;stroke:var(--card);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.bwpa g{transform-box:fill-box;transform-origin:50% 100%}
+.bwpa text{fill:var(--ink);font-size:12px;font-weight:650;letter-spacing:-.01em}
+@keyframes bwpIn{from{opacity:0;transform:translateY(24px)}}
+@keyframes bwpK{from{opacity:0;transform:scale(.9)}}
+@keyframes bwpH{from{transform:translateY(-7px)}}
+@keyframes bwpF{from{opacity:0}}
+@keyframes popDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.bwpa .gb{transform-origin:50% 50%}
+/* Problem melden: kleiner, weil gleich getippt wird */
+.g-rep{padding:14px 0 0}.g-rep svg{max-width:220px}
+.g-rep .gc{animation:bwpIn 700ms var(--ease-out) 100ms both}.g-rep .gb{animation:bwpK 500ms var(--ease-out) 600ms both}
+.g-sent .gt{fill:var(--n150)}
+.g-sent .gc{animation:popDrop 900ms var(--ease-in-out) 350ms both}
+@keyframes popDrop{from{opacity:0;transform:translateY(-34px) rotate(-5deg)}35%{opacity:1}}
+.g-sent .gb{animation:bwpK 600ms var(--ease-out) 1250ms both}
+.g-sent .gk{stroke-dasharray:1;animation:popDraw 450ms var(--ease-in-out) 1650ms both}
+@media (prefers-reduced-motion:reduce){.bwpa g,.bwpa .gr,.bwpa .gf{animation:bwpF 200ms ease both!important}.bwpa .gk,.bwpa .gw,.bwpa .kh{animation:none!important}}
 /* Lead ohne Login (taptell.de/lead): weißer Grund ohne Kasten, feine Linien zwischen den Abschnitten, ein Hauptknopf, Status darunter.
    Farben, Schrift und Abstände wie das Dashboard im Design „Neu“ (src/app-neu.css). */
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900;font-display:swap}
@@ -116,8 +140,8 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
 /* Problem melden: Fragezeichen oben rechts, kleines Fenster */
 .rpb{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-6px -10px -6px 0;border:0;border-radius:50%;background:none;color:var(--mut);transition:transform 160ms var(--ease-out),color 150ms ease}.rpb svg{width:19px;height:19px}.rpb:active,.rpa button:active{transform:scale(.97)}
 .rp{width:min(420px,calc(100% - 32px));padding:22px;border:0;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.4)}
-.rp::backdrop{background:rgba(9,9,11,.4)}.rp[open]{animation:in 260ms var(--ease-out) both}.rp[open]::backdrop{animation:rpf 200ms ease both}@keyframes rpf{from{opacity:0}}
-.rpf h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em;line-height:1.3;color:var(--ink);text-transform:none}.rpf>p{margin:4px 0 0;font-size:13px;color:var(--mut)}.rpf .lt{margin:16px 0 10px}
+.rp{--n150:#ececef;--n200:#e4e4e7;--brandS:#f0edff;--brandP:#c9bfff;--r-xl:22px;--ease-in-out:cubic-bezier(.77,0,.175,1)}.rp .bwpa{margin:-22px -22px 0}.rpf .lt{justify-content:center}.rpc.go{border-color:var(--ac);background:var(--ac);color:var(--aci)}.rp::backdrop{background:rgba(9,9,11,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.rp[open]{animation:in 260ms var(--ease-out) both}.rp[open]::backdrop{animation:rpf 200ms ease both}@keyframes rpf{from{opacity:0}}
+.rpf h2{margin:10px 0 0;text-align:center;font-size:20px;font-weight:650;letter-spacing:-.01em;line-height:1.3;color:var(--ink);text-transform:none}.rpf>p{margin:6px 0 0;font-size:14px;color:var(--mut);text-align:center;text-wrap:balance}.rpf .lt{margin:16px 0 10px}
 .rpf textarea{display:block;width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;resize:vertical}.rpf textarea::placeholder{color:var(--mut)}
 .rpf .rpx{color:var(--err);font-weight:500}.rpx:empty{display:none}.rpa{display:flex;gap:8px;margin-top:14px}.rpa button{flex:1}.rpc{min-height:52px;border:1px solid var(--line);border-radius:var(--br,16px);background:none;font-weight:600;transition:transform 160ms var(--ease-out)}
 @media (hover:hover) and (pointer:fine){.rpb:hover{color:var(--ink)}}
@@ -421,11 +445,25 @@ app.addEventListener('submit', function(e){
   b.disabled = true; x.textContent = '';
   call('lead_link_note', {p_text:v}).then(function(r){ if(r.gone) return note(GONE[0], GONE[1]); seen(); paint(); t.value = ''; x.textContent = 'Gespeichert. Die Notiz steht jetzt im Dashboard.'; b.disabled = false; }).catch(function(){ x.textContent = 'Nicht gespeichert. Prüfe deine Verbindung und versuch es noch einmal.'; b.disabled = false; });
 });
+function popArt(cls, inner){
+  return '<div class="bwpa ' + cls + '" aria-hidden="true"><svg viewBox="0 0 320 168"><defs><filter id="popS" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-opacity=".12"/></filter></defs>' + inner + '</svg></div>';
+}
+/* repArt:Anfang – wird vom Build auch in die Lead-Seite kopiert, braucht dort popArt und sonst nichts */
+/* Problem melden: Eingang mit Nummer und Fragezeichen. Nach dem Absenden (sent) legt er sich ins Fach, der Haken kommt dazu */
+function repArt(no, sent){
+  var card = '<g class="gc"><rect class="w" x="108" y="24" width="104" height="112" rx="14" filter="url(#popS)"/><circle class="a" cx="130" cy="47" r="11"/><circle class="p" cx="130" cy="44" r="3.800"/><path class="p" d="M122.800 54a7.200 6 0 0114.400 0a11 11 0 01-14.400 0z"/>'
+    + (no ? '<text x="149" y="51.500">' + no + '</text>' : '<path class="l d" d="M150 47h42"/>') + '<path class="l" d="M122 74h74M122 88h74M122 102h46"/></g>';
+  if(!sent) return popArt('g-rep', card + '<g class="gb"><circle class="kb" cx="212" cy="116" r="21" filter="url(#popS)"/><path class="kh" d="M206.500 111.500a5.500 5.500 0 118 4.900c-1.700.9-2.500 1.900-2.500 3.700"/><circle class="kk" cx="212" cy="125.500" r="2"/></g>');
+  return popArt('g-sent', '<rect class="gt" x="78" y="86" width="164" height="70" rx="20"/>' + card
+    + '<path class="w" d="M70 108q0-8 8-8h38q7 0 9 7q3 11 14 11h42q11 0 14-11q2-7 9-7h38q8 0 8 8v30q0 20-20 20H90q-20 0-20-20z" filter="url(#popS)"/>'
+    + '<g class="gb"><circle class="kb" cx="236" cy="104" r="22" filter="url(#popS)"/><path class="kh gk" pathLength="1" d="M226.500 104.500l6.500 6.500 12.500-13"/></g>');
+}
+
 /* Problem melden: kleines Fenster, geht als Mail an den Admin (supabase/meldungen.sql). Admin-Links („.a“) haben es nicht. */
 var REP = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingegangen', 'Sonstiges'];
 function repHtml(){
   if(AUTO === 'a') return '';
-  return '<dialog class="rp" aria-labelledby="rph"><form class="rpf" novalidate><h2 id="rph">Problem mit ' + {feedback:'diesem Feedback', bewerbung:'dieser Bewerbung', anfrage:'dieser Anfrage'}[kind()] + ' melden</h2>' + (L.no ? '<p>Nummer ' + esc(L.no) + '</p>' : '')
+  return '<dialog class="rp" aria-labelledby="rph"><form class="rpf" novalidate>' + repArt(esc(L.no || '')) + '<h2 id="rph">Problem mit ' + {feedback:'diesem Feedback', bewerbung:'dieser Bewerbung', anfrage:'dieser Anfrage'}[kind()] + '</h2><p>Sag uns kurz, was nicht stimmt. Wir kümmern uns.</p>'
     + '<div class="lt" role="group" aria-label="Was stimmt nicht?">' + REP.map(function(r){ return '<button type="button" aria-pressed="false" data-rep="' + r + '">' + r + '</button>'; }).join('') + '</div><textarea rows="4" maxlength="600" aria-label="Was ist das Problem?" placeholder="Was ist das Problem?"></textarea><p class="rpx" role="alert"></p><div class="rpa"><button type="button" class="rpc">Abbrechen</button><button type="submit" class="go">Melden</button></div></form></dialog>';
 }
 function report(f){
@@ -434,7 +472,7 @@ function report(f){
   b.disabled = true; x.textContent = '';
   call('lead_link_report', {p_reason:w ? w.getAttribute('data-rep') : '', p_note:v}).then(function(r){
     if(r.gone) return note(GONE[0], GONE[1]);
-    f.innerHTML = '<div class="done" role="status">' + I('ok') + '<div>Danke, ist gemeldet<span>Wir schauen uns das an.</span></div></div><div class="rpa"><button type="button" class="rpc">Schließen</button></div>'; f.querySelector('.rpc').focus();
+    f.innerHTML = repArt(esc(L.no || ''), true) + '<h2 id="rph" role="status">Ist angekommen</h2><p>Danke für den Hinweis' + (L.no ? ' zu ' + esc(L.no) : '') + '. Wir schauen uns das an und kümmern uns.</p><div class="rpa"><button type="button" class="rpc go">Alles klar</button></div>'; f.querySelector('.rpc').focus();
   }).catch(function(){ x.textContent = 'Nicht gesendet. Versuch es gleich noch einmal.'; b.disabled = false; });
 }
 app.addEventListener('click', function(e){

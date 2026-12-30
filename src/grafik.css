@@ -1,0 +1,24 @@
+/* ===== Gezeichnete Grafiken in Popups (15c-popups.js), im Dashboard und auf der Lead-Seite ===== */
+.bwpa{margin:0 -28px;padding:20px 0 4px;border-radius:var(--r-xl) var(--r-xl) 0 0;background:radial-gradient(56% 54% at 50% 46%,color-mix(in srgb,var(--brandP) 34%,transparent),transparent)}
+.bwpa svg{display:block;width:100%;max-width:360px;margin:0 auto;overflow:visible;stroke:none}
+.bwpa .w{fill:var(--card)}.bwpa .a{fill:var(--brandS)}.bwpa .p{fill:var(--brandP)}
+.bwpa .l{fill:none;stroke:var(--n150);stroke-width:6;stroke-linecap:round}.bwpa .l.d{stroke:var(--n200)}
+.bwpa .kb{fill:var(--ink)}.bwpa .kk{fill:var(--card)}
+.bwpa .kh{fill:none;stroke:var(--card);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.bwpa g{transform-box:fill-box;transform-origin:50% 100%}
+.bwpa text{fill:var(--ink);font-size:12px;font-weight:650;letter-spacing:-.01em}
+@keyframes bwpIn{from{opacity:0;transform:translateY(24px)}}
+@keyframes bwpK{from{opacity:0;transform:scale(.9)}}
+@keyframes bwpH{from{transform:translateY(-7px)}}
+@keyframes bwpF{from{opacity:0}}
+@keyframes popDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.bwpa .gb{transform-origin:50% 50%}
+/* Problem melden: kleiner, weil gleich getippt wird */
+.g-rep{padding:14px 0 0}.g-rep svg{max-width:220px}
+.g-rep .gc{animation:bwpIn 700ms var(--ease-out) 100ms both}.g-rep .gb{animation:bwpK 500ms var(--ease-out) 600ms both}
+.g-sent .gt{fill:var(--n150)}
+.g-sent .gc{animation:popDrop 900ms var(--ease-in-out) 350ms both}
+@keyframes popDrop{from{opacity:0;transform:translateY(-34px) rotate(-5deg)}35%{opacity:1}}
+.g-sent .gb{animation:bwpK 600ms var(--ease-out) 1250ms both}
+.g-sent .gk{stroke-dasharray:1;animation:popDraw 450ms var(--ease-in-out) 1650ms both}
+@media (prefers-reduced-motion:reduce){.bwpa g,.bwpa .gr,.bwpa .gf{animation:bwpF 200ms ease both!important}.bwpa .gk,.bwpa .gw,.bwpa .kh{animation:none!important}}

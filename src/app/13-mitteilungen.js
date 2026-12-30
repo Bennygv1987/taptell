@@ -76,19 +76,24 @@ async function savePushPrefs(p){
   if(!REMOTE){ var u = db.users.filter(function(x){ return x.id === S.user.id; })[0]; if(u){ u.pushPrefs = p; save(); } return; }
   var r = await sb.rpc('set_push_prefs', {p_prefs:p}); if(r.error) toast('Konnte nicht gespeichert werden: ' + r.error.message);
 }
-function openPush(){
-  modal({title:'Mitteilungen aufs Handy', sub:isAdmin() ? 'Neue Eingänge und Statusänderungen sofort sehen, auch wenn das Dashboard zu ist.' : 'Neue Eingänge sofort sehen, auch wenn das Dashboard zu ist.', size:'pushm', body:'<div class="pshb"></div>',
-    onOpen:function(el){ var box = el.querySelector('.pshb'); pushPaint(box); box.addEventListener('click', function(e){ pushClick(e, box); }); box.addEventListener('change', function(e){ pushChange(e, box); }); }});
+/* Zum Einrichten mit Grafik und Hauptknopf unten. Beim Admin, der es schon an hat, gleich die Einstellungen: Er kommt öfter her. */
+async function openPush(){
+  var st = await Promise.race([pushState(), new Promise(function(r){ setTimeout(r, 600); })]), pop = !(isAdmin() && st === 'on');
+  var t = isAdmin() ? 'Neue Eingänge und Statusänderungen sofort sehen, auch wenn das Dashboard zu ist.' : 'Neue Eingänge sofort sehen, auch wenn das Dashboard zu ist.';
+  modal({title:'Mitteilungen aufs Handy', sub:t, size:pop ? 'pushm bwpm' : 'pushm', body:(pop ? pushArt() + '<h2>Mitteilungen aufs Handy</h2><p>' + t + '</p>' : '') + '<div class="pshb"></div>', foot:pop ? '<button class="btn" data-close>Schließen</button>' : '',
+    onOpen:function(el){ var box = el.querySelector('.pshb'); if(pop) el.classList.add('bwpg'); pushPaint(box); el.addEventListener('click', function(e){ pushClick(e, box); }); box.addEventListener('change', function(e){ pushChange(e, box); }); }});
 }
 async function pushPaint(box){
   var st = await pushState(), inst = isStandalone(), admin = isAdmin(), prefs = pushPrefs();
   var step = function(n, done, title, text, act){ return '<div class="pstep'+(done ? ' done' : '')+'"><span class="pn">'+(done ? I('check', 14) : n)+'</span><div><b>'+title+'</b><p>'+text+'</p>'+(act || '')+'</div></div>'; };
+  var md = box.closest('.modal'), mf = md && md.classList.contains('bwpm') && md.querySelector('.mf'), main = {on:['test', 'send', 'Test senden'], off:['on', 'bell', 'Einschalten']}[st];
+  if(mf) mf.innerHTML = '<button class="btn' + (main ? '' : ' pri') + '" data-close>' + (main ? st === 'on' ? 'Fertig' : 'Später' : 'Verstanden') + '</button>' + (main ? '<button class="btn pri" data-p="' + main[0] + '">' + I(main[1], 14) + main[2] + '</button>' : '');
   var a = inst ? 'Läuft auf diesem Gerät als App.'
     : isIOS() ? 'Tippe in Safari unten auf <span class="kbd">'+I('share2', 13)+' Teilen</span> und dann auf <b>Zum Home-Bildschirm</b>. Danach TapTell über das neue Symbol öffnen.'
     : PUSH.bip ? 'Mit einem Tipp aufs Handy oder den Computer, ohne App Store.' : 'Im Browser-Menü <b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen.';
-  var h = step(1, inst, 'TapTell als App', a, !inst && PUSH.bip ? '<button class="btn sm pri" data-p="install">App installieren</button>' : '');
+  var h = step(1, inst, 'TapTell als App', a, !inst && PUSH.bip ? '<button class="btn sm'+(mf ? '' : ' pri')+'" data-p="install">App installieren</button>' : '');
   var t2 = {on:'Aktiv auf diesem Gerät. Bei jedem neuen Eingang kommt eine Mitteilung.', off:'Auf diesem Gerät noch aus.', denied:'Im Browser blockiert. Erlaube Mitteilungen für taptell.de in den Browser-Einstellungen.', 'ios-install':'Auf dem iPhone geht das erst, wenn TapTell als App auf dem Home-Bildschirm liegt (Schritt 1).', unsupported:'Dieser Browser kann keine Mitteilungen empfangen.'}[st];
-  var b2 = st === 'on' ? '<div class="pbtns"><button class="btn sm" data-p="test">'+I('send', 13)+'Test-Mitteilung</button><button class="btn sm ghost" data-p="off">Ausschalten</button></div>' : st === 'off' ? '<button class="btn sm pri" data-p="on">'+I('bell', 13)+'Mitteilungen einschalten</button>' : '';
+  var b2 = st === 'on' ? '<div class="pbtns">'+(mf ? '' : '<button class="btn sm" data-p="test">'+I('send', 13)+'Test-Mitteilung</button>')+'<button class="btn sm ghost" data-p="off">Ausschalten</button></div>' : st === 'off' && !mf ? '<button class="btn sm pri" data-p="on">'+I('bell', 13)+'Mitteilungen einschalten</button>' : '';
   h += step(2, st === 'on', 'Mitteilungen', t2, b2);
   if(admin){
     var cls = (db.clients || []).slice().sort(function(x, y){ return x.name.localeCompare(y.name); }).concat([{id:'_none', name:'Funnels ohne Kunde'}]);

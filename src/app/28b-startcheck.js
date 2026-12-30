@@ -91,17 +91,11 @@ function startCheckModal(f){
       };
       var live = function(){
         publishNow(f); if(REMOTE) PUB_MSG[f.id] = 'Funnel ist live'; pubUi();
-        var u = publicUrl(f), m = el.querySelector('.modal');
-        el.querySelector('.mh h2').textContent = 'Dein Funnel ist live'; el.querySelector('.mh p').textContent = '„' + f.name + '“ ist ab jetzt erreichbar.';
-        box.className = 'sc live'; el.querySelector('.scx').innerHTML = '<div class="sclv"><span class="scok"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path pathLength="1" d="M14 25l7 7 14-15"/></svg></span><h3>Geschafft!</h3><p>Teile den Link oder häng den QR-Code aus.</p><div class="share"><div class="slugf ro"><span>'+esc(u)+'</span></div><button class="btn sm" data-cp>'+I('copy', 13)+'Kopieren</button></div>'+(REMOTE ? '<a class="btn sm" href="'+esc(u)+'" target="_blank" rel="noopener">'+I('ext', 13)+'Öffnen</a>' : '')+'</div>';
-        nm.textContent = 'Live'; m.querySelector('.mf').innerHTML = '<button class="btn" data-share2>'+I('qr', 14)+'QR-Code und Einbinden</button><span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>';
-        winShow(el.querySelector('.scok'), {fx:WIN_FX[0], em:'aus', txt:''}, '');
+        close(); liveBox(f);
       };
       el.addEventListener('click', function(ev){
         var b = ev.target.closest('[data-fix]');
         if(b){ var c = res[b.getAttribute('data-fix')].filter(function(q){ return q.page != null || q.auto || q.tab; })[0]; close(); if(c.auto) return autoModal(f, 'notify'); if(!(S.view === 'editor' && S.fid === f.id)) go('editor', f.id); if(c.page != null) selectPage(c.page); else { S.rtab = 'set'; renderRight(); } return; }
-        if(ev.target.closest('[data-cp]')) return copyText(publicUrl(f), 'Link kopiert');
-        if(ev.target.closest('[data-share2]')){ close(); publishModal(f); return; }
         if(ev.target.closest('[data-go]') && done) live();
       });
       show(0, 1, f.pages.length);

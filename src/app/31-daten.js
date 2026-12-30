@@ -110,7 +110,7 @@ async function afterLogin(u, fromCache){
   var pr = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
   if(!pr.error && !pr.data || pr.error && !C){ STALE = false; BOOTC.clear(); await sb.auth.signOut(); toast('Für dieses Konto ist kein Zugang eingerichtet.'); S.user = null; db = emptyDb(); return render(); }
   if(pr.data){
-    var nu = {id:u.id, email:u.email, name:pr.data.name || '', role:pr.data.role, clientId:pr.data.client_id, avatar:pr.data.avatar || '', pushPrefs:pr.data.push_prefs || {}};
+    var nu = {id:u.id, email:u.email, name:pr.data.name || '', role:pr.data.role, clientId:pr.data.client_id, avatar:pr.data.avatar || '', pushPrefs:pr.data.push_prefs || {}, createdAt:Date.parse(pr.data.created_at) || 0};
     var roleChanged = C && (C.user.role !== nu.role || C.user.clientId !== nu.clientId);
     if(C){ Object.keys(nu).forEach(function(k){ S.user[k] = nu[k]; }); } else S.user = nu;
     if(roleChanged) S.as = null;
@@ -143,7 +143,7 @@ async function finishFresh(u, C){
   var animLeft = S.view === 'home' && C ? (S.homeAnimUntil || 0) - Date.now() : 0;
   if(keepEd) pubUi(); else if(animLeft > 0) setTimeout(function(){ if(S.user && S.user.id === u.id){ LIVE.dirty = true; livePaint(); } }, animLeft); else render();
   if(STALE_SAVE){ STALE_SAVE = false; save(true); }
-  loadPublished(); liveStart(); errLoad(); betriebLoad(); lbkVisit();
+  loadPublished(); liveStart(); errLoad(); betriebLoad(); lbkVisit(); hiAsk();
 }
 function notesJoin(rows, priv){ var by = {}; priv.forEach(function(p){ by[p.client_id] = p.notes; }); rows.forEach(function(r){ if(by[r.id]) r.data = Object.assign({}, r.data, {notes:by[r.id]}); }); return rows; }
 async function fetchRemote(){

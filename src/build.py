@@ -46,6 +46,7 @@ def page(config_tag):
 {r('player.css')}
 </style>
 <style>
+{r('grafik.css')}
 {r('app.css')}
 {r('app-neu.css')}
 {r('login.css')}
@@ -189,6 +190,7 @@ def _leads(demo):
 (d.parent/'leads.html').write_text(_leads(False)); (d.parent/'leads-demo.html').write_text(_leads(True))
 print('leads.html erzeugt')
 
+_rep = (d/'app/15c-popups.js').read_text(); _rep = _rep[_rep.index('function popArt('):_rep.index('/* repArt:Ende')]  # Grafik zu „Problem melden“
 _sti = (d/'app/12-leadscore.js').read_text(); _sti = _sti[_sti.index('function stIcon('):_sti.index('function stPick(')]
 # ---- lead.html: ein Eingang ohne Login (taptell.de/lead#…, Link aus der Benachrichtigungs-Mail) aus src/lead/ ----
 (d.parent/'lead.html').write_text(f"""<!DOCTYPE html>
@@ -205,13 +207,13 @@ _sti = (d/'app/12-leadscore.js').read_text(); _sti = _sti[_sti.index('function s
 <link rel="preconnect" href="{_cu}" crossorigin>
 <link rel="stylesheet" href="/gf/css2?family=Geist:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
 <style>
-{(d/'lead/lead.css').read_text()}</style>
+{r('grafik.css')}{(d/'lead/lead.css').read_text()}</style>
 </head>
 <body>
 <main id="app"></main>
 <script>window.FS_CONFIG={FCFG};</script>
 <script>(function(){{
-{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%STICON%%*/', _sti).replace('/*%%GEOHINT%%*/', '\n'.join(_re.findall(r"^var GEO_(?:EST_ALL|HINT) = .*$", (d/'app/14-standort.js').read_text(), _re.M))).replace('/*%%UA%%*/', 'var uaInfo = ' + _re.search(r'FP\.uaInfo = (function\(ua\)\{.*?\n\});', (d/'player.js').read_text(), _re.S).group(1) + ';')}}})();</script>
+{(d/'lead/lead.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%STICON%%*/', _sti).replace('/*%%REPART%%*/', _rep).replace('/*%%GEOHINT%%*/', '\n'.join(_re.findall(r"^var GEO_(?:EST_ALL|HINT) = .*$", (d/'app/14-standort.js').read_text(), _re.M))).replace('/*%%UA%%*/', 'var uaInfo = ' + _re.search(r'FP\.uaInfo = (function\(ua\)\{.*?\n\});', (d/'player.js').read_text(), _re.S).group(1) + ';')}}})();</script>
 </body>
 </html>
 """)

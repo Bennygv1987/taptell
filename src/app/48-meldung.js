@@ -16,10 +16,11 @@ var REP_WHY = ['Kontaktdaten stimmen nicht', 'Spam oder Scherz', 'Doppelt eingeg
 function repBtn(l){ return isAdmin() ? '' : '<button class="btn ghost sm ic" data-ldrep title="Problem melden" aria-label="Problem melden">' + I('help') + '</button>'; }
 function repModal(l){
   var why = '';
-  modal({title:'Problem mit ' + repWord(l) + ' melden', sub:[leadName(l), leadNo(l) && 'Nummer ' + leadNo(l)].filter(Boolean).join(' · '), size:'rpm', body:'<div class="rpw" role="group" aria-label="Was stimmt nicht?">' + REP_WHY.map(function(x){ return '<button type="button" class="chip" aria-pressed="false" data-rpw="' + x + '">' + x + '</button>'; }).join('') + '</div>'
+  modal({title:'Problem mit ' + repWord(l) + ' melden', sub:[leadName(l), leadNo(l) && 'Nummer ' + leadNo(l)].filter(Boolean).join(' · '), size:'rpm bwpm', body:repArt(esc(leadNo(l))) + '<h2>Problem mit ' + repWord(l) + '</h2><p>Sag uns kurz, was nicht stimmt. Wir kümmern uns.</p><div class="rpw" role="group" aria-label="Was stimmt nicht?">' + REP_WHY.map(function(x){ return '<button type="button" class="chip" aria-pressed="false" data-rpw="' + x + '">' + x + '</button>'; }).join('') + '</div>'
     + '<div class="fld"><label for="rpt">Was ist das Problem?</label><textarea class="inp" id="rpt" rows="4" maxlength="600" placeholder="Kurz beschreiben"></textarea></div>',
-    foot:'<button class="btn" data-close>Abbrechen</button><span style="flex:1"></span><button class="btn pri" data-rpgo disabled>' + I('send', 14) + 'Melden</button>',
+    foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-rpgo disabled>' + I('send', 14) + 'Melden</button>',
     onOpen:function(el, close){
+      el.classList.add('bwpg');
       var t = el.querySelector('#rpt'), go = el.querySelector('[data-rpgo]'), ok = function(){ go.disabled = !(t.value.trim() || (why && why !== 'Sonstiges')); };
       t.oninput = ok; if(matchMedia('(pointer:fine)').matches) t.focus();
       el.addEventListener('click', async function(e){
@@ -27,10 +28,15 @@ function repModal(l){
         if(c){ why = why === c.dataset.rpw ? '' : c.dataset.rpw; $$('[data-rpw]', el).forEach(function(x){ var on = x.dataset.rpw === why; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); if(why === 'Sonstiges') t.focus(); return ok(); }
         if(!e.target.closest('[data-rpgo]') || go.disabled) return;
         go.disabled = true;
-        try{ await repSend(l, why, t.value.trim()); close(); toast('Danke, ist gemeldet. Wir schauen uns das an.'); }
+        try{ await repSend(l, why, t.value.trim()); repDone(el, l); }
         catch(err){ go.disabled = false; toast(/lead_report|schema cache/i.test(err.message || '') ? 'Datenbank-Update fehlt: supabase/meldungen.sql ausführen.' : 'Nicht gesendet: ' + (err.message || err)); }
       });
     }});
+}
+/* Dasselbe Fenster zeigt, dass die Meldung angekommen ist */
+function repDone(el, l){
+  el.querySelector('.mb').innerHTML = repArt(esc(leadNo(l)), true) + '<h2 role="status">Ist angekommen</h2><p>Danke für den Hinweis' + (leadNo(l) ? ' zu ' + esc(leadNo(l)) : '') + '. Wir schauen uns das an und kümmern uns.</p>';
+  el.querySelector('.mf').innerHTML = '<button class="btn pri" data-close>Alles klar</button>'; el.querySelector('.mf .btn').focus({preventScroll:true});
 }
 async function repSend(l, why, note){
   if(REMOTE){ var r = await sb.rpc('lead_report', {p_lead:l.id, p_reason:why, p_note:note}); if(r.error) throw r.error; return; }

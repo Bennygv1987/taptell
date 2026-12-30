@@ -2941,11 +2941,6 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .sc.end .scsum{opacity:1;transform:none;padding:12px 14px;border-radius:var(--r-md);background:var(--okS)}
 .sc.end.warn .scsum{background:var(--warnS)}.sc.end.err .scsum{background:var(--badS)}
 .scsum b{display:block;font-size:var(--fs-14)}.scsum span{font-size:var(--fs-13);color:var(--ink2)}
-.sclv{display:grid;justify-items:center;text-align:center;gap:10px;padding:20px 0;animation:scUp 320ms var(--ease-out) both}
-.sclv h3{margin:4px 0 0;font-size:var(--fs-22);letter-spacing:-.02em}.sclv p{margin:0 0 8px;color:var(--mut)}.sclv .share{width:100%}
-.scok{width:72px;height:72px;color:var(--ok)}.scok svg{display:block;width:100%}
-.scok circle{fill:currentColor;transform-origin:50% 50%;animation:scPop 420ms var(--ease-out) both}
-.scok path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:scDraw 380ms var(--ease-out) 260ms both}
 @keyframes scUp{from{opacity:0;transform:translateY(10px)}}
 @keyframes scPop{0%{opacity:0;transform:scale(.7)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
 @keyframes scDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -3171,23 +3166,52 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 @media (max-width:640px) and (max-height:860px){.bwpm .bwpa{padding-top:12px}.bwpm .bwpa svg{max-width:240px}.bwpm h2{margin-top:8px}.bwpm .mf{padding-bottom:20px!important}.bwpm ul{gap:8px;margin-top:14px;padding-top:12px}.bwpw{margin-top:14px}.bwpm .mb{padding-bottom:16px}}
 .bwpm .mf{border-top:0;padding:0 28px 28px}
 .bwpm .mf .btn{flex:1;justify-content:center;min-height:44px}
-.bwpa{margin:0 -28px;padding:20px 0 4px;border-radius:var(--r-xl) var(--r-xl) 0 0;background:radial-gradient(56% 54% at 50% 46%,color-mix(in srgb,var(--brandP) 34%,transparent),transparent)}
-.bwpa svg{display:block;width:100%;max-width:360px;margin:0 auto;overflow:visible}
+/* Grundstile der Grafiken: src/grafik.css */
 .bwpa .s rect{fill:var(--card)}
-.bwpa .a{fill:var(--brandS)}.bwpa .p{fill:var(--brandP)}
-.bwpa .l{fill:none;stroke:var(--n150);stroke-width:6;stroke-linecap:round}.bwpa .l.d{stroke:var(--n200)}
-.bwpa .kb{fill:var(--ink)}.bwpa .kk{fill:var(--card)}
-.bwpa .kh{fill:none;stroke:var(--card);stroke-width:3.5;stroke-linecap:round}
-.bwpa g{transform-box:fill-box;transform-origin:50% 100%}
 .bwpa .s{animation:bwpIn 900ms var(--ease-out) 150ms both}
 .bwpa .s2{animation-delay:300ms}.bwpa .s3{animation-delay:480ms}
 .bwpa .k{transform-origin:50% 50%;animation:bwpK 700ms var(--ease-out) 1100ms both}
-.bwpa .kh{animation:bwpH 450ms var(--ease-in-out) 1750ms both}
-@keyframes bwpIn{from{opacity:0;transform:translateY(24px)}}
-@keyframes bwpK{from{opacity:0;transform:scale(.9)}}
-@keyframes bwpH{from{transform:translateY(-7px)}}
-@keyframes bwpF{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.bwpa .s,.bwpa .k{animation:bwpF var(--dur-pop) ease both}.bwpa .kh{animation:none}}
+.bwpa .k .kh{animation:bwpH 450ms var(--ease-in-out) 1750ms both}
+
+/* ===== Popups mit Grafik (15c-popups.js) ===== */
+.bwpm .mf .btn:only-child{max-width:none}
+/* Mitteilungen */
+.g-push .ge{fill:var(--n50)}.g-push .t{fill:var(--n400);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}.g-push .h{font-size:11.5px}
+.g-push svg svg{width:20px;height:22px;max-width:none;color:var(--card);stroke:currentColor}.g-push .gd{fill:var(--brand)}.g-push .l{stroke-width:5}
+.g-push .gf{fill:url(#popF)}.g-push .f0{stop-color:var(--card);stop-opacity:0}.g-push .f1{stop-color:var(--card)}
+.g-push .gp{animation:bwpIn 900ms var(--ease-out) 150ms both,popBuzz 420ms linear 1250ms}
+.g-push .gn{transform-origin:50% 0;animation:popDown 700ms var(--ease-out) 1100ms both}
+@keyframes popDown{from{opacity:0;transform:translateY(-34px) scale(.94)}}
+@keyframes popBuzz{0%,100%{transform:none}15%{transform:rotate(-1.2deg)}35%{transform:rotate(1.1deg)}55%{transform:rotate(-.8deg)}75%{transform:rotate(.5deg)}}
+/* Willkommen */
+.g-hi .go{fill:var(--n50)}.g-hi .l{stroke-width:5}.g-hi .gz{fill:none;stroke:var(--n500);stroke-width:5;stroke-linecap:round}.g-hi .kh{stroke-width:2.2}.g-hi .o{fill:var(--card);font-size:13px}
+.g-hi .g1{animation:bwpIn 900ms var(--ease-out) 150ms both}
+.g-hi .gy{transform-origin:50% 50%;animation:bwpK 350ms var(--ease-out) 1000ms both}
+.g-hi .gw{fill:none;stroke:var(--brandP);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;animation:popDraw 500ms var(--ease-in-out) 1250ms both}
+.g-hi .g2{animation:popIn 800ms var(--ease-out) 1550ms both}
+@keyframes popIn{from{opacity:0;transform:translateX(-22px) scale(.95)}}
+.g-hi .gb{animation:bwpK 450ms var(--ease-out) 2050ms both}
+/* Funnel ist live */
+.g-live{overflow:hidden}
+.g-live .gr{fill:none;stroke:var(--brandP);stroke-width:1.5;transform-origin:160px 78px;opacity:.55;animation:popRing 1100ms var(--ease-out) 1450ms both}
+.g-live .r2{opacity:.35;animation-delay:1570ms}.g-live .r3{opacity:.18;animation-delay:1690ms}
+@keyframes popRing{from{opacity:0;transform:scale(.6)}}
+.g-live .g1{animation:bwpIn 900ms var(--ease-out) 150ms both}
+.g-live .ga{fill:var(--n200)}
+.g-live .gb{animation:bwpK 600ms var(--ease-out) 650ms both}
+.g-live .gy{animation:bwpF 350ms ease 1300ms both}
+.g-live .gk{animation:popKnob 350ms var(--ease-in-out) 1300ms both}
+@keyframes popKnob{from{transform:translateX(-30px)}}
+.lvs{display:flex;align-items:center;gap:16px;margin-top:20px;padding:14px;border-radius:var(--r-lg);background:var(--n50)}
+.lvs>div:last-child{flex:1;min-width:0}.lvs b{display:block;font-size:var(--fs-14);font-weight:600}
+.lvs span{display:block;overflow-wrap:anywhere;color:var(--mut);font-size:var(--fs-13)}
+.lvs .qrbox.sm{width:112px;height:112px}
+.lvb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#lvdl .btn{margin-top:8px}#lvdl .hint{margin:8px 0 0}
+/* Problem melden und Mitteilungen im selben Rahmen */
+.rpm.bwpm h2{margin-top:10px}.rpm.bwpm .rpw{justify-content:center;margin-top:18px}
+.pushm.bwpm .pshb{margin-top:20px;gap:10px}.modal.pushm.bwpm{width:min(460px,100%)}
+@media (pointer:coarse){.lvs .btn{min-height:44px}}
+@media (max-width:640px){.rpm.bwpm .g-rep svg{max-width:160px}.rpm.bwpm h2{font-size:var(--fs-18)}.rpm.bwpm textarea{height:84px}.rpm.bwpm .rpw{gap:6px;margin:14px 0 12px}.lvs{gap:12px;padding:12px}.lvs .qrbox.sm{width:96px;height:96px;padding:6px}.lvs .btn{padding:0 8px;font-size:var(--fs-12)}}
 
 /* ===== Logbuch (49-logbuch.js) ===== */
 .lbkc{display:grid;gap:10px;margin-bottom:8px}
