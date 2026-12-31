@@ -89,7 +89,7 @@ function viewPortal(){
 /* ---------- customers (admin) ---------- */
 function viewCustomers(){
   var cs = db.clients || [];
-  var h = '<div class="page v3 cus"><div class="ph"><div><h1>Kunden</h1><p>Lege Kunden an, vergib Logins und schalte Funnels inkl. aller Daten frei.</p></div><div class="sp"></div><button class="btn pri" data-a="newClient">'+I('plus')+'Neuer Kunde</button></div>';
+  var h = '<div class="page v3 cus"><div class="ph"><div><h1>Kunden</h1><p>Lege Kunden an, vergib Logins und schalte Funnels inkl. aller Daten frei.</p></div><div class="sp"></div><button class="btn pri" data-a="newClient">'+I('plus')+'Neuer Kunde</button></div>' + pgTabs('customers');
   if(!cs.length) return h + '<div class="empty">Noch keine Kunden. Lege deinen ersten Kunden an, um Funnels für ihn freizuschalten.</div></div>';
   var since30 = Date.now() - 30*864e5, mrr = 0, liveC = 0, leads30 = 0;
   cs.forEach(function(c){ mrr += +((c.data||{}).price) || 0; db.funnels.forEach(function(f){ if(f.clientId === c.id && f.status === 'live') liveC++; }); db.leads.forEach(function(l){ var f = getF(l.funnelId); if(f && f.clientId === c.id && l.createdAt > since30) leads30++; }); });
@@ -143,9 +143,10 @@ function clientModal(id, tab){
     }
     return t;
   };
-  modal({title:c.name, sub:'Kunde verwalten', size:'mid', body:'<div id="cmb">'+body()+'</div>', foot:'<button class="btn" data-viewas>'+I('eye',14)+'Portal ansehen</button><span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>',
+  modal({title:c.name, sub:'Kunde verwalten', size:'mid', body:'<div id="cmb">'+body()+'</div>', foot:'<button class="btn" data-viewas>'+I('eye',14)+'Portal<span class="cfx"> ansehen</span></button><button class="btn" data-cmsg aria-label="Nachricht senden">'+I('send',14)+'Nachricht<span class="cfx"> senden</span></button><span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>',
     onClose:function(){ if(S.view === 'customers') render(); },
     onOpen:function(el, close){
+      el.querySelector('[data-cmsg]').onclick = function(){ close(); msgTo(c.id); };
       var re = function(){ el.querySelector('#cmb').innerHTML = body(); if(tab === 'report') reportMount(el, c); if(tab === 'follow') followPaint(el, followClient(c)); if(tab === 'offer') offerLogPaint(el, c); tabShow(el); if(tab === 'market') mkTabMount(el, c); };
       winWire(el, c);
       offerWire(el, c, function(){ re(); });

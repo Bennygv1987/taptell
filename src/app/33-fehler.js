@@ -19,7 +19,7 @@ async function errLoad(){
   if(!REMOTE || !sb || !realAdmin()) return;
   var r = await sb.from('app_errors').select('*').is('resolved_at', null).order('last_at', {ascending:false}).limit(30);
   ERR.list = r.error ? null : r.data || [];
-  var b = $('.nav[data-v="settings"]'), c = b && b.querySelector('.ct'); if(b && errCount()){ if(!c){ c = document.createElement('span'); c.className = 'ct'; b.appendChild(c); } c.textContent = errCount(); }
+  var b = $('.fset'), c = b && b.querySelector('em'); if(b && errCount()){ if(!c){ c = document.createElement('em'); b.appendChild(c); } c.textContent = errCount(); }
   if(S.view === 'settings' && $('#errc')) $('#errc').innerHTML = errBody();
 }
 function errCount(){ return ERR.list ? ERR.list.length : 0; }

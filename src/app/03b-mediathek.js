@@ -128,7 +128,7 @@ function mlMount(el, M, close){
 function mlHtml(){ return '<div class="mdt-tools"></div><div class="mdg"></div><div class="mdf" aria-live="polite"></div><div class="mdend" aria-hidden="true"></div><div class="mdt-drop" aria-hidden="true">'+I('upload', 22)+'<b>Loslassen zum Hochladen</b></div>'; }
 /* Seite „Mediathek“ */
 function viewMedia(){
-  return '<div class="page v3 mdp"><div class="ph"><div><h1>Mediathek</h1><p>Alle Bilder für deine Funnels an einem Ort.<span class="mdt-dz"> Zieh neue einfach hier hinein.</span></p></div><div class="sp"></div><label class="btn pri mdt-up">'+I('upload')+'Hochladen<input type="file" accept="image/*" multiple data-mdfile></label></div>'+mlHtml()+'</div>';
+  return '<div class="page v3 mdp"><div class="ph"><div><h1>Mediathek</h1><p>Alle Bilder für deine Funnels an einem Ort.<span class="mdt-dz"> Zieh neue einfach hier hinein.</span></p></div><div class="sp"></div><label class="btn pri mdt-up">'+I('upload')+'Hochladen<input type="file" accept="image/*" multiple data-mdfile></label></div>'+pgTabs('funnels')+mlHtml()+'</div>';
 }
 function mediaMount(el){ if(!el) return; ML_PAGE = ML_PAGE || mlNew(); mlMount(el, ML_PAGE); }
 /* Auswahlfenster: ein Klick übernimmt das Bild */

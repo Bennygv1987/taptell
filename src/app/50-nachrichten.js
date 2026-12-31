@@ -161,10 +161,12 @@ function msgForm(){
 }
 function viewMessages(){
   if(!MSG.d) MSG.d = msgNew('offen');
-  return '<div class="page v3 msgpg"><div class="ph"><div><h1>Nachrichten</h1><p>Popup im Dashboard und E-Mail an deine Kunden.</p></div></div>'
+  return '<div class="page v3 msgpg"><div class="ph"><div><h1>Nachrichten</h1><p>Popup im Dashboard und E-Mail an deine Kunden.</p></div></div>' + pgTabs('customers')
     + '<div class="msgg"><div><form class="msgf" id="msgf" onsubmit="return false">' + msgForm() + '</form><div class="msgb"><div class="msgsum" id="msgsum" aria-live="polite">' + msgSum() + '</div><div class="msgbt"><button class="btn" data-a="msgTest">Testmail an mich</button><button class="btn pri" data-a="msgLook">Ansehen und senden</button></div></div></div>'
     + '<aside class="msgpv" aria-label="Vorschau">' + msgPrev() + '</aside></div><section class="msgl"><h2>Gesendet</h2><div id="msgl">' + msgList() + '</div></section></div>';
 }
+/* Aus dem Kundenfenster: ein angefangener Text bleibt, nur der Empfänger wird gesetzt */
+function msgTo(id){ if(!MSG.d) MSG.d = msgNew('offen'); MSG.d.to = {}; MSG.d.to[id] = 1; go('messages'); }
 function msgMount(){ msgFit(); msgLoad(); }
 function msgRe(){ var f = $('#msgf'); if(f) f.innerHTML = msgForm(); msgSync(); }
 function msgSync(still){ var s = $('#msgsum'); if(s) s.innerHTML = msgSum(); msgPaint(still); }

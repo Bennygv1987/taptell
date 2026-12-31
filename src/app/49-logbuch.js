@@ -88,13 +88,13 @@ function viewLog(){
   var sc = scopeId() === '-' ? '' : scopeId(); if(LBK.scope !== sc){ LBK.scope = sc; LBK.f.c = sc; }
   if(LBK.f.c && !clientById(LBK.f.c)) LBK.f.c = '';
   var f = LBK.f, opt = function(L, v){ return L.map(function(o){ return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); };
-  return '<div class="page v3 lbkp"><div class="ph"><div><h1>Logbuch</h1><p>Wer wann was gemacht hat. Einträge lassen sich nicht ändern und bleiben zwölf Monate.</p></div><div class="sp"></div><button class="btn ic" data-a="lbkNew" title="Aktualisieren" aria-label="Aktualisieren">' + I('refresh') + '</button></div>'
+  return '<section class="lbkp"><div class="lbkh"><p>Wer wann was gemacht hat. Einträge lassen sich nicht ändern und bleiben zwölf Monate.</p><button class="btn ic" data-a="lbkNew" title="Aktualisieren" aria-label="Aktualisieren">' + I('refresh') + '</button></div>'
     + '<div class="lbkc"><div class="seg cseg" role="group" aria-label="Art">' + LBK_G.map(function(g){ return '<button class="' + (f.g === g[0] ? 'on' : '') + '" data-a="lbkG" data-v="' + g[0] + '" aria-pressed="' + (f.g === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</div>'
     + '<div class="lbkf"><select class="inp" data-lbk="c" aria-label="Kunde">' + opt([['', 'Alle Kunden']].concat((db.clients || []).slice().sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); }).map(function(c){ return [c.id, c.name]; })), f.c) + '</select>'
     + '<select class="inp" data-lbk="w" aria-label="Von wem">' + opt([['', 'Von allen'], ['kunde', 'Kunden-Login'], ['link', 'Link ohne Login'], ['admin', 'Admin'], ['besucher', 'Funnel'], ['system', 'Automatisch']], f.w) + '</select>'
     + '<select class="inp" data-lbk="d" aria-label="Zeitraum">' + opt([['1', 'Heute'], ['7', 'Letzte 7 Tage'], ['30', 'Letzte 30 Tage'], ['90', 'Letzte 90 Tage'], ['', 'Alle Zeiten']], f.d) + '</select>'
     + '<label class="search">' + I('search') + '<input data-lbk="q" aria-label="Nummer suchen" autocapitalize="characters" autocomplete="off" placeholder="z. B. G1538A" value="' + esc(f.q) + '"></label></div></div>'
-    + '<div id="lbk" aria-live="off">' + lbkList() + '</div></div>';
+    + '<div id="lbk" aria-live="off">' + lbkList() + '</div></section>';
 }
 /* Neu zeichnen (z. B. jede Minute durch neue Eingänge) darf niemanden aus einer weit gescrollten Liste werfen */
 /* Gescrollt wird je nach Breite und Design im Inhaltsbereich oder im Fenster */

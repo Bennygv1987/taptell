@@ -14,7 +14,7 @@ function landingCard(){
     + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+ids.map(function(k){ return '<a class="btn sm" href="'+esc(base)+'/landing/'+LANDINGS[k][2]+'" target="_blank" rel="noopener">'+I('ext',13)+'Vorschau '+LANDINGS[k][0].replace('Variante ', '')+'</a>'; }).join('')+'</div></div></div>';
 }
 /* Vier Bereiche statt einer langen Kartenwand. Hier steht nur, was für ganz TapTell gilt; was einen Kunden oder Funnel betrifft, steht dort. */
-var SET_TABS = [['look','Aussehen','palette'],['site','Startseite','globe'],['funnels','Funnels','funnel'],['system','Sicherheit','shield']];
+var SET_TABS = [['look','Aussehen','palette'],['site','Startseite','globe'],['funnels','Funnels','funnel'],['system','Sicherheit','shield'],['log','Logbuch','list']];
 function setTab(){ return SET_TABS.some(function(t){ return t[0] === S.setTab; }) ? S.setTab : 'look'; }
 function avatarCard(){
   return '<div class="card"><div class="ch">'+I('users')+'<h3>Profilbilder</h3></div><div class="cb">'+avPicker(avCtx())+'<p class="hint">Gilt für dich und alle Kunden ohne eigenen Stil.</p>'
@@ -36,9 +36,9 @@ function importCard(){
 function viewSettings(){
   var t = setTab(), bad = realAdmin() ? errCount() : 0, col = function(){ return '<div class="stn-c">'+[].join.call(arguments, '')+'</div>'; };
   return '<div class="page v3 einst"><div class="ph"><div><h1>Einstellungen</h1><p>Was für ganz TapTell gilt. Alles zu einem Kunden findest du im Kundenfenster.</p></div></div>'
-    + '<div class="stn"><nav class="stn-n" aria-label="Bereiche der Einstellungen">'+SET_TABS.map(function(x){ return '<button type="button" class="'+(t === x[0] ? 'on' : '')+'"'+(t === x[0] ? ' aria-current="page"' : '')+' data-a="setTab" data-v="'+x[0]+'">'+I(x[2])+x[1]+(x[0] === 'system' && bad ? '<em>'+bad+'</em>' : '')+'</button>'; }).join('')+'</nav><div class="stn-g">'
+    + '<div class="stn"><nav class="stn-n" aria-label="Bereiche der Einstellungen">'+SET_TABS.map(function(x){ return '<button type="button" class="'+(t === x[0] ? 'on' : '')+'"'+(t === x[0] ? ' aria-current="page"' : '')+' data-a="setTab" data-v="'+x[0]+'">'+I(x[2])+x[1]+(x[0] === 'system' && bad ? '<em>'+bad+'</em>' : '')+'</button>'; }).join('')+'</nav>' + (t === 'log' ? viewLog() : '<div class="stn-g">'
     + (t === 'look' ? col(designCard(), accentCard(), loginCard()) + col(avatarCard(), fxCard()) : t === 'site' ? col(landingCard()) + col(siteCard()) : t === 'funnels' ? col(listsCard()) + col(hookCard(), importCard()) : col(backupCard() || '<div class="empty">Backup und Fehlerprotokoll gibt es nur im echten Dashboard.</div>') + col(errCard()))
-    + '</div></div></div>';
+    + '</div>') + '</div></div>';
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('.einst [data-avs]'); if(!b || !isAdmin()) return;

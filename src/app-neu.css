@@ -147,7 +147,8 @@
 .ttn.ttn-mini .shell{grid-template-columns:60px minmax(0,1fr)}
 .ttn-mini .side{align-items:center}
 .ttn-mini .side .brand{padding:2px 0 14px}
-.ttn-mini .side .ttwm,.ttn-mini .side .stx,.ttn-mini .side .scope>svg,.ttn-mini .side .nav .ct,.ttn-mini .side .foot>:not(.fwho),.ttn-mini .side .fwho>div:not(.av){display:none!important}
+.ttn-mini .side .ttwm,.ttn-mini .side .stx,.ttn-mini .side .scope>svg,.ttn-mini .side .nav .ct,.ttn-mini .side .foot>:not(.fwho):not(.fset),.ttn-mini .side .fwho>div:not(.av){display:none!important}
+.ttn-mini .side .foot{flex-direction:column-reverse;gap:8px}.ttn-mini .side .foot>button.fset{width:36px;height:36px}
 .ttn-mini .side .nav{width:36px;height:36px;padding:0;gap:0;justify-content:center;font-size:0}
 .ttn-mini .side .scope{width:36px;padding:0;justify-content:center}
 @media (max-width:900px){
