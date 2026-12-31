@@ -3057,7 +3057,7 @@ function render(){
   if(wantHash && location.hash.slice(1) !== wantHash && !/access_token|type=/.test(location.hash)){ try{ history.replaceState(null, '', '#' + wantHash); }catch(e){} }
   if(S.view === 'editor') return renderEditor();
   if(S.scope === undefined){ try{ S.scope = localStorage.getItem('tt.scope') || ''; }catch(e){ S.scope = ''; } }
-  if(S.scope && S.scope !== '-' && !clientById(S.scope)) S.scope = '';
+  if(S.scope && S.scope !== '-' && (!clientById(S.scope) || cHidden(S.scope))) S.scope = ''; if(S.fclient && cHidden(S.fclient)) S.fclient = '';
   var vl = scopedLeads(), vf = scopedFunnels();
   var nLeadsNew = 0, nFbNew = 0, nBwNew = 0, hasFb = vf.some(isFbF), hasLd = vf.some(isCtF), hasBw = vf.some(isBwF) || vl.some(isBw);
   vl.forEach(function(l){ if(isFb(l)){ if(fbSt(l) === 'neu') nFbNew++; } else if(isBw(l)){ if(l.status === 'neu') nBwNew++; } else if(l.status === 'neu') nLeadsNew++; });
@@ -3589,7 +3589,7 @@ function viewFunnels(){
   var h = '<div class="page v3 fns"><div class="ph"><div><h1>Funnels</h1><p>'+(scopeId()?'Funnels von <b>'+esc(scopeLabel())+'</b>.':'Erstelle, gestalte und verwalte deine mobilen Funnels.')+'</p></div><div class="sp"></div>'+(isAdmin() && trashOk() ? '<button class="btn ic trash-btn" data-a="trash" title="Papierkorb" aria-label="Papierkorb'+((db.trash || []).length ? ', '+(db.trash || []).length+' Funnel' : '')+'">'+I('trash',15)+((db.trash || []).length ? '<span class="cnt">'+(db.trash || []).length+'</span>' : '')+'</button>' : '')+'<button class="btn ic rfb" data-a="refreshStats" aria-label="Zahlen aktualisieren" title="Zahlen aktualisieren">'+I('refresh')+'</button>'+'<button class="btn pri" data-a="newFunnel">'+I('plus')+'Neuer Funnel</button></div>';
   h += pgTabs('funnels');
   h += kpiRow([kpi('Aktive Funnels', live + ' / ' + SF.length, 'live geschaltet', 'funnel', SF.length ? live / SF.length * 100 : 0), kpi('Aufrufe', fmtNum(views), dsOn() ? viewsTxt(SF) : 'gesamt', 'eye', series14(SF, 'v')), kpi(inName(CF), fmtNum(leads), '<b>+'+week+'</b> in den letzten 7 Tagen'+(hasL && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox', series14(CF, 'l')), kpi('Ø Conversion', (cv ? (comp/cv*100) : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent', (function(){ var v = series14(CF, 'v'), l = series14(CF, 'l'); return v.map(function(x, i){ return x ? l[i] / x * 100 : 0; }); })())]);
-  h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label>'+'</div>';
+  h += '<div class="toolbar"><div class="seg">'+[['all','Alle'],['live','Live'],['draft','Entwurf']].map(function(x){ return '<button class="'+(S.filter===x[0]?'on':'')+'" data-a="ffilter" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><div style="flex:1"></div>'+(scopeId()?'':'<select class="inp" id="fcl" style="width:210px;height:36px"><option value="">Alle Kunden</option><option value="-"'+(S.fclient==='-'?' selected':'')+'>Ohne Kunde (intern)</option>'+(db.clients||[]).filter(function(c){ return !cHidden(c.id); }).map(function(c){ return '<option value="'+c.id+'"'+(S.fclient===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>')+'<label class="search">'+I('search')+'<input id="fq" placeholder="Funnels durchsuchen …" value="'+esc(S.q)+'"></label>'+'</div>';
   var solo = dsOn() && scopeId() && SF.length === 1 && fs.length === 1 && !inF;
   if(solo) h = h.replace('<div class="toolbar">', '<div class="toolbar" hidden>');
   if(!solo && inF) h += '<div class="focr"><button type="button" class="btn foout" data-a="openFold" data-id="">'+I('left', 14)+'Alle Funnels</button><h2>'+esc(inF.n)+'</h2><span>'+fs.length+(fs.length === 1 ? ' Funnel' : ' Funnels')+'</span><span style="flex:1"></span><button type="button" class="btn sm" data-a="editFold" data-id="'+esc(inF.id)+'">'+I('edit', 13)+'Bearbeiten</button></div>';
@@ -9406,7 +9406,7 @@ function clientById(id){ return (db.clients||[]).filter(function(c){ return c.id
 function visibleFunnels(){ if(isAdmin()) return db.funnels; var c = myClientId(); return db.funnels.filter(function(f){ return c && f.clientId === c && f.shared; }); }
 /* Arbeitsbereich (Kunden-Umschalter): '' = alle, '-' = intern, sonst clientId */
 function scopeId(){ return isAdmin() ? (S.scope || '') : ''; }
-/* Ausgeblendete Kunden (c.data.hide) zählen unter „Alle Kunden“ nicht mit; einzeln gewählt sind sie normal sichtbar. Nur für den Admin. */
+/* Ausgeblendete Kunden (c.data.hide) zählen unter „Alle Kunden“ nicht mit und fehlen im Kundenwähler, zurück kommen sie über „Kunden ein- und ausblenden“. Nur für den Admin. */
 function cHidden(id){ var c = id && clientById(id); return !!(c && c.data && c.data.hide); }
 function hiddenCount(){ return (db.clients||[]).filter(function(c){ return c.data && c.data.hide; }).length; }
 function inScope(f){ var s = scopeId(); return !s ? !(isAdmin() && cHidden(f.clientId)) : (s === '-' ? !f.clientId : f.clientId === s); }
@@ -9416,14 +9416,15 @@ function scopeLabel(){ var s = scopeId(); return !s ? 'Alle Kunden' : s === '-' 
 function setScope(v){ S.scope = v || ''; S.fclient = ''; S.cf.funnel = 'all'; S.fb = fbNew(); S.afid = null; try{ localStorage.setItem('tt.scope', S.scope); }catch(e){} render(); }
 function scopeMenu(btn){
   var items = [{k:'all', ic:!scopeId()?'check':'grid', l:'Alle Kunden', fn:function(){ setScope(''); }}, {k:'int', ic:scopeId()==='-'?'check':'layers', l:'Intern (ohne Kunde)', fn:function(){ setScope('-'); }}];
-  if((db.clients||[]).length) items.push('-');
-  (db.clients||[]).forEach(function(c){ items.push({k:'c'+c.id, ic:scopeId()===c.id?'check':cHidden(c.id)?'eyeOff':'folder', l:c.name + (cHidden(c.id) ? ' (ausgeblendet)' : ''), fn:function(){ setScope(c.id); }}); });
-  items.push('-', {k:'hide', ic:'eyeOff', l:'Kunden ein- und ausblenden', fn:function(){ hideModal(); }}, {k:'new', ic:'plus', l:'Neuer Kunde', fn:function(){ newClient(); }}, {k:'mng', ic:'settings', l:'Kunden verwalten', fn:function(){ go('customers'); }});
+  var cs = (db.clients||[]).filter(function(c){ return !cHidden(c.id); }), nh = hiddenCount();
+  if(cs.length) items.push('-');
+  cs.forEach(function(c){ items.push({k:'c'+c.id, ic:scopeId()===c.id?'check':'folder', l:c.name, fn:function(){ setScope(c.id); }}); });
+  items.push('-', {k:'hide', ic:'eyeOff', l:'Kunden ein- und ausblenden' + (nh ? ' (' + nh + ')' : ''), fn:function(){ hideModal(); }}, {k:'new', ic:'plus', l:'Neuer Kunde', fn:function(){ newClient(); }}, {k:'mng', ic:'settings', l:'Kunden verwalten', fn:function(){ go('customers'); }});
   dropdown(btn, items);
 }
 function hideModal(){
   var cs = db.clients || [];
-  modal({title:'Kunden in der Übersicht', sub:'Was unter „Alle Kunden“ mitzählt', body:'<p class="hint" style="margin:0 0 12px">Ausgeblendete Kunden fehlen in Übersicht, Anfragen und Analytics, solange „Alle Kunden“ gewählt ist. Wählst du den Kunden direkt, siehst du alles wie gewohnt. Der Kunde merkt davon nichts.</p>'
+  modal({title:'Kunden ein- und ausblenden', sub:'Welche Kunden du im Dashboard siehst', body:'<p class="hint" style="margin:0 0 12px">Ausgeblendete Kunden fehlen im Kundenwähler und in Übersicht, Funnels, Eingängen und Analytics. Hier holst du sie jederzeit zurück. Der Kunde merkt davon nichts.</p>'
       + (cs.length ? cs.map(function(c){ return '<label class="tgl crow" style="margin:0 0 8px"><span style="flex:1;min-width:0"><b>'+esc(c.name)+'</b></span><input type="checkbox" data-hc="'+c.id+'"'+(cHidden(c.id) ? '' : ' checked')+' aria-label="'+esc(c.name)+' zeigen"><span class="sw"></span></label>'; }).join('') : '<div class="empty">Noch keine Kunden.</div>'),
     foot:'<span style="flex:1"></span><button class="btn pri" data-close>Fertig</button>',
     onClose:function(){ render(); },

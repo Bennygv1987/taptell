@@ -38,7 +38,7 @@ function render(){
   if(wantHash && location.hash.slice(1) !== wantHash && !/access_token|type=/.test(location.hash)){ try{ history.replaceState(null, '', '#' + wantHash); }catch(e){} }
   if(S.view === 'editor') return renderEditor();
   if(S.scope === undefined){ try{ S.scope = localStorage.getItem('tt.scope') || ''; }catch(e){ S.scope = ''; } }
-  if(S.scope && S.scope !== '-' && !clientById(S.scope)) S.scope = '';
+  if(S.scope && S.scope !== '-' && (!clientById(S.scope) || cHidden(S.scope))) S.scope = ''; if(S.fclient && cHidden(S.fclient)) S.fclient = '';
   var vl = scopedLeads(), vf = scopedFunnels();
   var nLeadsNew = 0, nFbNew = 0, nBwNew = 0, hasFb = vf.some(isFbF), hasLd = vf.some(isCtF), hasBw = vf.some(isBwF) || vl.some(isBw);
   vl.forEach(function(l){ if(isFb(l)){ if(fbSt(l) === 'neu') nFbNew++; } else if(isBw(l)){ if(l.status === 'neu') nBwNew++; } else if(l.status === 'neu') nLeadsNew++; });
