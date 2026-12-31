@@ -1882,6 +1882,76 @@ function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, or
 }
 
 
+/* ---------- Bestätigung als Karte mit bewegter Grafik (Format „bild“) ----------
+   Zeichnungen: cfmArt in src/app/51-bestaetigung.js, Bilder assets/mail/cf-<grafik>-<ton>.gif/.png (node src/mail-grafiken.mjs cf). Liste gleich halten. */
+const CF_ARTS = [['ok', 'Angekommen'], ['profil', 'Bewerbung'], ['anruf', 'Wir melden uns'], ['termin', 'Termin'], ['sterne', 'Bewertung'], ['danke', 'Dankeschön']];
+const CF_TONES = [['lila', 'Lila', '#c9bfff'], ['blau', 'Blau', '#c3dcff'], ['gruen', 'Grün', '#bde9d8'], ['warm', 'Warm', '#ffd8ad'], ['grau', 'Grau', '#d6d6dc']];
+const CF_BG = { lila: '#f3f2f7', blau: '#f0f3f8', gruen: '#f0f5f3', warm: '#f7f4f0', grau: '#f3f3f5' };
+const CF_TEXT = {
+  anfrage: { pic: 'ok', title: 'Alles angekommen', steps: ['Deine Anfrage ist bei uns', 'Wir sehen uns deine Angaben an', 'Wir melden uns bei dir'] },
+  bewerbung: { pic: 'profil', title: 'Deine Bewerbung ist da', steps: ['Deine Bewerbung ist bei uns', 'Wir sehen uns alles in Ruhe an', 'Wir melden uns bei dir'] },
+  // Danke statt Sterne: Fünf volle Sterne passen nicht zu einer schlechten Bewertung
+  feedback: { pic: 'danke', title: 'Danke für dein Feedback', steps: [] },
+  bericht: { pic: 'ok', title: 'Dein Bericht ist da', steps: [] },
+};
+// Farbton passend zur Funnel-Farbe
+function confirmTone(hex) {
+  if (!HEX.test(hex || '')) return 'lila';
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), d = hi - Math.min(r, g, b);
+  if (!hi || d / hi < .14 || hi < .1) return 'grau';
+  const h = ((hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360;
+  return h < 65 || h >= 340 ? 'warm' : h < 172 ? 'gruen' : h < 246 ? 'blau' : 'lila';
+}
+// Eingestellte Werte samt Vorgaben je Funnel-Art, für Mail und Dashboard gleich
+function confirmOpts(config, funnel, art) {
+  const c = config || {}, w = CF_TEXT[art] || CF_TEXT.anfrage, pic = c.pic === 'ohne' || (c.pic === 'eigen' && c.img) || CF_ARTS.some((x) => x[0] === c.pic) ? c.pic : w.pic;
+  const fields = c.fields ?? art === 'anfrage';
+  return { pic, tone: CF_TONES.some((x) => x[0] === c.tone) ? c.tone : confirmTone(funnel?.theme?.primary), title: c.title ?? w.title, hi: c.hi ?? 'Hallo {{vorname}},', steps: Array.isArray(c.steps) ? c.steps.slice(0, 3).map((s) => String(s ?? '').slice(0, 90)) : w.steps, stepsOn: c.stepsOn ?? w.steps.length > 0, fields, total: c.total ?? fields };
+}
+/* Absender der Bestätigung. own = Domain des Betriebs ist bestätigt (clients.data.sender), sonst steht nur sein Name vor der TapTell-Adresse.
+   Antworten gehen nie an TapTell, solange es irgendeine Adresse des Betriebs gibt. */
+const MAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
+const FREE = /^(gmail|googlemail|gmx|web|t-online|outlook|hotmail|live|icloud|me|yahoo|aol|freenet|posteo|mailbox|proton|protonmail|arcor|online|1und1)\.[a-z.]+$/i;
+function senderError(from) {
+  const d = String(from || '').split('@')[1] || '';
+  return !MAIL.test(from || '') ? 'Bitte eine gültige Adresse eintragen, zum Beispiel info@firma.de' : FREE.test(d) ? `Mit ${d} geht das nicht, der Betrieb braucht eine eigene Domain.` : /(^|\.)taptell\.de$/i.test(d) ? 'Das ist die Adresse von TapTell.' : null;
+}
+function confirmSender(client, config, login = '') {
+  const d = client?.data || {}, s = d.sender || {}, first = (x) => String(x || '').split(/[\s,;]+/).find((y) => MAIL.test(y)) || '';
+  const name = String(s.name || client?.name || '').replace(s.name ? /$^/ : /\s*\([^)]*\)/g, '').replace(/["<>\\\r\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const own = s.status === 'verified' && !senderError(s.from);
+  return { name, own, from: own ? s.from : '', reply: first(config?.replyTo) || (own ? s.from : '') || first(client?.contact) || first(login),
+    addr: [d.street, [d.zip, d.city].filter(Boolean).join(' ')].filter((x) => String(x || '').trim()).join(', '), phone: String(d.phone || '').trim(), web: /^(https?:\/\/)?[\w-]+(\.[\w-]+)+([/?#]\S*)?$/i.test(String(d.website || '').trim()) ? String(d.website).trim() : '' };
+}
+function renderConfirmCard({ config = {}, vars, fields = [], funnel, origin, subject, art = 'anfrage', sender = {}, still = false }) {
+  const c = confirmOpts(config, funnel, art), o = assetUrl('/', origin).replace(/\/$/, ''), dz = mailDesign(config, funnel, true), bg = c.pic === 'ohne' || c.pic === 'eigen' ? CF_BG.grau : CF_BG[c.tone];
+  const FONT = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif", f = (s) => esc(renderText(s, vars).replace(/\s+([,!.])/g, '$1').trim()), sm = 'font-size:13px;line-height:21px;color:#6b6b74';
+  const pic = `${o}/assets/mail/cf-${c.pic}-${c.tone}`, own = c.pic === 'eigen' ? assetUrl(config.img, origin) : '', im = 'width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:27px 27px 0 0"';
+  const top = c.pic === 'ohne' || (c.pic === 'eigen' && !own) ? '' : own ? `<img src="${esc(own)}" ${im}>` : still ? `<img src="${esc(pic)}.png" ${im}>` : `<!--[if mso]><img src="${esc(pic)}.png" ${im}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${esc(pic)}.png"><img src="${esc(pic)}.gif" ${im}></picture><!--<![endif]-->`;
+  const plain = kindText(config.body, 'confirmBody', art), msg = mailRender((config.html == null ? null : kindText(config.html, 'confirmBody', art)) ?? `<p>${esc(plain).replace(/\n/g, '<br>')}</p>`, vars, dz.main, dz).replace(/font-size:15px;line-height:1\.6;color:#3d424d/g, 'font-size:16px;line-height:25px;color:#6b6b74');
+  const long = msg.replace(/<[^>]*>/g, '').length > 260 || /<(ul|ol)\b/.test(msg), al = long ? 'left' : 'center';
+  const steps = c.stepsOn ? c.steps.map(f).filter(Boolean) : [];
+  const stepHtml = steps.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:22px;border-top:1px solid #ececef"><tr><td style="padding-top:16px">${steps.map((s, i) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="38" style="width:38px;padding:7px 0;vertical-align:top">${i ? `<table cellpadding="0" cellspacing="0" role="presentation"><tr><td width="24" height="24" align="center" bgcolor="#f1f1f4" style="width:24px;height:24px;background:#f1f1f4;border-radius:12px;font-size:13px;line-height:24px;font-weight:600;color:#52525b">${i + 1}</td></tr></table>` : `<img src="${o}/assets/mail/st-gewonnen.png" width="24" height="24" alt="" style="display:block;border:0;width:24px;height:24px">`}</td><td style="padding:7px 0;font-size:16px;line-height:24px;color:#2b2b31">${s}</td></tr></table>`).join('')}</td></tr></table>` : '';
+  const rows = c.fields ? fields.filter((x) => x.value && x.type !== 'signature' && x.type !== 'checkbox' && !['email', 'tel'].includes(x.inputType)).map((x) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #f0f0f3;font-size:14px;line-height:20px;color:#6b6b74;width:42%;vertical-align:top">${esc(x.label)}</td><td style="padding:10px 0;border-bottom:1px solid #f0f0f3;font-size:14px;line-height:20px;color:#16161a;vertical-align:top;word-break:break-word">${esc(x.value)}</td></tr>`).join('') : '';
+  const total = c.total && vars.total ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px"><tr><td style="font-size:15px;line-height:22px;color:#6b6b74">Gesamt</td><td align="right" style="font-size:18px;line-height:24px;font-weight:700;color:#16161a">${esc(vars.total)}</td></tr></table>` : '';
+  const answers = rows || total ? `<div style="margin-top:22px;border-top:1px solid #ececef;padding-top:18px"><p style="margin:0 0 4px;font-size:15px;line-height:22px;font-weight:650;color:#16161a">Deine Angaben</p>${rows ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}${total}</div>` : '';
+  const logo = config.showLogo === false ? '' : assetUrl(funnel.theme?.logoImg, origin), firm = sender.name || funnel.name || '';
+  const web = sender.web ? (/^https?:/i.test(sender.web) ? sender.web : 'https://' + sender.web) : '', link = (h, t) => `<a href="${esc(h)}" style="color:#6b6b74;text-decoration:none">${esc(t)}</a>`;
+  const card = config.addr === false ? [] : [sender.addr && esc(sender.addr), [sender.phone && link('tel:' + sender.phone.replace(/[^\d+]/g, ''), sender.phone), web && link(web, web.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''))].filter(Boolean).join(' &nbsp;·&nbsp; ')].filter(Boolean);
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${o}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}@media (max-width:480px){.tt-o{padding:20px 12px 32px!important}.tt-p{padding:6px 22px 26px!important}.tt-h{font-size:26px!important;line-height:31px!important}}</style></head>
+<body style="margin:0;padding:0;background:${bg};color:#16161a;${FONT}"><div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0;color:${bg}">${msg.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)}</div>
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${bg}" style="background:${bg}"><tr><td class="tt-o" align="center" style="padding:32px 16px 44px">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;${FONT}">
+<tr><td align="center" style="padding:0 0 20px;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.2px;color:#16161a">${logo ? `<img src="${esc(logo)}" height="36" alt="${esc(firm)}" style="display:block;height:36px;width:auto;max-width:220px;border:0;margin:0 auto">` : esc(firm)}</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e8ee;border-radius:28px;box-shadow:0 18px 44px -18px rgba(22,22,26,.18)">
+${top}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p" style="padding:${top ? 6 : 36}px 40px 36px">
+${c.title ? `<h1 class="tt-h" style="margin:0 0 14px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${f(c.title)}</h1>` : ''}
+<div style="text-align:${al};${long ? '' : 'text-wrap:balance'}">${c.hi ? `<p style="margin:0 0 4px;font-size:16px;line-height:25px;color:#6b6b74">${f(c.hi)}</p>` : ''}${msg}</div>${stepHtml}${answers}</td></tr></table></td></tr>
+<tr><td align="center" style="padding:26px 16px 0;${sm}">${sender.reply ? 'Fragen? Antworte einfach auf diese Mail.<br>' : ''}<b style="font-weight:600;color:#16161a;font-size:15px;line-height:28px">${esc(firm)}</b>${card.map((x) => '<br>' + x).join('')}</td></tr>
+${sender.own || !sender.name ? '' : `<tr><td align="center" style="padding:16px 16px 0;font-size:12px;line-height:18px;color:#75757f">Versendet über TapTell im Auftrag von ${esc(sender.name)}</td></tr>`}
+</table></td></tr></table></body></html>`;
+}
+
 function automationMessage(options) {
   const config = options.config || {}, art = options.art || (options.feedback ? 'feedback' : 'anfrage');
   options = {...options, art};
@@ -1889,6 +1959,7 @@ function automationMessage(options) {
     const body = kindText(config.plainBody ?? config.body ?? '', options.kind === 'confirm' ? 'confirmBody' : 'body', art), links = options.kind === 'notify' && !/\{\{\s*(lead_link|gelesen_link)\b/.test(body) ? leadLinks(config, options.vars, art) : [];
     return {text:renderText(body, options.vars) + links.map((x) => `\n\n${x[1]}:\n${x[0]}`).join('')};
   }
+  if (config.format === 'bild' && options.kind === 'confirm') return {html:renderConfirmCard(options)};
   return {html:config.format === 'card' && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
 }
 
@@ -1955,7 +2026,7 @@ function followSamples(funnels, kindOf, config) {
   return c.digest === false ? one : one.concat([{lead:{...sampleLead(g), name:'Erika Beispiel', email:'erika@beispiel.de', status:'neu'}, funnel:g, art:kindOf(g), days:d('neu'), token:tok(g)}]);
 }
 
-return {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign};})();
+return {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_ARTS, CF_TONES, confirmOpts, confirmSender, senderError};})();
 var TTJob = (function(){
 /* Google-Jobsuche: Angaben zur Stelle → JobPosting-Markierung (schema.org).
    Genutzt von api/f.js (Ausgabe) und vom Dashboard (Prüfung, der Build bettet die Datei als TTJob ein).
@@ -8899,7 +8970,7 @@ function startCheckModal(f){
 // Texte passend zur Art des Funnels (Anfrage, Bewerbung, Feedback, Bericht); alte Standardtexte für Anfragen werden ersetzt
 function auto(f){
   f.settings.automation = f.settings.automation || {}; var a = f.settings.automation, art = fKind(f), W = TTMail.mailWords(art);
-  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; a.rules = a.rules || []; a.webhooks = a.webhooks || [];
+  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; if(!a.confirm.enabled && a.confirm.format == null && !a.confirm.customLayout) a.confirm.format = 'bild'; a.rules = a.rules || []; a.webhooks = a.webhooks || [];
   [['notify', 'subject', 'subject'], ['notify', 'body', 'body'], ['notify', 'html', 'body'], ['notify', 'plainBody', 'body'], ['confirm', 'subject', 'confirmSubject'], ['confirm', 'body', 'confirmBody'], ['confirm', 'html', 'confirmBody'], ['confirm', 'plainBody', 'confirmBody']].forEach(function(x){
     var v = a[x[0]][x[1]]; if(typeof v === 'string') a[x[0]][x[1]] = TTMail.kindText(v, x[2], art);
   });
@@ -9023,11 +9094,11 @@ function btnBox(cb){
     onOpen:function(el, close){ setTimeout(function(){ el.querySelector('#bbl').focus(); }, 30); el.querySelector('[data-bbok]').onclick = function(){ var l = el.querySelector('#bbl').value.trim(), u = el.querySelector('#bbu').value.trim(); if(!l || !u) return toast('Bitte Beschriftung und Adresse eingeben'); if(!/^(https?:|mailto:|tel:)/i.test(u)) u = 'https://' + u; close(); cb(l, u); }; }});
 }
 /* own = {c, lead}: Vorschau mit eigener Einstellung und echtem Eingang (43-nachsenden.js), sonst Beispieldaten */
-function emailPreview(f, kind, own){
+function emailPreview(f, kind, own, still){
   var c = own ? own.c : auto(f)[kind], lead = own ? own.lead : TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields || [], funnel:Object.assign({}, f, {client_stages:clientStages(f), client_team:teamOf(clientById(f.clientId)).filter(function(m){ return mayWho(m, fKind(f)); })}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name || lead.email || '?').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields || [], funnel:Object.assign({}, f, {client_stages:clientStages(f), client_team:teamOf(clientById(f.clientId)).filter(function(m){ return mayWho(m, fKind(f)); })}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), sender:kind === 'confirm' ? cfmSender(f, c) : null, still:!!still, avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name || lead.email || '?').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -9039,7 +9110,7 @@ function autoModal(f, tab){
   var tgl = function(k, on, label){ return '<label class="tgl"><span>'+label+'</span><input type="checkbox" data-au="'+k+'" data-bool'+(on?' checked':'')+'><span class="sw"></span></label>'; };
   function messageEditor(kind){
     var c = a[kind], plain = c.format === 'plain';
-    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || c.format === 'card'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option>' : '')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
+    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || c.format === 'card' || c.format === 'bild'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option>' : '<option value="bild"'+(c.format === 'bild'?' selected':'')+'>Karte mit Grafik</option>')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
     if(!plain) return format + fld('Nachricht', rte(kind, c.html ?? plainToMail(c.body), f));
     return format + '<div class="fld"><div class="flh"><label for="plain-mail-'+kind+'">Nachricht</label><button type="button" class="varbtn" data-mail-var>Platzhalter</button></div>'
       + '<textarea class="inp" rows="8" id="plain-mail-'+kind+'" data-au="'+kind+'.plainBody">'+esc((c.plainBody ?? c.body ?? '').replace(/^\n/,'\n\n'))+'</textarea></div>';
@@ -9051,6 +9122,7 @@ function autoModal(f, tab){
     }
     var ruleSubject = kind === 'notify' && a.rules.length ? tgl('notify.ruleSubject', c.ruleSubject !== false, 'Passende Regeln im Betreff nennen') : '';
     if(c.format === 'plain') return ruleSubject;
+    if(kind === 'confirm' && c.format === 'bild') return cfmControls(f, c).more;
     return (c.customLayout && !card ? '' : designControls(kind))
       + tgl(kind+'.fields', c.fields !== false, 'Antworten anhängen')
       + tgl(kind+'.total', c.total ?? (c.fields !== false), 'Gesamtpreis anhängen')
@@ -9091,18 +9163,20 @@ function autoModal(f, tab){
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'
-        + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'notify').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="notify"></iframe></div></div>';
+        + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'notify').subject)+'</span></div><iframe sandbox="allow-same-origin" title="Vorschau" data-prev="notify"></iframe></div></div>';
     } else if(tab === 'confirm'){
       var dl = String(+a.confirm.delay || 0);
       h += '<div class="au2"><div>' + tgl('confirm.enabled', a.confirm.enabled, {feedback:'Absender erhält eine Bestätigung', bewerbung:'Bewerber erhält eine Bestätigung'}[fKind(f)] || 'Interessent erhält eine Bestätigung')
         + fld('Senden', '<select class="inp" data-au="confirm.delay">'+[['0','Sofort nach dem Absenden'],['5','Nach 5 Minuten'],['10','Nach 10 Minuten'],['30','Nach 30 Minuten'],['60','Nach 1 Stunde']].map(function(o){ return '<option value="'+o[0]+'"'+(dl===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>', 'Mit kurzer Pause wirkt die Antwort persönlicher. Die Testmail kommt immer sofort.')
         + flds('Betreff', '<input class="inp" data-au="confirm.subject" value="'+esc(a.confirm.subject||'')+'">')
+        + senderRow(cfmClient(f), f)
+        + (a.confirm.format === 'bild' ? cfmControls(f, a.confirm).look : '')
         + messageEditor('confirm')
         + layoutControls('confirm')
-        + fld('Antworten gehen an', '<input class="inp" data-au="confirm.replyTo" value="'+esc(a.confirm.replyTo||'')+'" placeholder="info@firma.de">', 'Wenn '+({feedback:'der Absender', bewerbung:'der Bewerber'}[fKind(f)] || 'der Interessent')+' auf die Mail antwortet.')
+        + fld('Antworten gehen an', '<input class="inp" data-au="confirm.replyTo" value="'+esc(a.confirm.replyTo||'')+'" placeholder="'+esc(cfmSender(f, {}).reply || 'info@firma.de')+'">', 'Leer lassen für die Adresse des Betriebs. Gilt, wenn '+({feedback:'der Absender', bewerbung:'der Bewerber'}[fKind(f)] || 'der Interessent')+' auf die Mail antwortet.')
         + '<div class="hint">Wird nur verschickt, wenn im Funnel ein E-Mail-Feld ausgefüllt wurde.</div>'
         + '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-a="auTest" data-k="confirm">'+I('send',13)+'Testmail an mich</button></div></div>'
-        + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'confirm').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="confirm"></iframe></div></div>';
+        + '<div class="au-prev"><div class="au-from"></div><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'confirm').subject)+'</span></div><iframe sandbox="allow-same-origin" title="Vorschau" data-prev="confirm"></iframe></div></div>';
     } else if(tab === 'rules'){
       var vars = FP.vars(f).filter(function(x){ return x.key !== 'total_exakt' && x.key !== 'total'; }).concat([{key:'total', label:'Gesamtpreis (€)'}]);
       h += '<p class="hint" style="margin:0 0 12px">Zusätzliche Empfänger, wenn eine Bedingung zutrifft – z. B. <b>Sofort-Alarm</b> an den Chef bei schlechter Bewertung oder an die Verkaufsleitung ab einem bestimmten Preis. Der Betreff erhält dann einen Hinweis.</p>'
@@ -9138,10 +9212,11 @@ function autoModal(f, tab){
       var rerender = function(keepFocus){ var act = document.activeElement, sel = act && (act.getAttribute('data-au') || act.getAttribute('data-ar') || act.getAttribute('data-aw')) ? act : null, key = sel ? ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return sel.getAttribute(k); }).join('|') : null, pos = sel && sel.selectionStart;
         el.querySelector('#aub').innerHTML = body(); paint();
         if(key){ var n = Array.prototype.filter.call(el.querySelectorAll('input,textarea,select'), function(x){ return ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return x.getAttribute(k); }).join('|') === key; })[0]; if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } } };
-      var paint = function(){ if(tab === 'follow'){ followPaint(el, followFunnel(f)); tabShow(el); return; } var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev')).html; } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
+      var paint = function(still){ if(tab === 'follow'){ followPaint(el, followFunnel(f)); tabShow(el); return; } var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev'), null, still).html; } var ff = el.querySelector('.au-from'); if(ff){ var sd = cfmSender(f, a.confirm); ff.innerHTML = 'Von <b>' + esc(sd.name || 'TapTell') + '</b> &lt;' + esc(sd.from || 'anfragen@taptell.de') + '&gt;' + (sd.reply ? ' · Antwort an ' + esc(sd.reply) : ''); } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
       var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
-      var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(); };
+      var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(true); };
       paint();
+      cfmWire(el, f, function(){ return a.confirm; }, changed);
       stagesWire(el, function(){ return auto(f); }, function(){ touch(); rerender(); });
       followWire(el, function(){ return followFunnel(f, true); }, function(){ touch(); if(S.view === 'editor') renderRight(); }, function(){ rerender(); }, {funnel_id:f.id});
       /* Editor: speichern, Werkzeugleiste, Emojis, Platzhalter */
@@ -9202,7 +9277,7 @@ function autoModal(f, tab){
             a[tab].plainBody = a[tab].html != null ? mailTextFromHtml(a[tab].html) : (a[tab].body || '');
           }
           setPath(path, t.hasAttribute('data-bool') ? t.checked : t.value);
-          changed(path.endsWith('.customLayout') || path.endsWith('.format'));
+          changed(path.endsWith('.customLayout') || path.endsWith('.stepsOn') || path.endsWith('.format'));
         }
         else if(t.hasAttribute('data-ar')){ var r = a.rules[+t.getAttribute('data-ar')], rk = t.getAttribute('data-rk'); if(rk === 'list') r.lists = t.value ? [t.value] : []; else r[rk] = t.value; changed(rk === 'op'); }
         else if(t.hasAttribute('data-aw')){ var w = a.webhooks[+t.getAttribute('data-aw')], wk = t.getAttribute('data-wk'); w[wk] = t.hasAttribute('data-bool') ? t.checked : t.value.trim(); changed(false); if(wk === 'url'){ var tb = t.closest('.rule').querySelector('[data-a="auTest"]'); if(tb) tb.disabled = !w.url; } }
@@ -9246,7 +9321,7 @@ function autoTest(f, kind, hook){
   if(!REMOTE){
     if(kind === 'webhook'){ toast('Demo-Modus: Webhook-Test geht erst mit Supabase. Beispiel-Daten stehen unter Veröffentlichen → Erweitert.'); return; }
     var pv = emailPreview(f, kind === 'confirm' ? 'confirm' : 'notify');
-    modal({title:'Test-E-Mail (Vorschau)', sub:'Im Demo-Modus wird nichts versendet – so käme die Mail an.', size:'mid', body:'<div class="au-subj">'+I('mail',13)+'<span>'+esc(pv.subject)+'</span></div><iframe sandbox="" class="au-big" title="Vorschau" srcdoc="'+esc(pv.html)+'"></iframe>', foot:'<button class="btn pri" data-close>Schließen</button>'});
+    modal({title:'Test-E-Mail (Vorschau)', sub:'Im Demo-Modus wird nichts versendet – so käme die Mail an.', size:'mid', body:'<div class="au-subj">'+I('mail',13)+'<span>'+esc(pv.subject)+'</span></div><iframe sandbox="allow-same-origin" class="au-big" title="Vorschau" srcdoc="'+esc(pv.html)+'"></iframe>', foot:'<button class="btn pri" data-close>Schließen</button>'});
     return;
   }
   toast(kind === 'webhook' ? 'Sende Test an Webhook …' : 'Sende Testmail …');
@@ -9439,7 +9514,7 @@ function clientModal(id, tab){
       var d = c.data || {}, fi = function(k, label, ph, type){ return '<div class="fld"><label>'+label+'</label><input class="inp" data-cd="'+k+'" value="'+esc(d[k]||'')+'" placeholder="'+esc(ph||'')+'"'+(type?' type="'+type+'"':'')+'></div>'; };
       t += '<div class="dsec" style="margin-top:0">Firma</div><div class="row2"><div class="fld"><label>Firmenname</label><input class="inp" data-cf="name" value="'+esc(c.name)+'"></div><div class="fld"><label>Branche</label><select class="inp" data-cd="industry"><option value="">Bitte wählen</option>'+INDUSTRIES.map(function(x){ return '<option'+(d.industry===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div></div>'
         + '<div class="fld"><label for="ccode">Kürzel für Nummern (1 bis 2 Buchstaben)</label><input class="inp" id="ccode" data-cd="code" maxlength="2" autocapitalize="characters" autocomplete="off" value="'+esc(d.code||'')+'" placeholder="'+nrCode({name:c.name})+'"><p class="hint">Neue Eingänge heißen dann zum Beispiel '+nrCode(c)+'1538A. A steht für Anfrage, B für Bewerbung, F für Feedback.</p></div>'
-        + '<div class="dsec">Kontakt</div><div class="row2">'+fi('person','Ansprechpartner','Max Mustermann')+'<div class="fld"><label>E-Mail</label><input class="inp" data-cf="contact" type="email" value="'+esc(c.contact||'')+'" placeholder="info@kunde.de"></div></div><div class="row2">'+fi('phone','Telefon','+49 …','tel')+fi('website','Website','https://kunde.de','url')+'</div>'
+        + '<div class="dsec">Kontakt</div><div class="row2">'+fi('person','Ansprechpartner','Max Mustermann')+'<div class="fld"><label>E-Mail</label><input class="inp" data-cf="contact" type="email" value="'+esc(c.contact||'')+'" placeholder="info@kunde.de"></div></div><div class="row2">'+fi('phone','Telefon','+49 …','tel')+fi('website','Website','https://kunde.de','url')+'</div>' + senderRow(c)
         + '<div class="dsec">Anschrift</div>'+fi('street','Straße und Hausnummer','Musterstraße 1')+'<div class="row2" style="grid-template-columns:120px minmax(0,1fr)">'+fi('zip','PLZ','12345')+fi('city','Ort','Musterstadt')+'</div>'
         + '<div class="dsec">Vertrag</div><div class="row3"><div class="fld"><label>Paket</label><select class="inp" data-cd="plan"><option value="">–</option>'+PLANS.map(function(x){ return '<option'+(d.plan===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div>'+fi('price','Preis / Monat (€)','0','number')+fi('since','Vertragsbeginn','','date')+'</div>'
         + '<div class="fld"><label>Notizen (nur für dich)</label><textarea class="inp" data-cd="notes" rows="3" placeholder="z. B. Ansprechpartner im Urlaub bis …">'+esc(d.notes||'')+'</textarea></div>'
@@ -9460,6 +9535,7 @@ function clientModal(id, tab){
       el.addEventListener('click', function(e){
         var x;
         if(e.target.closest('[data-media-pick]')){ mediaModal(function(src){ c.logo=src; save(); re(); }); return; }
+        if(e.target.closest('[data-sender]')){ senderBox(c, re); return; }
         if(e.target.closest('[data-hied]')){ hiEdit(c, re); return; }
         if((x = e.target.closest('[data-rep-test]'))){ reportTest(c, x.getAttribute('data-rep-test'), x); return; }
         if((x = e.target.closest('[data-ct]'))){ tab = x.getAttribute('data-ct'); re(); }
@@ -11644,7 +11720,7 @@ function rsConfig(f, l, kind){
   return c;
 }
 /* Eigenes HTML-Layout ohne Baustein für die Nachricht: dann hätte das Textfeld keine Wirkung */
-function rsTextOff(c){ return c.format !== 'plain' && c.format !== 'card' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
+function rsTextOff(c){ return c.format !== 'plain' && c.format !== 'card' && c.format !== 'bild' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
 /* Zustell-Protokoll dieses Eingangs: letzte Zustellung und letzter Fehler je Mail-Art */
 function rsLog(rows, l){
   var out = {notify:{}, confirm:{}}, own = String(l.email || '').trim().toLowerCase();
@@ -11685,11 +11761,11 @@ function resendModal(l){
       + (rsTextOff(c) ? '<p class="hint">Der Text steht im eigenen HTML-Layout und lässt sich unter Automationen ändern.</p>'
         : '<div class="fld"><label id="rstxl">Text</label>'+(c.format === 'plain' ? '<textarea class="inp" rows="9" id="rstx" aria-labelledby="rstxl">'+esc(String(c.plainBody || '').replace(/^\n/, '\n\n'))+'</textarea>' : '<div class="rte"><div class="rte-ed" id="rstx" role="textbox" aria-multiline="true" aria-labelledby="rstxl" contenteditable="true" spellcheck="true">'+mailSanitize(c.html)+'</div></div>')
           + '<div class="hint">Änderungen gelten nur für diese eine Mail.</div></div>')
-      + (conf ? '<div class="fld"><label for="rsrep">Antworten gehen an</label><input class="inp" id="rsrep" inputmode="email" autocomplete="off" autocapitalize="none" value="'+esc(c.replyTo || '')+'" placeholder="info@firma.de"><div class="hint">Leer lassen heißt: Antworten landen bei TapTell.</div></div>' : '');
+      + (conf ? '<div class="fld"><label for="rsrep">Antworten gehen an</label><input class="inp" id="rsrep" inputmode="email" autocomplete="off" autocapitalize="none" value="'+esc(c.replyTo || '')+'" placeholder="info@firma.de"><div class="hint">Leer lassen für die Adresse des Betriebs.</div></div>' : '');
   };
   modal({title:'Mail nachsenden', sub:leadName(l)+' · '+(l.funnelName || f.name), size:'wide rs-modal',
     body:'<div class="segf rsk" role="group" aria-label="An wen">'+[['notify','An den Betrieb'],['confirm','An '+({bewerbung:'den Bewerber', feedback:'den Absender'}[art] || 'den Interessenten')]].map(function(x){ return '<button type="button" data-rsk="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
-      + '<div class="au2 rs2"><div data-rsf></div><div class="au-prev" data-rsp><div class="au-subj">'+I('mail',13)+'<span></span></div><iframe sandbox="" title="Vorschau der Mail"></iframe></div></div>',
+      + '<div class="au2 rs2"><div data-rsf></div><div class="au-prev" data-rsp><div class="au-subj">'+I('mail',13)+'<span></span></div><iframe sandbox="allow-same-origin" title="Vorschau der Mail"></iframe></div></div>',
     foot:'<span class="hint rse" role="status" style="margin:0 auto 0 0"></span><button class="btn" data-close>Abbrechen</button><button class="btn pri" data-rssend>'+I('send',14)+'<span>Jetzt senden</span></button>',
     onOpen:function(el, close){
       var q = function(s){ return el.querySelector(s); }, send = q('[data-rssend]'), msg = q('.rse');
@@ -12676,6 +12752,107 @@ document.addEventListener('change', function(e){
   else if(x.matches('[data-mdays]')) MSG.d.days = +x.value;
   else if(x.matches('select[data-mf]')){ MSG.d.c.go = x.value; if(x.value && !MSG.d.c.btn) MSG.d.c.btn = 'Ansehen'; msgRe(); }
 });
+/* ================= Bestätigung an Interessenten: Karte mit Grafik und Absender =================
+   Die Karte zeichnet renderConfirmCard in _shared/automation-mail.mjs (Format „bild“), Grafiken und Farbtöne stehen dort in CF_ARTS und CF_TONES.
+   Bilder für die Mail: assets/mail/cf-<grafik>-<ton>.gif und .png, nach Änderungen an cfmArt node src/mail-grafiken.mjs cf ausführen.
+   Absender: ohne Einrichtung Name des Betriebs über die TapTell-Adresse, mit bestätigter Domain (clients.data.sender) die echte Adresse des Betriebs. Kein Zugriff aufs Postfach. */
+function cfmArt(k){
+  var tick = function(x, y, r){ return '<g class="gb"><circle class="kb" cx="' + x + '" cy="' + y + '" r="' + r + '" filter="url(#popS)"/><path class="kh gk" pathLength="1" d="M' + (x - r * .4) + ' ' + y + 'l' + r * .28 + ' ' + r * .28 + ' ' + r * .52 + '-' + r * .56 + '"/></g>'; };
+  if(k === 'termin') return msgArt('termin');
+  if(k === 'danke') return msgArt('gruss');
+  /* Brief fällt ins Fach, dann kommt der Haken */
+  if(k === 'ok') return popArt('g-c1', '<g class="g1"><rect class="mt2" x="92" y="66" width="136" height="70" rx="16"/></g><g class="gc"><rect class="w" x="108" y="18" width="104" height="108" rx="13" filter="url(#popS)"/><rect class="p" x="122" y="32" width="24" height="24" rx="8"/><path class="l d" d="M158 38h36"/><path class="l" d="M158 51h24M125 70h70"/></g>'
+    + '<g class="g2"><path class="w" d="M82 104q0-14 14-14h30q7 0 9 7 5 15 25 15t25-15q2-7 9-7h30q14 0 14 14v28q0 16-16 16H98q-16 0-16-16z" filter="url(#popS)"/></g>' + tick(226, 48, 23));
+  /* Profilbogen rutscht in die Mappe */
+  if(k === 'profil') return popArt('g-c2', '<g class="g1"><path class="a" d="M82 54q0-13 13-13h34q6 0 10 5l5 6h81q13 0 13 13v60H82z"/></g><g class="gc"><rect class="w" x="104" y="10" width="112" height="122" rx="13" filter="url(#popS)"/><circle class="a" cx="160" cy="42" r="19"/><circle class="p" cx="160" cy="36" r="6.500"/><path class="p" d="M148 53a12 10 0 0124 0 19 19 0 01-24 0z"/><path class="l d" d="M136 74h48"/><path class="l" d="M126 88h68"/></g>'
+    + '<g class="g2"><path class="p" d="M76 104q-1-12 11-12h146q12 0 11 12l-3 30q-2 14-16 14H95q-14 0-16-14z" filter="url(#popS)"/></g>' + tick(234, 92, 23));
+  /* Sprechblase, die Sterne gehen nacheinander an */
+  if(k === 'sterne'){
+    var st = function(x, y, r){ var h = ''; for(var i = 0; i < 10; i++){ var a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .5 : r; h += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(1) + ' ' + (y + Math.sin(a) * q).toFixed(1); } return h + 'z'; };
+    return popArt('g-c3', '<g class="g1"><path class="w" d="M74 16h172q20 0 20 20v56q0 20-20 20H122l-22 22q-5 4-5-3v-19H74q-20 0-20-20V36q0-20 20-20z" filter="url(#popS)"/>' + [0, 1, 2, 3, 4].map(function(i){ return '<path class="mt" d="' + st(92 + i * 34, 56, 14) + '"/>'; }).join('') + '<path class="l" d="M84 88h92"/></g>'
+      + [0, 1, 2, 3, 4].map(function(i){ return '<g class="sr r' + i + '"><path class="p" d="' + st(92 + i * 34, 56, 14) + '"/></g>'; }).join('')
+      + '<g class="gb"><circle class="kb" cx="244" cy="116" r="24" filter="url(#popS)"/><g class="mb"><path class="kk" d="M244 127.500c-6.500-4.600-11-8.500-11-13.600a6 6 0 0111-3.300 6 6 0 0111 3.300c0 5.100-4.500 9-11 13.600z"/></g></g>');
+  }
+  /* Handy mit Antwort, der Hörer klingelt */
+  return popArt('g-c4', '<g class="g1"><rect class="w" x="116" y="8" width="88" height="142" rx="19" filter="url(#popS)"/><path class="l d" d="M150 21h20"/><rect class="mt" x="128" y="36" width="50" height="22" rx="9"/><rect class="mt" x="128" y="64" width="38" height="22" rx="9"/></g>'
+    + '<g class="gc"><path class="p" d="M96 84h74q14 0 14 14v16q0 14-14 14H96q-14 0-14-14V98q0-14 14-14z" filter="url(#popS)"/><path class="kh c" d="M99 100h54M99 113h34"/></g>'
+    + '<g class="mw"><path class="wv" d="M240 24a32 32 0 0119 19"/><path class="wv" d="M245 8a48 48 0 0130 30"/></g><g class="gb"><circle class="kb" cx="222" cy="62" r="25" filter="url(#popS)"/><g class="mb"><path class="kk" transform="translate(211 51) scale(.92)" d="M22 16.920v3a2 2 0 01-2.180 2 19.790 19.790 0 01-8.630-3.070 19.500 19.500 0 01-6-6 19.790 19.790 0 01-3.070-8.670A2 2 0 014.110 2h3a2 2 0 012 1.720 12.840 12.840 0 00.7 2.810 2 2 0 01-.45 2.110L8.090 9.910a16 16 0 006 6l1.270-1.270a2 2 0 012.110-.45 12.840 12.840 0 002.810.7A2 2 0 0122 16.920z"/></g></g>');
+}
+
+/* ---- Einstellungen im Reiter „Bestätigung“ ---- */
+function cfmClient(f){ return f && f.clientId ? clientById(f.clientId) : null; }
+function cfmSender(f, cfg){ var c = cfmClient(f); return TTMail.confirmSender(c, cfg, c ? (msgLogins(c)[0] || {}).email : ''); }
+function cfmControls(f, c){
+  var o = TTMail.confirmOpts(c, f, fKind(f)), v = function(k, label, val, max, ph, hint){ return '<div class="fld"><label for="cf-' + k + '">' + label + '</label><input class="inp" id="cf-' + k + '" data-au="confirm.' + k + '" maxlength="' + max + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>'; };
+  var tgl = function(k, on, label){ return '<label class="tgl"><span>' + label + '</span><input type="checkbox" data-au="confirm.' + k + '" data-bool' + (on ? ' checked' : '') + '><span class="sw"></span></label>'; };
+  return {
+    look:'<div class="fld"><label>Grafik</label><div class="cfas" role="group" aria-label="Grafik">' + TTMail.CF_ARTS.map(function(a){ return '<button type="button" class="cfa' + (o.pic === a[0] ? ' on' : '') + '" data-cfa="' + a[0] + '" aria-pressed="' + (o.pic === a[0]) + '"><img src="' + (location.protocol === 'file:' ? '' : '/') + 'assets/mail/cf-' + a[0] + '-' + o.tone + '.png" alt="" width="560" height="250" loading="lazy"><span>' + a[1] + '</span></button>'; }).join('')
+      + '<button type="button" class="cfa t' + (o.pic === 'eigen' ? ' on' : '') + '" data-cfa="eigen" aria-pressed="' + (o.pic === 'eigen') + '">' + I('image', 18) + '<span>Eigenes Bild</span></button><button type="button" class="cfa t' + (o.pic === 'ohne' ? ' on' : '') + '" data-cfa="ohne" aria-pressed="' + (o.pic === 'ohne') + '">' + I('x', 18) + '<span>Ohne</span></button></div></div>'
+      + (TTMail.CF_ARTS.some(function(a){ return a[0] === o.pic; }) ? '<div class="fld"><label>Farbton</label><div class="cfts" role="group" aria-label="Farbton">' + TTMail.CF_TONES.map(function(t){ return '<button type="button" class="cft' + (o.tone === t[0] ? ' on' : '') + '" data-cft="' + t[0] + '" aria-pressed="' + (o.tone === t[0]) + '"><i style="background:' + t[2] + '"></i>' + t[1] + '</button>'; }).join('') + '</div><div class="hint">Ohne Auswahl richtet sich der Ton nach der Farbe des Funnels.</div></div>' : '')
+      + v('title', 'Überschrift', o.title, 80) + v('hi', 'Begrüßung', o.hi, 80, 'Ohne Begrüßung', '{{vorname}} ist der Vorname aus dem Funnel. Fehlt er, steht nur „Hallo“ da.'),
+    more:'<div class="fld cfs"><label>So geht es weiter</label>' + tgl('stepsOn', o.stepsOn, 'Schritte anzeigen') + (o.stepsOn ? [0, 1, 2].map(function(i){ return '<input class="inp" data-cfs="' + i + '" maxlength="90" aria-label="Schritt ' + (i + 1) + '" value="' + esc(o.steps[i] || '') + '" placeholder="Schritt ' + (i + 1) + ', leer lassen zum Ausblenden">'; }).join('') : '') + '</div>'
+      + tgl('fields', o.fields, 'Antworten anhängen') + tgl('total', o.total, 'Gesamtpreis anhängen') + tgl('showLogo', c.showLogo !== false, 'Logo anzeigen') + tgl('addr', c.addr !== false, 'Kontaktdaten des Betriebs am Ende') };
+}
+/* Klicks auf Grafik und Farbton, Eingaben der Schritte */
+function cfmWire(el, f, cfg, changed){
+  el.addEventListener('click', function(e){
+    var a = e.target.closest('[data-cfa]'), t = e.target.closest('[data-cft]'), c = cfg();
+    if(a){ var k = a.dataset.cfa; if(k === 'eigen') mediaModal(function(src){ c.pic = 'eigen'; c.img = src; changed(true); }); else { c.pic = k; changed(true); } }
+    else if(t){ c.tone = t.dataset.cft; changed(true); }
+    else if(e.target.closest('[data-sender]')){ var cl = cfmClient(f); if(cl) senderBox(cl, function(){ changed(true); }); }
+  });
+  el.addEventListener('input', function(e){ var i = e.target.getAttribute && e.target.getAttribute('data-cfs'); if(i == null) return; var c = cfg(); c.steps = TTMail.confirmOpts(c, f, fKind(f)).steps.slice(); while(c.steps.length < 3) c.steps.push(''); c.steps[+i] = e.target.value; changed(false); });
+}
+
+/* ---- Absender je Kunde ---- */
+function senderRow(c, f){
+  if(!c) return '<div class="fld"><label>Absender</label><div class="hint" style="margin:0">Ordne den Funnel einem Kunden zu, dann steht sein Name als Absender in der Mail.</div></div>';
+  var s = TTMail.confirmSender(c, {}, (msgLogins(c)[0] || {}).email), d = c.data && c.data.sender, wait = d && d.from && !s.own;
+  return '<div class="fld"><label>Absender</label><div class="crow cfr sndr"><div style="flex:1;min-width:0"><b>' + esc(s.name) + '</b><div class="sub">' + esc(s.own ? s.from : 'anfragen@taptell.de') + '</div></div>' + (s.own ? '<span class="pill live">Eigene Adresse</span>' : wait ? '<span class="pill draft">Wartet auf DNS</span>' : '') + '<button type="button" class="btn sm" data-sender>' + (d && d.from ? 'Ansehen' : 'Eigene Adresse') + '</button></div>'
+    + (s.own ? '' : '<div class="hint">' + (wait ? 'Bis ' + esc(d.from) + ' bestätigt ist, geht alles weiter über TapTell raus.' : 'Im Postfach steht der Name des Betriebs. Mit eigener Adresse kommt die Mail zum Beispiel von info@firma.de, ohne Zugriff auf das Postfach.') + '</div>') + '</div>';
+}
+function senderDns(d){ return (d.records || []).map(function(r){ return 'Typ: ' + r.type + '\nName: ' + r.name + '\nWert: ' + r.value + (r.priority != null ? '\nPriorität: ' + r.priority : ''); }).join('\n\n'); }
+function senderBox(c, after){
+  c.data = c.data || {}; var busy = false;
+  var body = function(){
+    var d = c.data.sender || {}, ok = d.status === 'verified';
+    var name = '<div class="fld"><label for="sdn">Name im Postfach</label><input class="inp" id="sdn" maxlength="60" autocomplete="off" value="' + esc(d.name || '') + '" placeholder="' + esc(TTMail.confirmSender({name:c.name}).name) + '"></div>';
+    if(!d.id) return name + '<div class="fld"><label for="sdf">Adresse des Betriebs</label><input class="inp" id="sdf" type="email" inputmode="email" autocomplete="off" autocapitalize="none" value="' + esc(d.from || msgMails(c)[0] || '') + '" placeholder="info@firma.de"><p class="hint">Der Betrieb trägt danach einmal drei Einträge bei seinem Domain-Anbieter ein. TapTell bekommt damit keinen Zugriff auf das Postfach, und seine normalen E-Mails laufen unverändert weiter.</p></div><button type="button" class="btn pri" data-sd="add">Adresse einrichten</button>';
+    return name + '<div class="dombox"><div class="domh"><b>' + esc(d.from) + '</b><span class="pill ' + (ok ? 'live' : 'draft') + '">' + (ok ? 'Aktiv' : 'Wartet auf DNS') + '</span></div>'
+      + (ok ? '<div class="hint">Bestätigungen kommen jetzt von dieser Adresse. Antworten landen direkt beim Betrieb.</div>'
+        : '<div class="hint">Diese Einträge beim Anbieter von ' + esc(d.domain) + ' setzen, zum Beispiel IONOS oder Strato. Bestehende Einträge nicht löschen.</div><div class="sdrs">' + (d.records || []).map(function(r, i){ return '<div class="sdr"><div><b>' + esc(r.type) + '</b>' + (r.status === 'verified' ? '<span class="pill live">Gefunden</span>' : '') + (r.priority != null ? '<span class="sub">Priorität ' + esc(r.priority) + '</span>' : '') + '</div>'
+          + [['Name', 'name'], ['Wert', 'value']].map(function(x){ return '<div class="sdv"><span>' + x[0] + '</span><code>' + esc(r[x[1]]) + '</code><button type="button" class="ibtn" data-sdc="' + i + '|' + x[1] + '" title="' + x[0] + ' kopieren" aria-label="' + x[0] + ' kopieren">' + I('copy', 13) + '</button></div>'; }).join('') + '</div>'; }).join('') + '</div>')
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' + (ok ? '' : '<button type="button" class="btn sm pri" data-sd="check">' + I('refresh', 13) + 'Jetzt prüfen</button><button type="button" class="btn sm" data-sd="copy">' + I('copy', 13) + 'Als Text für den Betrieb kopieren</button>') + '<button type="button" class="btn ghost sm danger" data-sd="del">Entfernen</button></div></div>';
+  };
+  modal({title:'Absender von ' + c.name, sub:'So stehen Bestätigungen im Postfach der Interessenten.', size:'mid', body:'<div id="sdb">' + body() + '</div>', foot:'<span class="hint" role="status" id="sde" style="margin:0 auto 0 0"></span><button class="btn pri" data-close>Fertig</button>', onClose:function(){ if(after) after(); },
+    onOpen:function(el){
+      var box = el.querySelector('#sdb'), msg = el.querySelector('#sde'), draw = function(){ box.innerHTML = body(); };
+      var call = function(p, fn){
+        if(busy) return; busy = true; msg.textContent = 'Einen Moment …';
+        sb.functions.invoke('lead-notify', {body:Object.assign({client_id:c.id}, p)}).then(function(r){ var err = r.error || (r.data && r.data.error); if(err || !r.data) throw err || 'Keine Antwort vom Server'; msg.textContent = ''; fn(r.data); })
+          .catch(function(e){ msg.textContent = String((e && e.message) || e); }).then(function(){ busy = false; });
+      };
+      var put = function(x){ c.data.sender = Object.assign({}, c.data.sender, x); save(); msg.textContent = ''; draw(); };
+      el.addEventListener('input', function(e){ if(e.target.id === 'sdn'){ c.data.sender = Object.assign({}, c.data.sender, {name:e.target.value.replace(/\s+/g, ' ').trim()}); save(); } });
+      el.addEventListener('click', function(e){
+        var b = e.target.closest('[data-sd]'), k = e.target.closest('[data-sdc]'), d = c.data.sender || {};
+        if(k){ var p = k.dataset.sdc.split('|'); copyText(String(d.records[+p[0]][p[1]]), 'Kopiert'); return; }
+        if(!b) return;
+        if(b.dataset.sd === 'copy') copyText('Bitte bei der Domain ' + d.domain + ' diese ' + d.records.length + ' DNS-Einträge zusätzlich anlegen (bestehende Einträge bleiben unverändert):\n\n' + senderDns(d) + '\n\nDamit dürfen Bestätigungsmails im Namen von ' + d.from + ' verschickt werden. Das Postfach selbst ist davon nicht betroffen.', 'Text kopiert');
+        else if(b.dataset.sd === 'add'){
+          var from = el.querySelector('#sdf').value.trim().toLowerCase(), er = TTMail.senderError(from); if(er){ msg.textContent = er; return; }
+          if(!REMOTE){ var dom = from.split('@')[1]; put({from:from, id:'demo', domain:dom, status:'pending', records:[{type:'TXT', name:'resend._domainkey', value:'p=MIGfMA0GCSqGSIb3DQEB… (Beispiel)', status:'pending'}, {type:'MX', name:'send', value:'feedback-smtp.eu-west-1.amazonses.com', priority:10, status:'pending'}, {type:'TXT', name:'send', value:'v=spf1 include:amazonses.com ~all', status:'pending'}]}); return; }
+          call({action:'sender-add', from:from}, function(r){ put(Object.assign({from:from}, r.domain)); });
+        }
+        else if(b.dataset.sd === 'check'){
+          if(!REMOTE){ put({status:'verified'}); return; }
+          call({action:'sender-check', id:d.id}, function(r){ put(r.domain); if(r.domain.status !== 'verified') msg.textContent = 'Noch nicht alles gefunden. Neue Einträge brauchen oft ein paar Minuten, selten bis zu 24 Stunden.'; else toast('Adresse bestätigt'); });
+        }
+        else confirmBox('Eigene Adresse entfernen?', 'Bestätigungen gehen danach wieder über TapTell raus. Die DNS-Einträge beim Betrieb können bleiben.', 'Entfernen', function(){
+          var fin = function(){ c.data.sender = {name:d.name || ''}; save(); draw(); }; if(!REMOTE) return fin(); call({action:'sender-del', id:d.id}, fin); }, true);
+      });
+    }});
+}
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },

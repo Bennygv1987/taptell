@@ -2,7 +2,7 @@
 // Texte passend zur Art des Funnels (Anfrage, Bewerbung, Feedback, Bericht); alte Standardtexte für Anfragen werden ersetzt
 function auto(f){
   f.settings.automation = f.settings.automation || {}; var a = f.settings.automation, art = fKind(f), W = TTMail.mailWords(art);
-  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; a.rules = a.rules || []; a.webhooks = a.webhooks || [];
+  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; if(!a.confirm.enabled && a.confirm.format == null && !a.confirm.customLayout) a.confirm.format = 'bild'; a.rules = a.rules || []; a.webhooks = a.webhooks || [];
   [['notify', 'subject', 'subject'], ['notify', 'body', 'body'], ['notify', 'html', 'body'], ['notify', 'plainBody', 'body'], ['confirm', 'subject', 'confirmSubject'], ['confirm', 'body', 'confirmBody'], ['confirm', 'html', 'confirmBody'], ['confirm', 'plainBody', 'confirmBody']].forEach(function(x){
     var v = a[x[0]][x[1]]; if(typeof v === 'string') a[x[0]][x[1]] = TTMail.kindText(v, x[2], art);
   });
@@ -126,11 +126,11 @@ function btnBox(cb){
     onOpen:function(el, close){ setTimeout(function(){ el.querySelector('#bbl').focus(); }, 30); el.querySelector('[data-bbok]').onclick = function(){ var l = el.querySelector('#bbl').value.trim(), u = el.querySelector('#bbu').value.trim(); if(!l || !u) return toast('Bitte Beschriftung und Adresse eingeben'); if(!/^(https?:|mailto:|tel:)/i.test(u)) u = 'https://' + u; close(); cb(l, u); }; }});
 }
 /* own = {c, lead}: Vorschau mit eigener Einstellung und echtem Eingang (43-nachsenden.js), sonst Beispieldaten */
-function emailPreview(f, kind, own){
+function emailPreview(f, kind, own, still){
   var c = own ? own.c : auto(f)[kind], lead = own ? own.lead : TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields || [], funnel:Object.assign({}, f, {client_stages:clientStages(f), client_team:teamOf(clientById(f.clientId)).filter(function(m){ return mayWho(m, fKind(f)); })}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name || lead.email || '?').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields || [], funnel:Object.assign({}, f, {client_stages:clientStages(f), client_team:teamOf(clientById(f.clientId)).filter(function(m){ return mayWho(m, fKind(f)); })}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), sender:kind === 'confirm' ? cfmSender(f, c) : null, still:!!still, avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name || lead.email || '?').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -142,7 +142,7 @@ function autoModal(f, tab){
   var tgl = function(k, on, label){ return '<label class="tgl"><span>'+label+'</span><input type="checkbox" data-au="'+k+'" data-bool'+(on?' checked':'')+'><span class="sw"></span></label>'; };
   function messageEditor(kind){
     var c = a[kind], plain = c.format === 'plain';
-    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || c.format === 'card'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option>' : '')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
+    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || c.format === 'card' || c.format === 'bild'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option>' : '<option value="bild"'+(c.format === 'bild'?' selected':'')+'>Karte mit Grafik</option>')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
     if(!plain) return format + fld('Nachricht', rte(kind, c.html ?? plainToMail(c.body), f));
     return format + '<div class="fld"><div class="flh"><label for="plain-mail-'+kind+'">Nachricht</label><button type="button" class="varbtn" data-mail-var>Platzhalter</button></div>'
       + '<textarea class="inp" rows="8" id="plain-mail-'+kind+'" data-au="'+kind+'.plainBody">'+esc((c.plainBody ?? c.body ?? '').replace(/^\n/,'\n\n'))+'</textarea></div>';
@@ -154,6 +154,7 @@ function autoModal(f, tab){
     }
     var ruleSubject = kind === 'notify' && a.rules.length ? tgl('notify.ruleSubject', c.ruleSubject !== false, 'Passende Regeln im Betreff nennen') : '';
     if(c.format === 'plain') return ruleSubject;
+    if(kind === 'confirm' && c.format === 'bild') return cfmControls(f, c).more;
     return (c.customLayout && !card ? '' : designControls(kind))
       + tgl(kind+'.fields', c.fields !== false, 'Antworten anhängen')
       + tgl(kind+'.total', c.total ?? (c.fields !== false), 'Gesamtpreis anhängen')
@@ -194,18 +195,20 @@ function autoModal(f, tab){
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'
-        + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'notify').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="notify"></iframe></div></div>';
+        + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'notify').subject)+'</span></div><iframe sandbox="allow-same-origin" title="Vorschau" data-prev="notify"></iframe></div></div>';
     } else if(tab === 'confirm'){
       var dl = String(+a.confirm.delay || 0);
       h += '<div class="au2"><div>' + tgl('confirm.enabled', a.confirm.enabled, {feedback:'Absender erhält eine Bestätigung', bewerbung:'Bewerber erhält eine Bestätigung'}[fKind(f)] || 'Interessent erhält eine Bestätigung')
         + fld('Senden', '<select class="inp" data-au="confirm.delay">'+[['0','Sofort nach dem Absenden'],['5','Nach 5 Minuten'],['10','Nach 10 Minuten'],['30','Nach 30 Minuten'],['60','Nach 1 Stunde']].map(function(o){ return '<option value="'+o[0]+'"'+(dl===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>', 'Mit kurzer Pause wirkt die Antwort persönlicher. Die Testmail kommt immer sofort.')
         + flds('Betreff', '<input class="inp" data-au="confirm.subject" value="'+esc(a.confirm.subject||'')+'">')
+        + senderRow(cfmClient(f), f)
+        + (a.confirm.format === 'bild' ? cfmControls(f, a.confirm).look : '')
         + messageEditor('confirm')
         + layoutControls('confirm')
-        + fld('Antworten gehen an', '<input class="inp" data-au="confirm.replyTo" value="'+esc(a.confirm.replyTo||'')+'" placeholder="info@firma.de">', 'Wenn '+({feedback:'der Absender', bewerbung:'der Bewerber'}[fKind(f)] || 'der Interessent')+' auf die Mail antwortet.')
+        + fld('Antworten gehen an', '<input class="inp" data-au="confirm.replyTo" value="'+esc(a.confirm.replyTo||'')+'" placeholder="'+esc(cfmSender(f, {}).reply || 'info@firma.de')+'">', 'Leer lassen für die Adresse des Betriebs. Gilt, wenn '+({feedback:'der Absender', bewerbung:'der Bewerber'}[fKind(f)] || 'der Interessent')+' auf die Mail antwortet.')
         + '<div class="hint">Wird nur verschickt, wenn im Funnel ein E-Mail-Feld ausgefüllt wurde.</div>'
         + '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-a="auTest" data-k="confirm">'+I('send',13)+'Testmail an mich</button></div></div>'
-        + '<div class="au-prev"><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'confirm').subject)+'</span></div><iframe sandbox="" title="Vorschau" data-prev="confirm"></iframe></div></div>';
+        + '<div class="au-prev"><div class="au-from"></div><div class="au-subj">'+I('mail',13)+'<span>'+esc(emailPreview(f,'confirm').subject)+'</span></div><iframe sandbox="allow-same-origin" title="Vorschau" data-prev="confirm"></iframe></div></div>';
     } else if(tab === 'rules'){
       var vars = FP.vars(f).filter(function(x){ return x.key !== 'total_exakt' && x.key !== 'total'; }).concat([{key:'total', label:'Gesamtpreis (€)'}]);
       h += '<p class="hint" style="margin:0 0 12px">Zusätzliche Empfänger, wenn eine Bedingung zutrifft – z. B. <b>Sofort-Alarm</b> an den Chef bei schlechter Bewertung oder an die Verkaufsleitung ab einem bestimmten Preis. Der Betreff erhält dann einen Hinweis.</p>'
@@ -241,10 +244,11 @@ function autoModal(f, tab){
       var rerender = function(keepFocus){ var act = document.activeElement, sel = act && (act.getAttribute('data-au') || act.getAttribute('data-ar') || act.getAttribute('data-aw')) ? act : null, key = sel ? ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return sel.getAttribute(k); }).join('|') : null, pos = sel && sel.selectionStart;
         el.querySelector('#aub').innerHTML = body(); paint();
         if(key){ var n = Array.prototype.filter.call(el.querySelectorAll('input,textarea,select'), function(x){ return ['data-au','data-ar','data-aw','data-rk','data-wk'].map(function(k){ return x.getAttribute(k); }).join('|') === key; })[0]; if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } } };
-      var paint = function(){ if(tab === 'follow'){ followPaint(el, followFunnel(f)); tabShow(el); return; } var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev')).html; } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
+      var paint = function(still){ if(tab === 'follow'){ followPaint(el, followFunnel(f)); tabShow(el); return; } var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev'), null, still).html; } var ff = el.querySelector('.au-from'); if(ff){ var sd = cfmSender(f, a.confirm); ff.innerHTML = 'Von <b>' + esc(sd.name || 'TapTell') + '</b> &lt;' + esc(sd.from || 'anfragen@taptell.de') + '&gt;' + (sd.reply ? ' · Antwort an ' + esc(sd.reply) : ''); } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
       var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
-      var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(); };
+      var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(true); };
       paint();
+      cfmWire(el, f, function(){ return a.confirm; }, changed);
       stagesWire(el, function(){ return auto(f); }, function(){ touch(); rerender(); });
       followWire(el, function(){ return followFunnel(f, true); }, function(){ touch(); if(S.view === 'editor') renderRight(); }, function(){ rerender(); }, {funnel_id:f.id});
       /* Editor: speichern, Werkzeugleiste, Emojis, Platzhalter */
@@ -305,7 +309,7 @@ function autoModal(f, tab){
             a[tab].plainBody = a[tab].html != null ? mailTextFromHtml(a[tab].html) : (a[tab].body || '');
           }
           setPath(path, t.hasAttribute('data-bool') ? t.checked : t.value);
-          changed(path.endsWith('.customLayout') || path.endsWith('.format'));
+          changed(path.endsWith('.customLayout') || path.endsWith('.stepsOn') || path.endsWith('.format'));
         }
         else if(t.hasAttribute('data-ar')){ var r = a.rules[+t.getAttribute('data-ar')], rk = t.getAttribute('data-rk'); if(rk === 'list') r.lists = t.value ? [t.value] : []; else r[rk] = t.value; changed(rk === 'op'); }
         else if(t.hasAttribute('data-aw')){ var w = a.webhooks[+t.getAttribute('data-aw')], wk = t.getAttribute('data-wk'); w[wk] = t.hasAttribute('data-bool') ? t.checked : t.value.trim(); changed(false); if(wk === 'url'){ var tb = t.closest('.rule').querySelector('[data-a="auTest"]'); if(tb) tb.disabled = !w.url; } }
@@ -349,7 +353,7 @@ function autoTest(f, kind, hook){
   if(!REMOTE){
     if(kind === 'webhook'){ toast('Demo-Modus: Webhook-Test geht erst mit Supabase. Beispiel-Daten stehen unter Veröffentlichen → Erweitert.'); return; }
     var pv = emailPreview(f, kind === 'confirm' ? 'confirm' : 'notify');
-    modal({title:'Test-E-Mail (Vorschau)', sub:'Im Demo-Modus wird nichts versendet – so käme die Mail an.', size:'mid', body:'<div class="au-subj">'+I('mail',13)+'<span>'+esc(pv.subject)+'</span></div><iframe sandbox="" class="au-big" title="Vorschau" srcdoc="'+esc(pv.html)+'"></iframe>', foot:'<button class="btn pri" data-close>Schließen</button>'});
+    modal({title:'Test-E-Mail (Vorschau)', sub:'Im Demo-Modus wird nichts versendet – so käme die Mail an.', size:'mid', body:'<div class="au-subj">'+I('mail',13)+'<span>'+esc(pv.subject)+'</span></div><iframe sandbox="allow-same-origin" class="au-big" title="Vorschau" srcdoc="'+esc(pv.html)+'"></iframe>', foot:'<button class="btn pri" data-close>Schließen</button>'});
     return;
   }
   toast(kind === 'webhook' ? 'Sende Test an Webhook …' : 'Sende Testmail …');

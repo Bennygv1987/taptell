@@ -266,6 +266,76 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
 }
 
 
+/* ---------- Bestätigung als Karte mit bewegter Grafik (Format „bild“) ----------
+   Zeichnungen: cfmArt in src/app/51-bestaetigung.js, Bilder assets/mail/cf-<grafik>-<ton>.gif/.png (node src/mail-grafiken.mjs cf). Liste gleich halten. */
+export const CF_ARTS = [['ok', 'Angekommen'], ['profil', 'Bewerbung'], ['anruf', 'Wir melden uns'], ['termin', 'Termin'], ['sterne', 'Bewertung'], ['danke', 'Dankeschön']];
+export const CF_TONES = [['lila', 'Lila', '#c9bfff'], ['blau', 'Blau', '#c3dcff'], ['gruen', 'Grün', '#bde9d8'], ['warm', 'Warm', '#ffd8ad'], ['grau', 'Grau', '#d6d6dc']];
+const CF_BG = { lila: '#f3f2f7', blau: '#f0f3f8', gruen: '#f0f5f3', warm: '#f7f4f0', grau: '#f3f3f5' };
+const CF_TEXT = {
+  anfrage: { pic: 'ok', title: 'Alles angekommen', steps: ['Deine Anfrage ist bei uns', 'Wir sehen uns deine Angaben an', 'Wir melden uns bei dir'] },
+  bewerbung: { pic: 'profil', title: 'Deine Bewerbung ist da', steps: ['Deine Bewerbung ist bei uns', 'Wir sehen uns alles in Ruhe an', 'Wir melden uns bei dir'] },
+  // Danke statt Sterne: Fünf volle Sterne passen nicht zu einer schlechten Bewertung
+  feedback: { pic: 'danke', title: 'Danke für dein Feedback', steps: [] },
+  bericht: { pic: 'ok', title: 'Dein Bericht ist da', steps: [] },
+};
+// Farbton passend zur Funnel-Farbe
+export function confirmTone(hex) {
+  if (!HEX.test(hex || '')) return 'lila';
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), d = hi - Math.min(r, g, b);
+  if (!hi || d / hi < .14 || hi < .1) return 'grau';
+  const h = ((hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360;
+  return h < 65 || h >= 340 ? 'warm' : h < 172 ? 'gruen' : h < 246 ? 'blau' : 'lila';
+}
+// Eingestellte Werte samt Vorgaben je Funnel-Art, für Mail und Dashboard gleich
+export function confirmOpts(config, funnel, art) {
+  const c = config || {}, w = CF_TEXT[art] || CF_TEXT.anfrage, pic = c.pic === 'ohne' || (c.pic === 'eigen' && c.img) || CF_ARTS.some((x) => x[0] === c.pic) ? c.pic : w.pic;
+  const fields = c.fields ?? art === 'anfrage';
+  return { pic, tone: CF_TONES.some((x) => x[0] === c.tone) ? c.tone : confirmTone(funnel?.theme?.primary), title: c.title ?? w.title, hi: c.hi ?? 'Hallo {{vorname}},', steps: Array.isArray(c.steps) ? c.steps.slice(0, 3).map((s) => String(s ?? '').slice(0, 90)) : w.steps, stepsOn: c.stepsOn ?? w.steps.length > 0, fields, total: c.total ?? fields };
+}
+/* Absender der Bestätigung. own = Domain des Betriebs ist bestätigt (clients.data.sender), sonst steht nur sein Name vor der TapTell-Adresse.
+   Antworten gehen nie an TapTell, solange es irgendeine Adresse des Betriebs gibt. */
+const MAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
+const FREE = /^(gmail|googlemail|gmx|web|t-online|outlook|hotmail|live|icloud|me|yahoo|aol|freenet|posteo|mailbox|proton|protonmail|arcor|online|1und1)\.[a-z.]+$/i;
+export function senderError(from) {
+  const d = String(from || '').split('@')[1] || '';
+  return !MAIL.test(from || '') ? 'Bitte eine gültige Adresse eintragen, zum Beispiel info@firma.de' : FREE.test(d) ? `Mit ${d} geht das nicht, der Betrieb braucht eine eigene Domain.` : /(^|\.)taptell\.de$/i.test(d) ? 'Das ist die Adresse von TapTell.' : null;
+}
+export function confirmSender(client, config, login = '') {
+  const d = client?.data || {}, s = d.sender || {}, first = (x) => String(x || '').split(/[\s,;]+/).find((y) => MAIL.test(y)) || '';
+  const name = String(s.name || client?.name || '').replace(s.name ? /$^/ : /\s*\([^)]*\)/g, '').replace(/["<>\\\r\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const own = s.status === 'verified' && !senderError(s.from);
+  return { name, own, from: own ? s.from : '', reply: first(config?.replyTo) || (own ? s.from : '') || first(client?.contact) || first(login),
+    addr: [d.street, [d.zip, d.city].filter(Boolean).join(' ')].filter((x) => String(x || '').trim()).join(', '), phone: String(d.phone || '').trim(), web: /^(https?:\/\/)?[\w-]+(\.[\w-]+)+([/?#]\S*)?$/i.test(String(d.website || '').trim()) ? String(d.website).trim() : '' };
+}
+export function renderConfirmCard({ config = {}, vars, fields = [], funnel, origin, subject, art = 'anfrage', sender = {}, still = false }) {
+  const c = confirmOpts(config, funnel, art), o = assetUrl('/', origin).replace(/\/$/, ''), dz = mailDesign(config, funnel, true), bg = c.pic === 'ohne' || c.pic === 'eigen' ? CF_BG.grau : CF_BG[c.tone];
+  const FONT = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif", f = (s) => esc(renderText(s, vars).replace(/\s+([,!.])/g, '$1').trim()), sm = 'font-size:13px;line-height:21px;color:#6b6b74';
+  const pic = `${o}/assets/mail/cf-${c.pic}-${c.tone}`, own = c.pic === 'eigen' ? assetUrl(config.img, origin) : '', im = 'width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:27px 27px 0 0"';
+  const top = c.pic === 'ohne' || (c.pic === 'eigen' && !own) ? '' : own ? `<img src="${esc(own)}" ${im}>` : still ? `<img src="${esc(pic)}.png" ${im}>` : `<!--[if mso]><img src="${esc(pic)}.png" ${im}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${esc(pic)}.png"><img src="${esc(pic)}.gif" ${im}></picture><!--<![endif]-->`;
+  const plain = kindText(config.body, 'confirmBody', art), msg = mailRender((config.html == null ? null : kindText(config.html, 'confirmBody', art)) ?? `<p>${esc(plain).replace(/\n/g, '<br>')}</p>`, vars, dz.main, dz).replace(/font-size:15px;line-height:1\.6;color:#3d424d/g, 'font-size:16px;line-height:25px;color:#6b6b74');
+  const long = msg.replace(/<[^>]*>/g, '').length > 260 || /<(ul|ol)\b/.test(msg), al = long ? 'left' : 'center';
+  const steps = c.stepsOn ? c.steps.map(f).filter(Boolean) : [];
+  const stepHtml = steps.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:22px;border-top:1px solid #ececef"><tr><td style="padding-top:16px">${steps.map((s, i) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="38" style="width:38px;padding:7px 0;vertical-align:top">${i ? `<table cellpadding="0" cellspacing="0" role="presentation"><tr><td width="24" height="24" align="center" bgcolor="#f1f1f4" style="width:24px;height:24px;background:#f1f1f4;border-radius:12px;font-size:13px;line-height:24px;font-weight:600;color:#52525b">${i + 1}</td></tr></table>` : `<img src="${o}/assets/mail/st-gewonnen.png" width="24" height="24" alt="" style="display:block;border:0;width:24px;height:24px">`}</td><td style="padding:7px 0;font-size:16px;line-height:24px;color:#2b2b31">${s}</td></tr></table>`).join('')}</td></tr></table>` : '';
+  const rows = c.fields ? fields.filter((x) => x.value && x.type !== 'signature' && x.type !== 'checkbox' && !['email', 'tel'].includes(x.inputType)).map((x) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #f0f0f3;font-size:14px;line-height:20px;color:#6b6b74;width:42%;vertical-align:top">${esc(x.label)}</td><td style="padding:10px 0;border-bottom:1px solid #f0f0f3;font-size:14px;line-height:20px;color:#16161a;vertical-align:top;word-break:break-word">${esc(x.value)}</td></tr>`).join('') : '';
+  const total = c.total && vars.total ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px"><tr><td style="font-size:15px;line-height:22px;color:#6b6b74">Gesamt</td><td align="right" style="font-size:18px;line-height:24px;font-weight:700;color:#16161a">${esc(vars.total)}</td></tr></table>` : '';
+  const answers = rows || total ? `<div style="margin-top:22px;border-top:1px solid #ececef;padding-top:18px"><p style="margin:0 0 4px;font-size:15px;line-height:22px;font-weight:650;color:#16161a">Deine Angaben</p>${rows ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}${total}</div>` : '';
+  const logo = config.showLogo === false ? '' : assetUrl(funnel.theme?.logoImg, origin), firm = sender.name || funnel.name || '';
+  const web = sender.web ? (/^https?:/i.test(sender.web) ? sender.web : 'https://' + sender.web) : '', link = (h, t) => `<a href="${esc(h)}" style="color:#6b6b74;text-decoration:none">${esc(t)}</a>`;
+  const card = config.addr === false ? [] : [sender.addr && esc(sender.addr), [sender.phone && link('tel:' + sender.phone.replace(/[^\d+]/g, ''), sender.phone), web && link(web, web.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''))].filter(Boolean).join(' &nbsp;·&nbsp; ')].filter(Boolean);
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${o}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}@media (max-width:480px){.tt-o{padding:20px 12px 32px!important}.tt-p{padding:6px 22px 26px!important}.tt-h{font-size:26px!important;line-height:31px!important}}</style></head>
+<body style="margin:0;padding:0;background:${bg};color:#16161a;${FONT}"><div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0;color:${bg}">${msg.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)}</div>
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${bg}" style="background:${bg}"><tr><td class="tt-o" align="center" style="padding:32px 16px 44px">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;${FONT}">
+<tr><td align="center" style="padding:0 0 20px;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.2px;color:#16161a">${logo ? `<img src="${esc(logo)}" height="36" alt="${esc(firm)}" style="display:block;height:36px;width:auto;max-width:220px;border:0;margin:0 auto">` : esc(firm)}</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e8ee;border-radius:28px;box-shadow:0 18px 44px -18px rgba(22,22,26,.18)">
+${top}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p" style="padding:${top ? 6 : 36}px 40px 36px">
+${c.title ? `<h1 class="tt-h" style="margin:0 0 14px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${f(c.title)}</h1>` : ''}
+<div style="text-align:${al};${long ? '' : 'text-wrap:balance'}">${c.hi ? `<p style="margin:0 0 4px;font-size:16px;line-height:25px;color:#6b6b74">${f(c.hi)}</p>` : ''}${msg}</div>${stepHtml}${answers}</td></tr></table></td></tr>
+<tr><td align="center" style="padding:26px 16px 0;${sm}">${sender.reply ? 'Fragen? Antworte einfach auf diese Mail.<br>' : ''}<b style="font-weight:600;color:#16161a;font-size:15px;line-height:28px">${esc(firm)}</b>${card.map((x) => '<br>' + x).join('')}</td></tr>
+${sender.own || !sender.name ? '' : `<tr><td align="center" style="padding:16px 16px 0;font-size:12px;line-height:18px;color:#75757f">Versendet über TapTell im Auftrag von ${esc(sender.name)}</td></tr>`}
+</table></td></tr></table></body></html>`;
+}
+
 export function automationMessage(options) {
   const config = options.config || {}, art = options.art || (options.feedback ? 'feedback' : 'anfrage');
   options = {...options, art};
@@ -273,6 +343,7 @@ export function automationMessage(options) {
     const body = kindText(config.plainBody ?? config.body ?? '', options.kind === 'confirm' ? 'confirmBody' : 'body', art), links = options.kind === 'notify' && !/\{\{\s*(lead_link|gelesen_link)\b/.test(body) ? leadLinks(config, options.vars, art) : [];
     return {text:renderText(body, options.vars) + links.map((x) => `\n\n${x[1]}:\n${x[0]}`).join('')};
   }
+  if (config.format === 'bild' && options.kind === 'confirm') return {html:renderConfirmCard(options)};
   return {html:config.format === 'card' && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
 }
 

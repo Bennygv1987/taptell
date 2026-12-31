@@ -17,7 +17,7 @@
 // Meta Conversions API braucht keine Secrets hier: Pixel-ID und Zugriffsschlüssel stehen pro Funnel
 // in settings.pixel bzw. settings.automation.meta (siehe _shared/meta-capi.mjs).
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
-import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText, followMail, followConfig, followSamples } from '../_shared/automation-mail.mjs';
+import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText, confirmSender, senderError, followMail, followConfig, followSamples } from '../_shared/automation-mail.mjs';
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
@@ -40,7 +40,7 @@ type Rule = { id?: string; field: string; op: 'lte' | 'gte' | 'eq' | 'contains' 
 type Hook = { id: string; url: string; secret?: string; active?: boolean; events?: string[]; name?: string };
 type MailOptions = {
   enabled?: boolean; subject?: string; body?: string; html?: string;
-  format?: 'html' | 'plain'; plainBody?: string;
+  format?: 'html' | 'plain' | 'card' | 'bild'; plainBody?: string;
   fields?: boolean; total?: boolean; customLayout?: boolean; layoutHtml?: string;
   headingText?: string; footerText?: string; showLogo?: boolean;
 };
@@ -57,7 +57,7 @@ const splitMails = (s?: string) => String(s ?? '').split(/[\s,;]+/).map((x) => x
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- E-Mail-Versand ----------
-async function sendMail(to: string[], subject: string, message: { text: string } | { html: string }, replyTo?: string) {
+async function sendMail(to: string[], subject: string, message: { text: string } | { html: string }, replyTo?: string, from?: string) {
   const key = env('RESEND_API_KEY');
   if (!key) return { status: 'skipped' as const, error: 'RESEND_API_KEY fehlt' };
   // Netzfehler wie eine Absage behandeln: protokollieren (löst die Meldung an den Admin aus) statt den Rest abzubrechen
@@ -65,7 +65,7 @@ async function sendMail(to: string[], subject: string, message: { text: string }
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>', to, subject, ...message, ...(replyTo ? { reply_to: replyTo } : {}) }),
+      body: JSON.stringify({ from: from || env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>', to, subject, ...message, ...(replyTo ? { reply_to: replyTo } : {}) }),
       signal: AbortSignal.timeout(20000),
     });
     return r.ok ? { status: 'ok' as const, http: r.status } : { status: 'failed' as const, http: r.status, error: (await r.text()).slice(0, 500) };
@@ -316,10 +316,48 @@ async function testMsg(admin: any, body: any, me: any) {
 // Minuten bis zur Bestätigungsmail (0 = sofort, höchstens ein Tag)
 const confirmDelay = (a: Automation) => Math.min(1440, Math.max(0, Math.round(Number(a.confirm?.delay) || 0)));
 
-async function sendConfirm(a: Automation, vars: any, fields: Field[], funnel: any, target: string, log: (k: 'email', t: string, r: any) => Promise<void>) {
+// Bestätigung im Namen des Betriebs: mit bestätigter Domain von seiner eigenen Adresse, sonst mit seinem Namen über die TapTell-Adresse.
+// Sagt Resend die eigene Domain ab (Einträge entfernt), geht die Mail trotzdem raus, dann über TapTell.
+async function sendConfirm(admin: any, a: Automation, vars: any, fields: Field[], funnel: any, target: string, log: (k: 'email', t: string, r: any) => Promise<void>) {
   const art = funnelKind(funnel), subject = renderText(kindText(a.confirm?.subject, 'confirmSubject', art), vars);
-  const message = automationMessage({ config:a.confirm, vars, kind:'confirm', fields, funnel, origin:env('APP_URL'), subject, art });
-  await log('email', target, await sendMail([target], subject, message, a.confirm?.replyTo || undefined));
+  const { data: c } = funnel.client_id ? await admin.from('clients').select('id, name, contact, data').eq('id', funnel.client_id).maybeSingle() : { data: null };
+  const { data: p } = c ? await admin.from('profiles').select('email').eq('client_id', c.id).neq('role', 'admin').limit(1).maybeSingle() : { data: null };
+  const s = confirmSender(c, a.confirm, p?.email), base = (env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>').match(/<([^>]+)>/)?.[1] || 'anfragen@taptell.de';
+  const go = (own: boolean) => sendMail([target], subject, automationMessage({ config:a.confirm, vars, kind:'confirm', fields, funnel, origin:env('APP_URL'), subject, art, sender:{ ...s, own } }) as any, s.reply || undefined, s.name ? `"${s.name}" <${own ? s.from : base}>` : undefined);
+  let r: any = await go(s.own);
+  if (s.own && r.status === 'failed' && r.http === 403) { r = await go(false); if (r.status === 'ok') r.error = `${s.from} ist nicht mehr bestätigt, über TapTell verschickt`; }
+  await log('email', target, r);
+}
+
+// Eigene Absender-Domain eines Kunden bei Resend anlegen, prüfen, entfernen (nur Admins). Braucht einen Schlüssel mit Vollzugriff.
+async function resend(path: string, method = 'GET', body?: unknown) {
+  const r = await fetch('https://api.resend.com' + path, { method, headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20000) });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.name === 'restricted_api_key' || r.status === 401 ? 'Der Resend-Schlüssel darf nur Mails senden. Für eigene Adressen braucht TapTell einen Schlüssel mit „Full access“.' : 'Resend: ' + (j.message || r.status));
+  return j;
+}
+const domainOf = (d: any) => ({ id: d.id, domain: d.name, status: d.status, records: (d.records ?? []).filter((x: any) => x.record !== 'Tracking').map((x: any) => ({ type: x.type, name: x.name, value: x.value, status: x.status, ...(x.priority != null ? { priority: x.priority } : {}) })) });
+async function senderDomain(admin: any, body: any) {
+  try {
+    if (body.action === 'sender-add') {
+      const from = String(body.from ?? '').trim().toLowerCase(), bad = senderError(from), name = from.split('@')[1];
+      if (bad) return { error: bad };
+      const have = ((await resend('/domains?limit=100')).data ?? []).find((d: any) => d.name === name);
+      const id = have?.id ?? (await resend('/domains', 'POST', { name, region: 'eu-west-1' })).id;
+      return { ok: true, domain: domainOf(await resend('/domains/' + id)) };
+    }
+    const id = encodeURIComponent(String(body.id ?? '')); if (!id) return { error: 'Keine Domain angegeben' };
+    let d = await resend('/domains/' + id);
+    if (senderError('info@' + d.name)) return { error: 'Diese Domain gehört TapTell' };
+    if (body.action === 'sender-check') {
+      if (d.status !== 'verified') { await resend(`/domains/${id}/verify`, 'POST'); await sleep(4000); d = await resend('/domains/' + id); }
+      return { ok: true, domain: domainOf(d) };
+    }
+    // Nutzt ein anderer Kunde dieselbe Domain, bleibt sie bei Resend stehen
+    const { data: cs } = await admin.from('clients').select('id, sender:data->sender');
+    if (!(cs ?? []).some((c: any) => c.id !== body.client_id && c.sender?.id === d.id)) await resend('/domains/' + id, 'DELETE');
+    return { ok: true };
+  } catch (e) { return { error: String((e as Error)?.message ?? e) }; }
 }
 
 // Fällige verzögerte Bestätigungen senden (Aufruf jede Minute durch pg_cron, nur wenn etwas fällig ist)
@@ -341,7 +379,7 @@ async function sendDue(admin: any) {
           if (r.status !== 'ok') err = r.error || 'Versand fehlgeschlagen';
           await admin.from('deliveries').insert({ lead_id: lead.id, funnel_id: funnel.id, kind, target, status: r.status, http_status: r.http ?? null, error: r.error ?? null, attempts: r.attempts ?? 1 });
         };
-        await sendConfirm(a, varsFor(lead, funnel, env('APP_URL')), lead.data?.fields ?? [], funnel, lead.email, log);
+        await sendConfirm(admin, a, varsFor(lead, funnel, env('APP_URL')), lead.data?.fields ?? [], funnel, lead.email, log);
       }
     } catch (e) { err = String((e as Error)?.message ?? e); }
     await admin.from('mail_queue').update({ sent_at: new Date().toISOString(), error: err }).eq('id', q.id);
@@ -501,7 +539,7 @@ async function resendMail(admin: any, body: any) {
     results.push(r);
     await admin.from('deliveries').insert({ lead_id: lead.id, funnel_id: funnel.id, kind: 'email', target, status: r.status, http_status: r.http ?? null, error: r.error ?? null, attempts: 1 });
   };
-  if (kind === 'confirm') await sendConfirm({ confirm: body.config }, varsFor(lead, funnel, env('APP_URL')), lead.data?.fields ?? [], funnel, to[0], log);
+  if (kind === 'confirm') await sendConfirm(admin, { confirm: body.config }, varsFor(lead, funnel, env('APP_URL')), lead.data?.fields ?? [], funnel, to[0], log);
   else await sendNotify(admin, body.config, lead, funnel, to, log);
   const bad = results.find((r) => r.status !== 'ok');
   return bad ? { error: bad.error || 'Versand fehlgeschlagen', partly: results.some((r) => r.status === 'ok') } : { ok: true, to };
@@ -543,7 +581,7 @@ async function processLead(admin: any, lead: any, funnel: any, only?: { kind: st
       if (!error) { queued = true; results.push({ kind: 'email', target, status: 'scheduled', delay }); }
       // Warteschlange fehlt (SQL noch nicht ausgeführt): lieber sofort senden als gar nicht
     }
-    if (!queued) await sendConfirm(a, vars, fields, funnel, target, log);
+    if (!queued) await sendConfirm(admin, a, vars, fields, funnel, target, log);
   }
 
   // 3) Webhooks
@@ -596,6 +634,8 @@ Deno.serve(async (req) => {
       if (body.action === 'due') return json({ ok: true, sent: await sendDue(admin) });
       if (body.action === 'monthly') return json({ ok: true, reports: await sendMonthly(admin) });
       if (body.action === 'follow') return json({ ok: true, follow: await sendFollow(admin) });
+      // Darf der Resend-Schlüssel Domains verwalten? Liest nur, legt nichts an
+      if (body.action === 'sender-ready') { try { return json({ ok: true, domains: ((await resend('/domains?limit=100')).data ?? []).length }); } catch (e) { return json({ error: String((e as Error)?.message ?? e) }); } }
       if (body.action === 'stage') return json({ ok: true, ...(await sendStage(admin)) });
       if (body.action === 'market') return json({ ok: true, ...(await pushMarket(admin, String(body.offer_id || ''))) });
       if (body.action === 'market-ticket') return json({ ok: true, ...(await sendTicket(admin, String(body.sale_id || ''))) });
@@ -632,6 +672,7 @@ Deno.serve(async (req) => {
     const { data: me } = await admin.from('profiles').select('role, email').eq('id', user.id).single();
     if (me?.role !== 'admin') return json({ error: 'Keine Berechtigung' }, 403);
     if (body.action === 'resend') return json(await resendMail(admin, body));
+    if (['sender-add', 'sender-check', 'sender-del'].includes(body.action)) return json(await senderDomain(admin, body));
     if (body.action === 'deal-send') return json(await sendDeals(admin, caller, body, me.email));
     if (body.action === 'msg-send') return json(await sendMsg(admin, body, me, user.id));
     if (body.action === 'msg-test') return json(await testMsg(admin, body, me));

@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" as="script" href="/assets/app/a-07bf12ce70ab.js">
+<link rel="preload" as="script" href="/assets/app/a-4d3cfd58ca08.js">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <meta name="mobile-web-app-capable" content="yes">
@@ -5485,6 +5485,25 @@ aside.msgpv{position:sticky;top:20px}
 .g-m5 .gb{animation:bwpK 500ms var(--ease-out) 1800ms both}.g-m5 .mb{transform-origin:50% 50%;animation:msgBeat 700ms var(--ease-in-out) 2200ms both}
 @keyframes msgBeat{0%,100%{transform:none}30%{transform:scale(1.16)}60%{transform:scale(.97)}}
 .g-m6 .u1,.g-m6 .u2{fill:none;stroke:var(--brandP);stroke-width:4;stroke-linecap:round}.g-m6 .u2{stroke:var(--n200)}
+/* Bestätigung an Interessenten (cfmArt) */
+.g-c1 .g1,.g-c1 .g2,.g-c2 .g1,.g-c2 .g2,.g-c3 .g1,.g-c4 .g1{animation:bwpIn 900ms var(--ease-out) 100ms both}
+.g-c1 .gc,.g-c2 .gc{animation:msgDrop 1000ms var(--ease-in-out) 750ms both}
+.g-c1 .gb,.g-c2 .gb{animation:bwpK 500ms var(--ease-out) 1650ms both}.g-c1 .gk,.g-c2 .gk{stroke-dasharray:1;animation:popDraw 450ms var(--ease-in-out) 1950ms both}
+.g-c3 .sr{transform-origin:50% 50%;animation:msgStar 500ms var(--ease-out) 800ms both}.g-c3 .r1{animation-delay:950ms}.g-c3 .r2{animation-delay:1100ms}.g-c3 .r3{animation-delay:1250ms}.g-c3 .r4{animation-delay:1400ms}
+.g-c3 .gb{animation:bwpK 500ms var(--ease-out) 1900ms both}.g-c3 .mb{transform-origin:50% 50%;animation:msgBeat 700ms var(--ease-in-out) 2300ms both}
+.g-c4 .gc{animation:bwpIn 800ms var(--ease-out) 850ms both}.g-c4 .kh.c{stroke-width:5}.g-c4 .gb{animation:bwpK 500ms var(--ease-out) 1450ms both}.g-c4 .mb{transform-origin:50% 50%;animation:msgRing 900ms var(--ease-in-out) 1850ms both}
+.g-c4 .mw{animation:bwpF 500ms var(--ease-out) 1900ms both}.g-c4 .wv{fill:none;stroke:var(--brandP);stroke-width:4.500;stroke-linecap:round}
+.cfas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.cfa{display:flex;flex-direction:column;justify-content:flex-end;min-height:88px;padding:0 0 8px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink2);font:inherit;font-size:var(--fs-12);font-weight:500;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease}
+.cfa img{display:block;width:100%;height:auto;margin-bottom:auto}.cfa.t{align-items:center;gap:8px}.cfa.t svg{margin:auto auto 0;color:var(--mut)}
+.cfa:active,.cft:active{transform:scale(.97)}.cfa.on,.cft.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);color:var(--ink)}
+.cfts{display:flex;flex-wrap:wrap;gap:8px}.cft{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 8px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink2);font:inherit;font-size:var(--fs-12);cursor:pointer;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease}
+.cft i{width:18px;height:18px;border-radius:50%}
+.cfs{display:grid;gap:8px}.cfs .tgl{margin:0}
+.sndr{flex-wrap:wrap}.au-from{padding:12px 14px 0;font-size:var(--fs-12);color:var(--mut);overflow-wrap:anywhere}.au-from b{color:var(--ink);font-weight:600}
+.sdrs{display:grid;gap:10px;margin-top:12px}.sdr{border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;background:var(--card)}.sdr>div:first-child{display:flex;align-items:center;gap:8px}
+.sdv{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:var(--fs-12);color:var(--mut)}.sdv code{overflow-wrap:anywhere;color:var(--ink)}
+@media (pointer:coarse){.cft{min-height:44px}}
 .g-m6 .mu{transform-origin:50% 50%;animation:msgBurst 900ms var(--ease-out) 1000ms both}.g-m6 .f2{animation-delay:1350ms}
 @keyframes msgBurst{from{opacity:0;transform:scale(.35)}}
 .g-m6 .gc{animation:bwpIn 900ms var(--ease-out) 350ms both}.g-m6 .gb{animation:bwpK 500ms var(--ease-out) 1900ms both}
@@ -9834,6 +9853,6 @@ window.FP = FP;
 })();
 
 </script>
-<script src="/assets/app/a-07bf12ce70ab.js"></script>
+<script src="/assets/app/a-4d3cfd58ca08.js"></script>
 </body>
 </html>

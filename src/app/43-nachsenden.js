@@ -16,7 +16,7 @@ function rsConfig(f, l, kind){
   return c;
 }
 /* Eigenes HTML-Layout ohne Baustein für die Nachricht: dann hätte das Textfeld keine Wirkung */
-function rsTextOff(c){ return c.format !== 'plain' && c.format !== 'card' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
+function rsTextOff(c){ return c.format !== 'plain' && c.format !== 'card' && c.format !== 'bild' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
 /* Zustell-Protokoll dieses Eingangs: letzte Zustellung und letzter Fehler je Mail-Art */
 function rsLog(rows, l){
   var out = {notify:{}, confirm:{}}, own = String(l.email || '').trim().toLowerCase();
@@ -57,11 +57,11 @@ function resendModal(l){
       + (rsTextOff(c) ? '<p class="hint">Der Text steht im eigenen HTML-Layout und lässt sich unter Automationen ändern.</p>'
         : '<div class="fld"><label id="rstxl">Text</label>'+(c.format === 'plain' ? '<textarea class="inp" rows="9" id="rstx" aria-labelledby="rstxl">'+esc(String(c.plainBody || '').replace(/^\n/, '\n\n'))+'</textarea>' : '<div class="rte"><div class="rte-ed" id="rstx" role="textbox" aria-multiline="true" aria-labelledby="rstxl" contenteditable="true" spellcheck="true">'+mailSanitize(c.html)+'</div></div>')
           + '<div class="hint">Änderungen gelten nur für diese eine Mail.</div></div>')
-      + (conf ? '<div class="fld"><label for="rsrep">Antworten gehen an</label><input class="inp" id="rsrep" inputmode="email" autocomplete="off" autocapitalize="none" value="'+esc(c.replyTo || '')+'" placeholder="info@firma.de"><div class="hint">Leer lassen heißt: Antworten landen bei TapTell.</div></div>' : '');
+      + (conf ? '<div class="fld"><label for="rsrep">Antworten gehen an</label><input class="inp" id="rsrep" inputmode="email" autocomplete="off" autocapitalize="none" value="'+esc(c.replyTo || '')+'" placeholder="info@firma.de"><div class="hint">Leer lassen für die Adresse des Betriebs.</div></div>' : '');
   };
   modal({title:'Mail nachsenden', sub:leadName(l)+' · '+(l.funnelName || f.name), size:'wide rs-modal',
     body:'<div class="segf rsk" role="group" aria-label="An wen">'+[['notify','An den Betrieb'],['confirm','An '+({bewerbung:'den Bewerber', feedback:'den Absender'}[art] || 'den Interessenten')]].map(function(x){ return '<button type="button" data-rsk="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
-      + '<div class="au2 rs2"><div data-rsf></div><div class="au-prev" data-rsp><div class="au-subj">'+I('mail',13)+'<span></span></div><iframe sandbox="" title="Vorschau der Mail"></iframe></div></div>',
+      + '<div class="au2 rs2"><div data-rsf></div><div class="au-prev" data-rsp><div class="au-subj">'+I('mail',13)+'<span></span></div><iframe sandbox="allow-same-origin" title="Vorschau der Mail"></iframe></div></div>',
     foot:'<span class="hint rse" role="status" style="margin:0 auto 0 0"></span><button class="btn" data-close>Abbrechen</button><button class="btn pri" data-rssend>'+I('send',14)+'<span>Jetzt senden</span></button>',
     onOpen:function(el, close){
       var q = function(s){ return el.querySelector(s); }, send = q('[data-rssend]'), msg = q('.rse');
