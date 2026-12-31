@@ -2114,7 +2114,7 @@ return {reportData, reportMail, monthKey, monthBefore, monthName, funnelKind};})
 var TTMsg = (function(){
 // Nachrichten vom Admin an seine Kunden: Anlässe, Platzhalter und Mail. Dieselbe Datei nutzt das Dashboard für Vorschau und Popup (TTMsg, src/app/50-nachrichten.js).
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// Anlässe mit Startwerten. ph = Hinweis im leeren Feld. Grafik je Anlass: msgArt, für die Mail als Bild assets/mail/msg-<id>.png (src/mail-grafiken.py)
+// Anlässe mit Startwerten. ph = Hinweis im leeren Feld. Grafik je Anlass: msgArt, für die Mail als Bild assets/mail/msg-<id>.gif und .png (src/mail-grafiken.mjs)
 const MSG_KINDS = {
   offen: { name: 'Offene Eingänge', icon: 'inbox', title: 'Da wartet noch jemand auf dich', text: 'Du hast noch {{offen}}. Meist reicht ein kurzer Anruf.', points: ['Eingang öffnen und direkt anrufen oder schreiben', 'Status setzen, damit alle im Team Bescheid wissen'], btn: 'Jetzt ansehen', go: 'contacts', subject: 'Noch offen: {{offen}}' },
   neu: { name: 'Neue Funktion', icon: 'sparkles', title: 'Neu in deinem Dashboard', text: '', ph: 'Was ist neu, und was bringt es deinem Kunden?', points: [], btn: 'Ansehen', go: 'home', subject: 'Neu in TapTell' },
@@ -2156,22 +2156,25 @@ const FONT = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Robo
 const rich = (s) => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b style="font-weight:600;color:#16161a">$1</b>').replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:#16161a">${u.replace('https://', '')}</a>`).replace(/\n/g, '<br>');
 const paras = (s, st) => String(s).split(/\n{2,}/).filter(Boolean).map((p) => `<p style="margin:0 0 14px;${st}">${rich(p)}</p>`).join('');
 const msgLink = (c, origin) => (c.go === 'url' ? c.url : c.go ? `${origin}/app#${c.go === 'push' ? 'home' : c.go}` : '');
+// Karte wie das Popup. Die Grafik bewegt sich einmal (GIF); altes Outlook zeigt von GIFs nur das erste Bild und bekommt wie „weniger Bewegung“ das Endbild
 function clientMail({ kind, content, vars = {}, origin, unsub = '' }) {
-  const c = msgClean(content), f = (s) => msgFill(s, vars), subject = f(c.subject).replace(/\s+/g, ' ').trim(), link = msgLink(c, origin), art = MSG_KINDS[kind] ? kind : 'info';
-  const body = 'font-size:16px;line-height:26px;color:#52525b';
-  const pts = c.points.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:12px;background:#f7f7f8;border-radius:16px"><tr><td style="padding:8px 20px">${c.points.map((p, i) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="32" style="width:32px;padding:11px 0;vertical-align:top;${i ? 'border-top:1px solid #ececef' : ''}"><img src="${esc(origin)}/assets/mail/st-gewonnen.png" width="20" height="20" alt="" style="display:block;border:0;width:20px;height:20px"></td><td style="padding:10px 0;font-size:15px;line-height:22px;color:#16161a;${i ? 'border-top:1px solid #ececef' : ''}">${rich(f(p))}</td></tr></table>`).join('')}</td></tr></table>` : '';
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(origin)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}@media (max-width:480px){.tt-p{padding-left:4px!important;padding-right:4px!important}.tt-h{font-size:25px!important;line-height:31px!important}}</style></head>
-<body style="margin:0;padding:0;background:#ffffff;color:#16161a;${FONT}"><div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0;color:#ffffff">${esc(f(c.text).replace(/\s+/g, ' ').slice(0, 140))}</div>
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#ffffff" style="background:#ffffff"><tr><td align="center" style="padding:28px 16px 36px">
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${FONT}">
-<tr><td style="padding:0 0 4px;font-size:15px;line-height:22px;font-weight:650;letter-spacing:-.2px;color:#16161a">TapTell</td></tr>
-<tr><td align="center"><img src="${esc(origin)}/assets/mail/msg-${art}.png" width="480" alt="" style="display:block;width:100%;max-width:480px;height:auto;border:0"></td></tr>
-<tr><td class="tt-p" style="padding:4px 24px 0"><h1 class="tt-h" style="margin:0 0 18px;font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.7px;text-align:center;color:#16161a">${esc(f(c.title))}</h1>
-<p style="margin:0 0 14px;${body}">Hallo${vars.name ? ' ' + esc(vars.name) : ''},</p>${paras(f(c.text), body)}${pts}
-${link ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:22px 0 4px"><tr><td align="center" bgcolor="#16161a" style="background:#16161a;border-radius:16px"><a href="${esc(link)}" style="display:block;padding:16px 12px;font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${esc(f(c.btn))}</a></td></tr></table>` : ''}
-${c.more ? `<div style="padding-top:${pts || link ? 22 : 4}px">${paras(f(c.more), body)}</div>` : ''}
-<p style="margin:18px 0 0;${body}">Viele Grüße<br><span style="color:#16161a;font-weight:600">Dein TapTell-Team</span></p></td></tr>
-<tr><td align="center" style="padding:32px 12px 0"><div style="border-top:1px solid #ececef;padding-top:18px;font-size:12.5px;line-height:20px;color:#71717a">Du bekommst diese Mail, weil ${vars.kunde ? esc(vars.kunde) : 'dein Betrieb'} TapTell nutzt. Fragen? Antworte einfach.<br>${unsub ? `<a href="${esc(unsub)}" style="color:#71717a">Keine solchen Mails mehr</a> &nbsp;·&nbsp; ` : ''}<a href="${esc(origin)}/impressum" style="color:#71717a">Impressum</a> &nbsp;·&nbsp; <a href="${esc(origin)}/datenschutz" style="color:#71717a">Datenschutz</a></div></td></tr>
+  const c = msgClean(content), f = (s) => msgFill(s, vars), o = esc(origin), subject = f(c.subject).replace(/\s+/g, ' ').trim(), link = msgLink(c, origin), art = `${o}/assets/mail/msg-${MSG_KINDS[kind] ? kind : 'info'}`;
+  const body = 'font-size:16px;line-height:25px;color:#6b6b74', img = 'width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:27px 27px 0 0"';
+  const pts = c.points.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:24px;border-top:1px solid #ececef"><tr><td style="padding-top:14px">${c.points.map((p) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="34" style="width:34px;padding:8px 0;vertical-align:top"><img src="${o}/assets/mail/st-gewonnen.png" width="20" height="20" alt="" style="display:block;border:0;width:20px;height:20px;margin-top:1px"></td><td style="padding:7px 0;font-size:16px;line-height:23px;color:#2b2b31">${rich(f(p))}</td></tr></table>`).join('')}</td></tr></table>` : '';
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${o}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}@media (max-width:480px){.tt-o{padding:20px 12px 32px!important}.tt-p{padding:0 22px 24px!important}.tt-h{font-size:26px!important;line-height:31px!important}}</style></head>
+<body style="margin:0;padding:0;background:#f3f2f7;color:#16161a;${FONT}"><div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0;color:#f3f2f7">${esc(f(c.text).replace(/\s+/g, ' ').slice(0, 140))}</div>
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#f3f2f7" style="background:#f3f2f7"><tr><td class="tt-o" align="center" style="padding:36px 16px 44px">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;${FONT}">
+<tr><td align="center" style="padding:0 0 20px;font-size:16px;line-height:24px;font-weight:650;letter-spacing:-.2px;color:#16161a">TapTell</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e8ee;border-radius:28px;box-shadow:0 18px 44px -18px rgba(22,22,26,.18)">
+<!--[if mso]><img src="${art}.png" ${img}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${art}.png"><img src="${art}.gif" ${img}></picture><!--<![endif]-->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p" style="padding:6px 40px 36px">
+<h1 class="tt-h" style="margin:0 0 14px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${esc(f(c.title))}</h1>
+${vars.name ? `<p style="margin:0 0 4px;text-align:center;${body}">Hallo ${esc(vars.name)},</p>` : ''}${paras(f(c.text), 'text-align:center;text-wrap:balance;' + body)}${pts}
+${link ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0 0"><tr><td align="center" bgcolor="#16161a" style="background:#16161a;border-radius:16px"><a href="${esc(link)}" style="display:block;padding:17px 12px;font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${esc(f(c.btn))}</a></td></tr></table>` : ''}
+${c.more ? `<div style="margin-top:26px;border-top:1px solid #ececef;padding-top:22px">${paras(f(c.more), 'font-size:16px;line-height:26px;color:#52525b')}</div>` : ''}</td></tr></table></td></tr>
+<tr><td align="center" style="padding:28px 16px 0;font-size:15px;line-height:23px;color:#6b6b74">Viele Grüße<br><b style="font-weight:600;color:#16161a">Dein TapTell-Team</b></td></tr>
+<tr><td align="center" style="padding:22px 16px 0;font-size:12.5px;line-height:20px;color:#6f6f79">Du bekommst diese Mail, weil ${vars.kunde ? esc(vars.kunde) : 'dein Betrieb'} TapTell nutzt. Fragen? Antworte einfach.<br>${unsub ? `<a href="${esc(unsub)}" style="color:#6f6f79">Keine solchen Mails mehr</a> &nbsp;·&nbsp; ` : ''}<a href="${o}/impressum" style="color:#6f6f79">Impressum</a> &nbsp;·&nbsp; <a href="${o}/datenschutz" style="color:#6f6f79">Datenschutz</a></td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, html };
 }
@@ -12404,7 +12407,7 @@ function lbkDemo(){
    Admin schreibt eine Nachricht, sieht Popup und Mail so, wie der Kunde sie bekommt, und schickt sie erst danach ab.
    Popup: einmal je Login, im Stil von 15c-popups.js. Mail: über Resend (lead-notify, Aktion msg-send), Aufbau in _shared/client-mail.mjs (TTMsg).
    Popups erreichen nur Kunden mit eigenem Login. Verschicken tut nur der Server, jede Nachricht höchstens einmal je Adresse. */
-/* Grafiken je Anlass. Für die Mail macht src/mail-grafiken.py daraus Bilder (assets/mail/msg-*.png), nach Änderungen neu ausführen */
+/* Grafiken je Anlass. Für die Mail macht src/mail-grafiken.mjs daraus GIF und Standbild (assets/mail/msg-*), nach Änderungen neu ausführen */
 function msgArt(k){
   var ava = function(x, y){ return '<circle class="a" cx="' + x + '" cy="' + y + '" r="10"/><circle class="p" cx="' + x + '" cy="' + (y - 3) + '" r="3.500"/><path class="p" d="M' + (x - 6.5) + ' ' + (y + 6) + 'a6.500 5.500 0 0113 0a10 10 0 01-13 0z"/>'; };
   var star = function(x, y, r, c){ var q = r * .22; return '<g class="ms ' + c + '"><path class="p" d="M' + x + ' ' + (y - r) + 'L' + (x + q) + ' ' + (y - q) + 'L' + (x + r) + ' ' + y + 'L' + (x + q) + ' ' + (y + q) + 'L' + x + ' ' + (y + r) + 'L' + (x - q) + ' ' + (y + q) + 'L' + (x - r) + ' ' + y + 'L' + (x - q) + ' ' + (y - q) + 'z"/></g>'; };
@@ -12510,9 +12513,11 @@ function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClient
 function msgShow(){ var d = MSG.d, c = Object.assign({}, d.c, {points:d.c.points.filter(function(p){ return p.trim(); })}); c.title = c.title.trim() || 'Überschrift'; c.text = c.text.trim() || TTMsg.MSG_KINDS[d.k].ph || 'Text'; if(c.go && !c.btn.trim()) c.btn = 'Ansehen'; return c; }
 function msgMailHtml(){ var d = MSG.d, s = msgSample(); return TTMsg.clientMail({kind:d.k, content:msgShow(), vars:s.v, origin:location.origin, unsub:d.k === 'termin' ? '' : '#'}); }
 function msgPrev(still){
-  var d = MSG.d, s = msgSample(), c = msgShow(), mail = MSG.tab === 'mail';
-  var top = '<div class="msgpt"><div class="seg cseg" role="group" aria-label="Vorschau">' + [['popup', 'Popup'], ['mail', 'E-Mail']].map(function(x){ return '<button type="button" data-mtab="' + x[0] + '" class="' + (MSG.tab === x[0] ? 'on' : '') + '" aria-pressed="' + (MSG.tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><span>' + (s.c ? 'Wie bei ' + esc(s.c.name) : 'Beispiel') + '</span></div>';
-  if(mail){ var m = msgMailHtml(); return top + '<div class="msgml"><div class="msgsu"><b>' + esc(m.subject || 'Betreff') + '</b><small>TapTell &lt;anfragen@taptell.de&gt;</small></div><iframe title="Vorschau der E-Mail" sandbox="allow-same-origin" srcdoc="' + esc(m.html) + '"></iframe></div>'; }
+  var d = MSG.d, s = msgSample(), c = msgShow(), ways = [['popup', 'Popup'], ['mail', 'E-Mail']].filter(function(x){ return d[x[0]]; });
+  if(ways.length && !ways.some(function(x){ return x[0] === MSG.tab; })) MSG.tab = ways[0][0];
+  var mail = MSG.tab === 'mail';
+  var top = '<div class="msgpt"><div class="seg cseg" role="group" aria-label="Vorschau">' + ways.map(function(x){ return '<button type="button" data-mtab="' + x[0] + '" class="' + (MSG.tab === x[0] ? 'on' : '') + '" aria-pressed="' + (MSG.tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><span>' + (s.c ? 'Wie bei ' + esc(s.c.name) : 'Beispiel') + '</span></div>';
+  if(mail){ var m = msgMailHtml(); return top + '<div class="msgml"><div class="msgsu"><b>' + esc(m.subject || 'Betreff') + '</b><small>TapTell &lt;anfragen@taptell.de&gt;</small></div><iframe title="Vorschau der E-Mail" sandbox="allow-same-origin" srcdoc="' + esc(m.html.replace(/(\/msg-\w+)\.gif/g, still ? '$1.png' : '$1.gif?' + (++MSG_ID))) + '"></iframe></div>'; }
   return top + '<div class="msgst' + (still ? ' still' : '') + '"><div class="modal bwpm msgm" inert><div class="mb">' + msgBody(d.k, c, s.v) + '</div><div class="mf">' + msgFoot(c, s.v) + '</div></div></div>';
 }
 /* Mail-Vorschau so hoch wie ihr Inhalt */
@@ -12533,15 +12538,15 @@ function msgRows(){
 }
 function msgForm(){
   var d = MSG.d, c = d.c, K = TTMsg.MSG_KINDS, inp = function(k, l, max, ph){ return '<div class="fld"><label for="mf-' + k + '">' + l + '</label><input class="inp" id="mf-' + k + '" data-mf="' + k + '" maxlength="' + max + '" value="' + esc(c[k]) + '" placeholder="' + esc(ph || '') + '"></div>'; };
-  var tg = function(k, t, s){ return '<label class="tgl crow"><span style="flex:1;min-width:0"><b>' + t + '</b><span class="sub" style="display:block">' + s + '</span></span><input type="checkbox" data-mw="' + k + '"' + (d[k] ? ' checked' : '') + '><span class="sw"></span></label>'; };
   return '<section><h2>Worum geht es?</h2><div class="msgk" role="group" aria-label="Anlass">' + Object.keys(K).map(function(k){ return '<button type="button" data-mk="' + k + '" class="' + (d.k === k ? 'on' : '') + '" aria-pressed="' + (d.k === k) + '">' + I(K[k].icon, 18) + '<span>' + K[k].name + '</span></button>'; }).join('') + '</div></section>'
+    + '<section><h2>Wie soll es ankommen?</h2><div class="msgk w3" role="group" aria-label="Versand">' + [['11', 'layers', 'Popup und E-Mail'], ['10', 'sparkles', 'Nur Popup'], ['01', 'mail', 'Nur E-Mail']].map(function(x){ var on = x[0] === (d.popup ? '1' : '0') + (d.mail ? '1' : '0'); return '<button type="button" data-mway="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + I(x[1], 18) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div></section>'
     + '<section><div class="msgh"><h2>An wen?</h2><div>' + [['all', 'Alle'], ['open', 'Mit offenen Eingängen'], ['no', 'Keine']].map(function(x){ return '<button type="button" class="btn sm ghost" data-mall="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div><div class="msgcl">' + msgRows() + '</div></section>'
     + '<section><h2>Inhalt</h2>' + inp('title', 'Überschrift', 80) + '<div class="fld"><label for="mf-text">Text</label><textarea class="inp" id="mf-text" data-mf="text" rows="3" maxlength="600" placeholder="' + esc(K[d.k].ph || '') + '">' + esc(c.text) + '</textarea>'
       + '<div class="msgph"><span>Einfügen:</span>' + [['kunde', 'Name des Betriebs'], ['name', 'Ansprechpartner'], ['offen', 'Offene Eingänge']].map(function(p){ return '<button type="button" class="varbtn" data-mph="{{' + p[0] + '}}">' + p[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="fld"><label>Punkte <span class="hint" style="margin:0">optional, höchstens drei</span></label><div class="msgp">' + [0, 1, 2].map(function(i){ return '<input class="inp" data-mp="' + i + '" maxlength="120" aria-label="Punkt ' + (i + 1) + '" value="' + esc(c.points[i] || '') + '" placeholder="Punkt ' + (i + 1) + '">'; }).join('') + '</div></div>'
       + '<div class="row2"><div class="fld"><label for="mf-go">Knopf führt zu</label><select class="inp" id="mf-go" data-mf="go">' + TTMsg.MSG_GO.map(function(g){ return '<option value="' + g[0] + '"' + (c.go === g[0] ? ' selected' : '') + '>' + g[1] + '</option>'; }).join('') + '</select></div>' + (c.go ? inp('btn', 'Text auf dem Knopf', 28, 'Ansehen') : '') + '</div>' + (c.go === 'url' ? inp('url', 'Link', 500, 'https://') : '') + '</section>'
-    + '<section><h2>Wie soll es ankommen?</h2>' + tg('popup', 'Popup im Dashboard', 'Einmal je Login, beim nächsten Öffnen.') + (d.popup ? '<div class="fld msgin"><label for="mf-days">Erscheint höchstens</label><select class="inp" id="mf-days" data-mdays>' + [[3, '3 Tage lang'], [7, '7 Tage lang'], [14, '14 Tage lang'], [30, '30 Tage lang']].map(function(x){ return '<option value="' + x[0] + '"' + (d.days === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' : '')
-      + tg('mail', 'E-Mail', 'Dieselbe Grafik und derselbe Text, dazu mehr Platz für Details.') + (d.mail ? '<div class="msgin">' + inp('subject', 'Betreff', 120) + '<div class="fld"><label for="mf-more">Mehr Text, nur in der E-Mail <span class="hint" style="margin:0">optional</span></label><textarea class="inp" id="mf-more" data-mf="more" rows="5" maxlength="6000" placeholder="Absätze mit einer Leerzeile trennen, **fett** mit zwei Sternchen, Links einfach einfügen.">' + esc(c.more) + '</textarea></div><div class="fld"><label for="mf-re">Antworten gehen an</label><input class="inp" id="mf-re" type="email" data-mre value="' + esc(msgReply()) + '"></div></div>' : '') + '</section>';
+    + (d.popup ? '<section><h2>Popup</h2><div class="fld"><label for="mf-days">Erscheint höchstens</label><select class="inp" id="mf-days" data-mdays>' + [[3, '3 Tage lang'], [7, '7 Tage lang'], [14, '14 Tage lang'], [30, '30 Tage lang']].map(function(x){ return '<option value="' + x[0] + '"' + (d.days === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><p class="hint">Jeder Login sieht es genau einmal, beim nächsten Öffnen des Dashboards.</p></div></section>' : '')
+    + (d.mail ? '<section><h2>E-Mail</h2>' + inp('subject', 'Betreff', 120) + '<div class="fld"><label for="mf-more">Mehr Text, nur in der E-Mail <span class="hint" style="margin:0">optional</span></label><textarea class="inp" id="mf-more" data-mf="more" rows="5" maxlength="6000" placeholder="Absätze mit einer Leerzeile trennen, **fett** mit zwei Sternchen, Links einfach einfügen.">' + esc(c.more) + '</textarea></div><div class="fld"><label for="mf-re">Antworten gehen an</label><input class="inp" id="mf-re" type="email" data-mre value="' + esc(msgReply()) + '"></div></section>' : '');
 }
 function viewMessages(){
   if(!MSG.d) MSG.d = msgNew('offen');
@@ -12616,7 +12621,7 @@ async function msgAgain(el){ el.disabled = true; try{ var r = await msgCall({act
 
 var msgT = null;
 document.addEventListener('click', function(e){
-  var x = e.target.closest && e.target.closest('[data-mk],[data-mall],[data-mph],[data-mtab]'); if(!x || !MSG.d) return;
+  var x = e.target.closest && e.target.closest('[data-mk],[data-mway],[data-mall],[data-mph],[data-mtab]'); if(!x || !MSG.d) return;
   if(x.dataset.mtab){ MSG.tab = x.dataset.mtab; msgPaint(); var f = $$('[data-mtab="' + MSG.tab + '"]').pop(); if(f) f.focus({preventScroll:true}); }
   else if(x.dataset.mk){
     var old = MSG.d, K = TTMsg.MSG_KINDS[old.k], n = msgNew(x.dataset.mk), ks = ['title', 'text', 'btn', 'go', 'subject', 'url', 'more'];
@@ -12624,6 +12629,7 @@ document.addEventListener('click', function(e){
     ks.forEach(function(k){ if(old.c[k] && old.c[k] !== (K[k] || '')) n.c[k] = old.c[k]; }); if(old.c.points.join('|') !== K.points.join('|') && old.c.points.join('')) n.c.points = old.c.points;
     n.to = old.to; n.popup = old.popup; n.mail = old.mail; n.days = old.days; MSG.d = n; msgRe(); var kb = $('[data-mk="' + n.k + '"]'); if(kb) kb.focus({preventScroll:true});
   }
+  else if(x.dataset.mway){ MSG.d.popup = x.dataset.mway[0] === '1'; MSG.d.mail = x.dataset.mway[1] === '1'; msgRe(); var wb = $('[data-mway="' + x.dataset.mway + '"]'); if(wb) wb.focus({preventScroll:true}); }
   else if(x.dataset.mall){ MSG.d.to = {}; if(x.dataset.mall !== 'no') msgClients().forEach(function(c){ if((msgLogins(c).length || msgMails(c).length) && (x.dataset.mall === 'all' || msgVars(c).offen)) MSG.d.to[c.id] = 1; }); var cl = $('.msgcl'); if(cl) cl.innerHTML = msgRows(); msgSync(true); }
   else { var t = $('#mf-text'), a = t.selectionStart, v = x.dataset.mph; t.setRangeText(v, a, t.selectionEnd, 'end'); t.focus(); MSG.d.c.text = t.value; msgSync(true); }
 });
@@ -12636,7 +12642,6 @@ document.addEventListener('input', function(e){
 document.addEventListener('change', function(e){
   var x = e.target; if(!MSG.d || !x.matches) return;
   if(x.matches('[data-mto]')){ if(x.checked) MSG.d.to[x.dataset.mto] = 1; else delete MSG.d.to[x.dataset.mto]; msgSync(true); }
-  else if(x.matches('[data-mw]')){ MSG.d[x.dataset.mw] = x.checked; msgRe(); }
   else if(x.matches('[data-mdays]')) MSG.d.days = +x.value;
   else if(x.matches('select[data-mf]')){ MSG.d.c.go = x.value; if(x.value && !MSG.d.c.btn) MSG.d.c.btn = 'Ansehen'; msgRe(); }
 });

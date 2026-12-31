@@ -9,7 +9,7 @@ test('Vorgaben sind vollständig, leere Texte sperren das Senden, jede Grafik gi
   for (const k in MSG_KINDS) {
     assert.equal(msgError(k, full(k), true, true), null, k);
     if (!MSG_KINDS[k].text) assert.equal(msgError(k, msgClean(MSG_KINDS[k]), true, true), 'Text fehlt');
-    assert.ok(readFileSync(new URL(`../assets/mail/msg-${k}.png`, import.meta.url)).length > 1000);
+    for (const e of ['png', 'gif']) { const n = readFileSync(new URL(`../assets/mail/msg-${k}.${e}`, import.meta.url)).length; assert.ok(n > 1000 && n < 9e5, k + '.' + e); }
   }
 });
 test('Prüfung: Anlass, Weg, Link und Platzhalter', () => {
@@ -31,7 +31,7 @@ test('Mail: maskiert Eingaben, Link, Abmelden und keine Zählpixel', () => {
   assert.equal(m.subject, 'Noch offen: 2 neue Anfragen');
   assert.ok(m.html.includes('Hallo Kim,') && m.html.includes('&lt;i&gt;A&amp;B') && !m.html.includes('<b>x</b>') && m.html.includes('>Fett</b>'));
   assert.ok(m.html.includes('href="https://taptell.de/a?b=1&amp;c=2"') && m.html.includes('/app#contacts') && m.html.includes('/abmelden#abc') && !/\{\{/.test(m.html));
-  assert.equal((m.html.match(/<img /g) || []).length, 3);
+  assert.equal((m.html.match(/<img /g) || []).length, 4); assert.ok(m.html.includes('msg-offen.gif') && /\[if mso\]><img src="[^"]*msg-offen\.png/.test(m.html) && m.html.length < 90000);
   assert.ok(!clientMail({ kind: 'termin', content: full('termin'), origin: 'https://taptell.de' }).html.includes('Keine solchen Mails mehr'));
 });
 function make(o = {}) {

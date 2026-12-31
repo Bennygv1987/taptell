@@ -3264,7 +3264,7 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .msgc span{min-width:0}.msgc b{display:block;font-size:var(--fs-14);font-weight:600}.msgc small{display:block;color:var(--mut);font-size:var(--fs-12);line-height:1.4;overflow-wrap:anywhere}
 .msgc em{flex:none;max-width:40%;padding:3px 10px;border-radius:var(--r-pill);background:var(--brandS);color:var(--brandT);font-size:var(--fs-12);font-style:normal;font-weight:600;text-align:center}
 .msgph{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;color:var(--mut);font-size:var(--fs-12)}
-.msgp{display:grid;gap:8px}.msgin{margin:0 0 18px;padding-left:14px;border-left:2px solid var(--line2)}
+.msgk.w3{grid-template-columns:repeat(3,minmax(0,1fr))}.msgp{display:grid;gap:8px}
 .msgb{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line);background:var(--hbg)}
 .ttn .msgb{background:var(--card)}
 .msgsum{flex:1 1 200px;display:grid;gap:2px;color:var(--mut);font-size:var(--fs-12);line-height:1.4}.msgsum b{color:var(--ink);font-size:var(--fs-14);font-weight:600}.msgsum .warn{color:var(--roseT)}
@@ -3302,8 +3302,8 @@ aside.msgpv{position:sticky;top:20px}
 @keyframes msgDrop{from{opacity:0;transform:translateY(-46px) scale(.92) rotate(-7deg)}}
 .bwpa .ms{transform-origin:50% 50%;animation:msgStar 600ms var(--ease-out) 1650ms both}.bwpa .s2{animation-delay:1800ms}.g-m2 .s3{animation-delay:1950ms}
 @keyframes msgStar{from{opacity:0;transform:scale(.4) rotate(-45deg)}}
-.g-m3 .gc{animation:msgUp 1000ms var(--ease-in-out) 800ms both}
-@keyframes msgUp{from{transform:translateY(50px)}}
+.g-m3 .gc{animation:bwpF 500ms var(--ease-out) 550ms both,msgUp 1000ms var(--ease-in-out) 800ms both}
+@keyframes msgUp{from{transform:translateY(26px)}}
 .g-m3 .gb{animation:bwpK 500ms var(--ease-out) 1750ms both}
 .g-m4 .mr{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round}
 .g-m4 .gc{transform-origin:50% 50%;animation:bwpK 450ms var(--ease-out) 1000ms both}.g-m4 .gb{animation:bwpK 500ms var(--ease-out) 1300ms both}
