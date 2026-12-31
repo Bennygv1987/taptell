@@ -3242,6 +3242,7 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .msgc input:checked+i{border-color:var(--ink);background:var(--ink);color:var(--card)}.msgc input:focus-visible+i{box-shadow:var(--ring)}
 .msgc span{min-width:0}.msgc b{display:block;font-size:var(--fs-14);font-weight:600}.msgc small{display:block;color:var(--mut);font-size:var(--fs-12);line-height:1.4;overflow-wrap:anywhere}
 .msgc em{flex:none;max-width:40%;padding:3px 10px;border-radius:var(--r-pill);background:var(--brandS);color:var(--brandT);font-size:var(--fs-12);font-style:normal;font-weight:600;text-align:center}
+.msghe{flex:none;max-width:38%;color:var(--ink2);font-weight:500}.msghi{margin:-8px 0 16px}
 .msgph{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;color:var(--mut);font-size:var(--fs-12)}
 .msgk.w3{grid-template-columns:repeat(3,minmax(0,1fr))}.msgp{display:grid;gap:8px}
 .msgb{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line);background:var(--hbg)}
@@ -3268,7 +3269,7 @@ aside.msgpv{position:sticky;top:20px}
 .msgx{padding:0 0 18px 48px}.msgx ul{margin:0 0 14px;padding:0;list-style:none}.msgx li{display:grid;gap:2px;padding:8px 0;color:var(--mut);font-size:var(--fs-13)}.msgx li b{color:var(--ink);font-weight:600}.msgx li span{overflow-wrap:anywhere}
 @media (hover:hover) and (pointer:fine){.msgk button:not(.on):hover{border-color:var(--n300)}}
 @media (max-width:1180px){.msgg{grid-template-columns:minmax(0,1fr)}aside.msgpv{display:none}}
-@media (max-width:640px){.msgk{grid-template-columns:repeat(3,minmax(0,1fr))}.msgf .inp{height:44px;font-size:16px}.msgb{position:static}.msgb .btn{flex:1;min-height:44px;justify-content:center}.msgbt{width:100%}.msgsd .msgst{padding:16px 10px}.msgx{padding-left:0}.msgh .btn{min-height:44px}.msgdl>div{grid-template-columns:82px minmax(0,1fr)}.msgc .btn{min-height:44px}.msgph .varbtn{min-height:36px}}
+@media (max-width:640px){.msgc{flex-wrap:wrap;gap:0 8px;padding-bottom:4px}.msgc label{flex:1 0 100%}.msghe{max-width:none;margin-left:24px}.msgc em{max-width:none}.msgk{grid-template-columns:repeat(3,minmax(0,1fr))}.msgf .inp{height:44px;font-size:16px}.msgb{position:static}.msgb .btn{flex:1;min-height:44px;justify-content:center}.msgbt{width:100%}.msgsd .msgst{padding:16px 10px}.msgx{padding-left:0}.msgh .btn{min-height:44px}.msgdl>div{grid-template-columns:82px minmax(0,1fr)}.msgc .btn{min-height:44px}.msgph .varbtn{min-height:36px}}
 /* Grafiken je Anlass */
 .bwpa .mt{fill:var(--n100)}.bwpa .mt2{fill:var(--n150)}.bwpa .mb{transform-origin:50% 20%}
 .g-m1 .mo{fill:none;stroke:var(--n200);stroke-width:2.5}.g-m1 .l{stroke-width:5}.g-m1 .mk .kh{stroke-width:2.4}.g-m1 .gb .kh{stroke-width:2.6}

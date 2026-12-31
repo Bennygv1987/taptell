@@ -2124,13 +2124,14 @@ const MSG_KINDS = {
   gruss: { name: 'Grüße', icon: 'heart', title: 'Danke für die Zusammenarbeit', text: 'Wir wünschen dir und deinem Team schöne Feiertage und einen guten Start ins neue Jahr.', points: [], btn: '', go: '', subject: 'Danke und alles Gute' },
 };
 const MSG_GO = [['', 'Kein Knopf'], ['home', 'Übersicht'], ['contacts', 'Anfragen oder Bewerber'], ['analytics', 'Analytics'], ['push', 'Mitteilungen einschalten'], ['url', 'Eigener Link']];
-const MAX = { title: 80, text: 600, btn: 28, subject: 120, more: 6000, url: 500 };
+const HI = 'Hallo {{anrede}},';
+const MAX = { hi: 80, title: 80, text: 600, btn: 28, subject: 120, more: 6000, url: 500 };
 const one = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n), many = (s, n) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
 const msgUrl = (u) => (/^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/i.test(String(u ?? '').trim()) ? String(u).trim().slice(0, MAX.url) : '');
 // Nur bekannte Felder in fester Länge, sonst nichts. Fehler als Text, null = in Ordnung
 function msgClean(c = {}) {
   const go = MSG_GO.some((x) => x[0] === c.go) ? c.go : '';
-  return { title: one(c.title, MAX.title), text: many(c.text, MAX.text), points: (Array.isArray(c.points) ? c.points : []).map((p) => one(p, 120)).filter(Boolean).slice(0, 3), btn: go ? one(c.btn, MAX.btn) : '', go, url: go === 'url' ? msgUrl(c.url) : '', subject: one(c.subject, MAX.subject), more: many(c.more, MAX.more) };
+  return { hi: one(c.hi ?? HI, MAX.hi), title: one(c.title, MAX.title), text: many(c.text, MAX.text), points: (Array.isArray(c.points) ? c.points : []).map((p) => one(p, 120)).filter(Boolean).slice(0, 3), btn: go ? one(c.btn, MAX.btn) : '', go, url: go === 'url' ? msgUrl(c.url) : '', subject: one(c.subject, MAX.subject), more: many(c.more, MAX.more) };
 }
 function msgError(kind, c, popup, mail) {
   if (!MSG_KINDS[kind]) return 'Unbekannter Anlass';
@@ -2140,7 +2141,7 @@ function msgError(kind, c, popup, mail) {
   if (c.go && !c.btn) return 'Text für den Knopf fehlt';
   if (c.go === 'url' && !c.url) return 'Der Link muss mit https:// beginnen';
   if (mail && !c.subject) return 'Betreff fehlt';
-  const bad = [c.title, c.text, c.subject, c.more, ...c.points].join(' ').match(/\{\{(?!kunde\}\}|name\}\}|offen\}\})[^}]*\}\}/);
+  const bad = [c.hi, c.title, c.text, c.subject, c.more, ...c.points].join(' ').match(/\{\{(?!kunde\}\}|anrede\}\}|offen\}\})[^}]*\}\}/);
   return bad ? `Platzhalter ${bad[0]} gibt es nicht` : null;
 }
 // „3 neue Anfragen und 1 neue Bewerbung“, leer wenn nichts offen ist
@@ -2148,8 +2149,20 @@ function msgOpen(o) {
   const p = (n, a, b) => (n ? `${n} neue ${n === 1 ? a : b}` : '');
   return [p(o?.a || 0, 'Anfrage', 'Anfragen'), p(o?.b || 0, 'Bewerbung', 'Bewerbungen')].filter(Boolean).join(' und ');
 }
+// Anrede eines Kunden: clients.data.hi = {k: 'p' Person | 't' Team, n: eigener Text}. Der eigene Text gilt immer.
+// Ohne Einstellung: Vorname, wenn es einen gibt und die Mail nicht an eine Sammeladresse geht, sonst „Team <Betrieb>“. own = Name des Logins, mail = Empfänger
+const SHARED = /^(info|kontakt|contact|hallo|hello|mail|post|office|buero|büro|team|service|verwaltung|zentrale|anfragen?|bewerbung(en)?|personal|jobs|karriere|marketing|vertrieb|verkauf|empfang)([.+_-].*)?@/i;
+function msgSalute(c, { own = '', mail = '' } = {}) {
+  const d = c?.data || {}, h = d.hi || {}, name = String(c?.name || '').trim(), firm = name.replace(/\s*\([^)]*\)/g, '').replace(/\s+(GmbH( & Co\.? KG)?|UG|AG|KG|OHG|GbR|e\.? ?K\.?|e\.? ?V\.?)\.?$/i, '').trim();
+  if (String(h.n || '').trim()) return one(h.n, 60);
+  if (h.k !== 't' && (h.k === 'p' || !SHARED.test(mail))) {
+    const low = (x) => x.toLowerCase(), p = [own, d.person].map((x) => String(x || '').trim()).find((x) => x && !x.includes('@') && low(x) !== low(name) && low(x) !== low(firm));
+    if (p) return /^(team|herr|frau|familie)\s/i.test(p) ? p : p.split(/\s+/)[0];
+  }
+  return firm ? 'Team ' + firm : '';
+}
 const msgNeedsOpen = (kind, c) => kind === 'offen' || /\{\{offen\}\}/.test(JSON.stringify(c ?? {}));
-const msgFill = (s, v = {}) => String(s ?? '').replace(/\{\{(kunde|name|offen)\}\}/g, (_, k) => v[k] || '');
+const msgFill = (s, v = {}) => String(s ?? '').replace(/\{\{(kunde|anrede|offen)\}\}/g, (_, k) => v[k] || '');
 
 const FONT = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
 // Freitext: Absätze, **fett** und Links. Alles andere bleibt Text
@@ -2170,7 +2183,7 @@ function clientMail({ kind, content, vars = {}, origin, unsub = '' }) {
 <!--[if mso]><img src="${art}.png" ${img}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${art}.png"><img src="${art}.gif" ${img}></picture><!--<![endif]-->
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p" style="padding:6px 40px 36px">
 <h1 class="tt-h" style="margin:0 0 14px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${esc(f(c.title))}</h1>
-${vars.name ? `<p style="margin:0 0 4px;text-align:center;${body}">Hallo ${esc(vars.name)},</p>` : ''}${paras(f(c.text), 'text-align:center;text-wrap:balance;' + body)}${pts}
+${c.hi ? `<p style="margin:0 0 4px;text-align:center;${body}">${esc(f(c.hi).replace(/\s+([,!.])/g, '$1'))}</p>` : ''}${paras(f(c.text), 'text-align:center;text-wrap:balance;' + body)}${pts}
 ${link ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0 0"><tr><td align="center" bgcolor="#16161a" style="background:#16161a;border-radius:16px"><a href="${esc(link)}" style="display:block;padding:17px 12px;font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${esc(f(c.btn))}</a></td></tr></table>` : ''}
 ${c.more ? `<div style="margin-top:26px;border-top:1px solid #ececef;padding-top:22px">${paras(f(c.more), 'font-size:16px;line-height:26px;color:#52525b')}</div>` : ''}</td></tr></table></td></tr>
 <tr><td align="center" style="padding:28px 16px 0;font-size:15px;line-height:23px;color:#6b6b74">Viele Grüße<br><b style="font-weight:600;color:#16161a">Dein TapTell-Team</b></td></tr>
@@ -2179,7 +2192,7 @@ ${c.more ? `<div style="margin-top:26px;border-top:1px solid #ececef;padding-top
   return { subject, html };
 }
 
-return {MSG_KINDS, MSG_GO, msgClean, msgError, msgOpen, msgNeedsOpen, msgFill, msgUrl, clientMail};})();
+return {MSG_KINDS, MSG_GO, msgClean, msgError, msgOpen, msgNeedsOpen, msgFill, msgUrl, msgSalute, clientMail};})();
 (function(){
 "use strict";
 var T = window.FS_T, esc = FP.esc, uid = T.uid, clone = T.clone;
@@ -3307,7 +3320,7 @@ function viewHome(){
   var conv = vP ? cP / vP * 100 : 0, convP = vPP ? cPP / vPP * 100 : 0;
   var open = LL.filter(function(l){ return l.status !== 'gewonnen' && l.status !== 'verloren'; }), pipe = open.reduce(function(a, l){ return a + (l.total || 0); }, 0);
   var wait = dueList(VL), hasDue = wait.length > 0 || VL.some(function(l){ return leadClient(l) && fuOn(l); }); /* „Heute dran“: 36-nachfassen.js */
-  var name = ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0], hr = new Date().getHours();
+  var name = realAdmin() && !S.as ? ((S.user && (S.user.name || S.user.email)) || '').split(/[ @]/)[0] : hiMine(), hr = new Date().getHours();
   var hi = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
   var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
@@ -9364,7 +9377,7 @@ function viewPortal(){
   var lf = fs.filter(function(f){ return !isFbF(f); }), nFb = ls.filter(isFb).length, cf = lf.length ? lf : fs; if(lf.length) ls = ls.filter(notFb);
   var views = 0, cv = 0, comp = 0; fs.forEach(function(f){ views += f.stats.views || 0; }); cf.forEach(function(f){ cv += f.stats.views || 0; comp += f.stats.completes || 0; });
   var week = ls.filter(function(l){ return l.createdAt > Date.now() - 7*864e5; }).length;
-  var h = '<div class="page v3 portal"><div class="ph"><div><h1>Hallo'+(S.user && S.user.name && !S.as ? ', '+esc(S.user.name.split(' ')[0]) : '')+waveHtml()+'</h1><p>Deine Funnels, '+(inName(cf) === 'Feedbacks' ? 'Feedback' : inName(cf))+' und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
+  var h = '<div class="page v3 portal"><div class="ph"><div><h1>Hallo'+(hiMine() ? ', '+esc(hiMine()) : '')+waveHtml()+'</h1><p>Deine Funnels, '+(inName(cf) === 'Feedbacks' ? 'Feedback' : inName(cf))+' und Auswertungen für '+esc(c.name||'dein Unternehmen')+'.</p></div></div>';
   h += kpiRow([kpi('Aktive Funnels', fs.filter(function(f){ return f.status==='live'; }).length + ' / ' + fs.length, 'freigeschaltet', 'funnel'), kpi('Aufrufe', fmtNum(views), dsOn() ? viewsTxt(fs) : 'gesamt', 'eye', dsOn() ? series14(fs, 'v') : null), kpi(inName(cf), fmtNum(ls.length), '<b>+'+week+'</b> in den letzten 7 Tagen'+(lf.length && nFb ? ' · dazu '+fmtNum(nFb)+' Feedbacks' : ''), 'inbox', dsOn() ? series14(cf, 'l') : null), kpi('Ø Conversion', (cv ? comp/cv*100 : 0).toFixed(1).replace('.',',') + ' %', 'Aufruf → Abschluss', 'percent')]);
   if(!fs.length) return h + '<div class="empty">Für dich wurden noch keine Funnels freigeschaltet.</div></div>';
   var solo = dsOn() && fs.length === 1;
@@ -9415,11 +9428,11 @@ function clientModal(id, tab){
       t += fs.length ? fs.map(function(f){ return '<div class="crow cfr"><div style="flex:1;min-width:0"><b>'+esc(f.name)+'</b><div class="sub">'+f.pages.length+' Seiten · '+leadsOf(f.id).length+' '+inName(f)+' · '+(f.status==='live'?'Live':'Entwurf')+'</div></div><label class="tgl" style="margin:0;gap:10px"><span style="font-size:var(--fs-13);color:var(--ink2)">'+(f.shared?'Freigeschaltet':'Gesperrt')+'</span><input type="checkbox" data-cshare="'+f.id+'"'+(f.shared?' checked':'')+'><span class="sw"></span></label><button class="ibtn" data-cedit="'+f.id+'" title="Bearbeiten">'+I('edit')+'</button><button class="ibtn" data-cunassign="'+f.id+'" title="Zuordnung entfernen">'+I('x')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Diesem Kunden ist noch kein Funnel zugeordnet.</p>';
       t += '<div style="display:flex;gap:8px;margin-top:14px"><select class="inp" id="cassign"><option value="">Funnel zuordnen …</option>'+free.map(function(f){ return '<option value="'+f.id+'">'+esc(f.name)+'</option>'; }).join('')+'</select><button class="btn" data-cassign>'+I('plus',14)+'Zuordnen</button></div><p class="hint">Nur freigeschaltete Funnels samt Anfragen und Analytics sind im Kundenlogin sichtbar. Bearbeiten kannst nur du als Admin.</p>';
     } else if(tab === 'users'){
-      t += '<div class="dsec" style="margin-top:0">Mitarbeiter</div>' + teamHtml(c) + '<div class="dsec">Logins</div>';
+      t += '<div class="dsec" style="margin-top:0">Mitarbeiter</div>' + teamHtml(c) + '<div class="dsec">Anrede</div>' + hiRow(c) + '<div class="dsec">Logins</div>';
       t += us.length ? us.map(function(u){ return '<div class="crow cfr usr">'+avatar(u.name||u.email, u.avatar)+'<div style="flex:1;min-width:0"><b>'+esc(u.name||'–')+'</b><div class="sub">'+esc(u.email)+(REMOTE?'':' · Passwort: <code>'+esc(u.password)+'</code>')+'</div></div>'+'<button class="btn sm" data-uedit="'+u.id+'">'+I('edit',13)+'Bearbeiten</button>'+(REMOTE?'<button class="btn sm" data-upw="'+u.id+'">Passwort festlegen</button><button class="btn sm" data-ureset="'+u.id+'">Passwort-Link senden</button>':'')+'<button class="ibtn" data-udel="'+u.id+'" title="Zugang löschen">'+I('trash')+'</button></div>'; }).join('') : '<p style="color:var(--mut);margin:0 0 12px">Noch keine Logins für diesen Kunden.</p>';
       var pwm = umode === 'pw';
       t += '<button type="button" class="btn sm" data-hiv style="margin:4px 0 0">' + I('eye', 13) + 'Willkommen beim ersten Login ansehen</button><div class="dsec">Neuen Login anlegen</div><div class="seg useg" role="group" aria-label="Art des Zugangs"><button type="button" class="'+(pwm?'':'on')+'" data-umode="invite" aria-pressed="'+!pwm+'">'+(REMOTE?'Per E-Mail einladen':'Passwort erzeugen')+'</button><button type="button" class="'+(pwm?'on':'')+'" data-umode="pw" aria-pressed="'+pwm+'">Passwort selbst festlegen</button></div>'
-        + '<div class="row2"><div class="fld"><label>Name</label><input class="inp" id="uname" placeholder="Max Mustermann"></div><div class="fld"><label>E-Mail</label><input class="inp" id="umail" type="email" placeholder="max@kunde.de"></div></div>'
+        + '<div class="row2"><div class="fld"><label>Name</label><input class="inp" id="uname" placeholder="Max Mustermann oder Team Mustermann"></div><div class="fld"><label>E-Mail</label><input class="inp" id="umail" type="email" placeholder="max@kunde.de"></div></div>'
         + (pwm ? '<div class="fld"><label>Passwort</label><div class="upwrow"><input class="inp" id="upass" type="text" autocomplete="new-password" spellcheck="false" minlength="8" value="'+esc(genPw())+'"><button type="button" class="btn" data-upgen title="Neues Passwort vorschlagen">'+I('refresh',14)+'Neu</button><button type="button" class="btn" data-upcopy title="Passwort kopieren">'+I('copy',14)+'</button></div></div>' : '')
         + '<button class="btn pri" data-uadd>'+I(REMOTE && !pwm?'send':'plus',14)+(REMOTE && !pwm?'Einladung senden':'Login anlegen')+'</button><p class="hint">'+(pwm ? 'Mindestens 8 Zeichen. Teile E-Mail und Passwort dem Kunden selbst mit, es geht keine E-Mail raus. Gespeichert wird das Passwort nur verschlüsselt.' : REMOTE?'Der Kunde erhält eine E-Mail und legt beim ersten Login sein Passwort fest.':'Demo-Modus: Es wird ein Passwort erzeugt, das du dem Kunden mitteilst.')+'</p>';
     } else {
@@ -9447,6 +9460,7 @@ function clientModal(id, tab){
       el.addEventListener('click', function(e){
         var x;
         if(e.target.closest('[data-media-pick]')){ mediaModal(function(src){ c.logo=src; save(); re(); }); return; }
+        if(e.target.closest('[data-hied]')){ hiEdit(c, re); return; }
         if((x = e.target.closest('[data-rep-test]'))){ reportTest(c, x.getAttribute('data-rep-test'), x); return; }
         if((x = e.target.closest('[data-ct]'))){ tab = x.getAttribute('data-ct'); re(); }
         else if((x = e.target.closest('[data-avs]'))){ c.data = c.data || {}; c.data.avatar = x.getAttribute('data-avs'); save(); avPick(el, c.data.avatar); toast('Profilbilder für '+c.name+': '+AV_STYLES.filter(function(y){ return y[0] === c.data.avatar; })[0][1]); }
@@ -12464,7 +12478,23 @@ function msgOpenOf(cid){
   db.leads.forEach(function(l){ if(ids[l.funnelId] && !l.test && (l.status || 'neu') === 'neu') n[ids[l.funnelId]]++; });
   return n;
 }
-function msgVars(c){ return {kunde:c ? c.name : '', name:c && c.data && String(c.data.person || '').trim() || '', offen:c ? TTMsg.msgOpen(msgOpenOf(c.id)) : ''}; }
+function msgVars(c){ return {kunde:c ? c.name : '', anrede:c ? realAdmin() ? TTMsg.msgSalute(c, {mail:msgMails(c)[0]}) : hiMine() : '', offen:c ? TTMsg.msgOpen(msgOpenOf(c.id)) : ''}; }
+
+/* ---- Anrede je Kunde (clients.data.hi, Regeln in TTMsg.msgSalute): im Dashboard und in Nachrichten. Ein Zugang gehört einer Person oder einem ganzen Team ---- */
+function hiMine(){ var c = clientById(myClientId()), u = S.user || {}; return c ? TTMsg.msgSalute(c, {own:S.as ? ((db.users || []).filter(function(x){ return x.clientId === c.id && x.role !== 'admin'; })[0] || {}).name : u.name}) : String(u.name || '').split(' ')[0]; }
+function hiRow(c){ return '<div class="crow cfr"><div style="flex:1;min-width:0"><b>' + esc(TTMsg.msgSalute(c, {mail:msgMails(c)[0]})) + '</b><div class="sub">So spricht TapTell den Kunden im Dashboard und in Nachrichten an.</div></div><button type="button" class="btn sm" data-hied>' + I('edit', 13) + 'Ändern</button></div>'; }
+function hiEdit(c, after){
+  var h = Object.assign({}, c.data && c.data.hi), auto = TTMsg.msgSalute({name:c.name, data:{person:c.data && c.data.person}}, {mail:msgMails(c)[0]}), k = h.k || (/^Team /.test(auto) ? 't' : 'p');
+  var ph = function(){ return TTMsg.msgSalute({name:c.name, data:{person:c.data && c.data.person, hi:{k:k}}}, {own:(msgLogins(c)[0] || {}).name}); };
+  modal({title:'Anrede für ' + c.name, sub:'Gilt für die Begrüßung im Dashboard und in Nachrichten.', size:'sm', body:'<div class="fld"><label>Wer nutzt den Zugang?</label><div class="seg useg" role="group" aria-label="Wer nutzt den Zugang?">' + [['p', 'Eine Person'], ['t', 'Ganzes Team']].map(function(x){ return '<button type="button" data-hk="' + x[0] + '" class="' + (k === x[0] ? 'on' : '') + '" aria-pressed="' + (k === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div><div class="fld"><label for="hin">Anrede</label><input class="inp" id="hin" maxlength="60" autocomplete="off" value="' + esc(h.n || '') + '"><p class="hint" id="hip"></p></div>',
+    foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
+    onOpen:function(el, close){
+      var i = el.querySelector('#hin'), show = function(){ i.placeholder = ph(); el.querySelector('#hip').textContent = 'Im Dashboard steht dann „Hallo, ' + (i.value.trim() || ph()) + '“.'; };
+      show(); i.oninput = show;
+      el.addEventListener('click', function(e){ var b = e.target.closest('[data-hk]'); if(!b) return; k = b.dataset.hk; $$('[data-hk]', el).forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); show(); });
+      el.querySelector('[data-ok]').onclick = function(){ c.data = c.data || {}; c.data.hi = {k:k, n:i.value.replace(/\s+/g, ' ').trim()}; save(); close(); toast('Anrede gespeichert'); if(after) after(); };
+    }});
+}
 
 /* ---- Beim Kunden: eine Nachricht je Besuch, nie über ein offenes Fenster ---- */
 var MSGC = {at:0, m:null, seen:{}};
@@ -12491,7 +12521,7 @@ var MSG = {d:null, tab:'popup', rows:null, err:'', busy:false};
 function msgReply(){ try{ return localStorage.getItem('tt-msg-re') || S.user.email; }catch(e){ return S.user.email; } }
 function msgNew(k, c){
   var K = TTMsg.MSG_KINDS[k]; c = c || K;
-  return {id:null, k:k, c:{title:c.title, text:c.text, points:(c.points || []).slice(), btn:c.btn || '', go:c.go || '', url:c.url || '', subject:c.subject || K.subject, more:c.more || ''}, to:{}, popup:true, mail:true, days:14};
+  return {id:null, k:k, c:{hi:c.hi == null ? 'Hallo {{anrede}},' : c.hi, title:c.title, text:c.text, points:(c.points || []).slice(), btn:c.btn || '', go:c.go || '', url:c.url || '', subject:c.subject || K.subject, more:c.more || ''}, to:{}, popup:true, mail:true, days:14};
 }
 function msgKey(){ return self.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function(){ return (Math.random() * 16 | 0).toString(16); }); }
 function msgClients(){ return (db.clients || []).slice().sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); }); }
@@ -12508,7 +12538,7 @@ function msgReach(){
   });
   return r;
 }
-function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClients().filter(function(x){ return MSG.d.to[x.id]; })[0], v = msgVars(c); if(!c){ v.kunde = 'Musterbetrieb'; } if(!v.offen) v.offen = TTMsg.msgOpen({a:3}); return {c:c, v:v}; }
+function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClients().filter(function(x){ return MSG.d.to[x.id]; })[0], v = msgVars(c); if(!c){ v.kunde = 'Musterbetrieb'; v.anrede = 'Team Muster'; } if(!v.offen) v.offen = TTMsg.msgOpen({a:3}); return {c:c, v:v}; }
 /* Leere Felder zeigen in der Vorschau, was hineingehört */
 function msgShow(){ var d = MSG.d, c = Object.assign({}, d.c, {points:d.c.points.filter(function(p){ return p.trim(); })}); c.title = c.title.trim() || 'Überschrift'; c.text = c.text.trim() || TTMsg.MSG_KINDS[d.k].ph || 'Text'; if(c.go && !c.btn.trim()) c.btn = 'Ansehen'; return c; }
 function msgMailHtml(){ var d = MSG.d, s = msgSample(); return TTMsg.clientMail({kind:d.k, content:msgShow(), vars:s.v, origin:location.origin, unsub:d.k === 'termin' ? '' : '#'}); }
@@ -12532,7 +12562,7 @@ function msgSum(){
 function msgRows(){
   return msgClients().map(function(c){
     var L = msgLogins(c).length, m = msgMails(c), o = msgVars(c).offen, how = [L ? 'Popup' : '', m.length ? 'E-Mail an ' + m.join(', ') : ''].filter(Boolean).join(' · ');
-    return '<div class="msgc' + (how ? '' : ' off') + '"><label><input type="checkbox" data-mto="' + esc(c.id) + '"' + (MSG.d.to[c.id] ? ' checked' : '') + (how ? '' : ' disabled') + '><i aria-hidden="true">' + I('check', 12) + '</i><span><b>' + esc(c.name) + '</b><small>' + esc(how || 'Kein Login und keine E-Mail-Adresse') + (how && !L ? ' · kein Login, daher kein Popup' : '') + '</small></span></label>'
+    return '<div class="msgc' + (how ? '' : ' off') + '"><label><input type="checkbox" data-mto="' + esc(c.id) + '"' + (MSG.d.to[c.id] ? ' checked' : '') + (how ? '' : ' disabled') + '><i aria-hidden="true">' + I('check', 12) + '</i><span><b>' + esc(c.name) + '</b><small>' + esc(how || 'Kein Login und keine E-Mail-Adresse') + (how && !L ? ' · kein Login, daher kein Popup' : '') + '</small></span></label>' + (how ? '<button type="button" class="btn sm ghost msghe" data-mhi="' + esc(c.id) + '" title="Anrede ändern" aria-label="Anrede für ' + esc(c.name) + ' ändern, jetzt ' + esc(msgVars(c).anrede) + '">' + esc(msgVars(c).anrede) + I('edit', 13) + '</button>' : '')
       + (how ? o ? '<em>' + esc(o) + '</em>' : '' : '<button type="button" class="btn sm" data-a="openClient" data-id="' + esc(c.id) + '">Eintragen</button>') + '</div>';
   }).join('') || '<p class="hint">Noch keine Kunden angelegt.</p>';
 }
@@ -12542,11 +12572,11 @@ function msgForm(){
     + '<section><h2>Wie soll es ankommen?</h2><div class="msgk w3" role="group" aria-label="Versand">' + [['11', 'layers', 'Popup und E-Mail'], ['10', 'sparkles', 'Nur Popup'], ['01', 'mail', 'Nur E-Mail']].map(function(x){ var on = x[0] === (d.popup ? '1' : '0') + (d.mail ? '1' : '0'); return '<button type="button" data-mway="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + I(x[1], 18) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div></section>'
     + '<section><div class="msgh"><h2>An wen?</h2><div>' + [['all', 'Alle'], ['open', 'Mit offenen Eingängen'], ['no', 'Keine']].map(function(x){ return '<button type="button" class="btn sm ghost" data-mall="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div><div class="msgcl">' + msgRows() + '</div></section>'
     + '<section><h2>Inhalt</h2>' + inp('title', 'Überschrift', 80) + '<div class="fld"><label for="mf-text">Text</label><textarea class="inp" id="mf-text" data-mf="text" rows="3" maxlength="600" placeholder="' + esc(K[d.k].ph || '') + '">' + esc(c.text) + '</textarea>'
-      + '<div class="msgph"><span>Einfügen:</span>' + [['kunde', 'Name des Betriebs'], ['name', 'Ansprechpartner'], ['offen', 'Offene Eingänge']].map(function(p){ return '<button type="button" class="varbtn" data-mph="{{' + p[0] + '}}">' + p[1] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="msgph"><span>Einfügen:</span>' + [['kunde', 'Name des Betriebs'], ['anrede', 'Anrede'], ['offen', 'Offene Eingänge']].map(function(p){ return '<button type="button" class="varbtn" data-mph="{{' + p[0] + '}}">' + p[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="fld"><label>Punkte <span class="hint" style="margin:0">optional, höchstens drei</span></label><div class="msgp">' + [0, 1, 2].map(function(i){ return '<input class="inp" data-mp="' + i + '" maxlength="120" aria-label="Punkt ' + (i + 1) + '" value="' + esc(c.points[i] || '') + '" placeholder="Punkt ' + (i + 1) + '">'; }).join('') + '</div></div>'
       + '<div class="row2"><div class="fld"><label for="mf-go">Knopf führt zu</label><select class="inp" id="mf-go" data-mf="go">' + TTMsg.MSG_GO.map(function(g){ return '<option value="' + g[0] + '"' + (c.go === g[0] ? ' selected' : '') + '>' + g[1] + '</option>'; }).join('') + '</select></div>' + (c.go ? inp('btn', 'Text auf dem Knopf', 28, 'Ansehen') : '') + '</div>' + (c.go === 'url' ? inp('url', 'Link', 500, 'https://') : '') + '</section>'
     + (d.popup ? '<section><h2>Popup</h2><div class="fld"><label for="mf-days">Erscheint höchstens</label><select class="inp" id="mf-days" data-mdays>' + [[3, '3 Tage lang'], [7, '7 Tage lang'], [14, '14 Tage lang'], [30, '30 Tage lang']].map(function(x){ return '<option value="' + x[0] + '"' + (d.days === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><p class="hint">Jeder Login sieht es genau einmal, beim nächsten Öffnen des Dashboards.</p></div></section>' : '')
-    + (d.mail ? '<section><h2>E-Mail</h2>' + inp('subject', 'Betreff', 120) + '<div class="fld"><label for="mf-more">Mehr Text, nur in der E-Mail <span class="hint" style="margin:0">optional</span></label><textarea class="inp" id="mf-more" data-mf="more" rows="5" maxlength="6000" placeholder="Absätze mit einer Leerzeile trennen, **fett** mit zwei Sternchen, Links einfach einfügen.">' + esc(c.more) + '</textarea></div><div class="fld"><label for="mf-re">Antworten gehen an</label><input class="inp" id="mf-re" type="email" data-mre value="' + esc(msgReply()) + '"></div></section>' : '');
+    + (d.mail ? '<section><h2>E-Mail</h2>' + inp('subject', 'Betreff', 120) + inp('hi', 'Begrüßung', 80, 'Ohne Begrüßung') + '<p class="hint msghi">{{anrede}} ist die Anrede des jeweiligen Kunden, zum Beispiel „Team Muster“. Du kannst hier auch einfach deinen eigenen Text schreiben.</p>' + '<div class="fld"><label for="mf-more">Mehr Text, nur in der E-Mail <span class="hint" style="margin:0">optional</span></label><textarea class="inp" id="mf-more" data-mf="more" rows="5" maxlength="6000" placeholder="Absätze mit einer Leerzeile trennen, **fett** mit zwei Sternchen, Links einfach einfügen.">' + esc(c.more) + '</textarea></div><div class="fld"><label for="mf-re">Antworten gehen an</label><input class="inp" id="mf-re" type="email" data-mre value="' + esc(msgReply()) + '"></div></section>' : '');
 }
 function viewMessages(){
   if(!MSG.d) MSG.d = msgNew('offen');
@@ -12607,7 +12637,7 @@ function msgList(){
     var live = m.popup && !m.stopped && m.until > Date.now(), K = TTMsg.MSG_KINDS[m.kind] || TTMsg.MSG_KINDS.info, popTo = m.popup ? m.to.filter(function(id){ return (db.users || []).some(function(u){ return u.clientId === id; }) || m.seen.some(function(s){ return s.c === id; }); }) : [];
     var seen = popTo.filter(function(id){ return m.seen.some(function(s){ return s.c === id; }); }).length, ok = m.mails.filter(function(x){ return x.status === 'ok'; }).length, again = m.mails.some(function(x){ return x.status === 'failed' || x.status === 'offen'; });
     var t = [popTo.length ? 'Popup: ' + seen + ' von ' + popTo.length + ' gesehen' : '', m.mails.length ? 'E-Mail: ' + ok + ' von ' + m.mails.length + ' verschickt' : ''].filter(Boolean).join(' · ');
-    return '<details data-id="' + esc(m.id) + '"><summary><span class="msgi">' + I(K.icon, 16) + '</span><span><b>' + esc(TTMsg.msgFill(m.content.title, {kunde:'Kunde', name:'Name', offen:'offene Eingänge'})) + '</b><small>' + fmtDT(m.at) + (t ? ' · ' + t : '') + '</small></span>' + (again ? '<span class="tag">Fehler</span>' : live ? '<span class="tag a">Aktiv</span>' : '') + I('chevDown', 16) + '</summary><div class="msgx"><ul>'
+    return '<details data-id="' + esc(m.id) + '"><summary><span class="msgi">' + I(K.icon, 16) + '</span><span><b>' + esc(TTMsg.msgFill(m.content.title, {kunde:'Kunde', anrede:'Anrede', offen:'offene Eingänge'})) + '</b><small>' + fmtDT(m.at) + (t ? ' · ' + t : '') + '</small></span>' + (again ? '<span class="tag">Fehler</span>' : live ? '<span class="tag a">Aktiv</span>' : '') + I('chevDown', 16) + '</summary><div class="msgx"><ul>'
       + m.to.map(function(id){ var c = clientById(id), s = m.seen.filter(function(x){ return x.c === id; }).sort(function(a, b){ return a.at - b.at; })[0], ml = m.mails.filter(function(x){ return x.c === id; });
         return '<li><b>' + esc(c ? c.name : 'Gelöschter Kunde') + '</b>' + (popTo.indexOf(id) >= 0 ? '<span>Popup: ' + (s ? 'gesehen ' + fmtDT(s.at) + (s.hit ? ', Knopf geklickt' : '') : 'noch nicht gesehen') + '</span>' : '') + ml.map(function(x){ return '<span>' + esc(x.email) + ': ' + (MSG_ST[x.status] || x.status) + (x.error ? ' (' + esc(x.error) + ')' : '') + '</span>'; }).join('') + '</li>'; }).join('')
       + '</ul><div class="msgbt"><button class="btn sm" data-a="msgUse" data-id="' + esc(m.id) + '">' + I('copy', 13) + 'Als Vorlage nutzen</button>' + (again && REMOTE ? '<button class="btn sm" data-a="msgAgain" data-id="' + esc(m.id) + '">' + I('refresh', 13) + 'Fehlende Mails senden</button>' : '') + (live ? '<button class="btn sm" data-a="msgStop" data-id="' + esc(m.id) + '">' + I('x', 13) + 'Popup zurückziehen</button>' : '') + '</div></div></details>';
@@ -12621,7 +12651,7 @@ async function msgAgain(el){ el.disabled = true; try{ var r = await msgCall({act
 
 var msgT = null;
 document.addEventListener('click', function(e){
-  var x = e.target.closest && e.target.closest('[data-mk],[data-mway],[data-mall],[data-mph],[data-mtab]'); if(!x || !MSG.d) return;
+  var x = e.target.closest && e.target.closest('[data-mk],[data-mway],[data-mhi],[data-mall],[data-mph],[data-mtab]'); if(!x || !MSG.d) return;
   if(x.dataset.mtab){ MSG.tab = x.dataset.mtab; msgPaint(); var f = $$('[data-mtab="' + MSG.tab + '"]').pop(); if(f) f.focus({preventScroll:true}); }
   else if(x.dataset.mk){
     var old = MSG.d, K = TTMsg.MSG_KINDS[old.k], n = msgNew(x.dataset.mk), ks = ['title', 'text', 'btn', 'go', 'subject', 'url', 'more'];
@@ -12630,6 +12660,7 @@ document.addEventListener('click', function(e){
     n.to = old.to; n.popup = old.popup; n.mail = old.mail; n.days = old.days; MSG.d = n; msgRe(); var kb = $('[data-mk="' + n.k + '"]'); if(kb) kb.focus({preventScroll:true});
   }
   else if(x.dataset.mway){ MSG.d.popup = x.dataset.mway[0] === '1'; MSG.d.mail = x.dataset.mway[1] === '1'; msgRe(); var wb = $('[data-mway="' + x.dataset.mway + '"]'); if(wb) wb.focus({preventScroll:true}); }
+  else if(x.dataset.mhi){ var hc = clientById(x.dataset.mhi); if(hc) hiEdit(hc, function(){ var hl = $('.msgcl'); if(hl) hl.innerHTML = msgRows(); msgSync(); }); }
   else if(x.dataset.mall){ MSG.d.to = {}; if(x.dataset.mall !== 'no') msgClients().forEach(function(c){ if((msgLogins(c).length || msgMails(c).length) && (x.dataset.mall === 'all' || msgVars(c).offen)) MSG.d.to[c.id] = 1; }); var cl = $('.msgcl'); if(cl) cl.innerHTML = msgRows(); msgSync(true); }
   else { var t = $('#mf-text'), a = t.selectionStart, v = x.dataset.mph; t.setRangeText(v, a, t.selectionEnd, 'end'); t.focus(); MSG.d.c.text = t.value; msgSync(true); }
 });

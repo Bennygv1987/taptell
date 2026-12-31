@@ -10,13 +10,14 @@ export const MSG_KINDS = {
   gruss: { name: 'Grüße', icon: 'heart', title: 'Danke für die Zusammenarbeit', text: 'Wir wünschen dir und deinem Team schöne Feiertage und einen guten Start ins neue Jahr.', points: [], btn: '', go: '', subject: 'Danke und alles Gute' },
 };
 export const MSG_GO = [['', 'Kein Knopf'], ['home', 'Übersicht'], ['contacts', 'Anfragen oder Bewerber'], ['analytics', 'Analytics'], ['push', 'Mitteilungen einschalten'], ['url', 'Eigener Link']];
-const MAX = { title: 80, text: 600, btn: 28, subject: 120, more: 6000, url: 500 };
+const HI = 'Hallo {{anrede}},';
+const MAX = { hi: 80, title: 80, text: 600, btn: 28, subject: 120, more: 6000, url: 500 };
 const one = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n), many = (s, n) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
 export const msgUrl = (u) => (/^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/i.test(String(u ?? '').trim()) ? String(u).trim().slice(0, MAX.url) : '');
 // Nur bekannte Felder in fester Länge, sonst nichts. Fehler als Text, null = in Ordnung
 export function msgClean(c = {}) {
   const go = MSG_GO.some((x) => x[0] === c.go) ? c.go : '';
-  return { title: one(c.title, MAX.title), text: many(c.text, MAX.text), points: (Array.isArray(c.points) ? c.points : []).map((p) => one(p, 120)).filter(Boolean).slice(0, 3), btn: go ? one(c.btn, MAX.btn) : '', go, url: go === 'url' ? msgUrl(c.url) : '', subject: one(c.subject, MAX.subject), more: many(c.more, MAX.more) };
+  return { hi: one(c.hi ?? HI, MAX.hi), title: one(c.title, MAX.title), text: many(c.text, MAX.text), points: (Array.isArray(c.points) ? c.points : []).map((p) => one(p, 120)).filter(Boolean).slice(0, 3), btn: go ? one(c.btn, MAX.btn) : '', go, url: go === 'url' ? msgUrl(c.url) : '', subject: one(c.subject, MAX.subject), more: many(c.more, MAX.more) };
 }
 export function msgError(kind, c, popup, mail) {
   if (!MSG_KINDS[kind]) return 'Unbekannter Anlass';
@@ -26,7 +27,7 @@ export function msgError(kind, c, popup, mail) {
   if (c.go && !c.btn) return 'Text für den Knopf fehlt';
   if (c.go === 'url' && !c.url) return 'Der Link muss mit https:// beginnen';
   if (mail && !c.subject) return 'Betreff fehlt';
-  const bad = [c.title, c.text, c.subject, c.more, ...c.points].join(' ').match(/\{\{(?!kunde\}\}|name\}\}|offen\}\})[^}]*\}\}/);
+  const bad = [c.hi, c.title, c.text, c.subject, c.more, ...c.points].join(' ').match(/\{\{(?!kunde\}\}|anrede\}\}|offen\}\})[^}]*\}\}/);
   return bad ? `Platzhalter ${bad[0]} gibt es nicht` : null;
 }
 // „3 neue Anfragen und 1 neue Bewerbung“, leer wenn nichts offen ist
@@ -34,8 +35,20 @@ export function msgOpen(o) {
   const p = (n, a, b) => (n ? `${n} neue ${n === 1 ? a : b}` : '');
   return [p(o?.a || 0, 'Anfrage', 'Anfragen'), p(o?.b || 0, 'Bewerbung', 'Bewerbungen')].filter(Boolean).join(' und ');
 }
+// Anrede eines Kunden: clients.data.hi = {k: 'p' Person | 't' Team, n: eigener Text}. Der eigene Text gilt immer.
+// Ohne Einstellung: Vorname, wenn es einen gibt und die Mail nicht an eine Sammeladresse geht, sonst „Team <Betrieb>“. own = Name des Logins, mail = Empfänger
+const SHARED = /^(info|kontakt|contact|hallo|hello|mail|post|office|buero|büro|team|service|verwaltung|zentrale|anfragen?|bewerbung(en)?|personal|jobs|karriere|marketing|vertrieb|verkauf|empfang)([.+_-].*)?@/i;
+export function msgSalute(c, { own = '', mail = '' } = {}) {
+  const d = c?.data || {}, h = d.hi || {}, name = String(c?.name || '').trim(), firm = name.replace(/\s*\([^)]*\)/g, '').replace(/\s+(GmbH( & Co\.? KG)?|UG|AG|KG|OHG|GbR|e\.? ?K\.?|e\.? ?V\.?)\.?$/i, '').trim();
+  if (String(h.n || '').trim()) return one(h.n, 60);
+  if (h.k !== 't' && (h.k === 'p' || !SHARED.test(mail))) {
+    const low = (x) => x.toLowerCase(), p = [own, d.person].map((x) => String(x || '').trim()).find((x) => x && !x.includes('@') && low(x) !== low(name) && low(x) !== low(firm));
+    if (p) return /^(team|herr|frau|familie)\s/i.test(p) ? p : p.split(/\s+/)[0];
+  }
+  return firm ? 'Team ' + firm : '';
+}
 export const msgNeedsOpen = (kind, c) => kind === 'offen' || /\{\{offen\}\}/.test(JSON.stringify(c ?? {}));
-export const msgFill = (s, v = {}) => String(s ?? '').replace(/\{\{(kunde|name|offen)\}\}/g, (_, k) => v[k] || '');
+export const msgFill = (s, v = {}) => String(s ?? '').replace(/\{\{(kunde|anrede|offen)\}\}/g, (_, k) => v[k] || '');
 
 const FONT = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
 // Freitext: Absätze, **fett** und Links. Alles andere bleibt Text
@@ -56,7 +69,7 @@ export function clientMail({ kind, content, vars = {}, origin, unsub = '' }) {
 <!--[if mso]><img src="${art}.png" ${img}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${art}.png"><img src="${art}.gif" ${img}></picture><!--<![endif]-->
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p" style="padding:6px 40px 36px">
 <h1 class="tt-h" style="margin:0 0 14px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${esc(f(c.title))}</h1>
-${vars.name ? `<p style="margin:0 0 4px;text-align:center;${body}">Hallo ${esc(vars.name)},</p>` : ''}${paras(f(c.text), 'text-align:center;text-wrap:balance;' + body)}${pts}
+${c.hi ? `<p style="margin:0 0 4px;text-align:center;${body}">${esc(f(c.hi).replace(/\s+([,!.])/g, '$1'))}</p>` : ''}${paras(f(c.text), 'text-align:center;text-wrap:balance;' + body)}${pts}
 ${link ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0 0"><tr><td align="center" bgcolor="#16161a" style="background:#16161a;border-radius:16px"><a href="${esc(link)}" style="display:block;padding:17px 12px;font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${esc(f(c.btn))}</a></td></tr></table>` : ''}
 ${c.more ? `<div style="margin-top:26px;border-top:1px solid #ececef;padding-top:22px">${paras(f(c.more), 'font-size:16px;line-height:26px;color:#52525b')}</div>` : ''}</td></tr></table></td></tr>
 <tr><td align="center" style="padding:28px 16px 0;font-size:15px;line-height:23px;color:#6b6b74">Viele Grüße<br><b style="font-weight:600;color:#16161a">Dein TapTell-Team</b></td></tr>

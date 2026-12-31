@@ -59,7 +59,23 @@ function msgOpenOf(cid){
   db.leads.forEach(function(l){ if(ids[l.funnelId] && !l.test && (l.status || 'neu') === 'neu') n[ids[l.funnelId]]++; });
   return n;
 }
-function msgVars(c){ return {kunde:c ? c.name : '', name:c && c.data && String(c.data.person || '').trim() || '', offen:c ? TTMsg.msgOpen(msgOpenOf(c.id)) : ''}; }
+function msgVars(c){ return {kunde:c ? c.name : '', anrede:c ? realAdmin() ? TTMsg.msgSalute(c, {mail:msgMails(c)[0]}) : hiMine() : '', offen:c ? TTMsg.msgOpen(msgOpenOf(c.id)) : ''}; }
+
+/* ---- Anrede je Kunde (clients.data.hi, Regeln in TTMsg.msgSalute): im Dashboard und in Nachrichten. Ein Zugang gehört einer Person oder einem ganzen Team ---- */
+function hiMine(){ var c = clientById(myClientId()), u = S.user || {}; return c ? TTMsg.msgSalute(c, {own:S.as ? ((db.users || []).filter(function(x){ return x.clientId === c.id && x.role !== 'admin'; })[0] || {}).name : u.name}) : String(u.name || '').split(' ')[0]; }
+function hiRow(c){ return '<div class="crow cfr"><div style="flex:1;min-width:0"><b>' + esc(TTMsg.msgSalute(c, {mail:msgMails(c)[0]})) + '</b><div class="sub">So spricht TapTell den Kunden im Dashboard und in Nachrichten an.</div></div><button type="button" class="btn sm" data-hied>' + I('edit', 13) + 'Ändern</button></div>'; }
+function hiEdit(c, after){
+  var h = Object.assign({}, c.data && c.data.hi), auto = TTMsg.msgSalute({name:c.name, data:{person:c.data && c.data.person}}, {mail:msgMails(c)[0]}), k = h.k || (/^Team /.test(auto) ? 't' : 'p');
+  var ph = function(){ return TTMsg.msgSalute({name:c.name, data:{person:c.data && c.data.person, hi:{k:k}}}, {own:(msgLogins(c)[0] || {}).name}); };
+  modal({title:'Anrede für ' + c.name, sub:'Gilt für die Begrüßung im Dashboard und in Nachrichten.', size:'sm', body:'<div class="fld"><label>Wer nutzt den Zugang?</label><div class="seg useg" role="group" aria-label="Wer nutzt den Zugang?">' + [['p', 'Eine Person'], ['t', 'Ganzes Team']].map(function(x){ return '<button type="button" data-hk="' + x[0] + '" class="' + (k === x[0] ? 'on' : '') + '" aria-pressed="' + (k === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div><div class="fld"><label for="hin">Anrede</label><input class="inp" id="hin" maxlength="60" autocomplete="off" value="' + esc(h.n || '') + '"><p class="hint" id="hip"></p></div>',
+    foot:'<button class="btn" data-close>Abbrechen</button><button class="btn pri" data-ok>Speichern</button>',
+    onOpen:function(el, close){
+      var i = el.querySelector('#hin'), show = function(){ i.placeholder = ph(); el.querySelector('#hip').textContent = 'Im Dashboard steht dann „Hallo, ' + (i.value.trim() || ph()) + '“.'; };
+      show(); i.oninput = show;
+      el.addEventListener('click', function(e){ var b = e.target.closest('[data-hk]'); if(!b) return; k = b.dataset.hk; $$('[data-hk]', el).forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); show(); });
+      el.querySelector('[data-ok]').onclick = function(){ c.data = c.data || {}; c.data.hi = {k:k, n:i.value.replace(/\s+/g, ' ').trim()}; save(); close(); toast('Anrede gespeichert'); if(after) after(); };
+    }});
+}
 
 /* ---- Beim Kunden: eine Nachricht je Besuch, nie über ein offenes Fenster ---- */
 var MSGC = {at:0, m:null, seen:{}};
@@ -86,7 +102,7 @@ var MSG = {d:null, tab:'popup', rows:null, err:'', busy:false};
 function msgReply(){ try{ return localStorage.getItem('tt-msg-re') || S.user.email; }catch(e){ return S.user.email; } }
 function msgNew(k, c){
   var K = TTMsg.MSG_KINDS[k]; c = c || K;
-  return {id:null, k:k, c:{title:c.title, text:c.text, points:(c.points || []).slice(), btn:c.btn || '', go:c.go || '', url:c.url || '', subject:c.subject || K.subject, more:c.more || ''}, to:{}, popup:true, mail:true, days:14};
+  return {id:null, k:k, c:{hi:c.hi == null ? 'Hallo {{anrede}},' : c.hi, title:c.title, text:c.text, points:(c.points || []).slice(), btn:c.btn || '', go:c.go || '', url:c.url || '', subject:c.subject || K.subject, more:c.more || ''}, to:{}, popup:true, mail:true, days:14};
 }
 function msgKey(){ return self.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function(){ return (Math.random() * 16 | 0).toString(16); }); }
 function msgClients(){ return (db.clients || []).slice().sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); }); }
@@ -103,7 +119,7 @@ function msgReach(){
   });
   return r;
 }
-function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClients().filter(function(x){ return MSG.d.to[x.id]; })[0], v = msgVars(c); if(!c){ v.kunde = 'Musterbetrieb'; } if(!v.offen) v.offen = TTMsg.msgOpen({a:3}); return {c:c, v:v}; }
+function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClients().filter(function(x){ return MSG.d.to[x.id]; })[0], v = msgVars(c); if(!c){ v.kunde = 'Musterbetrieb'; v.anrede = 'Team Muster'; } if(!v.offen) v.offen = TTMsg.msgOpen({a:3}); return {c:c, v:v}; }
 /* Leere Felder zeigen in der Vorschau, was hineingehört */
 function msgShow(){ var d = MSG.d, c = Object.assign({}, d.c, {points:d.c.points.filter(function(p){ return p.trim(); })}); c.title = c.title.trim() || 'Überschrift'; c.text = c.text.trim() || TTMsg.MSG_KINDS[d.k].ph || 'Text'; if(c.go && !c.btn.trim()) c.btn = 'Ansehen'; return c; }
 function msgMailHtml(){ var d = MSG.d, s = msgSample(); return TTMsg.clientMail({kind:d.k, content:msgShow(), vars:s.v, origin:location.origin, unsub:d.k === 'termin' ? '' : '#'}); }
@@ -127,7 +143,7 @@ function msgSum(){
 function msgRows(){
   return msgClients().map(function(c){
     var L = msgLogins(c).length, m = msgMails(c), o = msgVars(c).offen, how = [L ? 'Popup' : '', m.length ? 'E-Mail an ' + m.join(', ') : ''].filter(Boolean).join(' · ');
-    return '<div class="msgc' + (how ? '' : ' off') + '"><label><input type="checkbox" data-mto="' + esc(c.id) + '"' + (MSG.d.to[c.id] ? ' checked' : '') + (how ? '' : ' disabled') + '><i aria-hidden="true">' + I('check', 12) + '</i><span><b>' + esc(c.name) + '</b><small>' + esc(how || 'Kein Login und keine E-Mail-Adresse') + (how && !L ? ' · kein Login, daher kein Popup' : '') + '</small></span></label>'
+    return '<div class="msgc' + (how ? '' : ' off') + '"><label><input type="checkbox" data-mto="' + esc(c.id) + '"' + (MSG.d.to[c.id] ? ' checked' : '') + (how ? '' : ' disabled') + '><i aria-hidden="true">' + I('check', 12) + '</i><span><b>' + esc(c.name) + '</b><small>' + esc(how || 'Kein Login und keine E-Mail-Adresse') + (how && !L ? ' · kein Login, daher kein Popup' : '') + '</small></span></label>' + (how ? '<button type="button" class="btn sm ghost msghe" data-mhi="' + esc(c.id) + '" title="Anrede ändern" aria-label="Anrede für ' + esc(c.name) + ' ändern, jetzt ' + esc(msgVars(c).anrede) + '">' + esc(msgVars(c).anrede) + I('edit', 13) + '</button>' : '')
       + (how ? o ? '<em>' + esc(o) + '</em>' : '' : '<button type="button" class="btn sm" data-a="openClient" data-id="' + esc(c.id) + '">Eintragen</button>') + '</div>';
   }).join('') || '<p class="hint">Noch keine Kunden angelegt.</p>';
 }
@@ -137,11 +153,11 @@ function msgForm(){
     + '<section><h2>Wie soll es ankommen?</h2><div class="msgk w3" role="group" aria-label="Versand">' + [['11', 'layers', 'Popup und E-Mail'], ['10', 'sparkles', 'Nur Popup'], ['01', 'mail', 'Nur E-Mail']].map(function(x){ var on = x[0] === (d.popup ? '1' : '0') + (d.mail ? '1' : '0'); return '<button type="button" data-mway="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + I(x[1], 18) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div></section>'
     + '<section><div class="msgh"><h2>An wen?</h2><div>' + [['all', 'Alle'], ['open', 'Mit offenen Eingängen'], ['no', 'Keine']].map(function(x){ return '<button type="button" class="btn sm ghost" data-mall="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div><div class="msgcl">' + msgRows() + '</div></section>'
     + '<section><h2>Inhalt</h2>' + inp('title', 'Überschrift', 80) + '<div class="fld"><label for="mf-text">Text</label><textarea class="inp" id="mf-text" data-mf="text" rows="3" maxlength="600" placeholder="' + esc(K[d.k].ph || '') + '">' + esc(c.text) + '</textarea>'
-      + '<div class="msgph"><span>Einfügen:</span>' + [['kunde', 'Name des Betriebs'], ['name', 'Ansprechpartner'], ['offen', 'Offene Eingänge']].map(function(p){ return '<button type="button" class="varbtn" data-mph="{{' + p[0] + '}}">' + p[1] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="msgph"><span>Einfügen:</span>' + [['kunde', 'Name des Betriebs'], ['anrede', 'Anrede'], ['offen', 'Offene Eingänge']].map(function(p){ return '<button type="button" class="varbtn" data-mph="{{' + p[0] + '}}">' + p[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="fld"><label>Punkte <span class="hint" style="margin:0">optional, höchstens drei</span></label><div class="msgp">' + [0, 1, 2].map(function(i){ return '<input class="inp" data-mp="' + i + '" maxlength="120" aria-label="Punkt ' + (i + 1) + '" value="' + esc(c.points[i] || '') + '" placeholder="Punkt ' + (i + 1) + '">'; }).join('') + '</div></div>'
       + '<div class="row2"><div class="fld"><label for="mf-go">Knopf führt zu</label><select class="inp" id="mf-go" data-mf="go">' + TTMsg.MSG_GO.map(function(g){ return '<option value="' + g[0] + '"' + (c.go === g[0] ? ' selected' : '') + '>' + g[1] + '</option>'; }).join('') + '</select></div>' + (c.go ? inp('btn', 'Text auf dem Knopf', 28, 'Ansehen') : '') + '</div>' + (c.go === 'url' ? inp('url', 'Link', 500, 'https://') : '') + '</section>'
     + (d.popup ? '<section><h2>Popup</h2><div class="fld"><label for="mf-days">Erscheint höchstens</label><select class="inp" id="mf-days" data-mdays>' + [[3, '3 Tage lang'], [7, '7 Tage lang'], [14, '14 Tage lang'], [30, '30 Tage lang']].map(function(x){ return '<option value="' + x[0] + '"' + (d.days === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><p class="hint">Jeder Login sieht es genau einmal, beim nächsten Öffnen des Dashboards.</p></div></section>' : '')
-    + (d.mail ? '<section><h2>E-Mail</h2>' + inp('subject', 'Betreff', 120) + '<div class="fld"><label for="mf-more">Mehr Text, nur in der E-Mail <span class="hint" style="margin:0">optional</span></label><textarea class="inp" id="mf-more" data-mf="more" rows="5" maxlength="6000" placeholder="Absätze mit einer Leerzeile trennen, **fett** mit zwei Sternchen, Links einfach einfügen.">' + esc(c.more) + '</textarea></div><div class="fld"><label for="mf-re">Antworten gehen an</label><input class="inp" id="mf-re" type="email" data-mre value="' + esc(msgReply()) + '"></div></section>' : '');
+    + (d.mail ? '<section><h2>E-Mail</h2>' + inp('subject', 'Betreff', 120) + inp('hi', 'Begrüßung', 80, 'Ohne Begrüßung') + '<p class="hint msghi">{{anrede}} ist die Anrede des jeweiligen Kunden, zum Beispiel „Team Muster“. Du kannst hier auch einfach deinen eigenen Text schreiben.</p>' + '<div class="fld"><label for="mf-more">Mehr Text, nur in der E-Mail <span class="hint" style="margin:0">optional</span></label><textarea class="inp" id="mf-more" data-mf="more" rows="5" maxlength="6000" placeholder="Absätze mit einer Leerzeile trennen, **fett** mit zwei Sternchen, Links einfach einfügen.">' + esc(c.more) + '</textarea></div><div class="fld"><label for="mf-re">Antworten gehen an</label><input class="inp" id="mf-re" type="email" data-mre value="' + esc(msgReply()) + '"></div></section>' : '');
 }
 function viewMessages(){
   if(!MSG.d) MSG.d = msgNew('offen');
@@ -202,7 +218,7 @@ function msgList(){
     var live = m.popup && !m.stopped && m.until > Date.now(), K = TTMsg.MSG_KINDS[m.kind] || TTMsg.MSG_KINDS.info, popTo = m.popup ? m.to.filter(function(id){ return (db.users || []).some(function(u){ return u.clientId === id; }) || m.seen.some(function(s){ return s.c === id; }); }) : [];
     var seen = popTo.filter(function(id){ return m.seen.some(function(s){ return s.c === id; }); }).length, ok = m.mails.filter(function(x){ return x.status === 'ok'; }).length, again = m.mails.some(function(x){ return x.status === 'failed' || x.status === 'offen'; });
     var t = [popTo.length ? 'Popup: ' + seen + ' von ' + popTo.length + ' gesehen' : '', m.mails.length ? 'E-Mail: ' + ok + ' von ' + m.mails.length + ' verschickt' : ''].filter(Boolean).join(' · ');
-    return '<details data-id="' + esc(m.id) + '"><summary><span class="msgi">' + I(K.icon, 16) + '</span><span><b>' + esc(TTMsg.msgFill(m.content.title, {kunde:'Kunde', name:'Name', offen:'offene Eingänge'})) + '</b><small>' + fmtDT(m.at) + (t ? ' · ' + t : '') + '</small></span>' + (again ? '<span class="tag">Fehler</span>' : live ? '<span class="tag a">Aktiv</span>' : '') + I('chevDown', 16) + '</summary><div class="msgx"><ul>'
+    return '<details data-id="' + esc(m.id) + '"><summary><span class="msgi">' + I(K.icon, 16) + '</span><span><b>' + esc(TTMsg.msgFill(m.content.title, {kunde:'Kunde', anrede:'Anrede', offen:'offene Eingänge'})) + '</b><small>' + fmtDT(m.at) + (t ? ' · ' + t : '') + '</small></span>' + (again ? '<span class="tag">Fehler</span>' : live ? '<span class="tag a">Aktiv</span>' : '') + I('chevDown', 16) + '</summary><div class="msgx"><ul>'
       + m.to.map(function(id){ var c = clientById(id), s = m.seen.filter(function(x){ return x.c === id; }).sort(function(a, b){ return a.at - b.at; })[0], ml = m.mails.filter(function(x){ return x.c === id; });
         return '<li><b>' + esc(c ? c.name : 'Gelöschter Kunde') + '</b>' + (popTo.indexOf(id) >= 0 ? '<span>Popup: ' + (s ? 'gesehen ' + fmtDT(s.at) + (s.hit ? ', Knopf geklickt' : '') : 'noch nicht gesehen') + '</span>' : '') + ml.map(function(x){ return '<span>' + esc(x.email) + ': ' + (MSG_ST[x.status] || x.status) + (x.error ? ' (' + esc(x.error) + ')' : '') + '</span>'; }).join('') + '</li>'; }).join('')
       + '</ul><div class="msgbt"><button class="btn sm" data-a="msgUse" data-id="' + esc(m.id) + '">' + I('copy', 13) + 'Als Vorlage nutzen</button>' + (again && REMOTE ? '<button class="btn sm" data-a="msgAgain" data-id="' + esc(m.id) + '">' + I('refresh', 13) + 'Fehlende Mails senden</button>' : '') + (live ? '<button class="btn sm" data-a="msgStop" data-id="' + esc(m.id) + '">' + I('x', 13) + 'Popup zurückziehen</button>' : '') + '</div></div></details>';
@@ -216,7 +232,7 @@ async function msgAgain(el){ el.disabled = true; try{ var r = await msgCall({act
 
 var msgT = null;
 document.addEventListener('click', function(e){
-  var x = e.target.closest && e.target.closest('[data-mk],[data-mway],[data-mall],[data-mph],[data-mtab]'); if(!x || !MSG.d) return;
+  var x = e.target.closest && e.target.closest('[data-mk],[data-mway],[data-mhi],[data-mall],[data-mph],[data-mtab]'); if(!x || !MSG.d) return;
   if(x.dataset.mtab){ MSG.tab = x.dataset.mtab; msgPaint(); var f = $$('[data-mtab="' + MSG.tab + '"]').pop(); if(f) f.focus({preventScroll:true}); }
   else if(x.dataset.mk){
     var old = MSG.d, K = TTMsg.MSG_KINDS[old.k], n = msgNew(x.dataset.mk), ks = ['title', 'text', 'btn', 'go', 'subject', 'url', 'more'];
@@ -225,6 +241,7 @@ document.addEventListener('click', function(e){
     n.to = old.to; n.popup = old.popup; n.mail = old.mail; n.days = old.days; MSG.d = n; msgRe(); var kb = $('[data-mk="' + n.k + '"]'); if(kb) kb.focus({preventScroll:true});
   }
   else if(x.dataset.mway){ MSG.d.popup = x.dataset.mway[0] === '1'; MSG.d.mail = x.dataset.mway[1] === '1'; msgRe(); var wb = $('[data-mway="' + x.dataset.mway + '"]'); if(wb) wb.focus({preventScroll:true}); }
+  else if(x.dataset.mhi){ var hc = clientById(x.dataset.mhi); if(hc) hiEdit(hc, function(){ var hl = $('.msgcl'); if(hl) hl.innerHTML = msgRows(); msgSync(); }); }
   else if(x.dataset.mall){ MSG.d.to = {}; if(x.dataset.mall !== 'no') msgClients().forEach(function(c){ if((msgLogins(c).length || msgMails(c).length) && (x.dataset.mall === 'all' || msgVars(c).offen)) MSG.d.to[c.id] = 1; }); var cl = $('.msgcl'); if(cl) cl.innerHTML = msgRows(); msgSync(true); }
   else { var t = $('#mf-text'), a = t.selectionStart, v = x.dataset.mph; t.setRangeText(v, a, t.selectionEnd, 'end'); t.focus(); MSG.d.c.text = t.value; msgSync(true); }
 });

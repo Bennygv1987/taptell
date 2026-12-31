@@ -27,12 +27,23 @@ test('Offene Eingänge in richtigem Deutsch', () => {
   assert.equal(msgFill('{{kunde}}: {{offen}}', { kunde: 'A', offen: '1 neue Anfrage' }), 'A: 1 neue Anfrage');
 });
 test('Mail: maskiert Eingaben, Link, Abmelden und keine Zählpixel', () => {
-  const m = clientMail({ kind: 'offen', content: { ...full('offen'), more: '**Fett** <b>x</b>\n\nhttps://taptell.de/a?b=1&c=2.' }, vars: { kunde: '<i>A&B</i>', name: 'Kim', offen: '2 neue Anfragen' }, origin: 'https://taptell.de', unsub: 'https://taptell.de/abmelden#abc' });
+  const m = clientMail({ kind: 'offen', content: { ...full('offen'), more: '**Fett** <b>x</b>\n\nhttps://taptell.de/a?b=1&c=2.' }, vars: { kunde: '<i>A&B</i>', anrede: 'Kim', offen: '2 neue Anfragen' }, origin: 'https://taptell.de', unsub: 'https://taptell.de/abmelden#abc' });
   assert.equal(m.subject, 'Noch offen: 2 neue Anfragen');
   assert.ok(m.html.includes('Hallo Kim,') && m.html.includes('&lt;i&gt;A&amp;B') && !m.html.includes('<b>x</b>') && m.html.includes('>Fett</b>'));
   assert.ok(m.html.includes('href="https://taptell.de/a?b=1&amp;c=2"') && m.html.includes('/app#contacts') && m.html.includes('/abmelden#abc') && !/\{\{/.test(m.html));
   assert.equal((m.html.match(/<img /g) || []).length, 4); assert.ok(m.html.includes('msg-offen.gif') && /\[if mso\]><img src="[^"]*msg-offen\.png/.test(m.html) && m.html.length < 90000);
   assert.ok(!clientMail({ kind: 'termin', content: full('termin'), origin: 'https://taptell.de' }).html.includes('Keine solchen Mails mehr'));
+});
+test('Anrede: eigener Text vor Team vor Person, Sammeladressen nie mit Vornamen', () => {
+  const s = (d, o) => TTMsg.msgSalute({ name: 'Holz Gehlen GmbH (Test)', data: d }, o);
+  assert.equal(s({ person: 'Kai Muster' }, { mail: 'kai@a.de' }), 'Kai'); assert.equal(s({ person: 'Kai Muster' }, { mail: 'info@a.de' }), 'Team Holz Gehlen');
+  assert.equal(s({ hi: { k: 'p' }, person: 'Kai Muster' }, { mail: 'info@a.de' }), 'Kai'); assert.equal(s({ hi: { k: 't' }, person: 'Kai Muster' }), 'Team Holz Gehlen');
+  assert.equal(s({ hi: { k: 't', n: ' Team  Gehlen ' }, person: 'Kai' }, { own: 'Kai' }), 'Team Gehlen');
+  assert.equal(s({}, { own: 'Holz Gehlen' }), 'Team Holz Gehlen'); assert.equal(s({}, { own: 'Team Nord' }), 'Team Nord'); assert.equal(s({}, { own: 'Eva Muster' }), 'Eva');
+});
+test('Begrüßung in der Mail ist frei und darf fehlen', () => {
+  const m = (hi, anrede) => clientMail({ kind: 'info', content: { ...full('info'), hi }, vars: { anrede }, origin: 'https://taptell.de' }).html;
+  assert.ok(m(undefined, 'Team Gehlen').includes('>Hallo Team Gehlen,<')); assert.ok(m('Guten Tag zusammen,').includes('>Guten Tag zusammen,<')); assert.ok(m(undefined, '').includes('>Hallo,<')); assert.ok(!m('', 'Kim').includes('Hallo'));
 });
 function make(o = {}) {
   const shown = [], rpc = [], going = [], src = read('src/app/50-nachrichten.js');

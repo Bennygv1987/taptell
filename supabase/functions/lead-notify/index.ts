@@ -22,7 +22,7 @@ import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_s
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
 import { dealAdminMail, dealBuyerMail, dealMail, dealPush } from '../_shared/deal-mail.mjs';
-import { clientMail, msgClean, msgError, msgNeedsOpen, msgOpen } from '../_shared/client-mail.mjs';
+import { clientMail, msgClean, msgError, msgNeedsOpen, msgOpen, msgSalute } from '../_shared/client-mail.mjs';
 import { stageEvent, statusPush } from '../_shared/status-push.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
@@ -255,7 +255,7 @@ async function openOf(admin: any, clientId: string) {
   }
   return n;
 }
-async function msgVars(admin: any, c: any) { return { kunde: c.name || '', name: String(c.data?.person || '').trim(), offen: msgOpen(await openOf(admin, c.id)) }; }
+async function msgVars(admin: any, c: any) { return { kunde: c.name || '', offen: msgOpen(await openOf(admin, c.id)) }; }
 // Eine Nachricht hat eine feste Kennung aus dem Dashboard: Ein zweiter Klick legt nichts doppelt an, sondern schickt nur, was noch nicht raus ist
 async function sendMsg(admin: any, body: any, me: any, userId: string) {
   const id = String(body.id || ''), origin = 'https://taptell.de', { data: old } = await admin.from('client_msgs').select('*').eq('id', id).maybeSingle();
@@ -293,7 +293,7 @@ async function sendMsg(admin: any, body: any, me: any, userId: string) {
     if (m.kind !== 'termin' && stop.has(r.email)) { await set({ status: 'abgemeldet' }); skipped++; continue; }
     const got = await admin.from('client_msg_mail').update({ status: 'versucht', error: null }).eq('msg_id', id).eq('email', r.email).eq('status', r.status).select('email');
     if (!got.data?.length) continue;
-    const v = vars[r.client_id] ??= await msgVars(admin, r.clients), x = clientMail({ kind: m.kind, content: m.content, vars: v, origin, unsub: m.kind === 'termin' ? '' : `${origin}/abmelden#${r.token}` });
+    const v = { ...(vars[r.client_id] ??= await msgVars(admin, r.clients)), anrede: msgSalute(r.clients, { mail: r.email }) }, x = clientMail({ kind: m.kind, content: m.content, vars: v, origin, unsub: m.kind === 'termin' ? '' : `${origin}/abmelden#${r.token}` });
     if (sent + failed) await sleep(550); // Resend erlaubt nur wenige Mails pro Sekunde
     const a: any = await sendMail([r.email], x.subject, { html: x.html }, m.content.reply);
     await set(a.status === 'ok' ? { status: 'ok', sent_at: new Date().toISOString() } : { status: a.http || a.status === 'skipped' ? 'failed' : 'versucht', error: String(a.error || 'Versand fehlgeschlagen').slice(0, 300) });
@@ -304,8 +304,9 @@ async function sendMsg(admin: any, body: any, me: any, userId: string) {
 // Dieselbe Mail nur an die eigene Adresse, mit den Angaben des gewählten Kunden. Der Abmelde-Link darin führt ins Leere
 async function testMsg(admin: any, body: any, me: any) {
   const content = msgClean(body.content), bad = msgError(body.kind, content, false, true); if (bad) return { error: bad };
-  const { data: c } = await admin.from('clients').select('id, name, data').eq('id', String(body.client_id || '')).maybeSingle();
-  const v = c ? await msgVars(admin, c) : { kunde: 'Musterbetrieb', name: '', offen: '' }; if (!v.offen) v.offen = msgOpen({ a: 3 });
+  const { data: c } = await admin.from('clients').select('id, name, contact, data').eq('id', String(body.client_id || '')).maybeSingle();
+  const { data: p } = c ? await admin.from('profiles').select('email').eq('client_id', c.id).neq('role', 'admin').limit(1).maybeSingle() : { data: null };
+  const v: any = c ? { ...await msgVars(admin, c), anrede: msgSalute(c, { mail: splitMails(c.contact)[0] || p?.email || '' }) } : { kunde: 'Musterbetrieb', anrede: 'Team Muster', offen: '' }; if (!v.offen) v.offen = msgOpen({ a: 3 });
   const x = clientMail({ kind: body.kind, content, vars: v, origin: 'https://taptell.de', unsub: body.kind === 'termin' ? '' : 'https://taptell.de/abmelden#test' });
   const r: any = await sendMail([me.email], 'Test: ' + x.subject, { html: x.html }, splitMails(body.reply)[0] || me.email);
   return r.status === 'ok' ? { ok: true, to: me.email } : { error: r.error || 'Versand fehlgeschlagen' };

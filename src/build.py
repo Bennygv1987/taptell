@@ -21,7 +21,7 @@ mail_script += '\nvar TTJob = (function(){\n' + job_module.replace('export funct
 report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()
 mail_script += '\nvar TTReport = (function(){\n' + report_module.replace('export function ', 'function ') + '\nreturn {reportData, reportMail, monthKey, monthBefore, monthName, funnelKind};})();'
 msg_module = (d.parent/'supabase/functions/_shared/client-mail.mjs').read_text()
-mail_script += '\nvar TTMsg = (function(){\n' + msg_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {MSG_KINDS, MSG_GO, msgClean, msgError, msgOpen, msgNeedsOpen, msgFill, msgUrl, clientMail};})();'
+mail_script += '\nvar TTMsg = (function(){\n' + msg_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {MSG_KINDS, MSG_GO, msgClean, msgError, msgOpen, msgNeedsOpen, msgFill, msgUrl, msgSalute, clientMail};})();'
 def page(config_tag):
     return f"""<!DOCTYPE html>
 <html lang="de">
