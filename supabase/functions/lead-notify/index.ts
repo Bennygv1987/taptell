@@ -22,6 +22,7 @@ import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_s
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
 import { dealAdminMail, dealBuyerMail, dealMail, dealPush } from '../_shared/deal-mail.mjs';
+import { clientMail, msgClean, msgError, msgNeedsOpen, msgOpen } from '../_shared/client-mail.mjs';
 import { stageEvent, statusPush } from '../_shared/status-push.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
@@ -238,6 +239,76 @@ async function sendSold(admin: any, saleId: string) {
   let push = await pushTo(admin, ids, () => dealPush(s));
   if (!push.devices) push = await pushTo(admin, ids, () => dealPush(s), 'markt');
   return { buyer: buyer.status, mail: mail.status, push };
+}
+
+// ---------- Nachrichten an Kunden (supabase/nachrichten.sql, Seite „Nachrichten“) ----------
+// Offene Anfragen und Bewerbungen eines Kunden, wie er sie im Dashboard sieht (ohne Feedback und Testeingänge)
+async function openOf(admin: any, clientId: string) {
+  const { data: fs, error } = await admin.from('funnels').select('id, name, settings').eq('client_id', clientId).eq('shared', true).is('deleted_at', null);
+  if (error) throw new Error(error.message);
+  const n = { a: 0, b: 0 };
+  for (const f of (fs ?? []) as any[]) {
+    const k = funnelKind(f); if (k === 'feedback') continue;
+    const { count, error: e } = await admin.from('leads').select('id', { count: 'exact', head: true }).eq('funnel_id', f.id).eq('status', 'neu').or('data->>test.is.null,data->>test.neq.true');
+    if (e) throw new Error(e.message);
+    n[k === 'bewerbung' ? 'b' : 'a'] += count ?? 0;
+  }
+  return n;
+}
+async function msgVars(admin: any, c: any) { return { kunde: c.name || '', name: String(c.data?.person || '').trim(), offen: msgOpen(await openOf(admin, c.id)) }; }
+// Eine Nachricht hat eine feste Kennung aus dem Dashboard: Ein zweiter Klick legt nichts doppelt an, sondern schickt nur, was noch nicht raus ist
+async function sendMsg(admin: any, body: any, me: any, userId: string) {
+  const id = String(body.id || ''), origin = 'https://taptell.de', { data: old } = await admin.from('client_msgs').select('*').eq('id', id).maybeSingle();
+  let m = old;
+  if (!m) {
+    const content = { ...msgClean(body.content), reply: splitMails(body.reply)[0] || me.email }, popup = !!body.popup, mail = !!body.mail, bad = msgError(body.kind, content, popup, mail);
+    if (bad) return { error: bad };
+    const ids = [...new Set((body.clients ?? []).map(String))].slice(0, 300), { data: cs, error } = await admin.from('clients').select('id, name, contact, data').in('id', ids);
+    if (error) return { error: error.message };
+    const { data: ps } = await admin.from('profiles').select('email, client_id').in('client_id', ids).neq('role', 'admin');
+    const to: any[] = [], mails: any[] = [], had = new Set<string>();
+    for (const c of (cs ?? []) as any[]) {
+      if (msgNeedsOpen(body.kind, content) && !(await msgVars(admin, c)).offen) continue; // nichts offen: keine Erinnerung
+      const logins = (ps ?? []).filter((p: any) => p.client_id === c.id).map((p: any) => p.email), adr = mail ? (splitMails(c.contact).length ? splitMails(c.contact) : splitMails(logins.join(','))).filter((x) => !had.has(x)) : [];
+      if (!(popup && logins.length) && !adr.length) continue;
+      to.push({ msg_id: id, client_id: c.id }); adr.forEach((email) => { had.add(email); mails.push({ msg_id: id, email, client_id: c.id }); });
+    }
+    if (!to.length) return { error: 'Diese Nachricht würde niemanden erreichen. Prüfe Logins, E-Mail-Adressen und offene Eingänge.' };
+    const days = Math.min(90, Math.max(1, Math.round(Number(body.days) || 14)));
+    const ins = await admin.from('client_msgs').insert({ id, kind: body.kind, content, popup: false, mail, until: new Date(Date.now() + days * 864e5).toISOString(), created_by: userId }).select('*').single();
+    if (ins.error) return { error: ins.error.message };
+    const e1 = (await admin.from('client_msg_to').insert(to)).error, e2 = mails.length ? (await admin.from('client_msg_mail').insert(mails)).error : null;
+    if (e1 || e2) { await admin.from('client_msgs').delete().eq('id', id); return { error: (e1 || e2).message }; }
+    // Das Popup erst freigeben, wenn alle Empfänger feststehen
+    if (popup) await admin.from('client_msgs').update({ popup: true }).eq('id', id);
+    m = ins.data;
+  }
+  // „versucht“ bleibt stehen, wenn der Versand mittendrin abbricht: Ob die Mail ankam, ist dann unklar, sie geht nie von selbst noch einmal raus
+  const { data: rows, error: re } = await admin.from('client_msg_mail').select('*, clients(id, name, data)').eq('msg_id', id).in('status', ['offen', 'failed']).limit(120);
+  if (re) return { error: re.message };
+  const { data: off } = await admin.from('client_msg_off').select('email').in('email', (rows ?? []).map((r: any) => r.email)), stop = new Set((off ?? []).map((x: any) => x.email)), vars: Record<string, any> = {};
+  let sent = 0, failed = 0, skipped = 0;
+  for (const r of (rows ?? []) as any[]) {
+    const set = (v: any) => admin.from('client_msg_mail').update(v).eq('msg_id', id).eq('email', r.email);
+    if (m.kind !== 'termin' && stop.has(r.email)) { await set({ status: 'abgemeldet' }); skipped++; continue; }
+    const got = await admin.from('client_msg_mail').update({ status: 'versucht', error: null }).eq('msg_id', id).eq('email', r.email).eq('status', r.status).select('email');
+    if (!got.data?.length) continue;
+    const v = vars[r.client_id] ??= await msgVars(admin, r.clients), x = clientMail({ kind: m.kind, content: m.content, vars: v, origin, unsub: m.kind === 'termin' ? '' : `${origin}/abmelden#${r.token}` });
+    if (sent + failed) await sleep(550); // Resend erlaubt nur wenige Mails pro Sekunde
+    const a: any = await sendMail([r.email], x.subject, { html: x.html }, m.content.reply);
+    await set(a.status === 'ok' ? { status: 'ok', sent_at: new Date().toISOString() } : { status: a.http || a.status === 'skipped' ? 'failed' : 'versucht', error: String(a.error || 'Versand fehlgeschlagen').slice(0, 300) });
+    if (a.status === 'ok') sent++; else failed++;
+  }
+  return { ok: true, sent, failed, skipped };
+}
+// Dieselbe Mail nur an die eigene Adresse, mit den Angaben des gewählten Kunden. Der Abmelde-Link darin führt ins Leere
+async function testMsg(admin: any, body: any, me: any) {
+  const content = msgClean(body.content), bad = msgError(body.kind, content, false, true); if (bad) return { error: bad };
+  const { data: c } = await admin.from('clients').select('id, name, data').eq('id', String(body.client_id || '')).maybeSingle();
+  const v = c ? await msgVars(admin, c) : { kunde: 'Musterbetrieb', name: '', offen: '' }; if (!v.offen) v.offen = msgOpen({ a: 3 });
+  const x = clientMail({ kind: body.kind, content, vars: v, origin: 'https://taptell.de', unsub: body.kind === 'termin' ? '' : 'https://taptell.de/abmelden#test' });
+  const r: any = await sendMail([me.email], 'Test: ' + x.subject, { html: x.html }, splitMails(body.reply)[0] || me.email);
+  return r.status === 'ok' ? { ok: true, to: me.email } : { error: r.error || 'Versand fehlgeschlagen' };
 }
 
 // ---------- Ablauf ----------
@@ -561,6 +632,8 @@ Deno.serve(async (req) => {
     if (me?.role !== 'admin') return json({ error: 'Keine Berechtigung' }, 403);
     if (body.action === 'resend') return json(await resendMail(admin, body));
     if (body.action === 'deal-send') return json(await sendDeals(admin, caller, body, me.email));
+    if (body.action === 'msg-send') return json(await sendMsg(admin, body, me, user.id));
+    if (body.action === 'msg-test') return json(await testMsg(admin, body, me));
     // Monatsbericht als Testmail an die eigene Adresse
     if (body.action === 'report-test') {
       const { data: c } = await admin.from('clients').select('id, name').eq('id', body.client_id).maybeSingle();

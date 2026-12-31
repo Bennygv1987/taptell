@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abmelden – TapTell</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/assets/icon/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
+<link rel="stylesheet" href="/landing/legal.css">
+<style>
+.ab{max-width:460px;margin:12vh auto;text-align:center}
+.ab button{min-height:52px;padding:0 28px;border:0;border-radius:16px;background:#16161a;color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.ab button:active{transform:scale(.97)}.ab button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<main class="wrap"><div class="ab">
+  <h1 id="h" role="status">Keine Mails mehr von TapTell?</h1>
+  <p id="t">Du bekommst dann keine Infos und Erinnerungen von uns mehr. Neue Anfragen und Hinweise zu Wartungen kommen weiter an.</p>
+  <p><button id="b" type="button">Abmelden</button></p>
+</div></main>
+<script src="/config.js"></script>
+<script>
+/* Abmelden erst nach dem Klick: Mail-Programme rufen Links vorab auf (supabase/nachrichten.sql, msg_unsub) */
+(function(){
+  var k = location.hash.slice(1), c = window.FS_CONFIG || {}, b = document.getElementById('b'), h = document.getElementById('h'), t = document.getElementById('t');
+  function say(a, x, hide){ h.textContent = a; t.textContent = x; b.hidden = !!hide; b.disabled = false; }
+  if(!/^[0-9a-f-]{36}$/i.test(k)) return say('Dieser Link passt nicht', 'Er ist unvollständig oder kommt aus einer Testmail. Antworte einfach auf unsere Mail, dann tragen wir dich aus.', true);
+  b.onclick = function(){
+    b.disabled = true;
+    fetch(c.supabaseUrl + '/rest/v1/rpc/msg_unsub', {method:'POST', headers:{'Content-Type':'application/json', apikey:c.supabaseAnonKey}, body:JSON.stringify({p_token:k})})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(ok){ if(ok) say('Du bist abgemeldet', 'Wir schicken dir keine Infos und Erinnerungen mehr.', true); else say('Dieser Link passt nicht', 'Antworte einfach auf unsere Mail, dann tragen wir dich aus.', true); })
+      .catch(function(){ say('Das hat nicht geklappt', 'Bitte versuch es gleich noch einmal.'); });
+  };
+})();
+</script>
+</body>
+</html>
