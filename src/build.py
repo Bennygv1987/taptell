@@ -15,7 +15,7 @@ _m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", APP
 SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
 app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark).replace('%%TT_SYM%%', sym)
 mail_module = (d.parent/'supabase/functions/_shared/automation-mail.mjs').read_text()
-mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_ARTS, CF_TONES, confirmOpts, confirmSender, senderError};})();'
+mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_GROUPS, confirmTone, CF_ARTS, CF_TONES, confirmOpts, confirmSender, senderError};})();'
 job_module = (d.parent/'api/_job.js').read_text()
 mail_script += '\nvar TTJob = (function(){\n' + job_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {JOB_TYPES, JOB_UNITS, jobMissing, jobLive, jobKey, jobLd};})();'
 report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()

@@ -36,6 +36,7 @@ var DEF = {
   image:       function(){ return {src:'', radius:14, height:200, alt:''}; },
   compare:     function(){ return {before:'https://images.unsplash.com/photo-1710579682386-aeff3f831b7d?auto=format&fit=crop&w=900&q=75', after:'https://images.unsplash.com/photo-1787491581115-1d9a0e9f11ec?auto=format&fit=crop&w=900&q=75', labelBefore:'Vorher', labelAfter:'Nachher', start:50, ratio:'4:3', radius:14}; },
   video:       function(){ return {url:'', radius:14}; },
+  graf:        function(){ return {art:'farben', tone:'', size:300, loop:false, haze:true, align:'center'}; },
   lottie:      function(){ return {src:'', json:'', size:160, speed:1, loop:true, align:'center'}; },
   list:        function(){ return {items:['Erster Vorteil','Zweiter Vorteil','Dritter Vorteil'], icon:'check'}; },
   testimonial: function(){ return {quote:'„Super Beratung, schnelle Umsetzung – absolut empfehlenswert!“', name:'Julia Schneider', role:'Kundin aus Düsseldorf', stars:5, img:''}; },
@@ -82,7 +83,8 @@ var LIB = [
   {id:'compare', type:'compare', n:'Vorher/Nachher', ic:'compare', g:'Inhalt'},
   {id:'slides', type:'slides', n:'Karten-Slider', k:'karussell wischen swipe galerie', ic:'images', g:'Inhalt'},
   {id:'video', type:'video', n:'Video', ic:'video', g:'Inhalt'},
-  {id:'lottie', type:'lottie', n:'Animation', ic:'sparkles', g:'Inhalt'},
+  {id:'graf', type:'graf', n:'Grafik', k:'animation animiert illustration bewerbung konfigurator feedback', ic:'sparkles', g:'Inhalt'},
+  {id:'lottie', type:'lottie', n:'Animation', k:'lottie', ic:'play', g:'Inhalt'},
   {id:'arrow', type:'arrow', n:'Hinweis-Pfeil', ic:'arrowHint', g:'Inhalt'},
   {id:'badge', type:'badge', n:'Kleines Label', k:'badge', ic:'badge', g:'Inhalt'},
   {id:'list', type:'list', n:'Liste', ic:'list', g:'Inhalt'},
@@ -1883,8 +1885,12 @@ function renderAutomationEmail({config = {}, vars, kind, fields = [], funnel, or
 
 
 /* ---------- Bestätigung als Karte mit bewegter Grafik (Format „bild“) ----------
-   Zeichnungen: cfmArt in src/app/51-bestaetigung.js, Bilder assets/mail/cf-<grafik>-<ton>.gif/.png (node src/mail-grafiken.mjs cf). Liste gleich halten. */
-const CF_ARTS = [['ok', 'Angekommen'], ['profil', 'Bewerbung'], ['anruf', 'Wir melden uns'], ['termin', 'Termin'], ['sterne', 'Bewertung'], ['danke', 'Dankeschön']];
+   Zeichnungen: cfmArt in src/app/51-bestaetigung.js und src/grafiken.js, Bilder assets/mail/cf-<grafik>-<ton>.gif/.png (node src/mail-grafiken.mjs cf). Liste gleich halten. */
+const CF_GROUPS = [['', 'Allgemein'], ['bewerbung', 'Bewerbung'], ['konfig', 'Konfigurator'], ['feedback', 'Feedback']];
+const CF_ARTS = [['ok', 'Angekommen', ''], ['anruf', 'Wir melden uns', ''], ['termin', 'Termin', ''], ['danke', 'Dankeschön', ''],
+  ['profil', 'Unterlagen', 'bewerbung'], ['stelle', 'Stelle', 'bewerbung'], ['gespraech', 'Kennenlernen', 'bewerbung'], ['vertrag', 'Vertrag', 'bewerbung'], ['team', 'Im Team', 'bewerbung'], ['karriere', 'Karriere', 'bewerbung'],
+  ['farben', 'Farben', 'konfig'], ['masse', 'Maße', 'konfig'], ['regler', 'Regler', 'konfig'], ['bausteine', 'Bausteine', 'konfig'], ['preis', 'Preis', 'konfig'],
+  ['sterne', 'Sterne', 'feedback'], ['smileys', 'Smileys', 'feedback'], ['daumen', 'Daumen hoch', 'feedback'], ['stimmen', 'Kundenstimmen', 'feedback'], ['skala', 'Skala', 'feedback']];
 const CF_TONES = [['lila', 'Lila', '#c9bfff'], ['blau', 'Blau', '#c3dcff'], ['gruen', 'Grün', '#bde9d8'], ['warm', 'Warm', '#ffd8ad'], ['grau', 'Grau', '#d6d6dc']];
 const CF_BG = { lila: '#f3f2f7', blau: '#f0f3f8', gruen: '#f0f5f3', warm: '#f7f4f0', grau: '#f3f3f5' };
 const CF_TEXT = {
@@ -2026,7 +2032,7 @@ function followSamples(funnels, kindOf, config) {
   return c.digest === false ? one : one.concat([{lead:{...sampleLead(g), name:'Erika Beispiel', email:'erika@beispiel.de', status:'neu'}, funnel:g, art:kindOf(g), days:d('neu'), token:tok(g)}]);
 }
 
-return {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_ARTS, CF_TONES, confirmOpts, confirmSender, senderError};})();
+return {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_GROUPS, confirmTone, CF_ARTS, CF_TONES, confirmOpts, confirmSender, senderError};})();
 var TTJob = (function(){
 /* Google-Jobsuche: Angaben zur Stelle → JobPosting-Markierung (schema.org).
    Genutzt von api/f.js (Ausgabe) und vom Dashboard (Prüfung, der Build bettet die Datei als TTJob ein).
@@ -6374,6 +6380,7 @@ var FIELDS = {
     ['b2','text','Zweiter Button (optional)','Erscheint dezent neben oder unter dem Hauptbutton.'],['b2Act','select','Aktion',[['next','Nächste Seite'],['page','Zu Seite springen'],['url','Link öffnen']],function(p){ return String(p.b2 || '').trim(); }],['b2Page','page','Zielseite',null,function(p){ return p.b2Act === 'page'; }],['b2Url','text','URL',null,function(p){ return p.b2Act === 'url'; }],['b2Icon','select','Icon',[['','Ohne'],['star','Stern'],['heart','Herz'],['phone','Telefon'],['mail','E-Mail'],['calendar','Kalender'],['download','Download']],function(p){ return String(p.b2 || '').trim(); }],
     ['btnStyle','seg','Stil',[['glass','Glas'],['light','Weiß'],['brand','Hauptfarbe']]],['btnLay','seg','Anordnung',[['row','Nebeneinander'],['stack','Untereinander']],function(p){ return String(p.b2 || '').trim(); }],['alt','text','Alt-Text des Bildes']],
   aicon:[['icon','icpick','Icon'],['anim','seg','Bewegung',[['draw','Zeichnen'],['pop','Ploppen'],['float','Schweben'],['wiggle','Wackeln']]],['loop','toggle','Wiederholen','Zeichnen und Ploppen spielen alle paar Sekunden neu, dazu ein weicher Schein.'],['look','seg','Stil',[['soft','Weich'],['solid','Gefüllt'],['plain','Ohne Kreis']]],['size','range','Größe',[32,160,4,'px',72]],['color','color','Farbe (sonst Hauptfarbe)'],['alt','text','Beschreibung für Screenreader (optional)']],
+  graf:[['art','grafpick','Motiv'],['tone','select','Farbe',[['','Farbe des Funnels'],['lila','Lila'],['blau','Blau'],['gruen','Grün'],['warm','Warm'],['grau','Grau'],['eigen','Eigene Farbe']]],['color','color','Eigene Farbe',null,function(p){ return p.tone === 'eigen'; }],['size','range','Größe',[120,560,10,'px',300]],['loop','toggle','Wiederholen','Spielt sonst einmal, sobald die Grafik zu sehen ist.'],['haze','toggle','Heller Schein dahinter',null,null,true],['alt','text','Beschreibung für Screenreader (optional)']],
   lottie:[['json','lottie','Lottie-Datei (.json)'],['src','text','Oder Link zur .json-Datei','z. B. von LottieFiles: bei der Animation „Lottie JSON“ wählen und den Link kopieren. .lottie-Dateien bitte als JSON herunterladen.',function(p){ return !p.json; }],['size','range','Größe',[24,640,4,'px',160]],['speed','range','Tempo',[0.25,3,0.25,'×',1]],['loop','toggle','Endlos wiederholen'],['alt','text','Beschreibung für Screenreader (optional)']],
   video:[['url','text','YouTube- oder Vimeo-Link','Wird im veröffentlichten Funnel eingebettet.'],['bleed','toggle','Volle Breite ohne Seitenrand'],['radius','range','Ecken',[0,40,1]]],
   list:[['items','strings','Punkte'],['icon','select','Symbol',[['check','Haken'],['number','Zahlen'],['star','Stern'],['heart','Herz'],['shield','Schild'],['bolt','Blitz'],['leaf','Blatt'],['clock','Uhr'],['euro','Euro'],['sparkle','Funkeln'],['thumb','Daumen']]]],
@@ -6498,8 +6505,8 @@ var STYLE_BOX = [['bgc','color','Hintergrund'],['pad','pad4','Innenabstand',{key
 var STYLE_FX = [['anim','select','Einblenden',[['none','Keine'],['fade','Einblenden'],['up','Von unten'],['left','Von rechts'],['zoom','Zoom']]],['delay','range','Verzögerung',[0,1500,50,'ms']],['vis','seg','Sichtbar auf',[['all','Allen'],['mobile','Mobil'],['desktop','Desktop']]]];
 /* Verlauf-Regler nur zeigen, wenn der Button (selbst oder übers Theme) als Verlauf gestaltet ist */
 function isGradBtn(p){ var th = (typeof F === 'function' && F() && F().theme) || {}; return (p.variant || th.btnVariant) === 'gradient'; }
-var BNAME = {slides:'Karten-Slider',voices:'Kundenstimmen',seals:'Garantien & Siegel',person:'Ansprechpartner',facts:'Zahlen & Fakten',cover:'Titelbild',aicon:'Animiertes Icon',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl im Überblick',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenbilder',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Kleines Label',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Vertrauens-Zeile',faq:'Häufige Fragen',countdown:'Countdown',lottery:'Gewinnspiel',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
-var BICON = {slides:'images',voices:'msg',seals:'shield',person:'user',facts:'gauge',cover:'image',aicon:'sparkles',lottie:'sparkles',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
+var BNAME = {slides:'Karten-Slider',voices:'Kundenstimmen',seals:'Garantien & Siegel',person:'Ansprechpartner',facts:'Zahlen & Fakten',cover:'Titelbild',aicon:'Animiertes Icon',graf:'Grafik',lottie:'Animation',box:'Box',social:'Social Media',arrow:'Hinweis-Pfeil',loader:'Lade-Animation',recap:'Auswahl im Überblick',steps:'Zeitleiste',reviews:'Bewertungs-Abzeichen',avatars:'Kundenbilder',logos:'Logo-Leiste',heading:'Überschrift',text:'Text',badge:'Kleines Label',image:'Bild',compare:'Vorher/Nachher',video:'Video',list:'Liste',testimonial:'Bewertung',trust:'Vertrauens-Zeile',faq:'Häufige Fragen',countdown:'Countdown',lottery:'Gewinnspiel',coupon:'Gutschein',choice:'Auswahl',input:'Eingabefeld',slider:'Schieberegler',rating:'Bewertung',calendar:'Terminwahl',upload:'Datei-Upload',signature:'Unterschrift',checkbox:'Einwilligung',button:'Button',summary:'Preisübersicht',spacer:'Abstand',divider:'Trennlinie',html:'HTML'};
+var BICON = {slides:'images',voices:'msg',seals:'shield',person:'user',facts:'gauge',cover:'image',aicon:'sparkles',graf:'sparkles',lottie:'play',box:'boxi',social:'share2',arrow:'arrowHint',loader:'refresh',recap:'receipt',steps:'list',reviews:'star',avatars:'users',logos:'layers',heading:'heading',text:'type',badge:'badge',image:'image',compare:'compare',video:'video',list:'list',testimonial:'quote',trust:'shield',faq:'help',countdown:'clock',lottery:'gift',coupon:'receipt',choice:'choice',input:'cursor',slider:'sliders',rating:'star',calendar:'calendar',upload:'upload',signature:'pen',checkbox:'checkbox',button:'pointer',summary:'receipt',spacer:'space',divider:'minus',html:'code'};
 
 /* Vorschau-Geräte: echte Bildschirmbreiten in CSS-Pixeln, damit die Vorschau dem Handy entspricht */
 var DEVICES = [
@@ -6881,6 +6888,7 @@ function field(spec, p, scope){
     case 'font': return w(fontSelect(scope, k, v || '', true));
     case 'select': return w('<select class="inp" '+a+' data-rp>'+extra.map(function(o){ return '<option value="'+o[0]+'"'+(String(v)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>');
     case 'seg': return w('<div class="segf">'+extra.map(function(o){ return '<button data-a="seg" data-scope="'+scope+'" data-k="'+k+'" data-v="'+esc(o[0])+'" data-t="'+(typeof o[0])+'" class="'+(String(v==null?'':v)===String(o[0])?'on':'')+'">'+esc(o[1])+'</button>'; }).join('')+'</div>');
+    case 'grafpick': return w(grafGrid(v || 'ok', TTMail.confirmTone(((F() || {}).theme || {}).primary), '', function(id){ return 'data-a="seg" data-scope="'+scope+'" data-k="'+k+'" data-v="'+id+'" data-t="string"'; }));
     case 'icpick': return w('<div class="icgrid">'+Object.keys(FP.ICONS).map(function(nm){ return '<button class="icb'+(v===nm?' on':'')+'" data-a="seg" data-scope="'+scope+'" data-k="'+k+'" data-v="'+nm+'" data-t="string" title="'+nm+'" aria-label="'+nm+'">'+FP.ICONS[nm]+'</button>'; }).join('')+'</div>');
     case 'arrows': return w('<div class="icgrid arrp" role="group" aria-label="'+esc(label)+'">'+[['curve','Bogen'],['swoop','Schwung'],['hook','Haken'],['step','Stufe'],['straight','Gerade'],['wave','Welle'],['loop','Schleife'],['spiral','Doppelschleife']].map(function(o){ var d = FP.ARROWS[o[0]].d, on = (v || 'curve') === o[0]; return '<button type="button" class="icb'+(on?' on':'')+'" aria-pressed="'+on+'" data-a="seg" data-scope="'+scope+'" data-k="'+k+'" data-v="'+o[0]+'" data-t="string" title="'+o[1]+'" aria-label="'+o[1]+'"><svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/><path d="'+FP.arrowHead(d, 22)+'"/></svg></button>'; }).join('')+'</div>');
     case 'sec': return '<div class="flab fsec">'+esc(label)+'</div>';
@@ -12780,14 +12788,24 @@ function cfmArt(k){
 }
 
 /* ---- Einstellungen im Reiter „Bestätigung“ ---- */
+/* Auswahl der Grafiken nach Thema, für die Bestätigung und das Element „Grafik“ im Funnel. at(name) = Attribute des Knopfs */
+function grafGrid(sel, tone, first, at){
+  var cur = TTMail.CF_ARTS.filter(function(a){ return a[0] === sel; })[0], g = cur ? cur[2] : TTMail.CF_GROUPS.some(function(x){ return x[0] === first; }) ? first : '';
+  return '<div class="grfp"><div class="segf" role="group" aria-label="Thema">' + TTMail.CF_GROUPS.map(function(x){ return '<button type="button" data-grg="' + x[0] + '" class="' + (x[0] === g ? 'on' : '') + '" aria-pressed="' + (x[0] === g) + '">' + x[1] + '</button>'; }).join('') + '</div>'
+    + TTMail.CF_GROUPS.map(function(x){ return '<div class="cfas" data-grs="' + x[0] + '" role="group" aria-label="' + x[1] + '"' + (x[0] === g ? '' : ' hidden') + '>' + TTMail.CF_ARTS.filter(function(a){ return a[2] === x[0]; }).map(function(a){ return '<button type="button" ' + at(a[0]) + ' class="cfa' + (sel === a[0] ? ' on' : '') + '" aria-pressed="' + (sel === a[0]) + '"><img src="' + (location.protocol === 'file:' ? '' : '/') + 'assets/mail/cf-' + a[0] + '-' + tone + '.png" alt="" width="560" height="250" loading="lazy"><span>' + a[1] + '</span></button>'; }).join('') + '</div>'; }).join('') + '</div>';
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-grg]'); if(!b) return; var p = b.closest('.grfp');
+  p.querySelectorAll('[data-grg]').forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); p.querySelectorAll('[data-grs]').forEach(function(x){ x.hidden = x.dataset.grs !== b.dataset.grg; });
+});
 function cfmClient(f){ return f && f.clientId ? clientById(f.clientId) : null; }
 function cfmSender(f, cfg){ var c = cfmClient(f); return TTMail.confirmSender(c, cfg, c ? (msgLogins(c)[0] || {}).email : ''); }
 function cfmControls(f, c){
   var o = TTMail.confirmOpts(c, f, fKind(f)), v = function(k, label, val, max, ph, hint){ return '<div class="fld"><label for="cf-' + k + '">' + label + '</label><input class="inp" id="cf-' + k + '" data-au="confirm.' + k + '" maxlength="' + max + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>'; };
   var tgl = function(k, on, label){ return '<label class="tgl"><span>' + label + '</span><input type="checkbox" data-au="confirm.' + k + '" data-bool' + (on ? ' checked' : '') + '><span class="sw"></span></label>'; };
   return {
-    look:'<div class="fld"><label>Grafik</label><div class="cfas" role="group" aria-label="Grafik">' + TTMail.CF_ARTS.map(function(a){ return '<button type="button" class="cfa' + (o.pic === a[0] ? ' on' : '') + '" data-cfa="' + a[0] + '" aria-pressed="' + (o.pic === a[0]) + '"><img src="' + (location.protocol === 'file:' ? '' : '/') + 'assets/mail/cf-' + a[0] + '-' + o.tone + '.png" alt="" width="560" height="250" loading="lazy"><span>' + a[1] + '</span></button>'; }).join('')
-      + '<button type="button" class="cfa t' + (o.pic === 'eigen' ? ' on' : '') + '" data-cfa="eigen" aria-pressed="' + (o.pic === 'eigen') + '">' + I('image', 18) + '<span>Eigenes Bild</span></button><button type="button" class="cfa t' + (o.pic === 'ohne' ? ' on' : '') + '" data-cfa="ohne" aria-pressed="' + (o.pic === 'ohne') + '">' + I('x', 18) + '<span>Ohne</span></button></div></div>'
+    look:'<div class="fld"><label>Grafik</label>' + grafGrid(o.pic, o.tone, fKind(f), function(id){ return 'data-cfa="' + id + '"'; })
+      + '<div class="cfas" style="margin-top:8px">' + '<button type="button" class="cfa t' + (o.pic === 'eigen' ? ' on' : '') + '" data-cfa="eigen" aria-pressed="' + (o.pic === 'eigen') + '">' + I('image', 18) + '<span>Eigenes Bild</span></button><button type="button" class="cfa t' + (o.pic === 'ohne' ? ' on' : '') + '" data-cfa="ohne" aria-pressed="' + (o.pic === 'ohne') + '">' + I('x', 18) + '<span>Ohne</span></button></div></div>'
       + (TTMail.CF_ARTS.some(function(a){ return a[0] === o.pic; }) ? '<div class="fld"><label>Farbton</label><div class="cfts" role="group" aria-label="Farbton">' + TTMail.CF_TONES.map(function(t){ return '<button type="button" class="cft' + (o.tone === t[0] ? ' on' : '') + '" data-cft="' + t[0] + '" aria-pressed="' + (o.tone === t[0]) + '"><i style="background:' + t[2] + '"></i>' + t[1] + '</button>'; }).join('') + '</div><div class="hint">Ohne Auswahl richtet sich der Ton nach der Farbe des Funnels.</div></div>' : '')
       + v('title', 'Überschrift', o.title, 80) + v('hi', 'Begrüßung', o.hi, 80, 'Ohne Begrüßung', '{{vorname}} ist der Vorname aus dem Funnel. Fehlt er, steht nur „Hallo“ da.'),
     more:'<div class="fld cfs"><label>So geht es weiter</label>' + tgl('stepsOn', o.stepsOn, 'Schritte anzeigen') + (o.stepsOn ? [0, 1, 2].map(function(i){ return '<input class="inp" data-cfs="' + i + '" maxlength="90" aria-label="Schritt ' + (i + 1) + '" value="' + esc(o.steps[i] || '') + '" placeholder="Schritt ' + (i + 1) + ', leer lassen zum Ausblenden">'; }).join('') : '') + '</div>'

@@ -63,6 +63,38 @@ FP.playAnims = function(root, f){
   root.querySelectorAll('[data-ail]').forEach(function(el){ var it = lib.filter(function(x){ return x.id === el.getAttribute('data-ail'); })[0]; if(it) load(el, parse(it.json), it.src, true, 1); });
   return function(){ anims.forEach(function(a){ try{ a.destroy(); }catch(e){} }); };
 };
+/* Bewegte Grafik (Element „Grafik“): lädt nur die eine Zeichnung und setzt sie als SVG ein, damit sie die Farben des Funnels annimmt.
+   Spielt einmal, sobald sie zu sehen ist; wird dieselbe Seite nur neu gezeichnet, steht sofort das Endbild. Dateien erzeugt src/grafiken.mjs. */
+FP.GRAF_T = {lila:'#c9bfff', blau:'#c3dcff', gruen:'#bde9d8', warm:'#ffd8ad', grau:'#d6d6dc'};
+FP.grafC = {}; FP.grafN = 0; var grafOff = {};
+FP.grafLoad = function(k){
+  if(FP.grafC[k]) return FP.grafC[k];
+  var h = location.hostname, own = location.protocol !== 'file:' && /(^|\.)taptell\.de$|^localhost$|^127\./.test(h);
+  var c = FP.grafC[k] = {t:'', p:fetch((own ? '' : 'https://taptell.de') + '/assets/grafik/' + k + '.svg').then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){ if(t.slice(0, 4) !== '<svg') throw 0; c.t = t; })};
+  c.p.catch(function(){ delete FP.grafC[k]; }); return c;
+};
+if(window.customElements && !customElements.get('tt-graf')) (function(){
+  function G(){ return Reflect.construct(HTMLElement, [], G); }
+  G.prototype = Object.create(HTMLElement.prototype); G.prototype.constructor = G;
+  G.prototype.connectedCallback = function(){
+    var el = this, k = el.getAttribute('art'), c = FP.grafLoad(k), id = el.getAttribute('data-id') + k, mini = el.hasAttribute('still'), last = grafOff[id], still = mini || !!last && last !== el && !last.isConnected && (!last._off || Date.now() - last._off < 500); el._off = 0; if(!mini) grafOff[id] = el;
+    var put = function(){ if(!el.isConnected || !c.t) return; el.innerHTML = c.t.replace(/(id="|url\(#)(pop\w*)/g, '$1$2-g' + (++FP.grafN)).replace(/-g(\d+)/g, '-g' + FP.grafN); el.play(still); };
+    if(c.t) put(); else c.p.then(put, function(){});
+  };
+  G.prototype.disconnectedCallback = function(){ this._off = Date.now(); if(this._io) this._io.disconnect(); clearTimeout(this._t); };
+  G.prototype.play = function(still){
+    var el = this, s = el.firstElementChild, A = s && s.getAnimations ? s.getAnimations({subtree:true}) : []; if(!A.length) return;
+    if(still) A.forEach(function(a){ a.finish(); });
+    if(el.hasAttribute('still') || (still && !el.hasAttribute('loop'))) return;
+    var end = Math.max.apply(null, A.map(function(a){ return a.effect.getComputedTiming().endTime; })), seen = false, ran = still;
+    var run = function(){ ran = true; A.forEach(function(a){ a.currentTime = 0; a.play(); }); next(); };
+    var next = function(){ clearTimeout(el._t); if(el.hasAttribute('loop')) el._t = setTimeout(function(){ if(!seen || document.hidden) return next(); s.animate([{opacity:1}, {opacity:0}], {duration:250, easing:'ease', fill:'forwards'}).onfinish = function(){ this.cancel(); run(); }; }, end + 3200); };
+    if(!still) A.forEach(function(a){ a.pause(); a.currentTime = 0; }); else next();
+    if(!window.IntersectionObserver){ seen = true; if(!ran) run(); return; }
+    el._io = new IntersectionObserver(function(e){ seen = e[e.length - 1].isIntersecting; if(seen && !ran) run(); }, {threshold:.35}); el._io.observe(el);
+  };
+  customElements.define('tt-graf', G);
+})();
 /* Stile für die Hervorhebung __Wort__ (Design-Tab und pro Überschrift) */
 FP.HL_STYLES = [['swoosh','Schwung'],['line','Linie'],['marker','Marker'],['half','Textmarker'],['marker-tilt','Marker schräg'],['half-tilt','Textmarker schräg'],['brush-ink','Breitpinsel'],['brush-dry','Trockenpinsel'],['pill','Fläche'],['stroke','Rahmen'],['circle','Kreis'],['color','Farbe']];
 
@@ -966,6 +998,12 @@ FP.renderBlock = function(b, ctx){
       var lsz2 = Math.max(24, Math.min(640, +p.size || 160)), lsrc = /^https?:\/\//.test(p.src || '') ? p.src : '';
       h = p.json || lsrc ? '<div class="fp-lot" data-lot="'+b.id+'"'+(p.json ? ' data-json="'+esc(p.json)+'"' : ' data-src="'+esc(lsrc)+'"')+' data-loop="'+(p.loop === false ? 0 : 1)+'" data-speed="'+(+p.speed || 1)+'"'+(p.alt ? ' role="img" aria-label="'+esc(p.alt)+'"' : ' aria-hidden="true"')+' style="width:'+lsz2+'px;aspect-ratio:1"></div>'
         : (ctx.edit ? '<div class="fp-lot empty" style="width:'+lsz2+'px;height:'+lsz2+'px"><span>Lottie-Datei hochladen<br>oder Link einfügen</span></div>' : '');
+      break;
+    case 'graf':
+      /* Bewegte Grafik aus assets/grafik: Farbe aus dem Theme, einem Farbton oder frei. Laden und Abspielen übernimmt <tt-graf> */
+      var gsz = Math.max(120, Math.min(560, +p.size || 300)), gart = /^[a-z]+$/.test(p.art || '') ? p.art : 'ok', gbg = FP.hexRgb((ctx.f && ctx.f.theme || {}).bg || '#ffffff');
+      var gcol = p.tone === 'eigen' ? esc(p.color || 'var(--p)') : FP.GRAF_T[p.tone] || 'var(--p)', gmix = !FP.GRAF_T[p.tone];
+      h = '<tt-graf data-id="'+esc(b.id)+'" art="'+gart+'"'+(p.loop ? ' loop' : '')+(ctx.noAnim ? ' still' : '')+' class="fp-graf'+(p.haze === false ? '' : ' hz')+(gbg[0] * .3 + gbg[1] * .59 + gbg[2] * .11 < .45 ? ' dk' : '')+'" style="width:'+gsz+'px;--gP:'+(gmix ? 'color-mix(in srgb,'+gcol+' 36%,#fff)' : gcol)+';--gS:color-mix(in srgb,'+gcol+' '+(gmix ? 12 : 32)+'%,#fff)"'+(p.alt ? ' role="img" aria-label="'+esc(p.alt)+'"' : ' aria-hidden="true"')+'></tt-graf>';
       break;
     case 'cover':
       /* Beta: Titelbild über die ganze Seite. Bild mit sanftem Zoom, darüber Verlauf, Weichzeichner-Verlauf oder Glas,
@@ -2685,6 +2723,7 @@ FP.mount = function(root, f, opts){
     if(pi){ var to = +pi.getAttribute('data-pct'); if(st.lastPct != null && st.lastPct !== to && !opts.still && !stay){ pi.style.transition = 'none'; pi.style.width = st.lastPct + '%'; void pi.offsetWidth; pi.style.transition = ''; requestAnimationFrame(function(){ pi.style.width = to + '%'; }); } st.lastPct = to; }
     fxAfter(stay, fxPrev);
     if(aiStop){ aiStop(); aiStop = null; }
+    if(!opts.edit && !FP.grafPre){ FP.grafPre = 1; setTimeout(function(){ FP.allBlocks(f).forEach(function(b){ if(b.type === 'graf' && /^[a-z]+$/.test((b.props || {}).art || '')) FP.grafLoad(b.props.art); }); }, 1500); } /* übrige Grafiken des Funnels vorladen */
     if(root.querySelector('[data-lot],[data-ail]')) aiStop = FP.playAnims(root, f);
     if(ldStop){ ldStop(); ldStop = null; } clearTimeout(ldTimer);
     if(root.querySelector('[data-ld]')){

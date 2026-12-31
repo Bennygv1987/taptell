@@ -856,7 +856,7 @@ addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||!d|
 $$('[data-zu]',FX).forEach(b=>b.onclick=()=>zu());addEventListener('keydown',e=>{if(e.key==='Escape')zu()});addEventListener('popstate',()=>zu(1));
 addEventListener('click',e=>{const a=e.target.closest('[data-contact]');if(!a)return;e.preventDefault();demo(a.dataset.i,(a.dataset.von||a.textContent).trim())});
 if(location.hash==='#demo-anfragen'){history.replaceState(null,'',location.pathname+location.search);demo('','Link')}
-{let v;const vor=e=>{if(v||!e.target.closest?.('[data-probe],[data-contact],.hp'))return;v=1;['/src/player.js?v=832443d4','/src/player.css?v=832443d4'].forEach(h=>{const l=el('link');l.rel='prefetch';l.href=h;document.head.append(l)})};['pointerover','touchstart'].forEach(t=>addEventListener(t,vor,{passive:true}))}
+{let v;const vor=e=>{if(v||!e.target.closest?.('[data-probe],[data-contact],.hp'))return;v=1;['/src/player.js?v=3c48de4b','/src/player.css?v=3c48de4b'].forEach(h=>{const l=el('link');l.rel='prefetch';l.href=h;document.head.append(l)})};['pointerover','touchstart'].forEach(t=>addEventListener(t,vor,{passive:true}))}
 </script>
 </body>
 </html>

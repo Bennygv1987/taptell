@@ -1,0 +1,60 @@
+/* Stile zu src/grafiken.js: nur beim Erzeugen der Dateien, nicht im Dashboard. --d = Startzeit des Teils */
+.g-n .a2{fill:color-mix(in srgb,var(--brandS) 45%,var(--brandP))}
+.g-n .mt{fill:var(--n150)}.g-n .kh.t{stroke-width:2.6}
+.g-n .n-ln{fill:none;stroke:var(--n150);stroke-width:2;stroke-linecap:round}
+.g-n .n-sig{fill:none;stroke:var(--ink);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.g-n .n-bag{fill:none;stroke:var(--brandP);stroke-width:4}
+.g-n .n-pole{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linecap:round}
+.g-n .n-ring{fill:none;stroke:var(--brandP);stroke-width:3}
+.g-n .n-sel{fill:none;stroke:var(--ink);stroke-width:3}
+.g-n .n-c1{fill:var(--n200)}
+.g-n .n-dim{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.g-n .n-fill{fill:none;stroke:var(--brandP);stroke-width:6;stroke-linecap:round}
+.g-n .n-i1{fill:var(--n150)}.g-n .n-i2{fill:var(--n200)}.g-n .n-i3{fill:color-mix(in srgb,var(--brandP) 86%,var(--ink))}
+.g-n .n-fi{fill:none;stroke:var(--n500);stroke-width:2.8;stroke-linecap:round}.g-n .n-fi.f{fill:var(--n500);stroke:none}
+.g-n .n-arc{fill:none;stroke:var(--n150);stroke-width:14;stroke-linecap:round}.g-n .n-arc.p2{stroke:var(--brandP)}
+.g-n .n-up{animation:bwpIn 900ms var(--ease-out) var(--d) both}
+.g-n .n-fade{animation:bwpF 450ms ease var(--d) both}
+.g-n .n-drop{animation:msgDrop 900ms var(--ease-in-out) var(--d) both}
+.g-n .n-pop{transform-origin:50% 50%;animation:bwpK 500ms var(--ease-out) var(--d) both}
+.g-n .n-star{transform-origin:50% 50%;animation:msgStar 600ms var(--ease-out) var(--d) both}
+.g-n .n-draw{stroke-dasharray:1;animation:popDraw 450ms var(--ease-in-out) var(--d) both}.g-n .n-draw.s{animation:popDraw 1300ms var(--ease-in-out) var(--d) both,bwpF 120ms ease calc(var(--d) + 60ms) both}
+.g-n .n-dot{transform-origin:50% 50%;animation:nDot 700ms var(--ease-in-out) var(--d) both}
+.g-n .n-pen{animation:bwpF 300ms ease calc(var(--d) - 300ms) both,nPen 1300ms var(--ease-in-out) var(--d) both}
+.g-n .n-press{transform-origin:50% 50%;animation:bwpF 450ms ease 900ms both,nPress 420ms var(--ease-in-out) var(--d) both}
+.g-n .n-hand{transform-origin:50% 50%;animation:nHand 1100ms var(--ease-in-out) var(--d) both}
+.g-n .n-tap{transform-origin:50% 50%;opacity:0;animation:nTap 800ms var(--ease-out) calc(var(--d) + 350ms) both}
+.g-n .n-grow{animation:msgGrow 750ms var(--ease-out) var(--d) both}
+.g-n .n-hop{animation:nHop 1500ms linear var(--d) both}
+.g-n .n-flag{transform-origin:0 50%;animation:nFlag 600ms var(--ease-out) var(--d) both}
+.g-n .n-pick{animation:nPick 900ms var(--ease-in-out) var(--d) both}
+.g-n .n-walk{animation:nWalk 1200ms var(--ease-in-out) var(--d) both}
+.g-n .n-wide{transform-origin:50% 50%;animation:nWide 900ms var(--ease-in-out) var(--d) both}
+.g-n .n-ml{animation:nMl 900ms var(--ease-in-out) var(--d) both}.g-n .n-mr{animation:nMr 900ms var(--ease-in-out) var(--d) both}
+.g-n .n-bar{transform-origin:0 50%;animation:nBar 800ms var(--ease-in-out) var(--d) both}
+.g-n .n-knob{animation:bwpF 300ms ease 450ms both,nKnob 800ms var(--ease-in-out) var(--d) both}
+.g-n .n-turn{transform-origin:50% 50%;animation:nTurn 600ms var(--ease-out) var(--d) both}
+.g-n .n-beat{transform-origin:50% 50%;animation:msgBeat 700ms var(--ease-in-out) var(--d) both}
+.g-n .n-fall{animation:nFall 650ms var(--ease-out) var(--d) both}
+.g-n .n-thumb{transform-origin:30% 90%;animation:nThumb 900ms var(--ease-out) var(--d) both}
+.g-n .n-rise{transform-origin:50% 50%;animation:nRise 900ms var(--ease-out) var(--d) both}
+.g-n .n-left{animation:nLeft 850ms var(--ease-out) var(--d) both}.g-n .n-right{animation:nRight 850ms var(--ease-out) var(--d) both}
+.g-n .n-swing{transform-origin:50% 50%;animation:nSwing 1300ms var(--ease-in-out) var(--d) both}
+@keyframes nDot{0%{opacity:.35;transform:none}45%{opacity:1;transform:translateY(-7px)}100%{opacity:1;transform:none}}
+@keyframes nPen{from{transform:translate(-76px,8px)}25%{transform:translate(-62px,-6px)}50%{transform:translate(-42px,6px)}75%{transform:translate(-20px,-2px)}}
+@keyframes nPress{45%{transform:scale(.94)}}
+@keyframes nHand{0%{opacity:0;transform:translate(36px,34px)}45%{opacity:1;transform:none}60%{transform:scale(.82)}80%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+@keyframes nTap{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2)}}
+@keyframes nHop{0%{opacity:0;transform:translate(-144px,58px)}8%{opacity:1;transform:translate(-144px,72px)}20%{transform:translate(-120px,32px)}33%{transform:translate(-96px,48px)}45%{transform:translate(-72px,8px)}58%{transform:translate(-48px,24px)}72%{transform:translate(-24px,-16px)}88%{transform:none}94%{transform:translateY(-5px)}100%{opacity:1;transform:none}}
+@keyframes nFlag{from{opacity:0;transform:scaleX(.2)}}
+@keyframes nPick{0%{transform:translateX(-80px)}20%{transform:translateX(-40px)}65%{transform:translateX(-40px)}100%{transform:none}}
+@keyframes nWalk{0%{transform:translateX(-124px)}45%{transform:translateX(-62px)}55%{transform:translateX(-62px)}100%{transform:none}}
+@keyframes nWide{from{transform:scaleX(.55)}}@keyframes nMl{from{transform:translateX(36px)}}@keyframes nMr{from{transform:translateX(-36px)}}
+@keyframes nBar{from{opacity:0;transform:scaleX(.08)}20%{opacity:1}}
+@keyframes nKnob{from{transform:translateX(var(--x))}}
+@keyframes nTurn{from{transform:scaleX(.1)}}
+@keyframes nFall{from{opacity:0;transform:translateY(-40px)}}
+@keyframes nThumb{0%{opacity:0;transform:rotate(38deg) translateY(16px)}60%{opacity:1;transform:rotate(-9deg)}100%{transform:none}}
+@keyframes nRise{from{opacity:0;transform:translateY(26px) scale(.6)}}
+@keyframes nLeft{from{opacity:0;transform:translateX(-40px)}}@keyframes nRight{from{opacity:0;transform:translateX(40px)}}
+@keyframes nSwing{0%{transform:rotate(-125deg)}80%{transform:rotate(5deg)}100%{transform:none}}

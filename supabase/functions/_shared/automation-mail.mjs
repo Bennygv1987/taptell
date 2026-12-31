@@ -267,8 +267,12 @@ export function renderAutomationEmail({config = {}, vars, kind, fields = [], fun
 
 
 /* ---------- Bestätigung als Karte mit bewegter Grafik (Format „bild“) ----------
-   Zeichnungen: cfmArt in src/app/51-bestaetigung.js, Bilder assets/mail/cf-<grafik>-<ton>.gif/.png (node src/mail-grafiken.mjs cf). Liste gleich halten. */
-export const CF_ARTS = [['ok', 'Angekommen'], ['profil', 'Bewerbung'], ['anruf', 'Wir melden uns'], ['termin', 'Termin'], ['sterne', 'Bewertung'], ['danke', 'Dankeschön']];
+   Zeichnungen: cfmArt in src/app/51-bestaetigung.js und src/grafiken.js, Bilder assets/mail/cf-<grafik>-<ton>.gif/.png (node src/mail-grafiken.mjs cf). Liste gleich halten. */
+export const CF_GROUPS = [['', 'Allgemein'], ['bewerbung', 'Bewerbung'], ['konfig', 'Konfigurator'], ['feedback', 'Feedback']];
+export const CF_ARTS = [['ok', 'Angekommen', ''], ['anruf', 'Wir melden uns', ''], ['termin', 'Termin', ''], ['danke', 'Dankeschön', ''],
+  ['profil', 'Unterlagen', 'bewerbung'], ['stelle', 'Stelle', 'bewerbung'], ['gespraech', 'Kennenlernen', 'bewerbung'], ['vertrag', 'Vertrag', 'bewerbung'], ['team', 'Im Team', 'bewerbung'], ['karriere', 'Karriere', 'bewerbung'],
+  ['farben', 'Farben', 'konfig'], ['masse', 'Maße', 'konfig'], ['regler', 'Regler', 'konfig'], ['bausteine', 'Bausteine', 'konfig'], ['preis', 'Preis', 'konfig'],
+  ['sterne', 'Sterne', 'feedback'], ['smileys', 'Smileys', 'feedback'], ['daumen', 'Daumen hoch', 'feedback'], ['stimmen', 'Kundenstimmen', 'feedback'], ['skala', 'Skala', 'feedback']];
 export const CF_TONES = [['lila', 'Lila', '#c9bfff'], ['blau', 'Blau', '#c3dcff'], ['gruen', 'Grün', '#bde9d8'], ['warm', 'Warm', '#ffd8ad'], ['grau', 'Grau', '#d6d6dc']];
 const CF_BG = { lila: '#f3f2f7', blau: '#f0f3f8', gruen: '#f0f5f3', warm: '#f7f4f0', grau: '#f3f3f5' };
 const CF_TEXT = {

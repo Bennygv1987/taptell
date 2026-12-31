@@ -1394,6 +1394,10 @@ svg.dt .o{opacity:.35}
 /* ===== Block „Animation“ (Lottie) ===== */
 .fp-lot{display:inline-block;max-width:100%;vertical-align:top}
 .fp-lot svg{display:block}
+.fp-graf{display:inline-grid;place-items:center;max-width:100%;aspect-ratio:320/192;vertical-align:top}
+.fp-graf svg{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
+.fp-graf.hz{background:radial-gradient(54% 52% at 50% 50%,color-mix(in srgb,var(--gP) 34%,transparent),transparent)}
+.fp-graf.dk .kb{stroke:#fff;stroke-width:2}
 .fp-lot.empty{display:inline-grid;place-items:center;border:1.5px dashed color-mix(in srgb,var(--tx) 22%,transparent);border-radius:var(--r);color:var(--mt);font-size:12px;line-height:1.4;text-align:center;padding:8px}
 
 /* ===== Glückslos (Gewinnspiel) ===== */
