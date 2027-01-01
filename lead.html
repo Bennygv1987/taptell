@@ -39,7 +39,7 @@
 /* Lead ohne Login (taptell.de/lead): weißer Grund ohne Kasten, feine Linien zwischen den Abschnitten, ein Hauptknopf, Status darunter.
    Farben, Schrift und Abstände wie das Dashboard im Design „Neu“ (src/app-neu.css). */
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{--bg:#fff;--card:#fff;--ink:#09090b;--mut:#6b6b74;--line:#ececef;--soft:#f4f4f5;--ok:#1c7a48;--okb:#e8f6ee;--err:#a3243b;--dash:#d4d4d8;--dim:#a1a1aa;--neu:#5b3df5;--kon:#3b8df5;--ang:#f59a3c;--gew:#14a874;--ver:#71717a;--ac:#16161a;--aci:#fff;--ease-out:cubic-bezier(.23,1,.32,1);color-scheme:light}
+:root{--bg:#fff;--card:#fff;--ink:#09090b;--mut:#6b6b74;--line:#ececef;--soft:#f4f4f5;--ok:#1c7a48;--okb:#e8f6ee;--err:#a3243b;--dash:#d4d4d8;--dim:#a1a1aa;--neu:#5b3df5;--kon:#3b8df5;--ang:#f59a3c;--gew:#14a874;--ver:#71717a;--ac:#16161a;--aci:#fff;--bs:13px;--ease-out:cubic-bezier(.23,1,.32,1);color-scheme:light}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 Geist,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -58,6 +58,8 @@ h1{margin:0;font-size:22px;line-height:1.25;letter-spacing:-.018em;font-weight:6
 .total{margin-left:auto;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:20px}
 .acts a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:60px;border-radius:16px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:500;font-size:12.5px;transition:transform 160ms var(--ease-out)}
+.rc{margin-top:12px}.rc>div{display:flex;align-items:center;gap:8px;padding:9px 0}.rc>div+div{border-top:1px solid var(--line)}.rc p{flex:1;min-width:0;margin:0}.rc span{display:block;font-size:12.5px;line-height:1.35;color:var(--mut)}.rc p a{color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;overflow-wrap:anywhere}
+.rc .ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--bs);background:var(--soft);color:var(--ink);transition:transform 160ms var(--ease-out),background-color 160ms ease}.rc .ic svg{width:18px;height:18px}.rc .ic:active{transform:scale(.97)}
 .acts svg{width:19px;height:19px}
 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cf{margin-top:12px;min-height:52px}
@@ -69,15 +71,18 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .undo{margin-left:auto;min-height:40px;padding:0 12px;border:0;border-radius:12px;background:none;color:inherit;font-weight:500;font-size:13px;transition:transform 160ms var(--ease-out)}
 section{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
 h2{margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
-.st{display:flex;gap:6px}
-.st button{--c:var(--neu);flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 2px 10px;border:1px dashed var(--dash);border-radius:13px;background:none;color:var(--mut);font-weight:500;font-size:12px;line-height:1.4;white-space:nowrap;transition:transform 160ms var(--ease-out),background-color 160ms ease,border-color 160ms ease,color 160ms ease}
+/* Status als eine Leiste, „Verloren“ daneben; Mitarbeiter in einer Leiste mit feinen Linien (gleich wie die Kartenmail) */
+.sh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.sh h2{margin:0}
+.vl{display:flex;align-items:center;gap:6px;min-height:44px;margin:-12px 0;padding:0;border:0;background:none;color:var(--mut);font-weight:500;font-size:13px;transition:transform 160ms var(--ease-out),color 160ms ease}.vl .stg{width:16px;height:16px;color:var(--ver)}.vl[aria-pressed=true]{color:var(--ink);font-weight:600}.vl:active{transform:scale(.97)}
+.st{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;border-radius:var(--bs);background:var(--soft)}
+.st button{--c:var(--neu);min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:56px;padding:8px 2px 7px;border:0;border-radius:calc(var(--bs) - 3px);background:none;color:var(--mut);font-weight:500;font-size:12px;line-height:1.3;transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease,box-shadow 160ms ease}
 .st [data-st=kontaktiert]{--c:var(--kon)}.st [data-st=angebot]{--c:var(--ang)}.st :is([data-st=gewonnen],[data-st=erledigt]){--c:var(--gew)}.st [data-st=verloren]{--c:var(--ver)}
 .stg{width:18px;height:18px;flex:none;color:var(--dim);stroke:none;transition:color 160ms ease}
 .stg .rg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:butt}.stg .ck{fill:none;stroke:var(--card);stroke-width:1.6}
-.st [aria-checked=true]{border-style:solid;border-color:transparent;background:var(--soft);color:var(--ink);font-weight:600}.st [aria-checked=true] .stg{color:var(--c)}
+.st [aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgba(22,22,26,.14);color:var(--ink);font-weight:600}.st [aria-checked=true] .stg{color:var(--c)}
 dl{margin:0}dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding:11px 0;border-top:1px solid var(--line)}dl>div:first-child{border-top:0;padding-top:2px}
 dl>div{align-items:baseline}dt{color:var(--mut);font-size:13px}dd{margin:0;font-weight:500;overflow-wrap:anywhere;white-space:pre-line}
-dd a{color:inherit}dd img{display:block;max-width:100%;max-height:220px;margin-top:6px;border-radius:12px;background:#fff}
+dd{text-align:right}dl>div.lg{display:block}dl .lg dd{margin-top:3px;text-align:left}dd a{color:inherit}dd img{display:block;max-width:100%;max-height:220px;margin-top:6px;border-radius:12px;background:#fff}
 dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-variant-numeric:tabular-nums}dl.bill small{display:block;color:var(--mut);font-size:12px}dl.bill .sum :is(dt,dd){color:var(--ink);font-weight:600;font-size:14px}
 .card.more{padding-top:0;animation-delay:50ms}
 .det{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -95,11 +100,12 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
 .tm span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm i{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
 .tm i b{display:block;height:100%;border-radius:3px;background:var(--ink);opacity:.75}.tm em{font-style:normal;font-size:12.5px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
 .lt{display:flex;flex-wrap:wrap;gap:6px}
-.lt button,.nf button,.wf button{min-height:40px;padding:0 13px;border:1px dashed var(--dash);border-radius:13px;background:none;color:var(--ink);font-weight:500;font-size:13px;transition:transform 160ms var(--ease-out),border-color 160ms ease}
+.lt button,.nf button,.wf button{min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:var(--bs);background:none;color:var(--ink);font-weight:500;font-size:13px;transition:transform 160ms var(--ease-out),border-color 160ms ease}
 .lt button:active,.nf button:active,.wf button:active{transform:scale(.97)}
 .lt button[aria-pressed="true"]{border-style:solid;border-color:transparent;background:var(--soft);font-weight:600}
 .ltx,.ntx{margin:8px 0 0;font-size:12.5px;color:var(--mut)}.ntx:empty{display:none}
-.wh button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 7px}.wa{flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden}.wa :is(img,svg){display:block;width:100%;height:100%;object-fit:cover;stroke:none}
+.wh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid var(--line);border-radius:var(--bs);overflow:hidden}.wh.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wh button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:46px;padding:0 6px;border:0;background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:500;font-size:13.5px;transition:background-color 160ms ease}.wh button:active{background:var(--soft)}.wh button[aria-pressed=true]{background:var(--soft);font-weight:600}.wa{flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden}.wa :is(img,svg){display:block;width:100%;height:100%;object-fit:cover;stroke:none}
 .go.nx{margin-top:8px}
 .wf{display:flex;gap:6px;margin-top:8px}.wf input{flex:1;min-width:0;height:44px;padding:0 13px;border:1px solid var(--line);border-radius:13px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px}.wf input::placeholder{color:var(--mut)}.wf button{min-height:44px;border-style:solid;border-color:var(--line)}
 .nf{display:grid;gap:8px;justify-items:start}
@@ -111,10 +117,10 @@ dl.bill>div{grid-template-columns:1fr auto}dl.bill dd{text-align:right;font-vari
 .empty{text-align:center;padding:44px 26px}.empty p{margin:8px auto 0;max-width:34ch;color:var(--mut)}
 .test{margin:0 0 16px;padding:10px 14px;border-radius:14px;background:var(--soft);color:var(--mut);font-size:12.5px;text-align:center}
 .sk i{display:block;height:14px;border-radius:7px;background:var(--soft);margin:12px 0}.sk i:nth-child(1){width:55%;height:22px}.sk i:nth-child(2){width:38%}.sk i:nth-child(3){height:60px;border-radius:16px}.sk i:nth-child(4){height:52px;border-radius:16px}
-@media (hover:hover) and (pointer:fine){.acts a:hover{background:var(--line)}.st button:not([aria-checked=true]):hover{border-color:var(--dim);color:var(--ink)}.st button:not([aria-checked=true]):hover .stg{color:var(--c)}.undo:hover{text-decoration:underline}}
+@media (hover:hover) and (pointer:fine){.acts a:hover{background:var(--line)}.st button:not([aria-checked=true]):hover,.vl:hover{color:var(--ink)}.rc .ic:hover{background:var(--line)}.wh button:hover{background:var(--soft)}.st button:not([aria-checked=true]):hover .stg{color:var(--c)}.undo:hover{text-decoration:underline}}
 .st button .stg{flex:none}.st button span{white-space:normal;text-align:center;line-height:1.25;overflow-wrap:anywhere;text-wrap:balance}
-@media (max-width:430px){.st{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.st button{grid-column:span 2;flex-direction:row;justify-content:center;gap:5px;min-height:44px;padding:4px 2px}.st button:nth-child(n+4){grid-column:span 3}.stg{width:15px;height:15px}.tm>div{grid-template-columns:minmax(0,1fr) 30% 56px;gap:10px}.who{gap:12px}.av{width:44px;height:44px}h1{font-size:19px}.total{font-size:15px}}
-@media (max-width:360px){.st button{gap:4px;padding:0 2px;font-size:11px;letter-spacing:-.01em}.stg{width:13px;height:13px}.who .total{display:none}}
+@media (max-width:430px){.st button{font-size:11.5px}.stg{width:16px;height:16px}.tm>div{grid-template-columns:minmax(0,1fr) 30% 56px;gap:10px}.who{gap:12px}.av{width:44px;height:44px}h1{font-size:19px}.total{font-size:15px}}
+@media (max-width:360px){.st button{font-size:11px;letter-spacing:-.01em}.who .total{display:none}}
 @media (prefers-reduced-motion:reduce){.card.in,.done{animation:fade 180ms ease both}@keyframes fade{from{opacity:0}}*{transition-duration:0s!important}}
 
 /* Als gelesen markiert: Knopf wird zur grünen Zeile, der Haken zeichnet sich, ein weicher Ring läuft aus */
@@ -348,7 +354,12 @@ function stIcon(id){
 
 function stHtml(){
   var now = L.feedback && L.status !== 'neu' && L.status !== 'kontaktiert' ? 'erledigt' : L.status || 'neu';
-  return states().map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + stIcon(s[0]) + '<span>' + esc(s[1]) + '</span></button>'; }).join('');
+  return states().filter(function(s){ return s[0] !== 'verloren'; }).map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + stIcon(s[0]) + '<span>' + esc(s[1]) + '</span></button>'; }).join('');
+}
+/* „Verloren“ steht neben der Überschrift, nicht in der Leiste (wie in der Kartenmail) */
+function loseHtml(){
+  if(L.feedback) return ''; var n = label('verloren'), on = L.status === 'verloren';
+  return '<button type="button" class="vl" aria-pressed="' + on + '" data-st="verloren">' + (on ? stIcon('verloren') + esc(n) : 'Als ' + esc(n === 'Verloren' ? 'verloren' : n === 'Absage' ? n : '„' + n + '“') + ' markieren') + '</button>';
 }
 /* Nachfassen: später erinnern oder „Nicht erreicht“. Bei „Verloren“ stattdessen der Grund */
 var LATER = [1, 3, 7, 14];
@@ -366,9 +377,11 @@ function laterHtml(){
 }
 /* Zuständig: Mitarbeiter des Betriebs (nur Name und Bild), ein zweiter Tipp nimmt die Zuweisung zurück */
 function member(id){ return (L.team || []).filter(function(x){ return x.id === id; })[0]; }
+/* Vorname, bei gleichen Vornamen mit Anfangsbuchstaben (wie in der Kartenmail) */
+function first(n){ var w = String(n).trim().split(/\s+/); return w[1] && L.team.filter(function(x){ return String(x.n).trim().split(/\s+/)[0] === w[0]; }).length > 1 ? w[0] + ' ' + w[w.length - 1].charAt(0) + '.' : w[0]; }
 function whoHtml(){
   if(L.feedback || !(L.team || []).length) return '';
-  return '<section><h2>Wer kümmert sich?</h2><div class="lt wh">' + L.team.map(function(x){ var p = pic(x.pic); return '<button aria-pressed="' + (L.assignee === x.id) + '" data-who="' + esc(x.id) + '"><span class="wa" aria-hidden="true">' + (p ? '<img src="' + esc(p) + '" alt="">' : avSvg('initials', x.n)) + '</span>' + esc(x.n) + '</button>'; }).join('') + '</div></section>';
+  return '<section><h2>Wer kümmert sich?</h2><div class="wh' + (L.team.length === 2 || L.team.length === 4 || L.team.some(function(x){ return first(x.n).length > 9; }) ? ' two' : '') + '">' + L.team.map(function(x){ var p = pic(x.pic); return '<button aria-pressed="' + (L.assignee === x.id) + '" data-who="' + esc(x.id) + '" title="' + esc(x.n) + '" aria-label="' + esc(x.n) + '"><span class="wa" aria-hidden="true">' + (p ? '<img src="' + esc(p) + '" alt="">' : avSvg('initials', x.n)) + '</span>' + esc(first(x.n)) + '</button>'; }).join('') + '</div></section>';
 }
 /* force: bewusst gewählt. Ohne force (Klick aus der Mail) bleibt ein schon eingetragener Mitarbeiter stehen und die Seite fragt nach. */
 function assign(id, force, back){
@@ -380,28 +393,29 @@ function assign(id, force, back){
     paint();
   }).catch(function(){ L.assignee = old; L.took = null; paint(); fail(); }).then(function(){ busy = false; });
 }
-function paint(){ app.querySelector('.wo').innerHTML = whoHtml(); app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); app.querySelector('.fu').innerHTML = laterHtml(); }
+function paint(){ app.querySelector('.wo').innerHTML = whoHtml(); app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); app.querySelector('.vx').innerHTML = loseHtml(); app.querySelector('.fu').innerHTML = laterHtml(); }
 function view(){
   var b = L.brand || {}, name = L.name || L.email || (L.feedback ? 'Anonym' : 'Ohne Namen'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
   /* Markenfarbe nur, wenn sich der Knopf damit von der weißen Karte abhebt */
   var lu = /^#[0-9a-f]{6}$/i.test(b.color || '') ? lum(b.color) : -1, rs = document.documentElement.style;
   /* Selbst gewählte Mail-Farbe gilt immer (Automationen → Design), sonst nur dunkle Markenfarben */
   if(lu >= 0 && (lu < .6 || b.custom)){ rs.setProperty('--ac', b.color); rs.setProperty('--aci', lu > .45 ? '#16161a' : '#ffffff'); }
-  var br = {eckig:'6px', rund:'14px', pille:'999px'}[b.shape]; if(br) rs.setProperty('--br', br);
-  var acts = (L.phone ? '<a href="tel:' + esc(digits(L.phone)) + '">' + I('tel') + 'Anrufen</a><a href="' + esc(wa(L.phone)) + '" target="_blank" rel="noopener noreferrer">' + I('wa') + 'WhatsApp</a>' : '') + (L.email ? '<a href="mailto:' + esc(L.email) + '">' + I('mail') + 'E-Mail</a>' : '');
-  var rows = (L.fields || []).filter(function(x){ return x.value || pic(x.image); }).map(function(x){
+  var br = {eckig:'6px', rund:'14px', pille:'999px'}[b.shape]; if(br){ rs.setProperty('--br', br); rs.setProperty('--bs', b.shape === 'eckig' ? '6px' : '13px'); }
+  /* Nummer und Adresse zum Lesen, daneben je ein Symbol */
+  var acts = (L.phone ? '<div><p><span>Telefon</span><a href="tel:' + esc(digits(L.phone)) + '">' + esc(L.phone) + '</a></p><a class="ic" href="tel:' + esc(digits(L.phone)) + '" aria-label="Anrufen" title="Anrufen">' + I('tel') + '</a><a class="ic" href="' + esc(wa(L.phone)) + '" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp">' + I('wa') + '</a></div>' : '') + (L.email ? '<div><p><span>E-Mail</span><a href="mailto:' + esc(L.email) + '">' + esc(L.email) + '</a></p><a class="ic" href="mailto:' + esc(L.email) + '" aria-label="E-Mail schreiben" title="E-Mail schreiben">' + I('mail') + '</a></div>' : '');
+  var rows = (L.fields || []).filter(function(x){ var v = String(x.value || '').trim(); return !(x.inputType === 'email' && L.email && v.toLowerCase() === String(L.email).trim().toLowerCase()) && !(x.inputType === 'tel' && L.phone && digits(v) === digits(L.phone)) && (x.value || pic(x.image)); }).map(function(x){
     var v = esc(x.value), img = pic(x.image), rt = x.type === 'rating' && String(x.value).match(/^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+)\s*(?:\((.*)\))?/);
     /* Bewertung wie im Dashboard: Sterne bis 7, darüber (z. B. 0–10) als Zahl */
     if(rt){ var rv = +rt[1].replace(',', '.'), rm = +rt[2]; v = rm > 7 ? '<span class="rnum">' + esc(rt[1]) + '<small>/' + rm + '</small></span>' : '<span class="stars" role="img" aria-label="' + esc(rt[1]) + ' von ' + rm + ' Sternen">' + Array.apply(null, Array(rm)).map(function(_, i){ return '<i class="' + (i < Math.round(rv) ? 'on' : '') + '" style="--i:' + i + '">★</i>'; }).join('') + '</span>' + (rt[3] ? '<small class="rtx">' + esc(rt[3]) + '</small>' : ''); }
     if(x.inputType === 'email') v = '<a href="mailto:' + v + '">' + v + '</a>'; else if(x.inputType === 'tel') v = '<a href="tel:' + esc(digits(x.value)) + '">' + v + '</a>';
-    return '<div><dt>' + esc(x.label) + '</dt><dd>' + (x.type === 'signature' && img ? '' : v) + (img ? '<img src="' + esc(img) + '" alt="' + (x.type === 'signature' ? 'Unterschrift' : 'Hochgeladenes Bild') + '">' : '') + '</dd></div>'; }).join('');
+    return '<div' + (String(x.value || '').length > 60 || /\n/.test(x.value || '') || img ? ' class="lg"' : '') + '><dt>' + esc(x.label) + '</dt><dd>' + (x.type === 'signature' && img ? '' : v) + (img ? '<img src="' + esc(img) + '" alt="' + (x.type === 'signature' ? 'Unterschrift' : 'Hochgeladenes Bild') + '">' : '') + '</dd></div>'; }).join('');
   var bill = (L.items || []).map(function(x){ return '<div><dt>' + esc(x.label) + (x.detail ? '<small>' + esc(x.detail) + '</small>' : '') + '</dt><dd>' + money(x.amount) + '</dd></div>'; }).join('');
   document.title = name + ' · ' + {feedback:'Feedback', bewerbung:'Bewerbung', anfrage:'Anfrage'}[kind()];
   app.innerHTML = (DEMO ? '<div class="test">Testansicht mit Beispieldaten. Hier wird nichts gespeichert.</div>' : '')
     + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time>' + (AUTO === 'a' ? '' : '<button type="button" class="rpb" title="Problem melden" aria-label="Problem melden"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3M12 17h.01"/></svg></button>') + '</div>'
     + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + avSvg(L.avatar, L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
-    + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
-    + '<div class="wo"></div><section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section><div class="fu"></div>'
+    + (acts ? '<div class="rc">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
+    + '<section><div class="sh"><h2 id="sh">Status</h2><span class="vx"></span></div><div class="st" role="radiogroup" aria-labelledby="sh"></div></section><div class="fu"></div><div class="wo"></div>'
     + (L.note ? '<section><h2><label for="nt">Notiz</label></h2><form class="nf"><textarea id="nt" rows="2" maxlength="1000" placeholder="z. B. Angebot bis Freitag zugesagt"></textarea><button type="submit">Notiz speichern</button></form><p class="ntx" role="status"></p></section>' : '')
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
     + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>' + moreHtml()
@@ -497,7 +511,7 @@ app.addEventListener('click', function(e){
   else if(b && b.getAttribute('data-do') === 'ask' && typeof L.ask === 'object') later(L.ask.d, L.ask.miss);
   else if(b && b.getAttribute('data-do') === 'ask') act('status', L.ask, true);
   else if(b && b.getAttribute('data-do') === 'back') act(L.flash.read ? 'status' : 'undo', L.flash.status || 'neu');
-  else if(b) act(b.getAttribute('data-do')); else if(s && s.getAttribute('aria-checked') !== 'true') act('status', s.getAttribute('data-st'));
+  else if(b) act(b.getAttribute('data-do')); else if(s && s.getAttribute('aria-checked') !== 'true' && s.getAttribute('aria-pressed') !== 'true') act('status', s.getAttribute('data-st'));
 });
 /* Aus der Mail heraus: erst markieren, wenn die Seite wirklich bei jemandem auf dem Bildschirm ist. Mail-Scanner rufen Links vorab auf und sollen nichts auslösen. */
 function auto(){

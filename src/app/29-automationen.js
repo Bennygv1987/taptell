@@ -163,7 +163,7 @@ function autoModal(f, tab){
       + (card || !c.customLayout ? tgl(kind+'.showLogo',c.showLogo !== false,'Funnel-Logo anzeigen')
         + (card ? '' : textOption('headingText','Überschrift','{{betreff}}'))
         + textOption('footerText','Fußzeile',kind === 'confirm' ? '{{funnel}}' : 'Gesendet mit TapTell')
-        + (kind === 'notify' ? textOption('buttonText','Dashboard-Button','Im Dashboard öffnen') : '') : '')
+        + (kind === 'notify' ? textOption('buttonText',card && a.notify.leadLink ? 'Link ins Dashboard (unten in der Mail)' : 'Dashboard-Button','Im Dashboard öffnen') : '') : '')
       + (c.customLayout && !card ? fld('HTML der gesamten E-Mail', '<textarea class="inp" rows="8" data-au="'+kind+'.layoutHtml">'+esc(c.layoutHtml ?? '{{nachricht_html}}')+'</textarea>',
         'Eigene Texte, Links, Bilder und Inline-CSS. Verfügbar sind deine Variablen sowie {{betreff}}, {{nachricht_html}}, {{antworten_html}}, {{preis_html}}'+(kind === 'notify' ? ' und {{lead_html}} für die Buttons ohne Login' : '')+'. Nur eingefügte Bausteine erscheinen.') : '');
   }
@@ -192,7 +192,7 @@ function autoModal(f, tab){
         + flds('Betreff', '<input class="inp" data-au="notify.subject" value="'+esc(a.notify.subject||'')+'">')
         + messageEditor('notify')
         + (a.notify.format === 'brief' ? nfLook(f, a.notify) : '')
-        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (TTMail.leadCardFmt(a.notify) ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') + (fKind(f) === 'feedback' ? '' : tgl('notify.teamBtns', a.notify.teamBtns !== false, 'Mitarbeiter zum Zuweisen')) : '')
+        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, TTMail.leadCardFmt(a.notify) ? 'Link „Als gelesen markieren“ unten in der Mail' : 'Button „Als gelesen markieren“') + (TTMail.leadCardFmt(a.notify) ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Leiste zum Ändern des Status') + (fKind(f) === 'feedback' ? '' : tgl('notify.teamBtns', a.notify.teamBtns !== false, 'Mitarbeiter zum Zuweisen')) : '')
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'

@@ -1786,44 +1786,57 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   const showAnswers = config.fields !== false, total = (config.total ?? showAnswers) ? vars.total : '';
   const logo = config.showLogo !== false ? assetUrl(funnel.theme?.logoImg, origin) : '', brand = funnel.theme?.logoText || funnel.name || '';
   const font = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
-  const acts = [phone && ['Anrufen', `tel:${phone}`, 'tel'], phone && ['WhatsApp', `https://wa.me/${wa}`, 'wa'], email && ['E-Mail', `mailto:${email}`, 'mail']].filter(Boolean);
-  const gap = '<td style="width:8px;font-size:0;line-height:0">&nbsp;</td>';
-  const soft = (label, href, ic) => `<td align="center" bgcolor="#f4f4f5" style="background:#f4f4f5;border-radius:14px"><a href="${esc(href)}" style="display:block;padding:11px 4px 10px;font-size:12.5px;line-height:18px;font-weight:500;color:#16161a;text-decoration:none">${icon(ic, 20)}<br>${label}</a></td>`;
-  // Ein Button als Zelle: kräftig im gewählten Stil, sonst hellgrau
-  const cell = (label, href, solid, read) => { const [b, c, r] = solid ? dz.solid : ['#f4f4f5', '#16161a', '#f4f4f5']; return `<td align="center" bgcolor="${b}" style="background:${b};border:1.5px solid ${r};border-radius:${dz.radius}px"><a href="${esc(href)}" style="display:block;padding:15px 10px;font-size:15px;line-height:20px;font-weight:600;color:${c};text-decoration:none">${read ? icon(solid && dz.light ? 'ok-hell' : 'ok-dunkel', 20) + '&nbsp; ' : ''}${esc(label)}</a></td>`; };
-  const row = (list, first) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;table-layout:fixed"><tr>${list.map((x, i) => cell(x[1], x[0], first && !i, x[0] === vars.gelesen_link)).join(gap)}</tr></table>`;
-  const h2 = (t) => `<div style="margin-top:22px;border-top:1px solid #ececef;padding:18px 0 10px;font-size:14px;line-height:20px;font-weight:600;color:#16161a">${t}</div>`;
-  const line = (i) => (i ? 'border-top:1px solid #ececef;' : '');
-  // „Lead öffnen“ und „Als gelesen markieren“ nebeneinander, der erste ist der kräftige; das Dashboard darunter
+  const ink = '#16161a', mut = '#6b6b74', shape = config.design?.shape, rb = shape ? dz.radius : 13, rs = Math.min(rb, 13), ri = Math.max(rs - 3, 3);
+  const space = (h) => `<div style="height:${h}px;font-size:0;line-height:${h}px">&nbsp;</div>`;
+  const h2 = (t, right = '') => `${space(26)}<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:13px;line-height:20px;font-weight:500;color:${mut}">${t}</td>${right ? `<td align="right" style="font-size:13px;line-height:20px">${right}</td>` : ''}</tr></table>`;
+  const line = (i) => (i ? 'border-top:1px solid #ededf0;' : '');
+  // Nummer und Adresse zum Lesen, daneben je ein Symbol
+  const tap = (label, href, ic) => `<td width="42" style="width:42px;padding-left:8px"><a href="${esc(href)}" title="${label}" style="display:block;width:42px;height:42px;border-radius:${rs}px;background:#f4f4f5;text-align:center;line-height:42px;text-decoration:none">${`<img src="${esc(home)}/assets/mail/${ic}.png" width="18" height="18" alt="${label.split(' ')[0]}" style="border:0;width:18px;height:18px;vertical-align:middle;font-size:9px;color:${ink}">`}</a></td>`;
+  const reach = [phone && ['Telefon', lead.phone || vars.telefon, `tel:${phone}`, tap('Anrufen', `tel:${phone}`, 'tel') + tap('WhatsApp', `https://wa.me/${wa}`, 'wa')], email && ['E-Mail', email, `mailto:${email}`, tap('E-Mail schreiben', `mailto:${email}`, 'mail')]].filter(Boolean)
+    .map(([k, v, href, btns], i) => `<tr><td style="${line(i)}padding:10px 0"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td><div style="font-size:12.5px;line-height:17px;color:${mut}">${k}</div><div style="font-size:15px;line-height:21px;font-weight:500;word-break:break-word"><a href="${esc(href)}" style="color:${ink};text-decoration:none">${esc(v)}</a></div></td>${btns}</tr></table></td></tr>`).join('');
+  // Genau ein Button: die Anfrage ohne Login, sonst das Dashboard. Alles andere steht klein am Ende der Mail.
   const dash = renderText(config.buttonText ?? 'Im Dashboard öffnen', {...vars, betreff:subject});
-  const pair = leadLinks(config, vars, art), dashLink = dash && vars.link ? [[vars.link, dash]] : [];
+  const ways = [...leadLinks(config, vars, art).sort((a, b) => (b[0] === vars.lead_link) - (a[0] === vars.lead_link)), ...(dash && vars.link ? [[vars.link, dash]] : [])];
+  const main1 = Math.max(0, ways.findIndex((x) => x[0] !== vars.gelesen_link)), go = ways[main1], more = ways.filter((_, i) => i !== main1);
+  const [gb, gc, gr] = dz.solid;
+  const button = go ? `<table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:12px"><tr><td align="center" bgcolor="${gb}" style="background:${gb};border:1.5px solid ${gr};border-radius:${rb}px"><a href="${esc(go[0])}" style="display:block;padding:12px 22px;font-size:15px;line-height:20px;font-weight:600;color:${gc};text-decoration:none">${esc(go[1])}</a></td></tr></table>` : '';
   const now = lead.status || 'neu';
-  const pills = vars.status_link ? leadStages(art, funnel).status.map(([id, label]) => {
-    const on = id === now, box = `display:inline-block;margin:0 6px 6px 0;padding:10px 13px 10px 11px;border:1px ${on ? 'solid #f4f4f5' : 'dashed #d4d4d8'};border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:18px;font-weight:${on ? 600 : 500};${on ? 'background:#f4f4f5;color:#16161a' : 'background:#ffffff;color:#65656e'};text-decoration:none;white-space:nowrap`, body = `${icon(`st-${id === 'erledigt' ? 'gewonnen' : id}${on ? '-an' : ''}`, 16)}&nbsp; ${esc(label)}`;
-    return on ? `<span style="${box}">${body}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${body}</a>`;
-  }).join('') : '';
+  // Status als eine Leiste; „Verloren“ steht daneben, damit es niemand aus Versehen antippt
+  const steps = vars.status_link ? leadStages(art, funnel).status : [], lost = steps.find((x) => x[0] === 'verloren'), bar = steps.filter((x) => x !== lost);
+  const sym = (id, on) => icon(`st-${id === 'erledigt' ? 'gewonnen' : id}${on ? '-an' : ''}`, 16);
+  const seg = bar.length ? `<table width="100%" cellpadding="0" cellspacing="3" role="presentation" bgcolor="#f2f2f4" style="margin-top:10px;table-layout:fixed;border-collapse:separate;border-spacing:3px;background:#f2f2f4;border-radius:${rs}px"><tr>${bar.map(([id, label]) => {
+    const on = id === now, body = `${sym(id, on)}<span style="display:block;padding-top:4px;font-size:11.5px;line-height:16px;font-weight:${on ? 600 : 500};color:${on ? ink : mut};${label.length > 11 ? 'word-break:break-word' : 'white-space:nowrap'}">${esc(label)}</span>`, box = 'display:block;padding:8px 0 7px;text-decoration:none';
+    return `<td align="center" valign="middle"${on ? ' bgcolor="#ffffff"' : ''} style="border-radius:${ri}px;${on ? 'background:#ffffff;box-shadow:0 1px 3px rgba(22,22,26,.14)' : ''}">${on ? `<span style="${box}">${body}</span>` : `<a href="${esc(vars.status_link + id)}" style="${box}">${body}</a>`}</td>`; }).join('')}</tr></table>` : '';
+  const lose = lost ? now === 'verloren' ? `<span style="font-weight:600;color:${ink}">${sym('verloren', true)}&nbsp; ${esc(lost[1])}</span>` : `<a href="${esc(vars.status_link)}verloren" style="font-weight:500;color:${mut};text-decoration:none">Als ${esc(lost[1] === 'Verloren' ? 'verloren' : lost[1] === 'Absage' ? 'Absage' : `„${lost[1]}“`)} markieren</a>` : '';
   // Fotos liegen als Daten im Dashboard und erscheinen in Mails nicht zuverlässig, darum hier Initialen in den Farben des Dashboards
   const TM = art !== 'feedback' && vars.team_link ? (funnel.client_team || []).filter((x) => x?.id && x.n) : [];
-  const teamBox = `display:inline-block;margin:0 6px 6px 0;border:1px dashed #d4d4d8;border-radius:${Math.min(dz.radius, 13)}px;font-size:13px;line-height:24px;font-weight:500;background:#ffffff;color:#16161a;text-decoration:none;white-space:nowrap`;
-  const team = TM.slice(0, 8).map((x) => { const c = AV_INI[faceNo(String(x.n)) % 8], ini = String(x.n).trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase();
-    return `<a href="${esc(`${vars.team_link}-${x.id}`)}" style="${teamBox};padding:7px 13px 7px 8px"><span style="display:inline-block;width:24px;height:24px;border-radius:12px;background:${c[0]};color:${c[1]};text-align:center;font-size:10px;line-height:24px;font-weight:650">${esc(ini)}</span>&nbsp; ${esc(x.n)}</a>`; }).join('') + (TM.length > 8 ? `<a href="${esc(vars.team_link)}" style="${teamBox};padding:7px 13px">Alle ${TM.length} zeigen</a>` : '');
-  const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature').map((f, i) => {
-    const href = f.inputType === 'email' ? `mailto:${f.value}` : f.inputType === 'tel' ? `tel:${String(f.value).replace(/[^\d+]/g, '')}` : '', val = esc(f.value).replace(/\n/g, '<br>');
-    return `<tr><td width="40%" style="${line(i)}padding:11px 12px 11px 0;font-size:13px;line-height:20px;color:#65656e;vertical-align:top">${esc(f.label)}</td><td style="${line(i)}padding:11px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;vertical-align:top;word-break:break-word">${href ? `<a href="${esc(href)}" style="color:#16161a">${val}</a>` : val}</td></tr>`;
+  // Vornamen, bei gleichen Vornamen mit Anfangsbuchstaben; der ganze Name steht im Hinweis
+  const words = (n) => String(n).trim().split(/\s+/), first = (n) => { const w = words(n); return w[1] && TM.filter((x) => words(x.n)[0] === w[0]).length > 1 ? `${w[0]} ${[...w[w.length - 1]][0]}.` : w[0]; };
+  const crew = TM.slice(0, 8).map((x) => { const c = AV_INI[faceNo(String(x.n)) % 8], ini = words(x.n).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase(), on = lead.assignee === x.id;
+    return [first(x.n), `<a href="${esc(`${vars.team_link}-${x.id}`)}" title="${esc(x.n)}" style="display:block;padding:9px 4px;font-size:13.5px;line-height:26px;font-weight:${on ? 600 : 500};color:${ink};text-decoration:none"><span style="display:inline-block;width:26px;height:26px;border-radius:13px;background:${c[0]};color:${c[1]};text-align:center;font-size:10.5px;line-height:26px;font-weight:650">${esc(ini)}</span>&nbsp; ${esc(first(x.n))}</a>`, on]; });
+  if (TM.length > 8) crew.push(['', `<a href="${esc(vars.team_link)}" style="display:block;padding:9px 4px;font-size:13.5px;line-height:26px;font-weight:500;color:${mut};text-decoration:none">Alle ${TM.length} zeigen</a>`]);
+  const per = crew.length < 3 ? crew.length : crew.length === 4 || crew.some((x) => x[0].length > 9) ? 2 : 3;
+  const team = crew.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:10px;table-layout:fixed;border-collapse:separate;border:1px solid #e6e6ea;border-radius:${rs}px">${Array.from({length:Math.ceil(crew.length / per)}, (_, r) => `<tr>${Array.from({length:per}, (_x, k) => { const x = crew[r * per + k]; return `<td align="center"${x?.[2] ? ' bgcolor="#f4f4f5"' : ''} style="${r ? 'border-top:1px solid #e6e6ea;' : ''}${k && x ? 'border-left:1px solid #e6e6ea;' : ''}${x?.[2] ? 'background:#f4f4f5;' : ''}">${x ? x[1] : '&nbsp;'}</td>`; }).join('')}</tr>`).join('')}</table>` : '';
+  const shown = (f) => (f.inputType === 'email' && email && String(f.value).trim().toLowerCase() === String(email).trim().toLowerCase()) || (f.inputType === 'tel' && phone && String(f.value).replace(/[^\d+]/g, '') === phone);
+  const rows = showAnswers ? fields.filter((f) => f.value && f.type !== 'signature' && !shown(f)).map((f, i) => {
+    const href = f.inputType === 'email' ? `mailto:${f.value}` : f.inputType === 'tel' ? `tel:${String(f.value).replace(/[^\d+]/g, '')}` : '', val = href ? `<a href="${esc(href)}" style="color:${ink}">${esc(f.value)}</a>` : esc(f.value).replace(/\n/g, '<br>'), vs = `font-size:14px;line-height:20px;font-weight:500;color:${ink};word-break:break-word`;
+    if (String(f.value).length > 60 || /\n/.test(String(f.value))) return `<tr><td colspan="2" style="${line(i)}padding:10px 0"><div style="font-size:14px;line-height:20px;color:${mut}">${esc(f.label)}</div><div style="padding-top:3px;${vs}">${val}</div></td></tr>`;
+    return `<tr><td width="46%" style="${line(i)}padding:10px 12px 10px 0;font-size:14px;line-height:20px;color:${mut};vertical-align:top">${esc(f.label)}</td><td align="right" style="${line(i)}padding:10px 0;vertical-align:top;${vs}">${val}</td></tr>`;
   }).join('') : '';
-  const items = total ? (lead.data?.items ?? []).map((x, i) => `<tr><td style="${line(i)}padding:11px 12px 11px 0;font-size:13px;line-height:20px;color:#65656e">${esc(x.label)}${x.detail ? `<br><span style="font-size:12px">${esc(x.detail)}</span>` : ''}</td><td align="right" style="${line(i)}padding:11px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;white-space:nowrap">${esc(money(+x.amount, funnel.settings?.currency))}</td></tr>`).join('') : '';
+  const items = total ? (lead.data?.items ?? []).map((x, i) => `<tr><td style="${line(i)}padding:10px 12px 10px 0;font-size:14px;line-height:20px;color:${mut}">${esc(x.label)}${x.detail ? `<br><span style="font-size:12px">${esc(x.detail)}</span>` : ''}</td><td align="right" style="${line(i)}padding:10px 0;font-size:14px;line-height:20px;font-weight:500;color:#16161a;white-space:nowrap">${esc(money(+x.amount, funnel.settings?.currency))}</td></tr>`).join('') : '';
   const when = new Date(lead.created_at ?? Date.now()).toLocaleString('de-DE', {timeZone:'Europe/Berlin', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}).replace(' um ', ', ') + ' Uhr';
   const body = config.html != null ? kindText(config.html, 'body', art) : esc(kindText(config.body ?? '', 'body', art)).replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main, dz) : '';
   const footer = renderText(config.footerText ?? 'Gesendet mit TapTell', {...vars, betreff:subject});
+  const foot = [more.map((x) => `<a href="${esc(x[0])}" style="color:#65656e;text-decoration:underline">${esc(x[1])}</a>`).join(' &nbsp;·&nbsp; '), footer && esc(footer)].filter(Boolean).join('<br>');
 const person = `<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px">${face ? `<img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540">` : `<div style="width:46px;height:46px;border-radius:23px;background:${AV_INI[no % 8][0]};color:${AV_INI[no % 8][1]};text-align:center;font-size:16px;line-height:46px;font-weight:650;letter-spacing:.2px">${esc(initials)}</div>`}</td>
-<td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a;word-break:break-word">${name === email ? `<a href="mailto:${esc(email)}" style="color:#16161a;text-decoration:none">${esc(name)}</a>` : esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
+<td style="padding-left:12px"><div style="font-size:20px;line-height:25px;font-weight:650;letter-spacing:-.35px;color:#16161a;word-break:break-word">${name === email ? `<a href="mailto:${esc(email)}" style="color:#16161a;text-decoration:none">${esc(name)}</a>` : esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
 ${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>`;
-  const rest = `${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}
-${pair.length ? row(pair, true) : ''}${dashLink.length ? row(dashLink, !pair.length) : ''}
-${team ? h2('Wer kümmert sich?') + `<div style="font-size:0;line-height:0">${team}</div>` : ''}
-${pills ? h2('Status ändern') + `<div style="font-size:0;line-height:0">${pills}</div>` : ''}
-${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}
-${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececef;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececef;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}`;
+  const rest = `${reach ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:12px">${reach}</table>` : ''}
+${button}
+${seg ? h2('Status', lose) + seg : ''}
+${team ? h2('Wer kümmert sich?') + team : ''}
+${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:2px">${rows}</table>` : ''}
+${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:2px">${items}<tr><td style="border-top:1px solid #ededf0;padding:10px 0;font-size:14px;font-weight:600;color:${ink}">Gesamt</td><td align="right" style="border-top:1px solid #ededf0;padding:10px 0;font-size:14px;font-weight:600;color:${ink}">${esc(total)}</td></tr></table>` : ''}`;
   const top = (css) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}${css}</style></head>`;
   if (config.format === 'brief') {
     const c = notifyOpts(config, funnel, art, fields), bg = HEX.test(config.design?.bg || '') ? dz.bg : c.pic === 'ohne' || c.pic === 'eigen' ? CF_BG.grau : CF_BG[c.tone], f = (t) => esc(renderText(t, {...vars, name}).replace(/\s+([,!.])/g, '$1').trim());
@@ -1836,10 +1849,10 @@ ${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" rol
 <tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e8ee;border-radius:28px;box-shadow:0 18px 44px -18px rgba(22,22,26,.18)">
 ${pic}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p${pic ? '' : ' tt-n'}" style="padding:${pic ? 6 : 36}px 32px 28px">
 ${title ? `<h1 class="tt-h" style="margin:0 0 10px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${title}</h1>` : ''}${txt ? `<div style="font-size:16px;line-height:25px;color:#6b6b74;text-align:${long ? 'left' : 'center;text-wrap:balance'}">${txt}</div>` : ''}
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:${!title && !txt ? 0 : /<\/p>\s*$/.test(txt) ? 8 : 20}px"><tr><td style="border:1px solid #e9e8ee;border-radius:20px;padding:16px">${person}</td></tr></table>${acts.length ? '' : '<div style="height:10px;font-size:0;line-height:10px">&nbsp;</div>'}
+${!title && !txt ? '' : space(/<\/p>\s*$/.test(txt) ? 14 : 26)}${person}
 ${rest}
 </td></tr></table></td></tr>
-<tr><td align="center" style="padding:22px 16px 0;font-size:12.5px;line-height:19px;color:#6b6b74">${esc(when)}${footer ? `<br>${esc(footer)}` : ''}</td></tr>
+<tr><td align="center" style="padding:22px 16px 0;font-size:12.5px;line-height:19px;color:#6b6b74">${esc(when)}${foot ? `<br>${foot}` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
   }
   return `${top('')}
@@ -1851,7 +1864,7 @@ ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 ${person}
 ${rest}
 </td></tr>
-${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;line-height:18px;color:#65656e">${esc(footer)}</td></tr>` : ''}
+${foot ? `<tr><td align="center" style="padding:20px 12px 0;font-size:12.5px;line-height:21px;color:#65656e">${foot}</td></tr>` : ''}
 </table></td></tr></table></body></html>`;
 }
 
@@ -9201,7 +9214,7 @@ function autoModal(f, tab){
       + (card || !c.customLayout ? tgl(kind+'.showLogo',c.showLogo !== false,'Funnel-Logo anzeigen')
         + (card ? '' : textOption('headingText','Überschrift','{{betreff}}'))
         + textOption('footerText','Fußzeile',kind === 'confirm' ? '{{funnel}}' : 'Gesendet mit TapTell')
-        + (kind === 'notify' ? textOption('buttonText','Dashboard-Button','Im Dashboard öffnen') : '') : '')
+        + (kind === 'notify' ? textOption('buttonText',card && a.notify.leadLink ? 'Link ins Dashboard (unten in der Mail)' : 'Dashboard-Button','Im Dashboard öffnen') : '') : '')
       + (c.customLayout && !card ? fld('HTML der gesamten E-Mail', '<textarea class="inp" rows="8" data-au="'+kind+'.layoutHtml">'+esc(c.layoutHtml ?? '{{nachricht_html}}')+'</textarea>',
         'Eigene Texte, Links, Bilder und Inline-CSS. Verfügbar sind deine Variablen sowie {{betreff}}, {{nachricht_html}}, {{antworten_html}}, {{preis_html}}'+(kind === 'notify' ? ' und {{lead_html}} für die Buttons ohne Login' : '')+'. Nur eingefügte Bausteine erscheinen.') : '');
   }
@@ -9230,7 +9243,7 @@ function autoModal(f, tab){
         + flds('Betreff', '<input class="inp" data-au="notify.subject" value="'+esc(a.notify.subject||'')+'">')
         + messageEditor('notify')
         + (a.notify.format === 'brief' ? nfLook(f, a.notify) : '')
-        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (TTMail.leadCardFmt(a.notify) ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') + (fKind(f) === 'feedback' ? '' : tgl('notify.teamBtns', a.notify.teamBtns !== false, 'Mitarbeiter zum Zuweisen')) : '')
+        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, TTMail.leadCardFmt(a.notify) ? 'Link „Als gelesen markieren“ unten in der Mail' : 'Button „Als gelesen markieren“') + (TTMail.leadCardFmt(a.notify) ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Leiste zum Ändern des Status') + (fKind(f) === 'feedback' ? '' : tgl('notify.teamBtns', a.notify.teamBtns !== false, 'Mitarbeiter zum Zuweisen')) : '')
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'

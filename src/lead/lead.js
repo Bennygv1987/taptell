@@ -61,7 +61,12 @@ function label(id){ var s = states().filter(function(x){ return x[0] === id; })[
 /*%%STICON%%*/
 function stHtml(){
   var now = L.feedback && L.status !== 'neu' && L.status !== 'kontaktiert' ? 'erledigt' : L.status || 'neu';
-  return states().map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + stIcon(s[0]) + '<span>' + esc(s[1]) + '</span></button>'; }).join('');
+  return states().filter(function(s){ return s[0] !== 'verloren'; }).map(function(s){ return '<button role="radio" aria-checked="' + (now === s[0]) + '" data-st="' + s[0] + '">' + stIcon(s[0]) + '<span>' + esc(s[1]) + '</span></button>'; }).join('');
+}
+/* „Verloren“ steht neben der Überschrift, nicht in der Leiste (wie in der Kartenmail) */
+function loseHtml(){
+  if(L.feedback) return ''; var n = label('verloren'), on = L.status === 'verloren';
+  return '<button type="button" class="vl" aria-pressed="' + on + '" data-st="verloren">' + (on ? stIcon('verloren') + esc(n) : 'Als ' + esc(n === 'Verloren' ? 'verloren' : n === 'Absage' ? n : '„' + n + '“') + ' markieren') + '</button>';
 }
 /* Nachfassen: später erinnern oder „Nicht erreicht“. Bei „Verloren“ stattdessen der Grund */
 var LATER = [1, 3, 7, 14];
@@ -79,9 +84,11 @@ function laterHtml(){
 }
 /* Zuständig: Mitarbeiter des Betriebs (nur Name und Bild), ein zweiter Tipp nimmt die Zuweisung zurück */
 function member(id){ return (L.team || []).filter(function(x){ return x.id === id; })[0]; }
+/* Vorname, bei gleichen Vornamen mit Anfangsbuchstaben (wie in der Kartenmail) */
+function first(n){ var w = String(n).trim().split(/\s+/); return w[1] && L.team.filter(function(x){ return String(x.n).trim().split(/\s+/)[0] === w[0]; }).length > 1 ? w[0] + ' ' + w[w.length - 1].charAt(0) + '.' : w[0]; }
 function whoHtml(){
   if(L.feedback || !(L.team || []).length) return '';
-  return '<section><h2>Wer kümmert sich?</h2><div class="lt wh">' + L.team.map(function(x){ var p = pic(x.pic); return '<button aria-pressed="' + (L.assignee === x.id) + '" data-who="' + esc(x.id) + '"><span class="wa" aria-hidden="true">' + (p ? '<img src="' + esc(p) + '" alt="">' : avSvg('initials', x.n)) + '</span>' + esc(x.n) + '</button>'; }).join('') + '</div></section>';
+  return '<section><h2>Wer kümmert sich?</h2><div class="wh' + (L.team.length === 2 || L.team.length === 4 || L.team.some(function(x){ return first(x.n).length > 9; }) ? ' two' : '') + '">' + L.team.map(function(x){ var p = pic(x.pic); return '<button aria-pressed="' + (L.assignee === x.id) + '" data-who="' + esc(x.id) + '" title="' + esc(x.n) + '" aria-label="' + esc(x.n) + '"><span class="wa" aria-hidden="true">' + (p ? '<img src="' + esc(p) + '" alt="">' : avSvg('initials', x.n)) + '</span>' + esc(first(x.n)) + '</button>'; }).join('') + '</div></section>';
 }
 /* force: bewusst gewählt. Ohne force (Klick aus der Mail) bleibt ein schon eingetragener Mitarbeiter stehen und die Seite fragt nach. */
 function assign(id, force, back){
@@ -93,28 +100,29 @@ function assign(id, force, back){
     paint();
   }).catch(function(){ L.assignee = old; L.took = null; paint(); fail(); }).then(function(){ busy = false; });
 }
-function paint(){ app.querySelector('.wo').innerHTML = whoHtml(); app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); app.querySelector('.fu').innerHTML = laterHtml(); }
+function paint(){ app.querySelector('.wo').innerHTML = whoHtml(); app.querySelector('.cf').innerHTML = confirmHtml(); app.querySelector('.st').innerHTML = stHtml(); app.querySelector('.vx').innerHTML = loseHtml(); app.querySelector('.fu').innerHTML = laterHtml(); }
 function view(){
   var b = L.brand || {}, name = L.name || L.email || (L.feedback ? 'Anonym' : 'Ohne Namen'), logo = pic(b.logo) || (/^\/[^/]/.test(b.logo || '') ? b.logo : '');
   /* Markenfarbe nur, wenn sich der Knopf damit von der weißen Karte abhebt */
   var lu = /^#[0-9a-f]{6}$/i.test(b.color || '') ? lum(b.color) : -1, rs = document.documentElement.style;
   /* Selbst gewählte Mail-Farbe gilt immer (Automationen → Design), sonst nur dunkle Markenfarben */
   if(lu >= 0 && (lu < .6 || b.custom)){ rs.setProperty('--ac', b.color); rs.setProperty('--aci', lu > .45 ? '#16161a' : '#ffffff'); }
-  var br = {eckig:'6px', rund:'14px', pille:'999px'}[b.shape]; if(br) rs.setProperty('--br', br);
-  var acts = (L.phone ? '<a href="tel:' + esc(digits(L.phone)) + '">' + I('tel') + 'Anrufen</a><a href="' + esc(wa(L.phone)) + '" target="_blank" rel="noopener noreferrer">' + I('wa') + 'WhatsApp</a>' : '') + (L.email ? '<a href="mailto:' + esc(L.email) + '">' + I('mail') + 'E-Mail</a>' : '');
-  var rows = (L.fields || []).filter(function(x){ return x.value || pic(x.image); }).map(function(x){
+  var br = {eckig:'6px', rund:'14px', pille:'999px'}[b.shape]; if(br){ rs.setProperty('--br', br); rs.setProperty('--bs', b.shape === 'eckig' ? '6px' : '13px'); }
+  /* Nummer und Adresse zum Lesen, daneben je ein Symbol */
+  var acts = (L.phone ? '<div><p><span>Telefon</span><a href="tel:' + esc(digits(L.phone)) + '">' + esc(L.phone) + '</a></p><a class="ic" href="tel:' + esc(digits(L.phone)) + '" aria-label="Anrufen" title="Anrufen">' + I('tel') + '</a><a class="ic" href="' + esc(wa(L.phone)) + '" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp">' + I('wa') + '</a></div>' : '') + (L.email ? '<div><p><span>E-Mail</span><a href="mailto:' + esc(L.email) + '">' + esc(L.email) + '</a></p><a class="ic" href="mailto:' + esc(L.email) + '" aria-label="E-Mail schreiben" title="E-Mail schreiben">' + I('mail') + '</a></div>' : '');
+  var rows = (L.fields || []).filter(function(x){ var v = String(x.value || '').trim(); return !(x.inputType === 'email' && L.email && v.toLowerCase() === String(L.email).trim().toLowerCase()) && !(x.inputType === 'tel' && L.phone && digits(v) === digits(L.phone)) && (x.value || pic(x.image)); }).map(function(x){
     var v = esc(x.value), img = pic(x.image), rt = x.type === 'rating' && String(x.value).match(/^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+)\s*(?:\((.*)\))?/);
     /* Bewertung wie im Dashboard: Sterne bis 7, darüber (z. B. 0–10) als Zahl */
     if(rt){ var rv = +rt[1].replace(',', '.'), rm = +rt[2]; v = rm > 7 ? '<span class="rnum">' + esc(rt[1]) + '<small>/' + rm + '</small></span>' : '<span class="stars" role="img" aria-label="' + esc(rt[1]) + ' von ' + rm + ' Sternen">' + Array.apply(null, Array(rm)).map(function(_, i){ return '<i class="' + (i < Math.round(rv) ? 'on' : '') + '" style="--i:' + i + '">★</i>'; }).join('') + '</span>' + (rt[3] ? '<small class="rtx">' + esc(rt[3]) + '</small>' : ''); }
     if(x.inputType === 'email') v = '<a href="mailto:' + v + '">' + v + '</a>'; else if(x.inputType === 'tel') v = '<a href="tel:' + esc(digits(x.value)) + '">' + v + '</a>';
-    return '<div><dt>' + esc(x.label) + '</dt><dd>' + (x.type === 'signature' && img ? '' : v) + (img ? '<img src="' + esc(img) + '" alt="' + (x.type === 'signature' ? 'Unterschrift' : 'Hochgeladenes Bild') + '">' : '') + '</dd></div>'; }).join('');
+    return '<div' + (String(x.value || '').length > 60 || /\n/.test(x.value || '') || img ? ' class="lg"' : '') + '><dt>' + esc(x.label) + '</dt><dd>' + (x.type === 'signature' && img ? '' : v) + (img ? '<img src="' + esc(img) + '" alt="' + (x.type === 'signature' ? 'Unterschrift' : 'Hochgeladenes Bild') + '">' : '') + '</dd></div>'; }).join('');
   var bill = (L.items || []).map(function(x){ return '<div><dt>' + esc(x.label) + (x.detail ? '<small>' + esc(x.detail) + '</small>' : '') + '</dt><dd>' + money(x.amount) + '</dd></div>'; }).join('');
   document.title = name + ' · ' + {feedback:'Feedback', bewerbung:'Bewerbung', anfrage:'Anfrage'}[kind()];
   app.innerHTML = (DEMO ? '<div class="test">Testansicht mit Beispieldaten. Hier wird nichts gespeichert.</div>' : '')
     + '<div class="top">' + (logo ? '<span class="w"><img src="' + esc(logo) + '" alt="' + esc(b.name || '') + '"></span>' : esc(b.name || '')) + '<time>' + when(L.created_at) + '</time>' + (AUTO === 'a' ? '' : '<button type="button" class="rpb" title="Problem melden" aria-label="Problem melden"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3M12 17h.01"/></svg></button>') + '</div>'
     + '<article class="card in"><div class="who"><span class="av" aria-hidden="true">' + avSvg(L.avatar, L.name || L.email || name) + '</span><div><h1>' + esc(name) + '</h1><p>' + esc(L.funnel || '') + '</p></div>' + (+L.total ? '<span class="total">' + money(L.total) + '</span>' : '') + '</div>'
-    + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
-    + '<div class="wo"></div><section><h2 id="sh">Status</h2><div class="st" role="radiogroup" aria-labelledby="sh"></div></section><div class="fu"></div>'
+    + (acts ? '<div class="rc">' + acts + '</div>' : '') + '<div class="cf" aria-live="polite"></div><div class="msg" role="alert"></div>'
+    + '<section><div class="sh"><h2 id="sh">Status</h2><span class="vx"></span></div><div class="st" role="radiogroup" aria-labelledby="sh"></div></section><div class="fu"></div><div class="wo"></div>'
     + (L.note ? '<section><h2><label for="nt">Notiz</label></h2><form class="nf"><textarea id="nt" rows="2" maxlength="1000" placeholder="z. B. Angebot bis Freitag zugesagt"></textarea><button type="submit">Notiz speichern</button></form><p class="ntx" role="status"></p></section>' : '')
     + (rows ? '<section><h2>Antworten</h2><dl>' + rows + '</dl></section>' : '')
     + (bill ? '<section><h2>Preis</h2><dl class="bill">' + bill + '<div class="sum"><dt>Gesamt</dt><dd>' + money(L.total) + '</dd></div></dl></section>' : '') + '</article>' + moreHtml()
@@ -197,7 +205,7 @@ app.addEventListener('click', function(e){
   else if(b && b.getAttribute('data-do') === 'ask' && typeof L.ask === 'object') later(L.ask.d, L.ask.miss);
   else if(b && b.getAttribute('data-do') === 'ask') act('status', L.ask, true);
   else if(b && b.getAttribute('data-do') === 'back') act(L.flash.read ? 'status' : 'undo', L.flash.status || 'neu');
-  else if(b) act(b.getAttribute('data-do')); else if(s && s.getAttribute('aria-checked') !== 'true') act('status', s.getAttribute('data-st'));
+  else if(b) act(b.getAttribute('data-do')); else if(s && s.getAttribute('aria-checked') !== 'true' && s.getAttribute('aria-pressed') !== 'true') act('status', s.getAttribute('data-st'));
 });
 /* Aus der Mail heraus: erst markieren, wenn die Seite wirklich bei jemandem auf dem Bildschirm ist. Mail-Scanner rufen Links vorab auf und sollen nichts auslösen. */
 function auto(){
