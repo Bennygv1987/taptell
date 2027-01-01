@@ -1799,7 +1799,7 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   const ways = [...leadLinks(config, vars, art).sort((a, b) => (b[0] === vars.lead_link) - (a[0] === vars.lead_link)), ...(dash && vars.link ? [[vars.link, dash]] : [])];
   const main1 = Math.max(0, ways.findIndex((x) => x[0] !== vars.gelesen_link)), go = ways[main1], more = ways.filter((_, i) => i !== main1);
   const [gb, gc, gr] = dz.solid;
-  const button = go ? `<table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:12px"><tr><td align="center" bgcolor="${gb}" style="background:${gb};border:1.5px solid ${gr};border-radius:${rb}px"><a href="${esc(go[0])}" style="display:block;padding:12px 22px;font-size:15px;line-height:20px;font-weight:600;color:${gc};text-decoration:none">${esc(go[1])}</a></td></tr></table>` : '';
+  const button = go ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:14px"><tr><td align="center" bgcolor="${gb}" style="background:${gb};border:1.5px solid ${gr};border-radius:${rb}px"><a href="${esc(go[0])}" style="display:block;padding:13px 22px;font-size:15px;line-height:20px;font-weight:600;color:${gc};text-decoration:none">${esc(go[1])}</a></td></tr></table>` : '';
   const now = lead.status || 'neu';
   // Status als eine Leiste; „Verloren“ steht daneben, damit es niemand aus Versehen antippt
   const steps = vars.status_link ? leadStages(art, funnel).status : [], lost = steps.find((x) => x[0] === 'verloren'), bar = steps.filter((x) => x !== lost);

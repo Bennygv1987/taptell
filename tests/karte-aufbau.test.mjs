@@ -5,7 +5,7 @@ const F = {id:'f', name:'Tisch', pages:[], theme:{}, settings:{}, client_team:[{
 const L = {name:'Sabine Kramer', email:'s@beispiel.de', phone:'+49 170 1234567', status:'neu', data:{}};
 const fields = [{key:'a', label:'Holzart', value:'Eiche'}, {key:'t', label:'Deine Nummer', value:'+49 170 1234567', inputType:'tel'}, {key:'m', label:'Zweite Adresse', value:'x@beispiel.de', inputType:'email'}];
 const mail = (config, lead = L, art = 'anfrage') => ['card', 'brief'].map((format) => { const c = {format, leadLink:true, confirmBtn:true, ...config}; return automationMessage({config:c, vars:withLeadLink(varsFor(lead, F, 'https://taptell.de/app'), c, 'https://taptell.de', 'demo'), kind:'notify', fields, funnel:F, origin:'https://taptell.de', subject:'x', lead, art}).html; });
-const big = (h) => [...h.matchAll(/padding:12px 22px[^>]*>([^<]*)</g)].map((m) => m[1]);
+const big = (h) => [...h.matchAll(/padding:13px 22px[^>]*>([^<]*)</g)].map((m) => m[1]);
 test('Genau ein Button, der Rest klein am Ende', () => {
   for (const h of mail({})) { assert.deepEqual(big(h), ['Anfrage öffnen']); assert.ok(h.indexOf('Als gelesen markieren') > h.indexOf('Antworten')); assert.ok(h.indexOf('Im Dashboard öffnen') > h.indexOf('Antworten')); }
   for (const h of mail({leadLink:false})) assert.deepEqual(big(h), ['Im Dashboard öffnen']);
