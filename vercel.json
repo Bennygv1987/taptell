@@ -130,6 +130,10 @@
       "destination": "/api/brief?f=:f"
     },
     {
+      "source": "/mb/:k([0-9a-f]{64}).jpg",
+      "destination": "/api/team?k=:k"
+    },
+    {
       "source": "/av/:n([0-9]+).png",
       "destination": "/api/avatar?n=:n"
     },

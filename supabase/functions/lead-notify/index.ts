@@ -502,6 +502,12 @@ async function sendFollow(admin: any) {
   return out;
 }
 
+// Foto eines Mitarbeiters: die Adresse ist die Prüfsumme des Bildes, ausgeliefert von api/team.js (member_pic rechnet gleich)
+async function memberPic(pic: string) {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pic)));
+  return `${new URL(env('APP_URL')).origin}/mb/${Array.from(sum, (b) => b.toString(16).padStart(2, '0')).join('')}.jpg`;
+}
+
 // „Name im Brief zeigen“: nur Inhalt und Schlüssel ablegen, das Bild zeichnet api/brief.js erst beim Abruf. Klappt es nicht, kommt der Brief ohne Namen.
 async function briefLink(admin: any, cfg: any, lead: any, funnel: any, art: string, fields: Field[], test: boolean) {
   try {
@@ -521,7 +527,8 @@ async function sendNotify(admin: any, cfg: any, lead: any, funnel: any, to: stri
   if (leadCardFmt(cfg) && funnel.client_id) {
     const { data: c } = await admin.from('clients').select('stages:data->stages, team:data->team, priv:data->bwPrivate').eq('id', funnel.client_id).maybeSingle();
     funnel.client_private = !c || c.priv === true; // im Zweifel ohne Namen
-    funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.filter((x: any) => !x?.k || x.k === (art === 'bewerbung' ? 'b' : 'a')).map((x: any) => ({ id: x.id, n: x.n })) : [];
+    funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.filter((x: any) => !x?.k || x.k === (art === 'bewerbung' ? 'b' : 'a')).map((x: any) => ({ id: x.id, n: x.n, pic: x.pic })) : [];
+    for (const x of funnel.client_team) { const p = x.pic; delete x.pic; if (p) x.img = await memberPic(p); } // nie das Bild selbst in die Mail, nur seine Adresse
   }
   if (leadCardFmt(cfg)) funnel.avatar_style = await avatarStyle(admin, funnel);
   const namePic = await briefLink(admin, cfg, lead, funnel, art, fields, test);
