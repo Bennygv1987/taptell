@@ -1784,7 +1784,7 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   const phone = String(lead.phone || vars.telefon || '').replace(/[^\d+]/g, ''), email = lead.email || vars.email || '';
   const wa = phone[0] === '+' ? phone.slice(1) : phone.startsWith('00') ? phone.slice(2) : phone[0] === '0' ? '49' + phone.slice(1) : phone;
   const showAnswers = config.fields !== false, total = (config.total ?? showAnswers) ? vars.total : '';
-  const logo = config.showLogo !== false ? assetUrl(funnel.theme?.logoImg, origin) : '', brand = funnel.theme?.logoText || funnel.name || '';
+  const logo = config.showLogo !== false ? assetUrl(funnel.theme?.logoImg, origin) : '', brand = config.showLogo === false ? '' : funnel.theme?.logoText || funnel.name || ''; // Logo aus = auch kein Name darüber, der Funnel steht schon unter der Person
   const font = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
   const ink = '#16161a', mut = '#6b6b74', shape = config.design?.shape, rb = shape ? dz.radius : 13, rs = Math.min(rb, 13), ri = Math.max(rs - 3, 3);
   const space = (h) => `<div style="height:${h}px;font-size:0;line-height:${h}px">&nbsp;</div>`;
@@ -1845,7 +1845,7 @@ ${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" rol
 <body style="margin:0;padding:0;background:${bg};color:#16161a;${font}"><div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0;color:${bg}">${esc(name)}${txt ? ': ' + txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) : ''}</div>
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${bg}" style="background:${bg}"><tr><td class="tt-o" align="center" style="padding:32px 16px 44px">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;${font}">
-<tr><td align="center" style="padding:0 0 20px;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.2px;color:#16161a">${logo ? `<img src="${esc(logo)}" height="36" alt="${esc(brand)}" style="display:block;height:36px;width:auto;max-width:220px;border:0;margin:0 auto">` : esc(brand)}</td></tr>
+${brand ? `<tr><td align="center" style="padding:0 0 20px;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.2px;color:#16161a">${logo ? `<img src="${esc(logo)}" height="36" alt="${esc(brand)}" style="display:block;height:36px;width:auto;max-width:220px;border:0;margin:0 auto">` : esc(brand)}</td></tr>` : ''}
 <tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e8ee;border-radius:28px;box-shadow:0 18px 44px -18px rgba(22,22,26,.18)">
 ${pic}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p${pic ? '' : ' tt-n'}" style="padding:${pic ? 6 : 36}px 32px 28px">
 ${title ? `<h1 class="tt-h" style="margin:0 0 10px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${title}</h1>` : ''}${txt ? `<div style="font-size:16px;line-height:25px;color:#6b6b74;text-align:${long ? 'left' : 'center;text-wrap:balance'}">${txt}</div>` : ''}
@@ -1858,7 +1858,7 @@ ${rest}
   return `${top('')}
 <body style="margin:0;padding:0;background:${dz.bg};color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${dz.bg}" style="background:${dz.bg}"><tr><td align="center" style="padding:24px 12px 32px">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${font}">
-<tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td><td align="right" style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
+<tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr>${brand ? `<td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td>` : ''}<td${brand ? ' align="right"' : ''} style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
 ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 <tr><td bgcolor="#ffffff" style="${mailPanel(dz.bg)}">
 ${person}

@@ -21,3 +21,7 @@ test('Status: vier Schritte in der Leiste, Verloren daneben', () => {
 test('Kontakt steht oben und nicht doppelt, gleiche Vornamen sind unterscheidbar', () => {
   for (const h of mail({})) { assert.doesNotMatch(h, /Deine Nummer/); assert.match(h, /Zweite Adresse/); assert.match(h, /tel:\+491701234567/); assert.match(h, /wa\.me\/491701234567/); assert.match(h, /Anna B\./); assert.match(h, /Anna K\./); assert.match(h, /&nbsp; Ben</); }
 });
+test('Logo aus: auch kein Name oben, der Funnel steht weiter unter der Person', () => {
+  const G = {...F, theme:{logoText:'Oben GmbH'}}, go = (format, showLogo) => { const c = {format, showLogo, leadLink:true}; return automationMessage({config:c, vars:withLeadLink(varsFor(L, G, 'https://taptell.de/app'), c, 'https://taptell.de', 'demo'), kind:'notify', fields, funnel:G, origin:'https://taptell.de', subject:'x', lead:L, art:'anfrage'}).html; };
+  for (const format of ['card', 'brief']) { assert.match(go(format, true), /Oben GmbH/); assert.doesNotMatch(go(format, false), /Oben GmbH/); assert.match(go(format, false), />Tisch</); }
+});
