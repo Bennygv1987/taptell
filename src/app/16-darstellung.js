@@ -2,6 +2,7 @@
    Admin: eigene Ansicht in app_settings.fx (Einstellungen → Aussehen). Kunde: c.data.fx, gesetzt vom Admin (Kunden → Dashboard)
    oder vom Kunden selbst (Meine Daten, über set_client_fx in supabase/darstellung.sql). Nicht gesetzt = Standard aus FX. */
 var FX = [
+  ['pop', 'Popup bei neuen Eingängen', 'Kommt eine Anfrage oder Bewerbung rein, öffnet sich sofort ein Fenster mit kleiner Überraschung.', true],
   ['kpi', 'Kennzahlen mit Glanz', 'Zahlen bekommen beim Laden einen Lichtstreif, Kurven zeichnen sich ein.', true],
   ['live', 'Live-Puls', 'Neue Eingänge gleiten mit kurzem Leuchten in die Liste, Zahlen springen sichtbar hoch.', true],
   ['ring', 'Score-Ring', 'Im Fenster einer Anfrage steht der Score als Ring statt als Linie.', false],
@@ -41,7 +42,7 @@ function fxApply(){
 /* Schalter-Liste, wiederverwendet in „Meine Daten“ und im Kundenfenster */
 function fxPanel(o, attr){ attr = attr || 'data-fx';
   return '<div class="fxl">' + FX.map(function(x){
-    return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+x[1]+'</b><span class="sub" style="display:block">'+x[2]+'</span></span><input type="checkbox" '+attr+'="'+x[0]+'"'+(fxVal(o, x[0]) ? ' checked' : '')+'><span class="sw"></span></label>';
+    return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+x[1]+'</b><span class="sub" style="display:block">'+x[2]+'</span></span><input type="checkbox" '+attr+'="'+x[0]+'"'+(fxVal(o, x[0]) ? ' checked' : '')+'><span class="sw"></span></label>' + (x[0] === 'pop' ? popRow(attr) : '');
   }).join('') + '</div>';
 }
 /* Speichern für den Admin selbst oder den eigenen Betrieb (Kunde) */

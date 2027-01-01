@@ -5654,6 +5654,7 @@ function ownVisitsModal(f){
    Admin: eigene Ansicht in app_settings.fx (Einstellungen → Aussehen). Kunde: c.data.fx, gesetzt vom Admin (Kunden → Dashboard)
    oder vom Kunden selbst (Meine Daten, über set_client_fx in supabase/darstellung.sql). Nicht gesetzt = Standard aus FX. */
 var FX = [
+  ['pop', 'Popup bei neuen Eingängen', 'Kommt eine Anfrage oder Bewerbung rein, öffnet sich sofort ein Fenster mit kleiner Überraschung.', true],
   ['kpi', 'Kennzahlen mit Glanz', 'Zahlen bekommen beim Laden einen Lichtstreif, Kurven zeichnen sich ein.', true],
   ['live', 'Live-Puls', 'Neue Eingänge gleiten mit kurzem Leuchten in die Liste, Zahlen springen sichtbar hoch.', true],
   ['ring', 'Score-Ring', 'Im Fenster einer Anfrage steht der Score als Ring statt als Linie.', false],
@@ -5693,7 +5694,7 @@ function fxApply(){
 /* Schalter-Liste, wiederverwendet in „Meine Daten“ und im Kundenfenster */
 function fxPanel(o, attr){ attr = attr || 'data-fx';
   return '<div class="fxl">' + FX.map(function(x){
-    return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+x[1]+'</b><span class="sub" style="display:block">'+x[2]+'</span></span><input type="checkbox" '+attr+'="'+x[0]+'"'+(fxVal(o, x[0]) ? ' checked' : '')+'><span class="sw"></span></label>';
+    return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+x[1]+'</b><span class="sub" style="display:block">'+x[2]+'</span></span><input type="checkbox" '+attr+'="'+x[0]+'"'+(fxVal(o, x[0]) ? ' checked' : '')+'><span class="sw"></span></label>' + (x[0] === 'pop' ? popRow(attr) : '');
   }).join('') + '</div>';
 }
 /* Speichern für den Admin selbst oder den eigenen Betrieb (Kunde) */
@@ -9457,9 +9458,10 @@ function fixSlugs(){
 function loginLocal(u){
   S.user = {id:u.id, email:u.email, name:u.name, role:u.role, clientId:u.clientId || null, avatar:u.avatar || ''}; S.as = null;
   try{ sessionStorage.setItem('fs.session', u.id); }catch(e){}
-  S.view = 'home'; render();
+  S.view = 'home'; render(); popStart();
 }
 function logout(){
+  liveDeaf(); POP.q = {};
   S.user = null; S.as = null; S.view = 'home'; S.lastSeen = null; S.homeSeen = false;
   try{ sessionStorage.removeItem('fs.session'); }catch(e){}
   if(REMOTE && sb){ STALE = false; CACHE_R = null; clearTimeout(cacheT); BOOTC.clear(); sb.auth.signOut().then(function(){ db = emptyDb(); render(); }); } else render();
@@ -9745,7 +9747,7 @@ async function afterLogin(u, fromCache){
   var pr = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
   if(!pr.error && !pr.data || pr.error && !C){ STALE = false; BOOTC.clear(); await sb.auth.signOut(); toast('Für dieses Konto ist kein Zugang eingerichtet.'); S.user = null; db = emptyDb(); return render(); }
   if(pr.data){
-    var nu = {id:u.id, email:u.email, name:pr.data.name || '', role:pr.data.role, clientId:pr.data.client_id, avatar:pr.data.avatar || '', pushPrefs:pr.data.push_prefs || {}, createdAt:Date.parse(pr.data.created_at) || 0};
+    var nu = {id:u.id, email:u.email, name:pr.data.name || '', role:pr.data.role, clientId:pr.data.client_id, avatar:pr.data.avatar || '', pushPrefs:pr.data.push_prefs || {}, popAt:Date.parse(pr.data.pop_at) || 0, createdAt:Date.parse(pr.data.created_at) || 0};
     var roleChanged = C && (C.user.role !== nu.role || C.user.clientId !== nu.clientId);
     if(C){ Object.keys(nu).forEach(function(k){ S.user[k] = nu[k]; }); } else S.user = nu;
     if(roleChanged) S.as = null;
@@ -9778,7 +9780,7 @@ async function finishFresh(u, C){
   var animLeft = S.view === 'home' && C ? (S.homeAnimUntil || 0) - Date.now() : 0;
   if(keepEd) pubUi(); else if(animLeft > 0) setTimeout(function(){ if(S.user && S.user.id === u.id){ LIVE.dirty = true; livePaint(); } }, animLeft); else render();
   if(STALE_SAVE){ STALE_SAVE = false; save(true); }
-  loadPublished(); liveStart(); errLoad(); betriebLoad(); lbkVisit(); hiAsk(); MSGC.at = 0; setTimeout(msgCheck, 1500);
+  loadPublished(); liveStart(); errLoad(); betriebLoad(); lbkVisit(); hiAsk(); popStart(); MSGC.at = 0; setTimeout(msgCheck, 1500);
 }
 function notesJoin(rows, priv){ var by = {}; priv.forEach(function(p){ by[p.client_id] = p.notes; }); rows.forEach(function(r){ if(by[r.id]) r.data = Object.assign({}, r.data, {notes:by[r.id]}); }); return rows; }
 async function fetchRemote(){
@@ -10047,9 +10049,10 @@ window.addEventListener('beforeunload', function(e){ if(REMOTE && (syncing || sa
 
 
 /* ================= Neue Eingänge von selbst =================
-   Solange das Dashboard sichtbar ist, jede Minute kurz nachsehen; beim Zurückkommen sofort. Eigene, noch nicht
+   Der Server meldet sich bei jedem neuen Eingang sofort (liveHear, supabase/eingang-live.sql), nur mit einem leeren Zeichen ohne Daten.
+   Dazu, falls die Verbindung fehlt: solange das Dashboard sichtbar ist, jede Minute kurz nachsehen; beim Zurückkommen sofort. Eigene, noch nicht
    gespeicherte Änderungen gewinnen immer. Neu aufgebaut wird nur, wenn gerade nichts getippt wird und kein Fenster offen ist. */
-var LIVE = {on:false, busy:false, at:0, n:0, statsAt:0, dirty:false, down:false, unseen:0, title:''};
+var LIVE = {on:false, busy:false, at:0, n:0, statsAt:0, dirty:false, down:false, unseen:0, title:'', want:false, ch:null, topic:''};
 /* had = Abgleich-Stand beim Start der Abfrage. Was sich seitdem hier geändert hat (gespeichert, gelöscht), bleibt unberührt. */
 function liveMerge(rows, had){
   var by = {}, fresh = [], changed = 0; db.leads.forEach(function(l){ by[l.id] = l; });
@@ -10074,8 +10077,8 @@ function livePaint(){
 }
 function liveTitle(){ if(!LIVE.title) LIVE.title = document.title; document.title = (LIVE.unseen ? '(' + LIVE.unseen + ') ' : '') + LIVE.title; }
 async function liveTick(full){
-  if(!REMOTE || !sb || !S.user || STALE || LIVE.busy || syncing || saveT || lastSaveError || document.hidden || navigator.onLine === false) return;
-  LIVE.busy = true; LIVE.at = Date.now(); if(Date.now() - BTR.at > 3e5) betriebLoad();
+  if(!REMOTE || !sb || !S.user || STALE || LIVE.busy || syncing || saveT || lastSaveError || document.hidden && !LIVE.want || navigator.onLine === false) return;
+  LIVE.busy = true; LIVE.want = false; LIVE.at = Date.now(); if(Date.now() - BTR.at > 3e5) betriebLoad();
   var owner = S.user, db0 = db, had = Object.assign({}, SNAP.leads), newest = db.leads.reduce(function(m, l){ return Math.max(m, l.createdAt || 0); }, 0);
   try{
     full = full || !newest || ++LIVE.n % 5 === 0; /* jedes fünfte Mal auch Status und Notizen der letzten 200 Einträge */
@@ -10094,6 +10097,7 @@ async function liveTick(full){
     var mine = M.fresh.filter(function(l){ return seen[l.id]; });
     if(mine.length){
       if(document.hidden || !document.hasFocus()){ LIVE.unseen += mine.length; liveTitle(); }
+      popAdd(mine); if(popTry() || document.hidden && mine.every(popFor)) return; /* sonst Hinweis unten, das Popup folgt, sobald nichts mehr stört */
       var l0 = mine.sort(function(a, b){ return b.createdAt - a.createdAt; })[0];
       toast(mine.length === 1 ? (isFb(l0) ? 'Neues Feedback' : 'Neuer Eingang') + (l0.name || l0.email ? ' von ' + leadName(l0) : '') : mine.length + ' neue Eingänge', 'Ansehen', function(){
         if($('.mbg')) return; if(mine.length > 1 || S.view === 'editor') go(isFb(l0) ? 'feedback' : 'contacts'); if(mine.length === 1) openLead(l0.id); });
@@ -10101,10 +10105,22 @@ async function liveTick(full){
   }catch(e){ /* offline oder Zeitlimit: beim nächsten Mal wieder */ }
   finally{ LIVE.busy = false; }
 }
+/* Zuhören: Admin alles, Kunde nur den eigenen Betrieb; wer was hören darf, prüft die Datenbank */
+function liveHear(){
+  if(!REMOTE || !sb || !sb.channel || !S.user || S.needPw) return;
+  var t = realAdmin() ? 'eingang:admin' : S.user.clientId ? 'eingang:k:' + S.user.clientId : '';
+  if(t === LIVE.topic) return;
+  liveDeaf(); LIVE.topic = t; if(!t) return;
+  Promise.resolve(sb.realtime.setAuth()).then(function(){
+    if(LIVE.topic !== t) return;
+    LIVE.ch = sb.channel(t, {config:{private:true}}).on('broadcast', {event:'neu'}, function(){ LIVE.want = true; setTimeout(liveTick, 300); }).subscribe();
+  }, function(){ LIVE.topic = ''; });
+}
+function liveDeaf(){ if(LIVE.ch) try{ sb.removeChannel(LIVE.ch); }catch(e){} LIVE.ch = null; LIVE.topic = ''; }
 function liveStart(){
-  if(LIVE.on) return; LIVE.on = true; LIVE.at = LIVE.statsAt = Date.now();
-  setInterval(function(){ if(Date.now() - LIVE.at > 55000) liveTick(); livePaint(); }, 5000);
-  var back = function(){ if(document.hidden) return; if(LIVE.unseen){ LIVE.unseen = 0; liveTitle(); } if(Date.now() - LIVE.at > 15000) liveTick(true); };
+  liveHear(); if(LIVE.on) return; LIVE.on = true; LIVE.at = LIVE.statsAt = Date.now();
+  setInterval(function(){ if(LIVE.want || Date.now() - LIVE.at > 55000) liveTick(); livePaint(); liveHear(); }, 5000);
+  var back = function(){ if(document.hidden) return; if(LIVE.unseen){ LIVE.unseen = 0; liveTitle(); } if(Date.now() - LIVE.at > 15000) liveTick(true); popTry(); };
   document.addEventListener('visibilitychange', back); window.addEventListener('focus', back); window.addEventListener('online', back);
   document.addEventListener('pointerdown', function(){ LIVE.down = true; }, true);
   ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n, function(){ LIVE.down = false; }, true); });
@@ -12885,6 +12901,147 @@ function senderBox(c, after){
       });
     }});
 }
+/* ================= Popup bei einer neuen Anfrage oder Bewerbung =================
+   Kommt sofort (Signal vom Server, 32-live.js) oder beim nächsten Öffnen des Dashboards, im Stil der übrigen Popups (15c-popups.js).
+   Gesehen gilt je Login (profiles.pop_at, supabase/eingang-live.sql): Was der Admin liest, kommt beim Kunden trotzdem.
+   Schalter: Effekt „pop“ (16-darstellung.js) für den Admin selbst und je Kunde, dazu beim Admin die Auswahl der Kunden in push_prefs.pop = {<kunde>:1} (1 = aus).
+   Nie bei Feedback, Testeingängen, ausgeblendeten Kunden und in „Portal ansehen“, nie über ein offenes Fenster und nie, während jemand tippt. */
+var POP = {q:{}, m:null, n:0, last:0};
+var POP_DAYS = 7;
+function popKey(){ return 'tt-pop-' + meId(); }
+function popAt(){ if(REMOTE) return S.user.popAt || 0; try{ return +localStorage.getItem(popKey()) || 0; }catch(e){ return 0; } }
+function popSeen(at){
+  if(at <= popAt()) return;
+  S.user.popAt = at;
+  if(!REMOTE){ try{ localStorage.setItem(popKey(), at); }catch(e){} return; }
+  sb.rpc('lead_pop_seen', {p_at:new Date(at).toISOString()}).then(function(){}, function(){});
+}
+function popOff(id){ return !!(pushPrefs().pop || {})[id || '_none']; }
+/* Soll dieser Eingang hier aufpoppen? */
+function popFor(l){
+  if(!l || !S.user || S.as || !fxOn('pop') || isFb(l) || leadKind(l) === 'bericht' || l.test || l.quiet || seenHere(l)) return false;
+  if(!realAdmin()) return true;
+  var f = getF(l.funnelId), cid = f && f.clientId;
+  return !l.manual && !cHidden(cid) && !popOff(cid);
+}
+/* Nach dem Laden: Was seit dem letzten Popup dieses Logins dazukam. Beim allerersten Mal nur den Stand merken */
+function popStart(){
+  if(!S.user || S.as) return;
+  POP.q = {}; POP.last = Date.now();
+  if(!popAt()) return popSeen(Date.now());
+  var from = Math.max(popAt(), Date.now() - POP_DAYS * 864e5);
+  popAdd(visibleLeads().filter(function(l){ return l.createdAt > from; }));
+}
+function popAdd(ls){ ls.forEach(function(l){ if(popFor(l)) POP.q[l.id] = 1; }); }
+/* Alle paar Sekunden und direkt nach einem neuen Eingang (32-live.js). true = Popup ist jetzt zu sehen */
+function popTry(){
+  if(POP.m || !S.user || S.as || S.needPw || S.pendingLead || document.hidden || Date.now() - POP.last < 1500 || S.view === 'editor' || !liveQuiet() || hiNeed()) return false;
+  var ls = db.leads.filter(function(l){ return POP.q[l.id] && popFor(l); }).sort(function(a, b){ return b.createdAt - a.createdAt; });
+  POP.q = {}; if(!ls.length) return false;
+  popBox(ls); return true;
+}
+setInterval(popTry, 3000);
+
+/* ---- Inhalt ---- */
+var POP_LINES = ['Da möchte jemand mit dir sprechen.', 'Jemand interessiert sich für dein Angebot.', 'Da hat jemand richtig Interesse.', 'Am besten gleich melden, solange es frisch ist.'];
+var POP_LINES_B = ['Da möchte jemand bei dir arbeiten.', 'Vielleicht dein nächstes Teammitglied.', 'Am besten gleich melden, solange es frisch ist.'];
+function popText(ls){
+  var l = ls[0], n = ls.length, b = ls.filter(isBw).length, w = b === n ? ['Neue Bewerbung', 'neue Bewerbungen'] : !b ? ['Neue Anfrage', 'neue Anfragen'] : ['', 'neue Eingänge'];
+  var L = b === n ? POP_LINES_B : POP_LINES, hide = bwpOn(), c = realAdmin() && leadClient(l), sub;
+  if(n > 1){
+    var nm = ls.filter(function(x){ return x.name && !(hide && isBw(x)); }).map(function(x){ return x.name; }), two = nm.slice(0, 2);
+    sub = two.length === 2 ? two.join(n > 2 ? ', ' : ' und ') + (n > 2 ? ' und noch ' + (n - 2) : '') : 'Schau am besten gleich rein.';
+  } else sub = c ? 'Für ' + c.name + ', ' + fmtRel(l.createdAt) : L[POP.n % L.length];
+  return {h:n > 1 ? n + ' ' + w[1] : w[0], p:sub};
+}
+/* Brief: fällt herein, das Siegel löst sich, die Lasche klappt auf, die Karte mit der echten Anfrage steigt heraus */
+function popEnv(ls){
+  var l = ls[0], hide = isBw(l) && bwpOn(), more = Math.min(ls.length - 1, 2), i = hide ? ['Name erst nach dem Öffnen'] : leadInterest(l);
+  return '<div class="bwpa g-neu"><div class="npb"><svg class="npk" viewBox="0 0 320 212" aria-hidden="true"><defs><filter id="popS" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-opacity=".12"/></filter></defs><g class="ne"><path class="nf o" d="M48 88h224L172 24q-12-8-24 0z"/><rect class="nb" x="48" y="82" width="224" height="122" rx="18"/></g></svg>'
+    + (more > 1 ? '<i class="npx x2"></i>' : '') + (more ? '<i class="npx x1"></i>' : '')
+    + '<div class="npc"><div class="npi">' + (hide ? '<span class="avc nph">' + I('lock', 18) + '</span>' : leadAv(l)) + '<div><b>' + (hide ? 'Vertraulich' : leadNameH(l)) + '</b><span>' + (i.length ? i.map(function(x){ return esc(x); }).join(', ') : esc(l.funnelName || 'Eben eingegangen')) + '</span></div></div><i class="nps" aria-hidden="true"></i></div>'
+    + '<svg class="npv" viewBox="0 0 320 212" aria-hidden="true"><g class="ne"><path class="nw" d="M48 92q0-7 6-3l94 64q12 8 24 0l94-64q6-4 6 3v94q0 18-18 18H66q-18 0-18-18z" filter="url(#popS)"/><path class="nl" d="M56 196l72-56M264 196l-72-56"/><g class="nfc"><path class="nf" d="M48 88q0-6 6-6h212q6 0 6 6L172 152q-12 8-24 0z"/></g><g class="nz"><circle class="kb" cx="160" cy="148" r="19"/>' + TT_SYM.replace('<svg ', '<svg x="150" y="137" width="20" height="22" ').replace(/ role=.*?>/, '>') + '</g></g></svg>'
+    + '<span class="npn" aria-hidden="true">' + (ls.length > 1 ? ls.length : I('check', 15)) + '</span></div></div>';
+}
+function popBox(ls, preview){
+  var l = ls[0], t = popText(ls), s = preview ? {v:92, label:'Ausgezeichnet', tone:'top', tel:2, mail:2} : ls.length === 1 && !(isBw(l) && bwpOn()) ? anyScore(l) : null, at = ls.reduce(function(m, x){ return Math.max(m, x.createdAt); }, 0), fx, go1 = false; POP.n++;
+  POP.m = modal({title:t.h, size:'bwpm npm', body:popEnv(ls) + '<h2>' + esc(t.h) + '</h2><p>' + esc(t.p) + '</p>' + (s ? '<div class="npq">' + scoreBar(s) + '</div>' : ''),
+    foot:preview ? '<button class="btn" data-again>Nochmal</button><button class="btn pri" data-close>Fertig</button>' : '<button class="btn" data-close>Später</button><button class="btn pri" data-ok>Ansehen</button>',
+    onOpen:function(el, close){
+      el.classList.add('bwpg'); el.style.pointerEvents = 'none'; setTimeout(function(){ el.style.pointerEvents = ''; }, 400); /* wer gerade klickt, soll es nicht aus Versehen wegklicken */
+      fx = popFx(el, el.querySelector('.npb'), POP.n);
+      var ok = el.querySelector('[data-ok]'), ag = el.querySelector('[data-again]');
+      if(ok) ok.onclick = function(){ go1 = true; close(); };
+      if(ag) ag.onclick = function(){ close(); popDemo(); };
+    },
+    onClose:function(){
+      if(fx) fx(); POP.m = null; POP.last = Date.now(); if(preview || !S.user) return;
+      popSeen(at);
+      if(!go1) return;
+      if(ls.length === 1) return openLead(l.id);
+      go(ls.every(isBw) ? 'bewerber' : ls.some(isBw) ? 'home' : 'contacts');
+    }});
+}
+/* Vorschau in den Einstellungen: erfundener Eingang, speichert nichts */
+function popDemo(){
+  var l = {id:'vorschau', funnelId:null, funnelName:'Beispiel', name:'Sabine Kramer', email:'sabine.kramer@example.com', phone:'0151 23456789', status:'neu', createdAt:Date.now(), fields:[{key:'produkt', label:'Produkt', type:'choice', value:'Esstisch aus Eiche'}, {key:'personen', label:'Personen', type:'choice', value:'8 Personen'}]};
+  popBox([l], true);
+}
+
+/* ---- Konfetti und Bewegung: eine Leinwand über dem Fenster, räumt sich selbst weg ----
+   Papier taumelt (Breite schwingt), Luft bremst, dann rieselt es. Vier Abläufe im Wechsel, damit es nicht jedes Mal gleich aussieht. */
+var POP_COL = ['#5b3df5', '#8f7bff', '#c9bfff', '#ffd24d', '#f59a3c', '#18181b'];
+function popFx(el, box, turn){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  var cv = document.createElement('canvas'), g = cv.getContext('2d'); if(!g) return null;
+  cv.className = 'npf'; cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv);
+  var W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), P = [], raf = 0, t0 = 0, R = Math.random, small = W < 640, T = [], gone = false;
+  cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr);
+  var add = function(x, y, a, sp, n, spread){ for(var i = 0; i < n; i++){ var b = (a + (R() - .5) * spread) * Math.PI / 180, v = sp * (.45 + R() * .75);
+    P.push({x:x, y:y, vx:Math.cos(b) * v, vy:Math.sin(b) * v, w:5 + R() * 5, h:R() < .3 ? 0 : 8 + R() * 8, c:POP_COL[(R() * POP_COL.length) | 0], r:R() * 6.3, vr:(R() - .5) * 9, f:R() * 6.3, vf:5 + R() * 8, s:R() * 6.3, t:0, life:2.6 + R() * 1.6}); } if(!raf) raf = requestAnimationFrame(step); };
+  var step = function(now){
+    var dt = Math.min(.033, (now - (t0 || now)) / 1000 || .016); t0 = now; g.clearRect(0, 0, W, H);
+    P = P.filter(function(p){ return p.t < p.life && p.y < H + 30; });
+    P.forEach(function(p){
+      p.t += dt; var d = Math.pow(.16, dt); p.vx *= d; p.vy = p.vy * d + 620 * dt; p.vy = Math.min(p.vy, 250);
+      p.x += (p.vx + Math.sin(p.t * 3 + p.s) * 34) * dt; p.y += p.vy * dt; p.r += p.vr * dt * .5; p.f += p.vf * dt;
+      var k = Math.cos(p.f), left = p.life - p.t;
+      g.save(); g.globalAlpha = Math.min(1, left / .6); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c;
+      if(p.h){ g.scale(1, Math.abs(k) * .92 + .08); g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); if(k < 0){ g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); } }
+      else { g.scale(Math.abs(k) * .7 + .3, 1); g.beginPath(); g.arc(0, 0, p.w / 2, 0, 6.3); g.fill(); }
+      g.restore();
+    });
+    raf = P.length ? requestAnimationFrame(step) : 0; if(!raf) t0 = 0;
+  };
+  var mid = function(){ var r = box.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .42]; };
+  var n = small ? 70 : 120, late = function(f, ms){ T.push(setTimeout(function(){ if(!gone) f(); }, ms)); };
+  late(function(){ var m = mid(); add(m[0], m[1], -90, small ? 620 : 860, n, 100); }, 1480); /* aus dem Brief */
+  var kind = turn % 4;
+  if(kind === 1) late(function(){ add(-10, H * .7, -62, small ? 760 : 1150, n * .4 | 0, 34); add(W + 10, H * .7, -118, small ? 760 : 1150, n * .4 | 0, 34); }, 1900); /* von beiden Seiten */
+  else if(kind === 2) [0, 260, 520].forEach(function(d, i){ late(function(){ var m = mid(); add(m[0] + [-130, 130, 0][i], m[1] - 40, -90, small ? 420 : 560, n * .25 | 0, 360); }, 1950 + d); }); /* drei kleine Salven */
+  else if(kind === 3) for(var i = 0; i < 10; i++) late(function(){ add(R() * W, -14, 90, 120, n * .07 | 0, 120); }, 1800 + i * 110); /* rieselt von oben */
+  /* Ein Klick auf den Brief lässt es noch einmal knallen; die Karte neigt sich zur Maus */
+  box.addEventListener('click', function(e){ var r = box.getBoundingClientRect(); add(e.clientX || r.left + r.width / 2, e.clientY || r.top + 60, -90, small ? 460 : 600, 34, 130); });
+  var card = box.querySelector('.npi'), tx = 0, ty = 0, cx = 0, cy = 0, tr = 0;
+  var tilt = function(){ cx += (tx - cx) * .14; cy += (ty - cy) * .14; card.style.transform = 'perspective(600px) rotateX(' + cy.toFixed(2) + 'deg) rotateY(' + cx.toFixed(2) + 'deg)'; tr = Math.abs(tx - cx) + Math.abs(ty - cy) > .05 ? requestAnimationFrame(tilt) : 0; };
+  if(matchMedia('(hover: hover) and (pointer: fine)').matches) el.addEventListener('pointermove', function(e){ var r = box.getBoundingClientRect(); tx = Math.max(-9, Math.min(9, (e.clientX - r.left - r.width / 2) / 22)); ty = Math.max(-7, Math.min(7, -(e.clientY - r.top - 70) / 26)); if(!tr) tr = requestAnimationFrame(tilt); });
+  return function(){ gone = true; T.forEach(clearTimeout); cancelAnimationFrame(raf); cancelAnimationFrame(tr); };
+}
+
+/* ---- Schalter: unter dem Effekt „pop“ in Einstellungen, Kundenfenster und Meine Daten ---- */
+function popRow(attr){ var own = attr === 'data-fx'; return '<div class="npr"><button type="button" class="btn sm" data-popv>' + I('play', 13) + 'Ansehen</button>' + (own && fxSelf() ? '<button type="button" class="btn sm" data-popc>' + I('users', 13) + 'Kunden auswählen</button>' : '') + '</div>'; }
+function popClients(){
+  var cls = (db.clients || []).filter(function(c){ return !cHidden(c.id); }).sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); }).concat([{id:'_none', name:'Funnels ohne Kunde'}]);
+  var list = function(){ return cls.map(function(c){ return '<label class="tgl"><span>' + (c.id === '_none' ? '<i class="pcn">' + I('funnel', 13) + '</i>' : avatar(c.name, c.logo)) + '<em>' + esc(c.name) + '</em></span><input type="checkbox" data-popid="' + esc(c.id) + '"' + (popOff(c.id) ? '' : ' checked') + '><span class="sw"></span></label>'; }).join(''); };
+  modal({title:'Popups für welche Kunden?', sub:'Gilt nur für dich. Deine Kunden sehen ihr eigenes Popup unabhängig davon.', size:'sm', body:'<div class="pcl"><div class="pclh"><span style="flex:1"></span><button type="button" class="btn ghost sm" data-popall="1">Alle an</button><button type="button" class="btn ghost sm" data-popall="0">Alle aus</button></div><div class="pcll">' + list() + '</div></div>',
+    foot:'<button class="btn pri" data-close>Fertig</button>',
+    onOpen:function(el){
+      var put = function(o){ var p = pushPrefs(); p.pop = o; savePushPrefs(p); };
+      el.addEventListener('change', function(e){ var id = e.target.getAttribute('data-popid'); if(!id) return; var o = Object.assign({}, pushPrefs().pop); if(e.target.checked) delete o[id]; else o[id] = 1; put(o); });
+      el.addEventListener('click', function(e){ var b = e.target.closest('[data-popall]'); if(!b) return; var o = {}; if(b.dataset.popall === '0') cls.forEach(function(c){ o[c.id] = 1; }); put(o); el.querySelector('.pcll').innerHTML = list(); });
+    }});
+}
+document.addEventListener('click', function(e){ var t = e.target.closest ? e.target : null; if(!t) return; if(t.closest('[data-popv]')) popDemo(); else if(t.closest('[data-popc]')) popClients(); });
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },
@@ -13480,7 +13637,7 @@ else {
   db.version = 2; save(true);
   try{ var sid = sessionStorage.getItem('fs.session'), su = db.users.filter(function(x){ return x.id === sid; })[0]; if(su) S.user = {id:su.id, email:su.email, name:su.name, role:su.role, clientId:su.clientId || null, avatar:su.avatar || ''}; }catch(e){}
   applyAccent(db.accent);
-  ensureFonts(); fromHash(); render();
+  ensureFonts(); fromHash(); render(); if(S.user) popStart();
 }
 window.FS = {db:function(){ return db; }, S:S, exportHtml:exportHtml, loginAs:function(email){ var u = db.users.filter(function(x){ return x.email === email; })[0]; if(u) loginLocal(u); }};
 })();

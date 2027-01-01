@@ -1,7 +1,8 @@
 /* ================= Neue Eingänge von selbst =================
-   Solange das Dashboard sichtbar ist, jede Minute kurz nachsehen; beim Zurückkommen sofort. Eigene, noch nicht
+   Der Server meldet sich bei jedem neuen Eingang sofort (liveHear, supabase/eingang-live.sql), nur mit einem leeren Zeichen ohne Daten.
+   Dazu, falls die Verbindung fehlt: solange das Dashboard sichtbar ist, jede Minute kurz nachsehen; beim Zurückkommen sofort. Eigene, noch nicht
    gespeicherte Änderungen gewinnen immer. Neu aufgebaut wird nur, wenn gerade nichts getippt wird und kein Fenster offen ist. */
-var LIVE = {on:false, busy:false, at:0, n:0, statsAt:0, dirty:false, down:false, unseen:0, title:''};
+var LIVE = {on:false, busy:false, at:0, n:0, statsAt:0, dirty:false, down:false, unseen:0, title:'', want:false, ch:null, topic:''};
 /* had = Abgleich-Stand beim Start der Abfrage. Was sich seitdem hier geändert hat (gespeichert, gelöscht), bleibt unberührt. */
 function liveMerge(rows, had){
   var by = {}, fresh = [], changed = 0; db.leads.forEach(function(l){ by[l.id] = l; });
@@ -26,8 +27,8 @@ function livePaint(){
 }
 function liveTitle(){ if(!LIVE.title) LIVE.title = document.title; document.title = (LIVE.unseen ? '(' + LIVE.unseen + ') ' : '') + LIVE.title; }
 async function liveTick(full){
-  if(!REMOTE || !sb || !S.user || STALE || LIVE.busy || syncing || saveT || lastSaveError || document.hidden || navigator.onLine === false) return;
-  LIVE.busy = true; LIVE.at = Date.now(); if(Date.now() - BTR.at > 3e5) betriebLoad();
+  if(!REMOTE || !sb || !S.user || STALE || LIVE.busy || syncing || saveT || lastSaveError || document.hidden && !LIVE.want || navigator.onLine === false) return;
+  LIVE.busy = true; LIVE.want = false; LIVE.at = Date.now(); if(Date.now() - BTR.at > 3e5) betriebLoad();
   var owner = S.user, db0 = db, had = Object.assign({}, SNAP.leads), newest = db.leads.reduce(function(m, l){ return Math.max(m, l.createdAt || 0); }, 0);
   try{
     full = full || !newest || ++LIVE.n % 5 === 0; /* jedes fünfte Mal auch Status und Notizen der letzten 200 Einträge */
@@ -46,6 +47,7 @@ async function liveTick(full){
     var mine = M.fresh.filter(function(l){ return seen[l.id]; });
     if(mine.length){
       if(document.hidden || !document.hasFocus()){ LIVE.unseen += mine.length; liveTitle(); }
+      popAdd(mine); if(popTry() || document.hidden && mine.every(popFor)) return; /* sonst Hinweis unten, das Popup folgt, sobald nichts mehr stört */
       var l0 = mine.sort(function(a, b){ return b.createdAt - a.createdAt; })[0];
       toast(mine.length === 1 ? (isFb(l0) ? 'Neues Feedback' : 'Neuer Eingang') + (l0.name || l0.email ? ' von ' + leadName(l0) : '') : mine.length + ' neue Eingänge', 'Ansehen', function(){
         if($('.mbg')) return; if(mine.length > 1 || S.view === 'editor') go(isFb(l0) ? 'feedback' : 'contacts'); if(mine.length === 1) openLead(l0.id); });
@@ -53,10 +55,22 @@ async function liveTick(full){
   }catch(e){ /* offline oder Zeitlimit: beim nächsten Mal wieder */ }
   finally{ LIVE.busy = false; }
 }
+/* Zuhören: Admin alles, Kunde nur den eigenen Betrieb; wer was hören darf, prüft die Datenbank */
+function liveHear(){
+  if(!REMOTE || !sb || !sb.channel || !S.user || S.needPw) return;
+  var t = realAdmin() ? 'eingang:admin' : S.user.clientId ? 'eingang:k:' + S.user.clientId : '';
+  if(t === LIVE.topic) return;
+  liveDeaf(); LIVE.topic = t; if(!t) return;
+  Promise.resolve(sb.realtime.setAuth()).then(function(){
+    if(LIVE.topic !== t) return;
+    LIVE.ch = sb.channel(t, {config:{private:true}}).on('broadcast', {event:'neu'}, function(){ LIVE.want = true; setTimeout(liveTick, 300); }).subscribe();
+  }, function(){ LIVE.topic = ''; });
+}
+function liveDeaf(){ if(LIVE.ch) try{ sb.removeChannel(LIVE.ch); }catch(e){} LIVE.ch = null; LIVE.topic = ''; }
 function liveStart(){
-  if(LIVE.on) return; LIVE.on = true; LIVE.at = LIVE.statsAt = Date.now();
-  setInterval(function(){ if(Date.now() - LIVE.at > 55000) liveTick(); livePaint(); }, 5000);
-  var back = function(){ if(document.hidden) return; if(LIVE.unseen){ LIVE.unseen = 0; liveTitle(); } if(Date.now() - LIVE.at > 15000) liveTick(true); };
+  liveHear(); if(LIVE.on) return; LIVE.on = true; LIVE.at = LIVE.statsAt = Date.now();
+  setInterval(function(){ if(LIVE.want || Date.now() - LIVE.at > 55000) liveTick(); livePaint(); liveHear(); }, 5000);
+  var back = function(){ if(document.hidden) return; if(LIVE.unseen){ LIVE.unseen = 0; liveTitle(); } if(Date.now() - LIVE.at > 15000) liveTick(true); popTry(); };
   document.addEventListener('visibilitychange', back); window.addEventListener('focus', back); window.addEventListener('online', back);
   document.addEventListener('pointerdown', function(){ LIVE.down = true; }, true);
   ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n, function(){ LIVE.down = false; }, true); });

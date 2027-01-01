@@ -3210,6 +3210,49 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .lvs span{display:block;overflow-wrap:anywhere;color:var(--mut);font-size:var(--fs-13)}
 .lvs .qrbox.sm{width:112px;height:112px}
 .lvb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#lvdl .btn{margin-top:8px}#lvdl .hint{margin:8px 0 0}
+/* Neue Anfrage (52-neuer-eingang.js): Brief fällt herein, Siegel löst sich, Karte steigt heraus */
+.npf{position:fixed;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
+.npm{position:relative}.npm .mb{overflow:hidden}
+.g-neu{padding:22px 0 0;cursor:pointer}
+.npb{position:relative;width:320px;height:212px;left:50%;margin-left:-160px}
+.bwpa.g-neu .npk,.bwpa.g-neu .npv{position:absolute;inset:0;width:320px;max-width:none;height:212px}
+.npv{pointer-events:none}
+.g-neu .nb{fill:var(--n150)}.g-neu .nw{fill:var(--card)}.g-neu .nf{fill:var(--n50);stroke:var(--n150);stroke-width:1}.g-neu .nf.o{fill:var(--n150)}
+.g-neu .nl{fill:none;stroke:var(--n150);stroke-width:1.5;stroke-linecap:round}
+.g-neu .nz svg{width:20px;height:22px;max-width:none;color:var(--card);stroke:currentColor}
+.g-neu .ne{animation:npIn 800ms var(--ease-out) 80ms both,npBuzz 420ms linear 920ms}
+@keyframes npIn{from{opacity:0;transform:translateY(-70px) rotate(-4deg)}}
+@keyframes npBuzz{0%,100%{transform:none}20%{transform:rotate(-1.800deg)}45%{transform:rotate(1.600deg)}70%{transform:rotate(-1deg)}}
+.g-neu .nz{transform-origin:50% 50%;animation:npSeal 260ms var(--ease-out) 1280ms both}
+@keyframes npSeal{to{opacity:0;transform:scale(1.500)}}
+.g-neu .nfc{transform-origin:50% 0;animation:npFlap 200ms var(--ease-in-out) 1340ms both}
+@keyframes npFlap{99%{opacity:1}to{opacity:0;transform:scaleY(.02)}}
+.g-neu .nf.o{transform-box:fill-box;transform-origin:50% 100%;animation:npOpen 300ms var(--ease-out) 1530ms both}
+@keyframes npOpen{from{opacity:0;transform:scaleY(.05)}1%{opacity:1}}
+.npc,.npx{position:absolute;left:58px;width:204px;height:154px;top:14px}
+.npx{left:66px;width:188px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md),0 0 0 1px var(--line2)}
+.npc{animation:npUp 900ms var(--ease-drawer) 1500ms both}
+.npx.x1{rotate:5deg;animation:npUp 900ms var(--ease-drawer) 1600ms both}.npx.x2{rotate:-6deg;animation:npUp 900ms var(--ease-drawer) 1680ms both}
+@keyframes npUp{from{opacity:0;transform:translateY(96px) scale(.94)}25%{opacity:1}}
+.npi{display:flex;gap:12px;height:100%;padding:16px 14px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md),0 0 0 1px var(--line2)}
+.npi .avc{width:42px;height:42px}.npi .avw{flex:none}
+.npi .nph{background:var(--brandS);color:var(--brandT)}
+.npi>div{flex:1;min-width:0;padding-top:2px}
+.npi b{display:block;overflow:hidden;font-size:var(--fs-14);font-weight:650;letter-spacing:-.01em;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.npi>div>span{display:-webkit-box;overflow:hidden;margin-top:2px;color:var(--mut);font-size:var(--fs-12);line-height:1.35;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.nps{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-lg);pointer-events:none}
+.nps:after{content:"";position:absolute;inset:-20% 60% -20% -60%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--brandP) 55%,transparent),transparent);transform:skewX(-14deg);animation:npShine 900ms var(--ease-in-out) 2350ms both}
+@keyframes npShine{from{opacity:1}to{opacity:1;transform:translateX(420%) skewX(-14deg)}}
+.npn{position:absolute;left:246px;top:0;display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border:3px solid var(--card);border-radius:var(--r-pill);background:var(--ink);color:var(--card);font-size:var(--fs-14);font-weight:650;font-variant-numeric:tabular-nums;animation:npPop 480ms cubic-bezier(.34,1.56,.64,1) 2150ms both}
+.npn svg.i{stroke-width:2.6}
+@keyframes npPop{from{opacity:0;transform:scale(.6)}}
+.npm h2{animation:npTxt 500ms var(--ease-out) 350ms both}.npm .mb>p{animation:npTxt 500ms var(--ease-out) 430ms both}.npq{animation:npTxt 500ms var(--ease-out) 2100ms both}
+@keyframes npTxt{from{opacity:0;transform:translateY(8px)}}
+.npq{max-width:260px;margin:18px auto 0}.npq .lsh{display:none}
+.pcll .tgl em{overflow:hidden;font-style:normal;text-overflow:ellipsis}
+.npr{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
+@media (pointer:coarse){.npr .btn{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.npb *,.npm h2,.npm .mb>p,.npq,.bwpa.g-neu .ne,.bwpa.g-neu .nf.o{animation:bwpF 200ms ease both!important}.npb .npv .nz,.npb .npv .nfc,.nps{display:none}}
 /* Problem melden und Mitteilungen im selben Rahmen */
 .rpm.bwpm h2{margin-top:10px}.rpm.bwpm .rpw{justify-content:center;margin-top:18px}
 .pushm.bwpm .pshb{margin-top:20px;gap:10px}.modal.pushm.bwpm{width:min(460px,100%)}

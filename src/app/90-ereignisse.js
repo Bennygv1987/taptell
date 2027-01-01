@@ -593,6 +593,6 @@ else {
   db.version = 2; save(true);
   try{ var sid = sessionStorage.getItem('fs.session'), su = db.users.filter(function(x){ return x.id === sid; })[0]; if(su) S.user = {id:su.id, email:su.email, name:su.name, role:su.role, clientId:su.clientId || null, avatar:su.avatar || ''}; }catch(e){}
   applyAccent(db.accent);
-  ensureFonts(); fromHash(); render();
+  ensureFonts(); fromHash(); render(); if(S.user) popStart();
 }
 window.FS = {db:function(){ return db; }, S:S, exportHtml:exportHtml, loginAs:function(email){ var u = db.users.filter(function(x){ return x.email === email; })[0]; if(u) loginLocal(u); }};

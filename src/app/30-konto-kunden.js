@@ -59,9 +59,10 @@ function fixSlugs(){
 function loginLocal(u){
   S.user = {id:u.id, email:u.email, name:u.name, role:u.role, clientId:u.clientId || null, avatar:u.avatar || ''}; S.as = null;
   try{ sessionStorage.setItem('fs.session', u.id); }catch(e){}
-  S.view = 'home'; render();
+  S.view = 'home'; render(); popStart();
 }
 function logout(){
+  liveDeaf(); POP.q = {};
   S.user = null; S.as = null; S.view = 'home'; S.lastSeen = null; S.homeSeen = false;
   try{ sessionStorage.removeItem('fs.session'); }catch(e){}
   if(REMOTE && sb){ STALE = false; CACHE_R = null; clearTimeout(cacheT); BOOTC.clear(); sb.auth.signOut().then(function(){ db = emptyDb(); render(); }); } else render();
