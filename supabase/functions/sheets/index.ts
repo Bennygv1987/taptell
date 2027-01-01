@@ -38,7 +38,7 @@ async function apiFor(acc: Any) {
 const must = <T>(r: { data: T; error: Any }) => { if (r.error) throw new Error(r.error.message); return r.data as NonNullable<T>; };
 // Immer vollständig oder mit Fehler: eine halbe Liste würde Zeilen aus der Tabelle löschen
 async function loadAll(admin: Any) {
-  const funnels = must<Any[]>(await admin.from('funnels').select('id,name,client_id,shared,template,pages,settings'));
+  const funnels = must<Any[]>(await admin.from('funnels').select('id,name,client_id,shared,pages,settings,deleted_at'));
   const clients = must<Any[]>(await admin.from('clients').select('id,name,data')), leads: Any[] = [];
   for (let last = ''; ;) {
     const d = must<Any[]>(await admin.from('leads').select('id,nr,funnel_id,funnel_name,name,email,phone,total,status,notes,created_at,stage_at,follow_on,lost_reason,assignee,fields:data->fields,utm:data->utm,src:data->src,userAgent:data->userAgent,test:data->test').gt('id', last).order('id').limit(500));

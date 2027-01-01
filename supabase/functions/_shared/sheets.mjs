@@ -60,7 +60,7 @@ export function sheetPlan({ leads, funnels, clients, kind = 'alle', clientId = n
   const F = new Map(funnels.map((f) => [f.id, f])), C = new Map(clients.map((c) => [c.id, c])), keep = new Set(), recs = [];
   for (const l of leads) {
     const f = F.get(l.funnel_id), id = l.nr || 'ID ' + l.id; keep.add(id);
-    if (!f || (sharedOnly && !f.shared)) continue;
+    if (!f || f.deleted_at || (sharedOnly && !f.shared)) continue; // Funnel im Papierkorb: wie im Dashboard nicht dabei
     const c = C.get(f.client_id), d = l.data || {}, art = artOf(f);
     if (kind !== 'alle' && art !== kind) continue;
     if (clientId ? f.client_id !== clientId : (d.test || c?.data?.hide)) continue; // „Alle Kunden“ wie im Dashboard: ohne Ausgeblendete, ohne Testeingänge

@@ -64,7 +64,8 @@ begin
     return query update sheet_links set busy_until = now() + interval '4 minutes', dirty = false where id = p_link and (busy_until is null or busy_until < now() or code = 'spaeter') returning *;
     return;
   end if;
-  with q as (delete from sheet_queue returning client_id)
+  -- „where true“ muss sein: Zugriffe über die API lehnt Supabase sonst ab (safeupdate), direkt in der Datenbank fällt das nicht auf
+  with q as (delete from sheet_queue where true returning client_id)
   update sheet_links l set dirty = true where not l.dirty and exists (select 1 from q where l.client_id is null or q.client_id = l.client_id);
   return query update sheet_links set busy_until = now() + interval '4 minutes', dirty = false where id in (
     select id from sheet_links where (dirty or busy_until is not null) and coalesce(code, '') not in ('weg', 'getrennt', 'gesperrt') and (busy_until is null or busy_until < now())
@@ -78,7 +79,7 @@ create or replace function public.kick_sheets(p_all boolean default false) retur
 language plpgsql security definer set search_path = public as $$
 declare secret text;
 begin
-  if p_all then update sheet_links set dirty = true; end if;
+  if p_all then update sheet_links set dirty = true where not dirty; end if;
   if not exists (select 1 from sheet_queue) and not exists (select 1 from sheet_links where (dirty or busy_until is not null) and coalesce(code, '') not in ('weg', 'getrennt', 'gesperrt') and (busy_until is null or busy_until < now())) then return; end if;
   select decrypted_secret into secret from vault.decrypted_secrets where name = 'lead_notify_secret' limit 1;
   if secret is null then return; end if;

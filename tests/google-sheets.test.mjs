@@ -1,6 +1,7 @@
 // Eingänge nach Google Sheets: Abgleich gegen ein nachgebautes Google (supabase/functions/_shared/sheets.mjs)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createBook, serial, sheetPlan, sheetsApi, sheetSource, syncBook } from '../supabase/functions/_shared/sheets.mjs';
 
 // Kleines Google: kennt nur die Anfragen, die TapTell stellt, und lehnt alles andere ab
@@ -109,4 +110,19 @@ test('Störungen bei Google löschen nie etwas und werden richtig benannt', asyn
 test('Zeit in deutscher Ortszeit, Herkunft wie im Dashboard', () => {
   assert.equal(serial('2026-12-31T23:30:00Z'), Date.UTC(2027, 0, 1, 0, 30) / 864e5 + 25569);
   assert.equal(sheetSource({ utm: { utm_source: 'ig', utm_medium: 'paid' } }), 'Meta-Anzeige'); assert.equal(sheetSource({ utm: { gclid: 'x' } }), 'Google-Anzeige'); assert.equal(sheetSource({}), 'Direkt'); assert.equal(sheetSource({ src: 'www.beispiel.de' }), 'beispiel.de');
+});
+test('Eingänge aus Funnels im Papierkorb fehlen wie im Dashboard, bestehende Zeilen werden nicht gelöscht', async () => {
+  const { g, sync } = await start(), before = g.table().length; funnels[0].deleted_at = '2026-12-30'; await sync();
+  const neu = await start(); delete funnels[0].deleted_at; assert.ok(!neu.g.table().some((r) => r.Name === 'Berta')); assert.equal(g.table().length, before);
+});
+test('Die Function fragt nur Spalten ab, die es in der Datenbank gibt', () => {
+  const src = fs.readFileSync(new URL('../supabase/functions/sheets/index.ts', import.meta.url), 'utf8');
+  const have = { funnels: 'id,name,slug,status,client_id,shared,theme,settings,pages,created_at,updated_at,published,versions,overview_color,deleted_at,deleted_status', clients: 'id,name,logo,contact,created_at,data', profiles: 'id,role,client_id,name,email',
+    leads: 'id,funnel_id,funnel_name,name,email,phone,total,status,notes,data,created_at,confirmed_at,stage_at,follow_on,lost_reason,assignee,history,offer,nr' };
+  let n = 0; for (const [, t, cols] of src.matchAll(/from\('(funnels|clients|profiles|leads)'\)\.select\('([^']+)'\)/g)) for (const c of cols.split(',')) { n++; assert.ok(have[t].split(',').includes(c.replace(/^.*:/, '').replace(/->.*$/, '')), t + '.' + c); }
+  assert.ok(n > 20);
+});
+test('Kein Löschen oder Ändern ohne Bedingung, das lehnt Supabase über die API ab', () => {
+  const sql = fs.readFileSync(new URL('../supabase/google-sheets.sql', import.meta.url), 'utf8').replace(/--.*$/gm, '');
+  for (const m of sql.matchAll(/\b(delete from|update) (sheet_\w+)[^;]*/g)) assert.match(m[0].split(/returning/)[0], /\bwhere\b/, m[0].slice(0, 90));
 });
