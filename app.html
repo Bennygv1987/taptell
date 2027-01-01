@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" as="script" href="/assets/app/a-3b09620275a9.js">
+<link rel="preload" as="script" href="/assets/app/a-f396765cac3d.js">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4788,10 +4788,10 @@ button.bwcv:active{transform:scale(.97)}
 /* ================= Darstellung: zuschaltbare Effekte (src/app/16-darstellung.js) ================= */
 .fxl{display:grid;gap:6px}
 .fxr{margin:0!important}
-.lsr,.hvs{--c:var(--brand);--cS:var(--brandS);--cT:var(--brandT);--cP:var(--brandP)}
-.lsr.t-top,.hvs.t-top{--c:var(--mint);--cS:var(--mintS);--cT:var(--mintT);--cP:var(--mintP)}
-.lsr.t-mid,.hvs.t-mid{--c:var(--sky);--cS:var(--skyS);--cT:var(--skyT);--cP:var(--skyP)}
-.lsr.t-low,.hvs.t-low{--c:var(--n400);--cS:var(--n100);--cT:var(--n700);--cP:var(--n300)}
+.hvs{--c:var(--brand);--cS:var(--brandS);--cT:var(--brandT);--cP:var(--brandP)}
+.hvs.t-top{--c:var(--mint);--cS:var(--mintS);--cT:var(--mintT);--cP:var(--mintP)}
+.hvs.t-mid{--c:var(--sky);--cS:var(--skyS);--cT:var(--skyT);--cP:var(--skyP)}
+.hvs.t-low{--c:var(--n400);--cS:var(--n100);--cT:var(--n700);--cP:var(--n300)}
 
 /* 1: Kennzahlen mit Glanz – nur beim ersten Laden */
 .kglow .hk .v{--vc:var(--ink);background:linear-gradient(100deg,var(--vc) 42%,color-mix(in srgb,var(--vc) 30%,var(--card)) 50%,var(--vc) 58%) 100% 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -4814,8 +4814,11 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 @keyframes kBump{0%{transform:scale(1)}40%{transform:scale(1.02)}100%{transform:scale(1)}}
 @keyframes kRing{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
 
-/* 3: Score-Ring */
-.lsr{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+/* 3: Score im Fenster und in der Vorschau als Linie (Standard); mit „Score-Ring“ stattdessen .hvs */
+.ldsx>.lsc{gap:8px;margin-top:5px}
+.ldsx>.lsc .lsr b{display:inline;font-size:var(--fs-18)}
+.ldsx>.lsc .lsl{font-size:var(--fs-13)}
+.hvc>.lsc{margin-top:12px}
 
 /* 4: Glas-Oberflächen */
 .ttfx-glass .shell{position:relative;isolation:isolate}
@@ -5584,13 +5587,25 @@ aside.msgpv{position:sticky;top:20px}
 .ttn .v3 .htable td{padding-top:10px;padding-bottom:10px}
 .ttn .v3 .htable tr.nw td:first-child b::after{background:var(--brand)}
 .ttn .v3 .ctab .cval{font-weight:550}
-/* Score: kleiner Ring mit Zahl */
-.ttn .ctab .lsc{flex-direction:row;align-items:center;gap:8px;min-width:0}
-.ttn .ctab .lsc .lsk,.ttn .ctab .lsc .lsl,.ttn .ctab .lsc .lsw,.ttn .ctab .lsc .lsh,.ttn .ctab .lsc .lsf{display:none}
-.ttn .ctab .lsc .lst{order:-1;flex:none;width:20px;height:20px;border-radius:50%;box-shadow:none;background:conic-gradient(var(--c) calc(var(--v) * 1%),var(--n200) 0);-webkit-mask:radial-gradient(closest-side,transparent 68%,#000 72%);mask:radial-gradient(closest-side,transparent 68%,#000 72%)}
-.ttn .ctab .lsc .lsr{align-items:center;margin:0}
-.ttn .ctab .lsc .lsr b{line-height:20px;font-weight:600}
-.ttn .ctab th.csc,.ttn .ctab td.csc{width:130px;min-width:0}
+/* Score: Zahl, Stufe und Linie; wird es eng, bleiben Zahl, Stern und Linie */
+.ttn .ctab .lsc{gap:7px;min-width:0}
+.ttn .ctab .lsc .lsk,.ttn .ctab .lsc .lsw,.ttn .ctab .lsc .lsh{display:none}
+.ttn .ctab .lsc .lsr b{font-weight:600}
+.ttn .ctab .lsc .lsl{white-space:nowrap}
+.ttn .ctab .lsc .lst{height:5px}
+.ttn .ctab th.csc,.ttn .ctab td.csc{width:164px;min-width:0}
+@container (min-width:820px) and (max-width:1000px){
+  .ttn .ctab th.csc,.ttn .ctab td.csc{width:96px}
+  .ttn .ctab .lsc .lsr{align-items:center;gap:4px}
+  .ttn .ctab .lsc .lsl{display:inline-flex;font-size:0;line-height:0}
+  .ttn .ctab .lsc .lstar{margin:0}
+}
+@container (max-width:640px){
+  .ttn .ctab th.csc,.ttn .ctab td.csc{width:96px}
+  .ttn .ctab .lsc .lsr{align-items:center;gap:4px}
+  .ttn .ctab .lsc .lsl{display:inline-flex;font-size:0;line-height:0}
+  .ttn .ctab .lsc .lstar{margin:0}
+}
 /* „Interesse“ bleibt auch auf kleinen Laptops sichtbar, weil Score und Status schmaler sind */
 @container (min-width:820px){.ttn .ctab.htable .cans.cans{display:table-cell}}
 @container (max-width:900px){.ttn .bwt.htable .corg{display:none}.ttn .v3 .bwt.htable th,.ttn .v3 .bwt.htable td{padding-left:7px;padding-right:7px}}
@@ -5701,7 +5716,7 @@ aside.msgpv{position:sticky;top:20px}
   .ttn .ctab.htable tbody tr>td.cval{display:block;grid-column:2;grid-row:3;padding-top:4px}
   .ttn .ctab.htable tbody tr>td.csc{display:block;grid-column:3;grid-row:3;padding-top:4px}
   .ttn .ctab.htable tbody tr>td.cwho{display:block;grid-column:4;grid-row:3;padding:4px 3px 2px 0}
-  .ttn .ctab.htable .lsc.lsc{width:auto;min-width:46px}
+  .ttn .ctab.htable .lsc.lsc{width:60px;min-width:0}
   .ttn .ctab td.cval:has(.dim),.ttn .ctab td.csc:not(:has(.lsc)){visibility:hidden}
 }
 
@@ -9904,6 +9919,6 @@ window.FP = FP;
 })();
 
 </script>
-<script src="/assets/app/a-3b09620275a9.js"></script>
+<script src="/assets/app/a-f396765cac3d.js"></script>
 </body>
 </html>

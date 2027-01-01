@@ -4210,8 +4210,9 @@ function ldScore(l){
   var s = anyScore(l); if(!s) return '';
   var tip = isBw(l) && !s.marks && realAdmin() && !S.as ? '<p class="hint">Tipp: Markiere im Editor bei Auswahlfragen, welche Antworten gut passen. Dann zählt auch die Passung zur Stelle.</p>' : '';
   return '<details class="ldsd"'+(S.ldSc ? ' open' : '')+'><summary>'
-    + (fxOn('ring') ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '<span class="lsd t-'+s.tone+'"><span class="lsdv">'+s.v+'</span></span>')
-    + '<span class="ldsx"><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+'</b><small>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+', '+s.v+' von 100</small></span>'+I('chevDown', 16)+'</summary>'
+    + (fxOn('ring') ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>'
+      + '<span class="ldsx"><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+'</b><small>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+', '+s.v+' von 100</small></span>'
+      : '<div class="ldsx"><small>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+'</small>'+scoreBar(s)+'</div>')+I('chevDown', 16)+'</summary>'
     + '<div class="ldsb">'+scoreDetail(s)+tip+'</div></details>';
 }
 window.addEventListener('resize', ldPlace);
@@ -4467,9 +4468,9 @@ function leadScore(l){
 
 /* Linie mit Lichtkante; --v steuert die Länge, die Animation läuft nur beim ersten Öffnen. „Ausgezeichnet“ bekommt einen kleinen Stern */
 function lsStar(){ return '<span class="lstar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg></span>'; }
-function scoreBar(s){
+function scoreBar(s, cls){
   if(!s) return '<span class="dim">–</span>';
-  return '<div class="lsc t-'+s.tone+(s.bw ? ' bw' : '')+'" style="--v:'+s.v+'" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.v+'" aria-label="'+(s.bw ? 'Bewerber-Score ' : 'Anfragen-Score ')+s.v+' von 100, '+s.label+'" title="'+(s.bw ? 'Bewerber-Score' : 'Anfragen-Score')+'">'
+  return '<div class="lsc t-'+s.tone+(s.bw ? ' bw' : '')+(cls ? ' ' + cls : '')+'" style="--v:'+s.v+'" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+s.v+'" aria-label="'+(s.bw ? 'Bewerber-Score ' : 'Anfragen-Score ')+s.v+' von 100, '+s.label+'" title="'+(s.bw ? 'Bewerber-Score' : 'Anfragen-Score')+'">'
     + '<div class="lsr">'+(s.bw ? '<i class="lsk" aria-hidden="true">'+I('user', 11)+'</i>' : '')+'<b>'+s.v+'</b><span class="lsl">'+s.label+(s.tone === 'top' ? lsStar() : '')+'</span>'
     + '<span class="lsw" aria-hidden="true">'+(s.tel >= 2 ? '<i class="on" title="Telefon">'+I('tel', 11)+'</i>' : '<i title="'+(s.tel ? 'Nummer prüfen' : 'Kein Telefon')+'">'+I('tel', 11)+'</i>')+(s.mail === 2 ? '<i class="on" title="E-Mail">'+I('mail', 11)+'</i>' : '<i title="'+(s.mail ? 'E-Mail prüfen' : 'Keine E-Mail')+'">'+I('mail', 11)+'</i>')+'</span></div>'
     + '<div class="lst"><span class="lsf"></span></div>'
@@ -5655,7 +5656,7 @@ function ownVisitsModal(f){
 var FX = [
   ['kpi', 'Kennzahlen mit Glanz', 'Zahlen bekommen beim Laden einen Lichtstreif, Kurven zeichnen sich ein.', true],
   ['live', 'Live-Puls', 'Neue Eingänge gleiten mit kurzem Leuchten in die Liste, Zahlen springen sichtbar hoch.', true],
-  ['ring', 'Score-Ring', 'Im Anfragen-Fenster füllt sich der Anfragen-Score als leuchtender Ring.', true],
+  ['ring', 'Score-Ring', 'Im Fenster einer Anfrage steht der Score als Ring statt als Linie.', false],
   ['glass', 'Glas-Oberflächen', 'Seitenleiste und Karten werden milchig durchscheinend, mit Farbnebel dahinter.', false],
   ['accent', 'Farbe des Kunden', 'Das Dashboard übernimmt die Hauptfarbe aus den Funnels des Kunden.', false],
   ['hover', 'Vorschau beim Überfahren', 'Mit der Maus über einem Kontakt erscheint eine kleine Karte mit den wichtigsten Angaben.', true],
@@ -5715,7 +5716,8 @@ function hvcShow(tr, x){
   hvcHide(); HVC.id = l.id;
   var s = anyScore(l), loc = typeof locShow === 'function' ? locShow(l) : null, cs = tr.querySelector('.csum'), ans = cs && !cs.querySelector('.dim') ? esc(cs.textContent.trim()) : '';
   var el = document.createElement('div'); el.className = 'hvc'; el.setAttribute('role', 'tooltip');
-  el.innerHTML = '<div class="hvh">'+leadAv(l)+'<div><b>'+leadNameH(l)+'</b><small>'+esc(l.funnelName || '')+'</small></div>'+(s ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '')+'</div>'
+  el.innerHTML = '<div class="hvh">'+leadAv(l)+'<div><b>'+leadNameH(l)+'</b><small>'+esc(l.funnelName || '')+'</small></div>'+(s && fxOn('ring') ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '')+'</div>'
+    + (s && !fxOn('ring') ? scoreBar(s, 'seen') : '')
     + (ans ? '<p class="hva">'+ans+'</p>' : '')
     + '<div class="hvm">'+(l.phone ? '<span>'+I('tel', 12)+esc(l.phone)+'</span>' : '')+(l.email ? '<span>'+I('mail', 12)+esc(l.email)+'</span>' : '')+(loc && loc.text ? '<span>'+I('pin', 12)+esc(loc.text)+(loc.kind === 'est' ? ' (ungefähr)' : '')+'</span>' : '')+(+l.total > 0 ? '<span>'+I('euro', 12)+fmtMoney(l.total)+'</span>' : '')+'</div>';
   document.body.appendChild(el);

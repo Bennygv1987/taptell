@@ -59,8 +59,9 @@ function ldScore(l){
   var s = anyScore(l); if(!s) return '';
   var tip = isBw(l) && !s.marks && realAdmin() && !S.as ? '<p class="hint">Tipp: Markiere im Editor bei Auswahlfragen, welche Antworten gut passen. Dann zählt auch die Passung zur Stelle.</p>' : '';
   return '<details class="ldsd"'+(S.ldSc ? ' open' : '')+'><summary>'
-    + (fxOn('ring') ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '<span class="lsd t-'+s.tone+'"><span class="lsdv">'+s.v+'</span></span>')
-    + '<span class="ldsx"><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+'</b><small>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+', '+s.v+' von 100</small></span>'+I('chevDown', 16)+'</summary>'
+    + (fxOn('ring') ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>'
+      + '<span class="ldsx"><b>'+s.label+(s.tone === 'top' ? lsStar() : '')+'</b><small>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+', '+s.v+' von 100</small></span>'
+      : '<div class="ldsx"><small>'+(isBw(l) ? 'Bewerber-Score' : 'Anfragen-Score')+'</small>'+scoreBar(s)+'</div>')+I('chevDown', 16)+'</summary>'
     + '<div class="ldsb">'+scoreDetail(s)+tip+'</div></details>';
 }
 window.addEventListener('resize', ldPlace);

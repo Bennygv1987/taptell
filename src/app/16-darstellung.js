@@ -4,7 +4,7 @@
 var FX = [
   ['kpi', 'Kennzahlen mit Glanz', 'Zahlen bekommen beim Laden einen Lichtstreif, Kurven zeichnen sich ein.', true],
   ['live', 'Live-Puls', 'Neue Eingänge gleiten mit kurzem Leuchten in die Liste, Zahlen springen sichtbar hoch.', true],
-  ['ring', 'Score-Ring', 'Im Anfragen-Fenster füllt sich der Anfragen-Score als leuchtender Ring.', true],
+  ['ring', 'Score-Ring', 'Im Fenster einer Anfrage steht der Score als Ring statt als Linie.', false],
   ['glass', 'Glas-Oberflächen', 'Seitenleiste und Karten werden milchig durchscheinend, mit Farbnebel dahinter.', false],
   ['accent', 'Farbe des Kunden', 'Das Dashboard übernimmt die Hauptfarbe aus den Funnels des Kunden.', false],
   ['hover', 'Vorschau beim Überfahren', 'Mit der Maus über einem Kontakt erscheint eine kleine Karte mit den wichtigsten Angaben.', true],
@@ -64,7 +64,8 @@ function hvcShow(tr, x){
   hvcHide(); HVC.id = l.id;
   var s = anyScore(l), loc = typeof locShow === 'function' ? locShow(l) : null, cs = tr.querySelector('.csum'), ans = cs && !cs.querySelector('.dim') ? esc(cs.textContent.trim()) : '';
   var el = document.createElement('div'); el.className = 'hvc'; el.setAttribute('role', 'tooltip');
-  el.innerHTML = '<div class="hvh">'+leadAv(l)+'<div><b>'+leadNameH(l)+'</b><small>'+esc(l.funnelName || '')+'</small></div>'+(s ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '')+'</div>'
+  el.innerHTML = '<div class="hvh">'+leadAv(l)+'<div><b>'+leadNameH(l)+'</b><small>'+esc(l.funnelName || '')+'</small></div>'+(s && fxOn('ring') ? '<span class="hvs t-'+s.tone+'"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="--o:'+(94.25 * (1 - s.v / 100)).toFixed(1)+'"/></svg><i>'+s.v+'</i></span>' : '')+'</div>'
+    + (s && !fxOn('ring') ? scoreBar(s, 'seen') : '')
     + (ans ? '<p class="hva">'+ans+'</p>' : '')
     + '<div class="hvm">'+(l.phone ? '<span>'+I('tel', 12)+esc(l.phone)+'</span>' : '')+(l.email ? '<span>'+I('mail', 12)+esc(l.email)+'</span>' : '')+(loc && loc.text ? '<span>'+I('pin', 12)+esc(loc.text)+(loc.kind === 'est' ? ' (ungefähr)' : '')+'</span>' : '')+(+l.total > 0 ? '<span>'+I('euro', 12)+fmtMoney(l.total)+'</span>' : '')+'</div>';
   document.body.appendChild(el);

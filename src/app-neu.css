@@ -63,13 +63,25 @@
 .ttn .v3 .htable td{padding-top:10px;padding-bottom:10px}
 .ttn .v3 .htable tr.nw td:first-child b::after{background:var(--brand)}
 .ttn .v3 .ctab .cval{font-weight:550}
-/* Score: kleiner Ring mit Zahl */
-.ttn .ctab .lsc{flex-direction:row;align-items:center;gap:8px;min-width:0}
-.ttn .ctab .lsc .lsk,.ttn .ctab .lsc .lsl,.ttn .ctab .lsc .lsw,.ttn .ctab .lsc .lsh,.ttn .ctab .lsc .lsf{display:none}
-.ttn .ctab .lsc .lst{order:-1;flex:none;width:20px;height:20px;border-radius:50%;box-shadow:none;background:conic-gradient(var(--c) calc(var(--v) * 1%),var(--n200) 0);-webkit-mask:radial-gradient(closest-side,transparent 68%,#000 72%);mask:radial-gradient(closest-side,transparent 68%,#000 72%)}
-.ttn .ctab .lsc .lsr{align-items:center;margin:0}
-.ttn .ctab .lsc .lsr b{line-height:20px;font-weight:600}
-.ttn .ctab th.csc,.ttn .ctab td.csc{width:130px;min-width:0}
+/* Score: Zahl, Stufe und Linie; wird es eng, bleiben Zahl, Stern und Linie */
+.ttn .ctab .lsc{gap:7px;min-width:0}
+.ttn .ctab .lsc .lsk,.ttn .ctab .lsc .lsw,.ttn .ctab .lsc .lsh{display:none}
+.ttn .ctab .lsc .lsr b{font-weight:600}
+.ttn .ctab .lsc .lsl{white-space:nowrap}
+.ttn .ctab .lsc .lst{height:5px}
+.ttn .ctab th.csc,.ttn .ctab td.csc{width:164px;min-width:0}
+@container (min-width:820px) and (max-width:1000px){
+  .ttn .ctab th.csc,.ttn .ctab td.csc{width:96px}
+  .ttn .ctab .lsc .lsr{align-items:center;gap:4px}
+  .ttn .ctab .lsc .lsl{display:inline-flex;font-size:0;line-height:0}
+  .ttn .ctab .lsc .lstar{margin:0}
+}
+@container (max-width:640px){
+  .ttn .ctab th.csc,.ttn .ctab td.csc{width:96px}
+  .ttn .ctab .lsc .lsr{align-items:center;gap:4px}
+  .ttn .ctab .lsc .lsl{display:inline-flex;font-size:0;line-height:0}
+  .ttn .ctab .lsc .lstar{margin:0}
+}
 /* „Interesse“ bleibt auch auf kleinen Laptops sichtbar, weil Score und Status schmaler sind */
 @container (min-width:820px){.ttn .ctab.htable .cans.cans{display:table-cell}}
 @container (max-width:900px){.ttn .bwt.htable .corg{display:none}.ttn .v3 .bwt.htable th,.ttn .v3 .bwt.htable td{padding-left:7px;padding-right:7px}}
@@ -180,7 +192,7 @@
   .ttn .ctab.htable tbody tr>td.cval{display:block;grid-column:2;grid-row:3;padding-top:4px}
   .ttn .ctab.htable tbody tr>td.csc{display:block;grid-column:3;grid-row:3;padding-top:4px}
   .ttn .ctab.htable tbody tr>td.cwho{display:block;grid-column:4;grid-row:3;padding:4px 3px 2px 0}
-  .ttn .ctab.htable .lsc.lsc{width:auto;min-width:46px}
+  .ttn .ctab.htable .lsc.lsc{width:60px;min-width:0}
   .ttn .ctab td.cval:has(.dim),.ttn .ctab td.csc:not(:has(.lsc)){visibility:hidden}
 }
 
