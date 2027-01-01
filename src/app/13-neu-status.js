@@ -88,6 +88,7 @@ function dashTab(c){
   return '<div class="dsec" style="margin-top:0">Anzeige im Dashboard</div>'
     + tg('flame', !d.noFlame, 'Flamme und „NEU“ bei neuen Anfragen', 'Zeigt neue, noch nicht geöffnete Anfragen mit animierter Flamme.')
     + bwpCard(c, tg)
+    + shtTog(c, tg)
     + (!COST_ON ? '' : tg('cost', !!d.showCost, 'Kosten pro Anfrage und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was eine Anfrage oder eine Bewerbung gekostet hat. Du siehst es immer.'))
     + '<div class="dsec">Anfragen-Score</div><div class="fld"><label>Einzugsgebiet</label><select class="inp" data-drad>'+[[0, 'Egal, Entfernung zählt nicht'], [15, 'bis 15 km'], [25, 'bis 25 km'], [50, 'bis 50 km'], [100, 'bis 100 km'], [200, 'bis 200 km'], [400, 'bis 400 km']].map(function(o){ return '<option value="'+o[0]+'"'+((+d.radius || 0) === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
     + '<p class="hint" style="margin:-4px 0 8px">Anfragen innerhalb des Gebiets bekommen volle Punkte, weiter entfernte etwas weniger. Gemessen ab der Anschrift des Kunden, '+(GEO_EST_ALL ? 'geschätzte Standorte zählen schwächer.' : 'gezählt wird nur ein angegebener Ort.')+(d.zip || d.city || c.zip || c.city ? '' : ' Dafür braucht der Kunde eine Anschrift mit PLZ oder Ort.')+'</p>'

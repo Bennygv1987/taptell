@@ -4012,7 +4012,7 @@ function viewContacts(){
   var d7 = KL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = KL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(KL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
   var card = function(cls, tone, ic, lb, val, attrs, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>'+val+'</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
-  var h = '<div class="page v3 cts"><div class="ph hrv"><div><h1>Anfragen</h1><p>Alles aus deinen Funnels – mit Antworten und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button>'+leadTrashBtn()+manBtn('anfrage')+'</div>';
+  var h = '<div class="page v3 cts"><div class="ph hrv"><div><h1>Anfragen</h1><p>Alles aus deinen Funnels – mit Antworten und Status.</p></div><div class="sp"></div><button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button>'+shtBtn('anfrage')+leadTrashBtn()+manBtn('anfrage')+'</div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'inbox', 'Neu', '0', 'data-to="'+counts.neu+'"', wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht bearbeitet</span>', null)
     + card('', 'sky', 'users', 'In Bearbeitung', '0', 'data-to="'+(counts.kontaktiert + counts.angebot)+'"', '<span class="x">'+esc(ST[1][1]+' oder '+ST[2][1])+'</span>', null)
@@ -4837,6 +4837,7 @@ function dashTab(c){
   return '<div class="dsec" style="margin-top:0">Anzeige im Dashboard</div>'
     + tg('flame', !d.noFlame, 'Flamme und „NEU“ bei neuen Anfragen', 'Zeigt neue, noch nicht geöffnete Anfragen mit animierter Flamme.')
     + bwpCard(c, tg)
+    + shtTog(c, tg)
     + (!COST_ON ? '' : tg('cost', !!d.showCost, 'Kosten pro Anfrage und Bewerbung zeigen', 'Der Kunde sieht in der Übersicht, was eine Anfrage oder eine Bewerbung gekostet hat. Du siehst es immer.'))
     + '<div class="dsec">Anfragen-Score</div><div class="fld"><label>Einzugsgebiet</label><select class="inp" data-drad>'+[[0, 'Egal, Entfernung zählt nicht'], [15, 'bis 15 km'], [25, 'bis 25 km'], [50, 'bis 50 km'], [100, 'bis 100 km'], [200, 'bis 200 km'], [400, 'bis 400 km']].map(function(o){ return '<option value="'+o[0]+'"'+((+d.radius || 0) === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
     + '<p class="hint" style="margin:-4px 0 8px">Anfragen innerhalb des Gebiets bekommen volle Punkte, weiter entfernte etwas weniger. Gemessen ab der Anschrift des Kunden, '+(GEO_EST_ALL ? 'geschätzte Standorte zählen schwächer.' : 'gezählt wird nur ein angegebener Ort.')+(d.zip || d.city || c.zip || c.city ? '' : ' Dafür braucht der Kunde eine Anschrift mit PLZ oder Ort.')+'</p>'
@@ -5054,7 +5055,7 @@ function viewBewerber(){
   var d7 = AL.filter(function(l){ return now - l.createdAt < 7 * 864e5; }).length, d14 = AL.filter(function(l){ var a = now - l.createdAt; return a >= 7 * 864e5 && a < 14 * 864e5; }).length;
   var sp = []; for(var i = 13; i >= 0; i--){ var d0 = new Date(now - i * 864e5).setHours(0, 0, 0, 0); sp.push(AL.filter(function(l){ return l.createdAt >= d0 && l.createdAt < d0 + 864e5; }).length); }
   var card = function(cls, tone, ic, lb, val, tr, spark){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" data-to="'+val+'">0</span><span class="tr">'+tr+'</span>'+(spark ? '<svg class="spk" viewBox="0 0 70 22" aria-hidden="true"><path class="l t-'+tone+'" d="'+sparkPath(spark)+'"/></svg>' : '')+'</div>'; };
-  var h = '<div class="page v3 cts bws"><div class="ph hrv"><div><h1>Bewerber</h1>'+(bwpOn() ? bwpLine() : '<p>Alle Bewerbungen aus deinen Recruiting-Funnels.</p>')+'</div><div class="sp"></div>'+leadTrashBtn()+manBtn('bewerbung')+'</div>';
+  var h = '<div class="page v3 cts bws"><div class="ph hrv"><div><h1>Bewerber</h1>'+(bwpOn() ? bwpLine() : '<p>Alle Bewerbungen aus deinen Recruiting-Funnels.</p>')+'</div><div class="sp"></div>'+shtBtn('bewerbung')+leadTrashBtn()+manBtn('bewerbung')+'</div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'userPlus', 'Neu', counts.neu, wait ? '<b class="dn">'+I('clock', 13)+wait+' warten</b><span class="x">länger als einen Tag</span>' : '<span class="x">noch nicht angerufen</span>')
     + card('', 'sky', 'tel', 'Im Gespräch', counts.kontaktiert + counts.angebot, '<span class="x">Telefonat oder Probearbeit</span>')
@@ -5194,7 +5195,7 @@ function viewFeedback(){
   var card = function(cls, tone, ic, lb, attrs, tr){ return '<div class="card hk '+cls+' hrv"><span class="hic t-'+tone+'">'+I(ic, 20)+'</span><span class="lb">'+lb+'</span><span class="v" '+attrs+'>–</span><span class="tr">'+tr+'</span></div>'; };
   var h = '<div class="page v3 cts fbk"><div class="ph hrv"><div><h1>Feedback</h1><p>Was deine Kunden sagen – Bewertungen und Kommentare an einem Ort.</p></div><div class="sp"></div>'
     + '<div class="seg" role="group" aria-label="Zeitraum">'+FB_T.map(function(t){ return '<button class="'+(F0.t === t[0] ? 'on' : '')+'" aria-pressed="'+(F0.t === t[0])+'" data-a="fbT" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>'
-    + '<button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button>'+leadTrashBtn()+manBtn('feedback')+'</div>';
+    + '<button class="btn" data-a="csv">'+I('copy')+'CSV kopieren</button>'+shtBtn('feedback')+leadTrashBtn()+manBtn('feedback')+'</div>';
   if(!all.length) return h + '<div class="card"><div class="hempty">'+I('msg', 22)+'<b>Noch kein Feedback</b><span>'+(FF.length ? 'Sobald jemand eine Bewertung abgibt, erscheint sie hier.' : 'Lege einen Feedback-Funnel an oder stelle im Editor unter „Funnel“ die Art auf „Feedback“.')+'</span></div></div></div>';
   h += '<section class="hks">'
     + card('hi', 'brand', 'star', 'Ø Bewertung', rated ? 'data-to="'+avg.toFixed(2)+'" data-dec="'+(rated < 100 ? 1 : 2)+'"' : '', rated && pr ? vs(avg, pa, 1, '') : rated ? starsHtml({v:avg, max:5}, 'sm')+'<span class="x">aus '+rated+' '+(rated === 1 ? 'Bewertung' : 'Bewertungen')+'</span>' : '<span class="x">keine Bewertung</span>')
@@ -9646,7 +9647,7 @@ function clientModal(id, tab){
       el.addEventListener('change', function(e){
         var x = e.target;
         if(x.hasAttribute('data-fouse')){ c.data = c.data || {}; if(x.checked) c.data.followUse = true; else delete c.data.followUse; save(); re(); toast(x.checked ? 'Nachfassen an' : 'Nachfassen aus'); }
-        if(x.hasAttribute('data-dk')){ c.data = c.data || {}; var dk = x.getAttribute('data-dk'); if(dk === 'bwp') c.data.bwPrivate = x.checked; else if(dk === 'flame') c.data.noFlame = !x.checked; else c.data.showCost = x.checked; save(); toast(dk === 'bwp' ? (x.checked ? 'Bewerbungen als vertraulich gekennzeichnet' : 'Kennzeichnung entfernt') : dk === 'flame' ? (x.checked ? 'Flamme an' : 'Flamme aus') : (x.checked ? 'Kunde sieht die Kosten' : 'Kosten nur für dich')); }
+        if(x.hasAttribute('data-dk')){ c.data = c.data || {}; var dk = x.getAttribute('data-dk'); if(dk === 'bwp') c.data.bwPrivate = x.checked; else if(dk === 'flame') c.data.noFlame = !x.checked; else if(dk === 'sheets'){ if(x.checked) c.data.sheets = true; else delete c.data.sheets; } else c.data.showCost = x.checked; save(); toast(dk === 'bwp' ? (x.checked ? 'Bewerbungen als vertraulich gekennzeichnet' : 'Kennzeichnung entfernt') : dk === 'flame' ? (x.checked ? 'Flamme an' : 'Flamme aus') : dk === 'sheets' ? (x.checked ? 'Google Sheets freigeschaltet' : 'Google Sheets aus') : (x.checked ? 'Kunde sieht die Kosten' : 'Kosten nur für dich')); }
         if(x.hasAttribute('data-drad')){ c.data = c.data || {}; var rv = +x.value || 0; if(rv) c.data.radius = rv; else delete c.data.radius; save(); LS_CACHE = {}; toast(rv ? 'Einzugsgebiet: bis ' + rv + ' km' : 'Entfernung zählt nicht'); }
         if(x.hasAttribute('data-sp')) dashSpend(c, x);
         if(x.hasAttribute('data-cfx')){ c.data = c.data || {}; c.data.fx = Object.assign({}, c.data.fx || {}); c.data.fx[x.getAttribute('data-cfx')] = x.checked; save(); }
@@ -9845,7 +9846,7 @@ async function finishFresh(u, C){
   var animLeft = S.view === 'home' && C ? (S.homeAnimUntil || 0) - Date.now() : 0;
   if(keepEd) pubUi(); else if(animLeft > 0) setTimeout(function(){ if(S.user && S.user.id === u.id){ LIVE.dirty = true; livePaint(); } }, animLeft); else render();
   if(STALE_SAVE){ STALE_SAVE = false; save(true); }
-  loadPublished(); liveStart(); errLoad(); betriebLoad(); lbkVisit(); hiAsk(); popStart(); MSGC.at = 0; setTimeout(msgCheck, 1500);
+  loadPublished(); liveStart(); errLoad(); betriebLoad(); lbkVisit(); hiAsk(); shtStart(); popStart(); MSGC.at = 0; setTimeout(msgCheck, 1500);
 }
 function notesJoin(rows, priv){ var by = {}; priv.forEach(function(p){ by[p.client_id] = p.notes; }); rows.forEach(function(r){ if(by[r.id]) r.data = Object.assign({}, r.data, {notes:by[r.id]}); }); return rows; }
 async function fetchRemote(){
@@ -12487,7 +12488,7 @@ var LBK_K = {
   funnel_neu:['rest', 'funnel', 'Funnel angelegt'], funnel_live:['rest', 'globe', 'Funnel live gestellt'], funnel_offline:['rest', 'globe', 'Funnel offline genommen'], freigabe:['rest', 'eye', 'Funnel'], funnel_kunde:['rest', 'folder', 'Funnel'],
   kunde_neu:['rest', 'folder', 'Kunde angelegt'], einstellung:['rest', 'settings', 'Einstellungen geändert']
 };
-var LBK_SET = {team:'Mitarbeiter', bwPrivate:'Vertrauliche Bewerbungen', offer:'Angebote', avatar:'Profilbilder', fx:'Darstellung', follow:'Nachfassen', followUse:'Nachfassen', stages:'Status-Namen', win:'Gewonnen-Moment', radius:'Einzugsgebiet', noFlame:'Flamme', report:'Bericht', name:'Name', contact:'Kontakt', logo:'Logo'};
+var LBK_SET = {team:'Mitarbeiter', bwPrivate:'Vertrauliche Bewerbungen', offer:'Angebote', avatar:'Profilbilder', fx:'Darstellung', follow:'Nachfassen', followUse:'Nachfassen', stages:'Status-Namen', win:'Gewonnen-Moment', radius:'Einzugsgebiet', noFlame:'Flamme', sheets:'Google Sheets', report:'Bericht', name:'Name', contact:'Kontakt', logo:'Logo'};
 var LBK = {f:{c:'', g:'', w:'', d:'30', q:''}, scope:null, rows:[], end:false, busy:false, err:'', seq:0, io:null};
 function lbkKinds(g){ return Object.keys(LBK_K).filter(function(k){ return LBK_K[k][0] === g; }); }
 function lbkSince(d){ return d === '' ? 0 : new Date(new Date().setHours(0, 0, 0, 0) - (d - 1) * 864e5).getTime(); }
@@ -13189,6 +13190,128 @@ function popEdit(c){
     }});
 }
 document.addEventListener('click', function(e){ var t = e.target.closest ? e.target : null; if(!t) return; var v = t.closest('[data-popv]'), d = t.closest('[data-pope]'); if(v){ var c = v.dataset.popv && clientById(v.dataset.popv); popDemo(c ? {own:false, c:c.name, t:(c.data && c.data.pop) || {}} : null); } else if(d) popEdit(d.dataset.pope && clientById(d.dataset.pope)); else if(t.closest('[data-popc]')) popClients(); });
+/* ================= Eingänge nach Google Sheets =================
+   Fenster „Google Sheets“ auf Anfragen, Feedback und Bewerber. Verbindet das Google-Konto, legt Tabellen an und gleicht sie ab.
+   Alles läuft über die Edge Function „sheets“ (supabase/functions/sheets, supabase/google-sheets.sql), hier liegt nie ein Google-Schlüssel.
+   Kunden sehen den Knopf nur mit c.data.sheets (Kundenfenster → Dashboard, Standard aus). Richtung immer TapTell → Tabelle. */
+var SHT_BACK = 'https://taptell.de/app', SHT_K = [['alle', 'Alle'], ['anfrage', 'Anfragen'], ['bewerbung', 'Bewerbungen'], ['feedback', 'Feedback']];
+/* Rückkehr von Google: Code sofort aus der Adresse nehmen, verbunden wird nach dem Laden (shtStart) */
+var SHT_GO = (function(){
+  var q; try{ q = new URLSearchParams(location.search); }catch(e){ return null; }
+  if(!q.get('state') || !(q.get('code') || q.get('error'))) return null;
+  var s = null; try{ s = JSON.parse(localStorage.getItem('tt-sheets') || 'null'); localStorage.removeItem('tt-sheets'); history.replaceState(null, '', location.pathname + (s && /^[a-z]+$/.test(s.v || '') ? '#' + s.v : location.hash)); }catch(e){}
+  if(!s || s.s !== q.get('state') || Date.now() - s.t > 30 * 6e4) return {err:'Die Anmeldung bei Google ist abgelaufen. Bitte noch einmal verbinden.'};
+  return q.get('code') ? {code:q.get('code')} : {err:q.get('error') === 'access_denied' ? 'Du hast bei Google abgebrochen. Es wurde nichts verbunden.' : 'Google hat die Verbindung abgelehnt (' + String(q.get('error')).slice(0, 60) + ').'};
+})();
+function shtOn(){ if(isAdmin()) return true; var c = clientById(myClientId()); return !!(c && c.data && c.data.sheets); }
+function shtBtn(kind){ return shtOn() ? '<button class="btn" data-sht="' + kind + '">' + I('grid') + 'Google Sheets</button>' : ''; }
+function shtTog(c, tg){ return tg('sheets', !!(c.data || {}).sheets, 'Google Sheets', 'Der Kunde kann seine Eingänge mit seinem eigenen Google-Konto in eine Tabelle legen lassen.'); }
+async function shtApi(body){
+  if(!REMOTE) return shtDemo(body);
+  var r = await sb.functions.invoke('sheets', {body:body});
+  if(r.error){ var m = ''; try{ m = (await r.error.context.json()).error; }catch(x){} throw new Error(m || 'Das hat nicht geklappt. Bitte gleich noch einmal versuchen.'); }
+  return r.data;
+}
+/* Demo ohne Google: nur zum Ansehen des Fensters */
+var SHT_D = {ready:false, account:null, links:[]}, SHT_N = 0;
+async function shtDemo(b){
+  await new Promise(function(r){ setTimeout(r, 350); });
+  if(b.action === 'status' && ++SHT_N > 1) SHT_D.ready = true;
+  if(b.action === 'start') SHT_D.account = {email:'du@beispiel.de'};
+  if(b.action === 'create'){ var c = clientById(b.client_id); SHT_D.links.push({id:'d' + Date.now(), kind:b.kind, client_id:b.client_id || null, title:shtName(b.kind) + ' · ' + (c ? c.name : 'TapTell'), url:'', synced_at:new Date().toISOString()}); }
+  if(b.action === 'remove') SHT_D.links = SHT_D.links.filter(function(l){ return l.id !== b.id; });
+  if(b.action === 'disconnect'){ SHT_D.account = null; SHT_D.links = []; }
+  return JSON.parse(JSON.stringify(SHT_D));
+}
+function shtName(k){ return k === 'alle' ? 'Alle Eingänge' : (SHT_K.filter(function(x){ return x[0] === k; })[0] || [])[1] || ''; }
+/* Eingänge legen sich nacheinander als Zeilen in die Tabelle */
+function shtArt(){
+  var row = function(i){ var y = 68 + i * 22; return '<g class="gs gs' + i + '"><circle class="p" cx="82" cy="' + (y + 11) + '" r="5"/><path class="l d" d="M98 ' + (y + 11) + 'h40"/><path class="l" d="M158 ' + (y + 11) + 'h34"/><rect class="a" x="210" y="' + (y + 4) + '" width="36" height="14" rx="7"/></g>'; };
+  return popArt('g-sheet', '<rect class="w" x="60" y="22" width="200" height="120" rx="16" filter="url(#popS)"/><path class="gh" d="M60 46V38a16 16 0 0116-16h168a16 16 0 0116 16v8z"/><path class="l d" d="M78 35h24M118 35h24M158 35h24M212 35h24"/>'
+    + '<path class="gl" d="M60 68h200M60 90h200M60 112h200"/><g transform="translate(0 -22)">' + row(0) + row(1) + row(2) + row(3) + '</g>'
+    + '<g class="gb"><circle class="kb" cx="258" cy="134" r="17" filter="url(#popS)"/><path class="kh gk" pathLength="1" d="M250.500 134.500l5 5 9.500-10"/></g>');
+}
+function shtSteps(){
+  var ref = (/\/\/([a-z0-9]+)\./.exec((CONFIG || {}).supabaseUrl || '') || [])[1] || '_', g = 'https://console.cloud.google.com/';
+  var a = function(u, t){ return '<a href="' + u + '" target="_blank" rel="noopener">' + t + I('ext', 12) + '</a>'; }, cp = function(t){ return '<button type="button" class="shtc" data-shcp="' + t + '" aria-label="' + t + ' kopieren">' + t + I('copy', 12) + '</button>'; };
+  return '<ol class="shts">' + [
+    ['Projekt anlegen', 'Name zum Beispiel „TapTell“. ' + a(g + 'projectcreate', 'Google Cloud öffnen')],
+    ['Google Sheets API einschalten', 'Auf „Aktivieren“ klicken. ' + a(g + 'apis/library/sheets.googleapis.com', 'API öffnen')],
+    ['Anmeldung einrichten', 'App-Name „TapTell“, Zielgruppe „Extern“. ' + a(g + 'auth/overview', 'Auth Platform öffnen')],
+    ['App veröffentlichen', 'Unter „Zielgruppe“ auf „App veröffentlichen“. Sonst trennt Google die Verbindung nach 7 Tagen. ' + a(g + 'auth/audience', 'Zielgruppe öffnen')],
+    ['Client anlegen', 'Typ „Webanwendung“, als autorisierte Weiterleitungs-URI: ' + cp(SHT_BACK) + ' ' + a(g + 'auth/clients', 'Clients öffnen')],
+    ['Schlüssel hinterlegen', 'Client-ID und Secret von Google in Supabase unter diesen Namen speichern: ' + cp('GOOGLE_CLIENT_ID') + ' ' + cp('GOOGLE_CLIENT_SECRET') + ' ' + a('https://supabase.com/dashboard/project/' + ref + '/functions/secrets', 'Supabase öffnen')]
+  ].map(function(s){ return '<li><div><b>' + s[0] + '</b><p>' + s[1] + '</p></div></li>'; }).join('') + '</ol>';
+}
+function shtBox(kind, start){
+  var D = null, err = '', busy = '', setup = false, F0 = {kind:kind || 'alle', c:isAdmin() ? scopeId() || '' : myClientId() || '', pf:null}, as = realAdmin() && !!S.as;
+  var conf = function(){ return (F0.kind === 'alle' || F0.kind === 'bewerbung') && (db.clients || []).some(function(c){ return (c.data || {}).bwPrivate && (!F0.c || c.id === F0.c); }); };
+  var pf = function(){ return F0.pf == null ? !!F0.c : F0.pf; };
+  var bad = function(){ return err ? '<p class="shte" role="alert">' + I('help', 15) + '<span>' + esc(err) + '</span></p>' : ''; };
+  var view = function(){
+    if(as) return {art:1, h:'Deine Eingänge in Google Sheets', p:'So sieht der Kunde das Fenster. Verbinden kann er nur selbst, mit seinem eigenen Google-Konto.', foot:'<button class="btn pri" data-close>Schließen</button>'};
+    if(!D) return {art:1, h:'Google Sheets', p:err ? '' : 'Einen Moment …', b:bad(), foot:'<button class="btn" data-close>Schließen</button>' + (err ? '<button class="btn pri" data-sh="load">Erneut versuchen</button>' : '')};
+    if(!D.ready && !isAdmin()) return {art:1, h:'Bald verfügbar', p:'Google Sheets ist noch nicht eingerichtet. Wir kümmern uns darum.', foot:'<button class="btn pri" data-close>Schließen</button>'};
+    if(!D.ready && setup) return {h:'Einmal bei Google einrichten', p:'Kostenlos und nur beim ersten Mal. Danach reicht ein Klick, auch für deine Kunden.', b:bad() + shtSteps(), foot:'<button class="btn" data-close>Später</button><button class="btn pri" data-sh="load"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Prüft …' : 'Ist eingerichtet') + '</button>'};
+    if(!D.account || D.account.broken) return {art:1, h:D.account ? 'Google neu verbinden' : 'Alle Eingänge in Google Sheets', p:D.account ? 'Der Zugriff für ' + esc(D.account.email || 'dein Konto') + ' ist beendet. Deine Tabellen laufen nach dem Verbinden weiter.' : 'TapTell legt dir eine fertige Tabelle an und hält sie aktuell.',
+      b:bad() + (D.account ? '' : '<ul><li>' + I('refresh', 16) + '<span>Neue Eingänge und Statuswechsel stehen nach ein bis zwei Minuten drin.</span></li><li>' + I('sliders', 16) + '<span>Filtern, sortieren und eigene Spalten ergänzen.</span></li><li>' + I('lock', 16) + '<span>TapTell sieht in Google Drive nur die Tabellen, die es selbst angelegt hat.</span></li></ul>')
+        + (matchMedia('(display-mode: standalone)').matches ? '<p class="shtn">Am Handy klappt das Verbinden nur im Browser, nicht in der App vom Startbildschirm.</p>' : ''),
+      foot:'<button class="btn" data-close>Abbrechen</button>' + (D.ready ? '<button class="btn pri" data-sh="start"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Öffnet Google …' : 'Mit Google verbinden') + '</button>' : '<button class="btn pri" data-sh="setup">Einrichten</button>')};
+    var C = (db.clients || []).slice().sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); });
+    return {h:'Google Sheets', p:'Verbunden mit ' + esc(D.account.email || 'deinem Google-Konto') + '. <button type="button" class="shtl" data-sh="disconnect">Konto trennen</button>',
+      b:bad() + (D.links.length ? '<ul class="shtt">' + D.links.map(function(l){
+          var wait = busy === l.id, st = wait ? 'Wird abgeglichen …' : l.error ? esc(l.error) : l.synced_at ? 'Aktualisiert ' + esc(ago(Date.parse(l.synced_at))) : 'Wird gefüllt …';
+          return '<li><div><b>' + esc(l.title) + '</b><span' + (l.error && !wait ? ' class="bad"' : '') + '>' + st + '</span></div>' + (l.code === 'weg' ? '' : '<button class="btn ghost sm ic" data-sh="sync" data-id="' + esc(l.id) + '" title="Jetzt abgleichen" aria-label="' + esc(l.title) + ' jetzt abgleichen"' + (busy ? ' disabled' : '') + '>' + I('refresh') + '</button>')
+            + '<button class="btn ghost sm ic" data-sh="remove" data-id="' + esc(l.id) + '" title="Verbindung lösen" aria-label="Verbindung zu ' + esc(l.title) + ' lösen"' + (busy ? ' disabled' : '') + '>' + I('x') + '</button>' + (l.url && l.code !== 'weg' ? '<a class="btn sm" href="' + esc(l.url) + '" target="_blank" rel="noopener">Öffnen</a>' : '') + '</li>'; }).join('') + '</ul>' : '')
+        + '<div class="shtf"><b>' + (D.links.length ? 'Weitere Tabelle' : 'Was soll in die Tabelle?') + '</b><div class="segf" role="group" aria-label="Inhalt">' + SHT_K.map(function(k){ return '<button type="button" class="' + (F0.kind === k[0] ? 'on' : '') + '" aria-pressed="' + (F0.kind === k[0]) + '" data-shk="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>'
+        + (isAdmin() ? '<select class="inp" data-shc aria-label="Kunde"><option value="">Alle Kunden</option>' + C.map(function(c){ return '<option value="' + esc(c.id) + '"' + (F0.c === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>' : '')
+        + '<label class="tgl crow"><span style="flex:1"><b>Zusätzlich ein Blatt je Funnel</b><span class="sub" style="display:block">Dort hat jede Frage eine eigene Spalte.</span></span><input type="checkbox" data-shp' + (pf() ? ' checked' : '') + '><span class="sw"></span></label></div>'
+        + '<p class="shtn">' + (conf() ? 'Enthält vertrauliche Bewerbungen: Teile die Tabelle nur mit Personen, die sie sehen dürfen. ' : '') + 'Änderungen in der Tabelle kommen nicht zurück nach TapTell.</p>',
+      foot:'<button class="btn" data-close>Fertig</button><button class="btn pri" data-sh="create"' + (busy ? ' disabled' : '') + '>' + (busy === 'create' ? 'Wird angelegt …' : 'Tabelle anlegen') + '</button>'};
+  };
+  modal({title:'Google Sheets', size:'bwpm shtm', body:'<div data-shb></div>', foot:'<span></span>', onOpen:function(el, close){
+    el.classList.add('bwpg');
+    var box = el.querySelector('[data-shb]').parentNode, foot = el.querySelector('.mf'), was = null;
+    var draw = function(){
+      if(!el.isConnected) return; var v = view(), key = v.h, y = box.scrollTop, a = document.activeElement, f = a && el.contains(a) && ['data-shk', 'data-shc', 'data-shp', 'data-sh', 'data-id'].map(function(k){ return a.hasAttribute(k) ? '[' + k + '="' + a.getAttribute(k) + '"]' : ''; }).join('');
+      var art = v.art ? (was && was.art ? was.art : shtArt()) : ''; /* Zeichnung nicht bei jedem Schritt neu abspielen */
+      if(was && was.art && v.art) $$('[data-shb]>*:not(.bwpa)', el).forEach(function(x){ x.remove(); }); else el.querySelector('[data-shb]').innerHTML = art;
+      el.querySelector('[data-shb]').insertAdjacentHTML('beforeend', '<h2>' + v.h + '</h2>' + (v.p ? '<p class="shtp">' + v.p + '</p>' : '') + (v.b || '')); foot.innerHTML = v.foot;
+      was = {art:art, h:key}; box.scrollTop = y; if(f){ var n = el.querySelector(f); if(n) n.focus({preventScroll:true}); }
+    };
+    var run = async function(b, body, done){
+      if(busy) return; busy = b; err = ''; draw();
+      try{ var r = await shtApi(body); if(!as && r.links) D = r; if(r.result && r.result.error && body.action !== 'status') err = r.result.code === 'spaeter' ? r.result.error + ' TapTell versucht es von selbst wieder.' : ''; if(done) done(r); }
+      catch(e){ err = e.message || String(e); }
+      busy = ''; draw();
+    };
+    draw();
+    if(!as) run('load', start && start.code ? {action:'connect', code:start.code} : {action:'status'}, function(r){ if(start && start.code && r.account) toast('Google ist verbunden'); }).then(function(){
+      if(!start) return; var e0 = start.err || (start.code && err); if(e0 && !D) run('load', {action:'status'}).then(function(){ err = e0; draw(); }); else if(e0){ err = e0; draw(); }
+    });
+    el.addEventListener('change', function(e){ var x = e.target; if(x.hasAttribute('data-shc')){ F0.c = x.value; draw(); } if(x.hasAttribute('data-shp')) F0.pf = x.checked; });
+    el.addEventListener('click', function(e){
+      var t = e.target.closest('[data-shk],[data-sh],[data-shcp]'); if(!t || t.disabled) return;
+      if(t.dataset.shcp) return copyText(t.dataset.shcp, 'Kopiert');
+      if(t.dataset.shk){ F0.kind = t.dataset.shk; return draw(); }
+      var a = t.dataset.sh, id = t.dataset.id, l = D && D.links.filter(function(x){ return x.id === id; })[0];
+      if(a === 'setup'){ setup = true; draw(); box.scrollTop = 0; }
+      if(a === 'load') run('load', {action:'status'}, function(r){ if(!r.ready && setup) err = 'Die beiden Schlüssel sind in Supabase noch nicht hinterlegt.'; });
+      if(a === 'start'){
+        var s = Array.from(crypto.getRandomValues(new Uint8Array(20)), function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+        try{ localStorage.setItem('tt-sheets', JSON.stringify({s:s, t:Date.now(), v:S.view})); }catch(x){}
+        run('start', {action:'start', state:s}, function(r){ if(r.url) location.href = r.url; });
+      }
+      if(a === 'create') run('create', {action:'create', kind:F0.kind, client_id:F0.c || null, per_funnel:pf()}, function(r){ if(!r.result || r.result.ok) toast('Tabelle angelegt'); });
+      if(a === 'sync') run(id, {action:'sync', id:id}, function(r){ if(r.result && r.result.ok) toast(r.result.busy ? 'Läuft schon' : 'Tabelle ist aktuell'); });
+      if(a === 'remove') confirmBox('Verbindung lösen?', '„' + l.title + '“ bleibt in deinem Google Drive, wird aber nicht mehr aktualisiert.', 'Lösen', function(){ run('x', {action:'remove', id:id}); });
+      if(a === 'disconnect') confirmBox('Google-Konto trennen?', 'Alle Tabellen bleiben in deinem Google Drive, werden aber nicht mehr aktualisiert.', 'Trennen', function(){ run('x', {action:'disconnect'}, function(){ toast('Google ist getrennt'); }); });
+    });
+  }});
+}
+/* Nach dem Laden: kommt jemand gerade von Google zurück, geht das Fenster wieder auf */
+function shtStart(){ var g = SHT_GO; if(!g || !shtOn()) return; SHT_GO = null; shtBox({leads:'anfrage', contacts:'anfrage', feedback:'feedback', bewerber:'bewerbung'}[S.view] || 'alle', g); }
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-sht]'); if(b) shtBox(b.dataset.sht); });
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },

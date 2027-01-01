@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" as="script" href="/assets/app/a-d0b2f0e16721.js">
+<link rel="preload" as="script" href="/assets/app/a-84bc7ef94275.js">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2190,6 +2190,10 @@ html.tt-test body{padding-top:calc(env(safe-area-inset-top, 0px) + 28px)}
 @keyframes popDrop{from{opacity:0;transform:translateY(-34px) rotate(-5deg)}35%{opacity:1}}
 .g-sent .gb{animation:bwpK 600ms var(--ease-out) 1250ms both}
 .g-sent .gk{stroke-dasharray:1;animation:popDraw 450ms var(--ease-in-out) 1650ms both}
+/* Google Sheets: Eingänge legen sich Zeile für Zeile in die Tabelle */
+.g-sheet .gh{fill:var(--n100)}.g-sheet .gl{fill:none;stroke:var(--line2);stroke-width:1}
+.g-sheet .gs{animation:bwpIn 600ms var(--ease-out) both}.g-sheet .gs3{animation-delay:300ms}.g-sheet .gs2{animation-delay:750ms}.g-sheet .gs1{animation-delay:1150ms}.g-sheet .gs0{animation-delay:1500ms}
+.g-sheet .gb{animation:bwpK 500ms var(--ease-out) 2100ms both}.g-sheet .gk{stroke-dasharray:1;animation:popDraw 450ms var(--ease-in-out) 2400ms both}
 @media (prefers-reduced-motion:reduce){.bwpa g,.bwpa .gr,.bwpa .gf{animation:bwpF 200ms ease both!important}.bwpa .gk,.bwpa .gw,.bwpa .kh{animation:none!important}}
 
 :root{
@@ -5565,6 +5569,23 @@ aside.msgpv{position:sticky;top:20px}
 .g-m6 .mu{transform-origin:50% 50%;animation:msgBurst 900ms var(--ease-out) 1000ms both}.g-m6 .f2{animation-delay:1350ms}
 @keyframes msgBurst{from{opacity:0;transform:scale(.35)}}
 .g-m6 .gc{animation:bwpIn 900ms var(--ease-out) 350ms both}.g-m6 .gb{animation:bwpK 500ms var(--ease-out) 1900ms both}
+
+/* ===== Google Sheets (53-sheets.js) ===== */
+.modal.shtm{width:min(480px,100%)}
+.shtm h2{text-wrap:balance}.shtm .mf{padding-top:12px}.shtm .mb p{text-align:center}.shtm .shtp{margin:8px 0 0;color:var(--mut);font-size:var(--fs-14);line-height:1.5;text-wrap:balance}
+.shtl{border:0;background:none;padding:0;color:var(--ink2);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.shtm .shte{display:flex;gap:8px;margin:16px 0 0;padding:10px 12px;border-radius:var(--r-md);background:var(--badS);color:var(--badT);font-size:var(--fs-13);line-height:1.45;text-align:left}.shte svg{flex:none;margin-top:1px}
+.shtm .shtn{margin:16px 0 0;color:var(--mut);font-size:var(--fs-12);line-height:1.5}
+.shts{display:grid;gap:14px;margin:20px 0 0;padding:16px 0 0;border-top:1px solid var(--line2);list-style:none;counter-reset:s}
+.shts li{display:flex;gap:12px;counter-increment:s}.shts li:before{content:counter(s);flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:var(--r-pill);background:var(--n100);color:var(--ink2);font-size:var(--fs-12);font-weight:600}
+.shts b{font-size:var(--fs-14);font-weight:600}.shtm .shts p{margin:2px 0 0;color:var(--mut);font-size:var(--fs-13);line-height:1.6;text-align:left}
+.shts a{display:inline-flex;align-items:center;gap:4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.shtc{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:1px 7px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink);font:500 var(--fs-12)/1.5 ui-monospace,Menlo,monospace;cursor:pointer;transition:transform var(--dur-fast) var(--ease-out)}.shtc:active{transform:scale(.97)}
+.shtm .shtt{display:grid;gap:0;margin:18px 0 0;padding:0;border:1px solid var(--line2);border-radius:var(--r-lg)}
+.shtm .shtt li{align-items:center;gap:4px;padding:10px 10px 10px 14px}.shtt li+li{border-top:1px solid var(--line2)}.shtt li>div{flex:1;min-width:0;margin-right:6px}.shtm .shtt li svg{margin:0}
+.shtt b{display:block;overflow:hidden;color:var(--ink);font-weight:600;text-overflow:ellipsis;white-space:nowrap}.shtt span{display:block;color:var(--mut);font-size:var(--fs-12)}.shtt span.bad{color:var(--badT)}
+.shtf{display:grid;gap:10px;margin:20px 0 0}.shtf>b{font-size:var(--fs-13);font-weight:600}.shtf .tgl{margin:0}.shtf .segf button{padding:0 4px;transition:transform var(--dur-fast) var(--ease-out)}.shtf .segf button:active{transform:scale(.97)}
+@media (pointer:coarse){.shtf .segf button,.shtt .btn{min-height:44px}.shtt .btn.ic{width:40px}.shtl,.shts a,.shtc{padding-block:6px}}
 
 /* ===== Design „Neu“ =====
    Schicht über app.css, gilt nur mit der Klasse ttn am <html> (gesetzt von dsApply in src/app/44-design.js).
@@ -9963,6 +9984,6 @@ window.FP = FP;
 })();
 
 </script>
-<script src="/assets/app/a-d0b2f0e16721.js"></script>
+<script src="/assets/app/a-84bc7ef94275.js"></script>
 </body>
 </html>

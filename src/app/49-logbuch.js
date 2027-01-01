@@ -13,7 +13,7 @@ var LBK_K = {
   funnel_neu:['rest', 'funnel', 'Funnel angelegt'], funnel_live:['rest', 'globe', 'Funnel live gestellt'], funnel_offline:['rest', 'globe', 'Funnel offline genommen'], freigabe:['rest', 'eye', 'Funnel'], funnel_kunde:['rest', 'folder', 'Funnel'],
   kunde_neu:['rest', 'folder', 'Kunde angelegt'], einstellung:['rest', 'settings', 'Einstellungen geändert']
 };
-var LBK_SET = {team:'Mitarbeiter', bwPrivate:'Vertrauliche Bewerbungen', offer:'Angebote', avatar:'Profilbilder', fx:'Darstellung', follow:'Nachfassen', followUse:'Nachfassen', stages:'Status-Namen', win:'Gewonnen-Moment', radius:'Einzugsgebiet', noFlame:'Flamme', report:'Bericht', name:'Name', contact:'Kontakt', logo:'Logo'};
+var LBK_SET = {team:'Mitarbeiter', bwPrivate:'Vertrauliche Bewerbungen', offer:'Angebote', avatar:'Profilbilder', fx:'Darstellung', follow:'Nachfassen', followUse:'Nachfassen', stages:'Status-Namen', win:'Gewonnen-Moment', radius:'Einzugsgebiet', noFlame:'Flamme', sheets:'Google Sheets', report:'Bericht', name:'Name', contact:'Kontakt', logo:'Logo'};
 var LBK = {f:{c:'', g:'', w:'', d:'30', q:''}, scope:null, rows:[], end:false, busy:false, err:'', seq:0, io:null};
 function lbkKinds(g){ return Object.keys(LBK_K).filter(function(k){ return LBK_K[k][0] === g; }); }
 function lbkSince(d){ return d === '' ? 0 : new Date(new Date().setHours(0, 0, 0, 0) - (d - 1) * 864e5).getTime(); }
