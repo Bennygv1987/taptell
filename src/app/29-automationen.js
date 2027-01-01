@@ -130,7 +130,7 @@ function emailPreview(f, kind, own, still){
   var c = own ? own.c : auto(f)[kind], lead = own ? own.lead : TTMail.sampleLead(f), vars = TTMail.varsFor(lead,f,location.origin);
   if(kind === 'notify') vars = TTMail.withLeadLink(vars, c, location.origin, 'demo');
   var subject = TTMail.renderText(c.subject,vars);
-  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields || [], funnel:Object.assign({}, f, {client_stages:clientStages(f), client_team:teamOf(clientById(f.clientId)).filter(function(m){ return mayWho(m, fKind(f)); })}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), sender:kind === 'confirm' ? cfmSender(f, c) : null, still:!!still, avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name || lead.email || '?').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
+  var message = TTMail.automationMessage({config:c, vars:vars, kind:kind, fields:lead.data.fields || [], funnel:Object.assign({}, f, {client_stages:clientStages(f), client_team:teamOf(clientById(f.clientId)).filter(function(m){ return mayWho(m, fKind(f)); })}), origin:location.origin, subject:subject, lead:lead, art:fKind(f), sender:kind === 'confirm' ? cfmSender(f, c) : null, still:!!still, namePic:kind === 'notify' && c.format === 'brief' ? nfNamePic(f, c, lead) : null, avatar:'data:image/svg+xml,' + encodeURIComponent(avSvg(avStyleOf(f && f.clientId), lead.name || lead.email || '?').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))});
   var html = message.html ?? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"><span>'+esc(message.text)+'</span></pre>';
   return {subject:subject, html:html};
 }
@@ -248,7 +248,7 @@ function autoModal(f, tab){
       var paint = function(still){ if(tab === 'follow'){ followPaint(el, followFunnel(f)); tabShow(el); return; } var fr = el.querySelector('iframe[data-prev]'); if(fr){ fr.srcdoc = emailPreview(f, fr.getAttribute('data-prev'), null, still).html; } var ff = el.querySelector('.au-from'); if(ff){ var sd = cfmSender(f, a.confirm); ff.innerHTML = 'Von <b>' + esc(sd.name || 'TapTell') + '</b> &lt;' + esc(sd.from || 'anfragen@taptell.de') + '&gt;' + (sd.reply ? ' · Antwort an ' + esc(sd.reply) : ''); } var s = el.querySelector('.au-subj span'); if(s) s.textContent = emailPreview(f, tab === 'confirm' ? 'confirm' : 'notify').subject; };
       var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
       var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(true); };
-      paint();
+      paint(); NB.on = function(){ if(el.isConnected && tab === 'notify') paint(); };
       cfmWire(el, f, function(){ return tab === 'notify' ? a.notify : a.confirm; }, changed);
       stagesWire(el, function(){ return auto(f); }, function(){ touch(); rerender(); });
       followWire(el, function(){ return followFunnel(f, true); }, function(){ touch(); if(S.view === 'editor') renderRight(); }, function(){ rerender(); }, {funnel_id:f.id});

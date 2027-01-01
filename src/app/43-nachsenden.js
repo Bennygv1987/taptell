@@ -67,7 +67,7 @@ function resendModal(l){
       var q = function(s){ return el.querySelector(s); }, send = q('[data-rssend]'), msg = q('.rse');
       var ready = function(){ return kind === 'confirm' ? !!own && (!cfg.confirm.replyTo || splitMails(cfg.confirm.replyTo).length === 1) : splitMails(to).length > 0; };
       var state = function(){ send.disabled = busy || !ready() || !String(cfg[kind].subject || '').trim(); send.lastChild.textContent = busy ? 'Sende …' : log && log[kind].ok ? 'Erneut senden' : 'Jetzt senden'; };
-      var prev = function(){ var p = emailPreview(f, kind, {c:cfg[kind], lead:rsLead(l)}); q('.au-subj span').textContent = p.subject; q('iframe').srcdoc = p.html; };
+      var prev = function(){ var p = emailPreview(f, kind, {c:cfg[kind], lead:rsLead(l)}); q('.au-subj span').textContent = p.subject; q('iframe').srcdoc = p.html; }; NB.on = function(){ if(el.isConnected && kind === 'notify') prev(); };
       var draw = function(){
         $$('[data-rsk]', el).forEach(function(b){ var on = b.dataset.rsk === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
         q('[data-rsf]').innerHTML = form(); q('[data-rsp]').hidden = kind === 'confirm' && !own; msg.textContent = ''; prev(); state();

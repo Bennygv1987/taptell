@@ -47,11 +47,25 @@ function cfmLook(f, o, extra){
 }
 /* ---- Mail an den Betrieb als „Karte mit Animation“ (Format „brief“, renderLeadCard) ----
    Auf Klick übernimmt jeder Funnel des Kunden das Aussehen; clients.data.nfMail ist dann die Vorgabe für seine neuen Funnels. */
-var NF_KEYS = ['format', 'pic', 'img', 'tone', 'design', 'fields', 'total', 'showLogo', 'statusBtns', 'teamBtns', 'leadLink', 'confirmBtn', 'footerText', 'buttonText'];
+var NF_KEYS = ['format', 'pic', 'picName', 'img', 'tone', 'design', 'fields', 'total', 'showLogo', 'statusBtns', 'teamBtns', 'leadLink', 'confirmBtn', 'footerText', 'buttonText'];
 function nfLook(f, c){
   var o = TTMail.notifyOpts(c, f, fKind(f)), cl = cfmClient(f);
-  return cfmLook(f, o, TTMail.NF_ARTS) + '<div class="fld"><label for="nf-title">Überschrift</label><input class="inp" id="nf-title" data-au="notify.title" maxlength="80" value="' + esc(o.title) + '"><div class="hint">Platzhalter wie {{vorname}} gehen auch hier. Leer lassen zum Ausblenden.</div></div>'
+  var priv = fKind(f) === 'bewerbung' && cl && cl.data && cl.data.bwPrivate, nm = TTMail.NF_ARTS.some(function(x){ return x[0] === o.pic; }) ? '<div class="fld"><label class="tgl"><span>Name im Brief zeigen</span><input type="checkbox" data-au="notify.picName" data-bool' + (c.picName ? ' checked' : '') + '><span class="sw"></span></label><div class="hint">' + (priv ? 'Bewerbungen sind bei diesem Kunden vertraulich, der Brief bleibt deshalb ohne Namen.' : 'Auf der Karte stehen Name, Profilbild und die wichtigste Antwort. Nach 30 Tagen zeigt die Mail wieder den Brief ohne Namen.') + '</div></div>' : '';
+  return cfmLook(f, o, TTMail.NF_ARTS) + nm + '<div class="fld"><label for="nf-title">Überschrift</label><input class="inp" id="nf-title" data-au="notify.title" maxlength="80" value="' + esc(o.title) + '"><div class="hint">Platzhalter wie {{vorname}} gehen auch hier. Leer lassen zum Ausblenden.</div></div>'
     + (cl ? '<div class="fld"><button type="button" class="btn sm nfall" data-nfall>' + I('copy', 13) + 'Für alle Funnels von ' + esc(cl.name) + ' übernehmen</button></div>' : '');
+}
+/* Brief mit Namen für die Vorschau: gleiche Zeichnung wie in der Mail (api/_brief.js), hier im Browser. Bis das Bild fertig ist, steht der Brief ohne Namen da;
+   danach ruft NB.on die offene Vorschau noch einmal auf. */
+var NB = {on:null, mem:{}, keys:[]};
+function nfNamePic(f, c, lead){
+  var k = fKind(f), cl = cfmClient(f), o = TTMail.notifyOpts(c, f, k, (lead.data || {}).fields); if(!TTMail.briefNamed(c, o.pic)) return null;
+  var card = TTMail.briefCard(lead, Object.assign({}, f, {avatar_style:avStyleOf(f.clientId), client_private:!!(cl && cl.data && cl.data.bwPrivate)}), k); if(!card) return null;
+  var id = JSON.stringify([card, o.pic, o.tone]), hit = NB.mem[id]; if(hit) return hit.gif ? hit : null;
+  NB.mem[id] = {}; NB.keys.push(id); if(NB.keys.length > 6) delete NB.mem[NB.keys.shift()];
+  var url = function(u){ return new Promise(function(ok){ if(!u) return ok(''); var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.readAsDataURL(new Blob([u], {type:'image/gif'})); }); };
+  import(location.origin + '/assets/mail/js/brief.js').then(function(m){ return Promise.all([false, true].map(function(s){ return m.paint(location.origin, card, o.pic, o.tone, s).then(url); })); })
+    .then(function(r){ if(r[0] && r[1]){ NB.mem[id] = {gif:r[0], still:r[1]}; if(NB.on) NB.on(); } }).catch(function(){ delete NB.mem[id]; });
+  return null;
 }
 function nfPick(n){ var o = {}; NF_KEYS.forEach(function(k){ if(n[k] !== undefined) o[k] = JSON.parse(JSON.stringify(n[k])); }); return o; }
 /* Vorgabe des Kunden für einen Funnel, dessen Mail noch nie eingerichtet wurde */

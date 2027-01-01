@@ -155,7 +155,7 @@ const PASTEL = ['#ffc4b8', '#ffd6b0', '#f6e3c6', '#fdeea0', '#e6f5a6', '#c8efb4'
 // Nummer des Avatars wie im Dashboard (baNum): /av/<nummer>.png zeigt dasselbe Gesicht, ohne den Namen zu verraten (api/avatar.js)
 const faceNo = (s) => { let n = 2166136261; for (let i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0; return n % 1000003; };
 const luminance = (h) => { const n = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2]; };
-export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false, avatar = '', art = feedback ? 'feedback' : 'anfrage', still = false}) {
+export function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false, avatar = '', art = feedback ? 'feedback' : 'anfrage', still = false, namePic = null}) {
   const W = mailWords(art);
   let home = 'https://taptell.de'; try { home = new URL(origin).origin; } catch { /* Standard-Adresse */ }
   const dz = mailDesign(config, funnel, true), main = dz.main;
@@ -209,7 +209,7 @@ ${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" rol
   const top = (css) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}${css}</style></head>`;
   if (config.format === 'brief') {
     const c = notifyOpts(config, funnel, art, fields), bg = HEX.test(config.design?.bg || '') ? dz.bg : c.pic === 'ohne' || c.pic === 'eigen' ? CF_BG.grau : CF_BG[c.tone], f = (t) => esc(renderText(t, {...vars, name}).replace(/\s+([,!.])/g, '$1').trim());
-    const pic = cardPic(c, config.img, origin, still), title = f(c.title), txt = intro.replace(/font-size:15px;line-height:1\.6;color:#3d424d/g, 'font-size:16px;line-height:25px;color:#6b6b74'), long = txt.replace(/<[^>]*>/g, '').length > 260 || /<(ul|ol)\b/.test(txt);
+    const pic = cardPic(c, config.img, origin, still, briefNamed(config, c.pic) ? namePic : null), title = f(c.title), txt = intro.replace(/font-size:15px;line-height:1\.6;color:#3d424d/g, 'font-size:16px;line-height:25px;color:#6b6b74'), long = txt.replace(/<[^>]*>/g, '').length > 260 || /<(ul|ol)\b/.test(txt);
     return `${top('@media (max-width:480px){.tt-o{padding:20px 12px 32px!important}.tt-p{padding:6px 18px 22px!important}.tt-h{font-size:26px!important;line-height:31px!important}.tt-n{padding-top:24px!important}}')}
 <body style="margin:0;padding:0;background:${bg};color:#16161a;${font}"><div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0;color:${bg}">${esc(name)}${txt ? ': ' + txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) : ''}</div>
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${bg}" style="background:${bg}"><tr><td class="tt-o" align="center" style="padding:32px 16px 44px">
@@ -313,13 +313,48 @@ export function confirmTone(hex) {
   return h < 65 || h >= 340 ? 'warm' : h < 172 ? 'gruen' : h < 246 ? 'blau' : 'lila';
 }
 // Bild oben in der Karte: bewegt als GIF, Standbild für altes Outlook, für weniger Bewegung und in der Vorschau beim Tippen
-function cardPic(c, img, origin, still) {
-  const pic = `${assetUrl('/', origin).replace(/\/$/, '')}/assets/mail/cf-${c.pic}-${c.tone}`, own = c.pic === 'eigen' ? assetUrl(img, origin) : '', im = 'width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:27px 27px 0 0"';
-  return c.pic === 'ohne' || (c.pic === 'eigen' && !own) ? '' : own ? `<img src="${esc(own)}" ${im}>` : still ? `<img src="${esc(pic)}.png" ${im}>` : `<!--[if mso]><img src="${esc(pic)}.png" ${im}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${esc(pic)}.png"><img src="${esc(pic)}.gif" ${im}></picture><!--<![endif]-->`;
+// named = {gif, still}: fertige Adressen des Briefs mit Namen
+function cardPic(c, img, origin, still, named) {
+  const pic = `${assetUrl('/', origin).replace(/\/$/, '')}/assets/mail/cf-${c.pic}-${c.tone}`, own = c.pic === 'eigen' ? assetUrl(img, origin) : '', gif = named?.gif || pic + '.gif', png = named?.still || pic + '.png', im = 'width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:27px 27px 0 0"';
+  return c.pic === 'ohne' || (c.pic === 'eigen' && !own) ? '' : own ? `<img src="${esc(own)}" ${im}>` : still ? `<img src="${esc(png)}" ${im}>` : `<!--[if mso]><img src="${esc(png)}" ${im}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${esc(png)}"><img src="${esc(gif)}" ${im}></picture><!--<![endif]-->`;
 }
 /* ---------- Mail an den Betrieb als Karte mit Animation (Format „brief“) ----------
-   Der Brief aus dem Popup (src/app/52-neuer-eingang.js) als Bild, dazu alle Grafiken der Bestätigung. Zeichnung in src/mail-grafiken.mjs, nie mit Namen im Bild. */
+   Der Brief aus dem Popup (src/app/52-neuer-eingang.js) als Bild, dazu alle Grafiken der Bestätigung. Zeichnung in src/mail-grafiken.mjs, der Name kommt nur auf Wunsch dazu (briefCard). */
 export const NF_ARTS = [['brief', 'Brief mit Konfetti'], ['brief3', 'Konfettiregen'], ['brief2', 'Brief, ruhig']];
+/* Name im Brief (Schalter „Name im Brief zeigen“, config.picName, Standard aus): gezeichnet in api/_brief.js, Adresse und Ablauf in api/brief.js.
+   null = Brief ohne Namen: kein Name da oder der Betrieb kennzeichnet Bewerbungen als vertraulich (funnel.client_private). */
+export const briefNamed = (config, pic) => config?.format === 'brief' && !!config.picName && NF_ARTS.some((x) => x[0] === pic);
+export function briefCard(lead, funnel, art) {
+  const n = String(lead?.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), st = funnel?.avatar_style || '';
+  if (!n || (funnel?.client_private && art === 'bewerbung')) return null;
+  return { n, l: (interestOf(lead.data?.fields, funnel?.pages, art).join(', ') || funnel?.name || '').slice(0, 120), a: faceNo(String(lead.name)), st: st === 'people' || st === 'fotos' ? 'glass' : st, i: n.split(' ').slice(0, 2).map((x) => [...x][0] || '').join('').toUpperCase() };
+}
+/* ---------- Interesse: die ein bis zwei Antworten, die vor dem Anruf zählen (Listen im Dashboard, Popup, Brief) ----------
+   Im Editor markierbar (props.inList), ohne Markierung nach Thema geordnet (Reihenfolge = Rang). */
+const IN_MAX = 2;
+const IN_NO = /plz|postleit|\b(ort|stadt|wohnort|adresse|stra(ss|ß)e)\b|kommentar|nachricht|kontaktwunsch|aufmerksam|erfahren über|erreich/i;
+const IN_TOP = {
+  anfrage:[/termin/i, /produkt|modell|leistung|material|interess|thema|projekt|anliegen|wunsch|ziel|erreichen|form|geb(ä|ae)ude|haus|raum|angebot|behandlung/i, /gr(ö|oe)(ß|ss)e|fl(ä|ae)che|menge|anzahl|personen|verbrauch|budget|wie viele|l(ä|ae)nge|breite/i, /wann|zeitraum|start|beginn|losgehen/i],
+  bewerbung:[/stelle|position|t(ä|ae)tigkeit|beruf|bereich|job/i, /ausbildung|qualifikation|abschluss|gelernt/i, /erfahrung/i, /wann|start|beginn|eintritt/i, /f(ü|ue)hrerschein/i]
+};
+export function inCan(type, p, key) { return ['choice', 'slider', 'calendar', 'input'].includes(type) && !(type === 'input' && (p.inputType === 'email' || p.inputType === 'tel' || /name/i.test(key || ''))); }
+// Zahl, Ja oder Nein sagt ohne die Frage nichts
+function inTxt(x) {
+  const v = String(x.value).trim(), l = String(x.label || '').replace(/[?:*]+\s*$/, '').trim();
+  return /^([\d.,]+|ja|nein|vielleicht|egal)$/i.test(v) && l && l !== v ? l + ': ' + v : v;
+}
+export function interestOf(fields, pages, art) {
+  const mk = {}; for (const pg of pages || []) for (const b of pg.blocks || []) if (b.props?.inList) mk[b.props.key || b.id] = 1;
+  let fs = (fields || []).filter((x) => x.value && inCan(x.type, x, x.key)), pick = fs.filter((x) => mk[x.key]);
+  if (!pick.length) {
+    const used = {}; fs = fs.filter((x) => !IN_NO.test(x.key + ' ' + x.label) && x.inputType !== 'textarea');
+    IN_TOP[art === 'bewerbung' ? 'bewerbung' : 'anfrage'].forEach((re, i) => { const hit = fs.find((x) => used[x.key] == null && (re.test(x.key + ' ' + x.label) || (!i && x.type === 'calendar'))); if (hit) used[hit.key] = i; });
+    // danach übrige Auswahlfragen in der Reihenfolge des Funnels
+    const rank = (x) => used[x.key] ?? (/^(ja|nein)$/i.test(x.value) ? 40 : x.type === 'choice' ? 20 : 30);
+    pick = fs.map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  }
+  return pick.slice(0, IN_MAX).map(inTxt);
+}
 const NF_TITLE = { anfrage: 'Neue Anfrage', bewerbung: 'Neue Bewerbung', feedback: 'Neues Feedback', bericht: 'Neuer Bericht' };
 // Bewertung höchstens 3 von 5 (oder 60 %): kein Konfetti
 const poorRating = (fields) => (fields || []).some((x) => { const m = x.type === 'rating' && /([\d.,]+)\s*(?:\/|von)\s*(\d+)/.exec(String(x.value ?? '')); return m && +m[1].replace(',', '.') / +m[2] <= .6; });

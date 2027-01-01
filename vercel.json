@@ -126,6 +126,10 @@
       "destination": "/api/avatar?n=:n&s=:s"
     },
     {
+      "source": "/nb/:f([0-9a-z-]+).gif",
+      "destination": "/api/brief?f=:f"
+    },
+    {
       "source": "/av/:n([0-9]+).png",
       "destination": "/api/avatar?n=:n"
     },

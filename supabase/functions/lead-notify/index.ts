@@ -17,7 +17,7 @@
 // Meta Conversions API braucht keine Secrets hier: Pixel-ID und Zugriffsschlüssel stehen pro Funnel
 // in settings.pixel bzw. settings.automation.meta (siehe _shared/meta-capi.mjs).
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
-import { automationMessage, leadCardFmt, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText, confirmSender, senderError, followMail, followConfig, followSamples } from '../_shared/automation-mail.mjs';
+import { automationMessage, leadCardFmt, notifyOpts, briefNamed, briefCard, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText, confirmSender, senderError, followMail, followConfig, followSamples } from '../_shared/automation-mail.mjs';
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
@@ -502,21 +502,35 @@ async function sendFollow(admin: any) {
   return out;
 }
 
+// „Name im Brief zeigen“: nur Inhalt und Schlüssel ablegen, das Bild zeichnet api/brief.js erst beim Abruf. Klappt es nicht, kommt der Brief ohne Namen.
+async function briefLink(admin: any, cfg: any, lead: any, funnel: any, art: string, fields: Field[], test: boolean) {
+  try {
+    const o = notifyOpts(cfg, funnel, art, fields), card = briefNamed(cfg, o.pic) ? briefCard(lead, funnel, art) : null;
+    if (!card) return null;
+    const { token, token_hash } = await randomToken(), url = `${new URL(env('APP_URL')).origin}/nb/${token}-${o.pic}-${o.tone}`;
+    const { error } = await admin.from('brief_cards').insert({ token_hash, lead_id: test ? null : lead.id, card });
+    if (error) throw new Error(error.message);
+    return { gif: url + '.gif', still: url + '-s.gif' };
+  } catch (e) { console.error('Name im Brief:', (e as Error)?.message); return null; }
+}
+
 // Mail an den Betrieb: beim Eingang, als Test und beim Nachsenden derselbe Weg
 async function sendNotify(admin: any, cfg: any, lead: any, funnel: any, to: string[], log: (k: 'email', t: string, r: any) => Promise<void>, test = false, suffix = '') {
   const vars = varsFor(lead, funnel, env('APP_URL')), fields: Field[] = lead.data?.fields ?? [];
   const art = funnelKind(funnel), subject = renderText(kindText(cfg?.subject, 'subject', art), vars) + suffix;
   if (leadCardFmt(cfg) && funnel.client_id) {
-    const { data: c } = await admin.from('clients').select('stages:data->stages, team:data->team').eq('id', funnel.client_id).maybeSingle();
+    const { data: c } = await admin.from('clients').select('stages:data->stages, team:data->team, priv:data->bwPrivate').eq('id', funnel.client_id).maybeSingle();
+    funnel.client_private = !c || c.priv === true; // im Zweifel ohne Namen
     funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.filter((x: any) => !x?.k || x.k === (art === 'bewerbung' ? 'b' : 'a')).map((x: any) => ({ id: x.id, n: x.n })) : [];
   }
   if (leadCardFmt(cfg)) funnel.avatar_style = await avatarStyle(admin, funnel);
+  const namePic = await briefLink(admin, cfg, lead, funnel, art, fields, test);
   // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
   const token = await leadToken(admin, cfg, lead, test);
   const adm = await adminMails(admin);
   for (const group of [to.filter((x) => !adm.has(x)), to.filter((x) => adm.has(x))]) {
     if (!group.length) continue;
-    const message = automationMessage({ config:cfg, vars:withLeadLink(vars, cfg, env('APP_URL'), token, adm.has(group[0])), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, art });
+    const message = automationMessage({ config:cfg, vars:withLeadLink(vars, cfg, env('APP_URL'), token, adm.has(group[0])), kind:'notify', fields, funnel, origin:env('APP_URL'), subject, lead, art, namePic });
     await log('email', group.join(', '), await sendMail(group, subject, message, lead.email || undefined));
   }
 }

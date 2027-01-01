@@ -15,7 +15,7 @@ _m = _re.search(r"var SUPABASE_JS = '([^']+)', SUPABASE_JS_SRI = '([^']+)'", APP
 SUPABASE_JS, SUPABASE_JS_SRI = _m.group(1), _m.group(2)
 app = APP.replace('%%TT_LOGO%%', logo).replace('%%TT_LOGO_W%%', logow).replace('%%TT_MARK%%', mark).replace('%%TT_SYM%%', sym)
 mail_module = (d.parent/'supabase/functions/_shared/automation-mail.mjs').read_text()
-mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_GROUPS, confirmTone, CF_ARTS, CF_TONES, confirmOpts, NF_ARTS, notifyOpts, leadCardFmt, confirmSender, senderError};})();'
+mail_script = 'var TTMail = (function(){\n' + mail_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_GROUPS, confirmTone, CF_ARTS, CF_TONES, confirmOpts, NF_ARTS, notifyOpts, leadCardFmt, briefNamed, briefCard, inCan, interestOf, confirmSender, senderError};})();'
 job_module = (d.parent/'api/_job.js').read_text()
 mail_script += '\nvar TTJob = (function(){\n' + job_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {JOB_TYPES, JOB_UNITS, jobMissing, jobLive, jobKey, jobLd};})();'
 report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()
@@ -109,6 +109,9 @@ html,body{{margin:0;min-height:100%}}html{{-webkit-text-size-adjust:100%;overscr
 (dep/'f.html').write_text(f_tpl.replace('<!--TT_HEAD-->\n', '').replace('<!--TT_DATA-->\n', ''))
 # Vorlage für die Edge-Funktion api/f.js (liefert den Funnel samt Daten in einer Antwort aus dem CDN)
 (d.parent/'api').mkdir(exist_ok=True)
+# Brief mit Namen: dieselbe Zeichnung wie in der Mail für die Vorschau im Dashboard
+(d.parent/'assets/mail/js').mkdir(exist_ok=True)
+for _q, _z in (('_brief.js', 'brief.js'), ('avatar.js', 'avatar.js')): shutil.copyfile(d.parent/'api'/_q, d.parent/'assets/mail/js'/_z)
 (d.parent/'api/_f-template.js').write_text('// automatisch erzeugt von src/build.py – nicht von Hand ändern\nexport default ' + _json_mod.dumps(f_tpl) + ';\n')
 
 # fertige Dateien ins Projekt-Root kopieren (dort liegt die deploybare App)
