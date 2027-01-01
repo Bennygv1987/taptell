@@ -22,8 +22,8 @@ import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_s
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
 import { dealAdminMail, dealBuyerMail, dealMail, dealPush } from '../_shared/deal-mail.mjs';
-import { clientMail, msgClean, msgError, msgNeedsOpen, msgOpen, msgSalute } from '../_shared/client-mail.mjs';
-import { stageEvent, statusPush } from '../_shared/status-push.mjs';
+import { clientMail, msgClean, msgCount, msgError, msgNeedsOpen, msgOpen, msgSalute } from '../_shared/client-mail.mjs';
+import { BUNDLE, bundlePush, stageEvent, statusPush } from '../_shared/status-push.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -167,11 +167,20 @@ async function sendStage(admin: any) {
   const rows = (data ?? []) as any[]; let sent = 0; if (!rows.length) return { sent };
   const { data: admins, error: e1 } = await admin.from('profiles').select('id, push_prefs').eq('role', 'admin');
   if (e1) throw new Error(e1.message);
+  // Geht ein Kunde viele Eingänge am Stück durch (TapTell Swipe), kommt je Admin eine Mitteilung statt vieler
+  const groups = new Map<string, any[]>(); for (const x of rows) groups.set(x.client_id ?? '', [...(groups.get(x.client_id ?? '') ?? []), x]);
+  const big = new Map<string, { ids: string[]; bad: boolean }>();
+  for (const [cid, xs] of groups) {
+    const lists = new Map((admins ?? []).map((p: any) => [p.id, xs.map((x) => [x, stageEvent(x, p.push_prefs)]).filter(([, e]) => e)]).filter(([, l]: any) => l.length >= BUNDLE) as [string, any[]][]);
+    if (!lists.size) continue;
+    const r = await pushTo(admin, [...lists.keys()], (uid) => bundlePush(lists.get(uid)!)); sent += r.sent;
+    big.set(cid, { ids: [...lists.keys()], bad: !!r.failed && !r.sent });
+  }
   for (const x of rows) {
-    const ev = new Map((admins ?? []).map((p: any) => [p.id, stageEvent(x, p.push_prefs)]).filter(([, e]: any) => e) as [string, string][]);
+    const b = big.get(x.client_id ?? ''), ev = new Map((admins ?? []).filter((p: any) => !b?.ids.includes(p.id)).map((p: any) => [p.id, stageEvent(x, p.push_prefs)]).filter(([, e]: any) => e) as [string, string][]);
     const r = await pushTo(admin, [...ev.keys()], (uid) => statusPush(x, ev.get(uid)));
     sent += r.sent;
-    if (r.failed && !r.sent) continue; // nichts angekommen: in 10 Minuten noch einmal
+    if (!r.sent && (b ? b.bad : r.failed)) continue; // nichts angekommen: in 10 Minuten noch einmal
     await admin.rpc('lead_watch_done', { p_lead: x.lead, p_claimed: x.claimed_at });
   }
   return { sent };
@@ -255,7 +264,7 @@ async function openOf(admin: any, clientId: string) {
   }
   return n;
 }
-async function msgVars(admin: any, c: any) { return { kunde: c.name || '', offen: msgOpen(await openOf(admin, c.id)) }; }
+async function msgVars(admin: any, c: any, content: any) { return { kunde: c.name || '', offen: msgOpen(msgCount(await openOf(admin, c.id), content)) }; }
 // Eine Nachricht hat eine feste Kennung aus dem Dashboard: Ein zweiter Klick legt nichts doppelt an, sondern schickt nur, was noch nicht raus ist
 async function sendMsg(admin: any, body: any, me: any, userId: string) {
   const id = String(body.id || ''), origin = 'https://taptell.de', { data: old } = await admin.from('client_msgs').select('*').eq('id', id).maybeSingle();
@@ -268,7 +277,7 @@ async function sendMsg(admin: any, body: any, me: any, userId: string) {
     const { data: ps } = await admin.from('profiles').select('email, client_id').in('client_id', ids).neq('role', 'admin');
     const to: any[] = [], mails: any[] = [], had = new Set<string>();
     for (const c of (cs ?? []) as any[]) {
-      if (msgNeedsOpen(body.kind, content) && !(await msgVars(admin, c)).offen) continue; // nichts offen: keine Erinnerung
+      if (msgNeedsOpen(body.kind, content) && !(await msgVars(admin, c, content)).offen) continue; // nichts offen: keine Erinnerung
       const logins = (ps ?? []).filter((p: any) => p.client_id === c.id).map((p: any) => p.email), adr = mail ? (splitMails(c.contact).length ? splitMails(c.contact) : splitMails(logins.join(','))).filter((x) => !had.has(x)) : [];
       if (!(popup && logins.length) && !adr.length) continue;
       to.push({ msg_id: id, client_id: c.id }); adr.forEach((email) => { had.add(email); mails.push({ msg_id: id, email, client_id: c.id }); });
@@ -293,7 +302,14 @@ async function sendMsg(admin: any, body: any, me: any, userId: string) {
     if (m.kind !== 'termin' && stop.has(r.email)) { await set({ status: 'abgemeldet' }); skipped++; continue; }
     const got = await admin.from('client_msg_mail').update({ status: 'versucht', error: null }).eq('msg_id', id).eq('email', r.email).eq('status', r.status).select('email');
     if (!got.data?.length) continue;
-    const v = { ...(vars[r.client_id] ??= await msgVars(admin, r.clients)), anrede: msgSalute(r.clients, { mail: r.email }) }, x = clientMail({ kind: m.kind, content: m.content, vars: v, origin, unsub: m.kind === 'termin' ? '' : `${origin}/abmelden#${r.token}` });
+    const v = { ...(vars[r.client_id] ??= await msgVars(admin, r.clients, m.content)), anrede: msgSalute(r.clients, { mail: r.email }) };
+    // TapTell Swipe: jeder Empfänger bekommt seinen eigenen Schlüssel, in der Datenbank steht nur die Prüfsumme (supabase/swipe.sql)
+    if (m.content.go === 'swipe') {
+      const k = await admin.rpc('swipe_make', { p_client: r.client_id, p_msg: id, p_bw: !!m.content.bw });
+      if (k.error || !k.data) { await set({ status: 'failed', error: 'Link konnte nicht erstellt werden' }); failed++; continue; }
+      v.swipe = k.data;
+    }
+    const x = clientMail({ kind: m.kind, content: m.content, vars: v, origin, unsub: m.kind === 'termin' ? '' : `${origin}/abmelden#${r.token}` });
     if (sent + failed) await sleep(550); // Resend erlaubt nur wenige Mails pro Sekunde
     const a: any = await sendMail([r.email], x.subject, { html: x.html }, m.content.reply);
     await set(a.status === 'ok' ? { status: 'ok', sent_at: new Date().toISOString() } : { status: a.http || a.status === 'skipped' ? 'failed' : 'versucht', error: String(a.error || 'Versand fehlgeschlagen').slice(0, 300) });
@@ -306,7 +322,7 @@ async function testMsg(admin: any, body: any, me: any) {
   const content = msgClean(body.content), bad = msgError(body.kind, content, false, true); if (bad) return { error: bad };
   const { data: c } = await admin.from('clients').select('id, name, contact, data').eq('id', String(body.client_id || '')).maybeSingle();
   const { data: p } = c ? await admin.from('profiles').select('email').eq('client_id', c.id).neq('role', 'admin').limit(1).maybeSingle() : { data: null };
-  const v: any = c ? { ...await msgVars(admin, c), anrede: msgSalute(c, { mail: splitMails(c.contact)[0] || p?.email || '' }) } : { kunde: 'Musterbetrieb', anrede: 'Team Muster', offen: '' }; if (!v.offen) v.offen = msgOpen({ a: 3 });
+  const v: any = c ? { ...await msgVars(admin, c, content), anrede: msgSalute(c, { mail: splitMails(c.contact)[0] || p?.email || '' }) } : { kunde: 'Musterbetrieb', anrede: 'Team Muster', offen: '' }; if (!v.offen) v.offen = msgOpen({ a: 3 });
   const x = clientMail({ kind: body.kind, content, vars: v, origin: 'https://taptell.de', unsub: body.kind === 'termin' ? '' : 'https://taptell.de/abmelden#test' });
   const r: any = await sendMail([me.email], 'Test: ' + x.subject, { html: x.html }, splitMails(body.reply)[0] || me.email);
   return r.status === 'ok' ? { ok: true, to: me.email } : { error: r.error || 'Versand fehlgeschlagen' };

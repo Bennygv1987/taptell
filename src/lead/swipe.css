@@ -1,0 +1,61 @@
+/* TapTell Swipe (taptell.de/swipe): Kartenstapel über die ganze Bildschirmhöhe, baut auf lead.css auf */
+:root{--n100:#f4f4f5;--n150:#ececef;--n200:#e4e4e7;--n300:#d4d4d8;--brandS:#f0edff;--brandP:#c9bfff;--r-xl:22px;--ease-in-out:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
+html{overscroll-behavior:none}body{background:#fbfbfc}
+main.sw{display:flex;flex-direction:column;width:100%;max-width:500px;height:100vh;height:100dvh;padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(8px + env(safe-area-inset-bottom,0px));overflow:clip}
+.sw button{touch-action:manipulation}
+.swh{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;font-size:15px;letter-spacing:-.01em}
+.swh .ttsym{width:17px;height:21px;stroke-width:12}.swh span{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
+.swb{flex:none;height:4px;border-radius:2px;background:var(--n150);overflow:hidden}.swb i{display:block;height:100%;border-radius:2px;background:var(--ink);transform-origin:0 50%;transition:transform 300ms var(--ease-out)}
+.swt{flex:none;margin:8px 0 0;padding:8px 12px;border-radius:12px;background:var(--soft);color:var(--mut);font-size:12.5px;text-align:center}
+
+/* Stapel: oben liegt die erste Karte, darunter schauen zwei hervor */
+.deck{position:relative;flex:1 1 0;min-height:0;margin:16px 0 26px}
+.kc{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:26px;background:var(--card);box-shadow:0 0 0 1px rgba(22,22,26,.06),0 18px 40px -18px rgba(22,22,26,.22);transform-origin:50% 60%;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.kc.mv{transition:transform 300ms var(--ease-out),opacity 300ms var(--ease-out)}
+.kc.top{cursor:grab}.kc.drag{cursor:grabbing}
+.kcs{flex:1 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:24px 22px 28px;border-radius:inherit;touch-action:pan-y;scrollbar-width:none}.kcs::-webkit-scrollbar{display:none}
+.kc:not(.top) .kcs{overflow:hidden}
+.kc::after{content:"";position:absolute;inset:auto 0 0;height:44px;border-radius:0 0 26px 26px;background:linear-gradient(rgba(255,255,255,0),var(--card) 78%);pointer-events:none}.kc:not(.top)::after{height:52px;background:linear-gradient(rgba(255,255,255,0),var(--card) 40%)}
+.kc .who{align-items:center}.kc .av{width:58px;height:58px}.kc h1{font-size:23px}
+.kc .who p{font-size:14px}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.tg span{padding:5px 11px;border-radius:999px;background:var(--soft);font-weight:500;font-size:13px;line-height:20px}.tg .hot{background:#fff4e6;color:#8f4a00}.tg .eur{background:var(--ink);color:var(--card);font-variant-numeric:tabular-nums}
+.kc .rc{margin-top:14px;border-top:1px solid var(--line)}
+.kc section{margin-top:12px;padding-top:16px}.kc h2{margin-bottom:8px}
+.kc dl>div{padding:9px 0}.kc dd{font-size:14.5px}
+.kcf{margin:18px 0 0;color:var(--mut);font-size:12.5px;line-height:1.5}
+
+/* Stempel beim Ziehen: erscheint auf der Seite, von der die Karte weggeht */
+.stp{position:absolute;z-index:2;top:22px;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:999px;background:var(--c);color:#fff;font-weight:650;font-size:17px;letter-spacing:-.01em;box-shadow:0 10px 24px -10px var(--c);opacity:0;pointer-events:none}
+.stp svg{width:20px;height:20px;stroke-width:2.6}
+.stp[data-to=kontaktiert]{left:20px;rotate:-8deg;transform-origin:0 50%}.stp[data-to=verloren]{right:20px;rotate:8deg;transform-origin:100% 50%}
+.stp[data-to=angebot],.stp[data-to=gewonnen]{top:38%;left:50%;translate:-50% 0;white-space:nowrap}
+[data-to=kontaktiert]{--c:#2f6fed}[data-to=angebot]{--c:#d97a12}[data-to=gewonnen]{--c:#10875d}[data-to=verloren]{--c:#5f5f68}
+
+/* Knöpfe */
+.swa{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:4px}
+.swa button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:none;color:var(--ink);font-weight:500;font-size:12.5px;line-height:1.25}
+.swa button>i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--card);color:var(--c);box-shadow:0 0 0 1px rgba(22,22,26,.08),0 8px 18px -10px rgba(22,22,26,.28);transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease}
+.swa button.big>i{width:66px;height:66px}.swa svg{width:23px;height:23px;stroke-width:2.1}.swa .big svg{width:28px;height:28px}
+.swa button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swa button:active>i{transform:scale(.94)}.swa button.on>i{background:var(--c);color:#fff;transform:scale(1.07)}
+.swu{flex:none;display:flex;justify-content:space-between;min-height:44px;margin-top:6px}
+.swu button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 10px;border:0;background:none;color:var(--mut);font-weight:500;font-size:14px;transition:transform 160ms var(--ease-out),color 160ms ease,opacity 160ms ease}.swu svg{width:17px;height:17px}
+.swu button:active{transform:scale(.97)}.swu button:disabled{opacity:.35;cursor:default}
+.swm{position:fixed;z-index:9;left:50%;top:calc(64px + env(safe-area-inset-top,0px));width:max-content;max-width:min(400px,calc(100vw - 32px));padding:12px 18px;border-radius:16px;background:var(--ink);color:#fff;font-weight:500;font-size:14px;line-height:1.4;text-align:center;opacity:0;visibility:hidden;transform:translate(-50%,-12px);transition:opacity 240ms var(--ease-out),transform 240ms var(--ease-out),visibility 240ms}.swm.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Start und „Alles erledigt“: gleiche Karte wie die Popups im Dashboard */
+main.swi{display:grid;align-content:safe center;min-height:100vh;min-height:100dvh;max-width:472px}
+.ib{padding:0 28px 28px;border-radius:28px;background:var(--card);box-shadow:0 0 0 1px rgba(22,22,26,.05),0 30px 70px -34px rgba(22,22,26,.3);text-align:center;animation:in 420ms var(--ease-out) both}
+.ib .bwpa{padding-top:26px}.ib h1{margin:16px 0 0;font-size:27px;line-height:1.18;letter-spacing:-.025em;text-wrap:balance}
+.ib>p{margin:10px auto 0;max-width:34ch;color:var(--mut);font-size:16px;line-height:1.5;text-wrap:balance}
+.ib ul{margin:20px 0 0;padding:6px 0 0;border-top:1px solid var(--line);list-style:none;text-align:left}.ib li{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:15px}.ib li i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--c,var(--ink))}.ib li svg{width:17px;height:17px;stroke-width:2.2}
+.ib .go{margin-top:20px}.ib .lk{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;padding:0 14px;border:0;background:none;color:var(--mut);font-weight:500;font-size:14.5px;text-decoration:none;transition:transform 160ms var(--ease-out),color 160ms ease}.ib .lk:active{transform:scale(.97)}
+.ib .sm{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}.ib .sm span{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;background:var(--soft);font-weight:500;font-size:14px}.ib .sm i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.swi .foot{margin:16px 12px 0;text-wrap:balance}
+.cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+main.swn{display:grid;align-content:center;min-height:100vh;min-height:100dvh}
+@media (hover:hover) and (pointer:fine){.swa button:hover>i{background:var(--c);color:#fff}.swu button:not(:disabled):hover,.ib .lk:hover{color:var(--ink)}}
+@media (min-height:860px) and (min-width:700px){main.sw{max-height:860px;margin-top:calc((100dvh - 860px)/2)}}
+@media (max-height:640px){.deck{margin:12px 0 20px}.kcs{padding:18px 18px 26px}.kc .av{width:48px;height:48px}.kc h1{font-size:20px}.swa button.big>i{width:56px;height:56px}.swa button>i{width:48px;height:48px}.swu{margin-top:0}.ib{padding:0 22px 20px}.ib .bwpa{margin:0 -22px;padding-top:12px}.ib .bwpa svg{max-width:270px}.ib h1{margin-top:8px;font-size:23px}.ib>p{margin-top:6px;font-size:15px}.ib ul{margin-top:12px}.ib li{padding:5px 0;font-size:14.5px}.ib .go{margin-top:12px}.ib .sm{margin-top:12px}.ib .lk{margin-top:2px}.swi .foot{margin-top:8px}}
+@media (prefers-reduced-motion:reduce){.kc.mv{transition:opacity 180ms ease!important}.ib{animation:fade 180ms ease both}.swb i,.swm{transition-duration:0s}}

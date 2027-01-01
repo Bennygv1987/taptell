@@ -2280,13 +2280,14 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // Anlässe mit Startwerten. ph = Hinweis im leeren Feld. Grafik je Anlass: msgArt, für die Mail als Bild assets/mail/msg-<id>.gif und .png (src/mail-grafiken.mjs)
 const MSG_KINDS = {
   offen: { name: 'Offene Eingänge', icon: 'inbox', title: 'Da wartet noch jemand auf dich', text: 'Du hast noch {{offen}}. Meist reicht ein kurzer Anruf.', points: ['Eingang öffnen und direkt anrufen oder schreiben', 'Status setzen, damit alle im Team Bescheid wissen'], btn: 'Jetzt ansehen', go: 'contacts', subject: 'Noch offen: {{offen}}' },
+  swipe: { name: 'TapTell Swipe', icon: 'cards', title: 'Einmal durchwischen, alles erledigt', text: 'Bei dir warten noch {{offen}}. Mit TapTell Swipe gehst du sie in wenigen Minuten durch, Karte für Karte.', points: ['Nach rechts wischen: Kontaktiert', 'Nach links wischen: Verloren', 'Ohne Login, direkt am Handy'], btn: 'Swipe starten', go: 'swipe', subject: '{{offen}}: schnell durchwischen' },
   neu: { name: 'Neue Funktion', icon: 'sparkles', title: 'Neu in deinem Dashboard', text: '', ph: 'Was ist neu, und was bringt es deinem Kunden?', points: [], btn: 'Ansehen', go: 'home', subject: 'Neu in TapTell' },
   info: { name: 'Info', icon: 'mail', title: 'Kurze Info', text: '', ph: 'Worum geht es? Ein bis zwei Sätze reichen.', points: [], btn: '', go: '', subject: 'Kurze Info von TapTell' },
   termin: { name: 'Wartung', icon: 'calendar', title: 'Kurze Wartung', text: '', ph: 'Wann, wie lange, und was heißt das für deinen Kunden?', points: [], btn: '', go: '', subject: 'Kurze Wartung bei TapTell' },
   lob: { name: 'Lob', icon: 'star', title: 'Stark gemacht', text: 'Du hältst deine Eingänge richtig gut aktuell. Weiter so!', points: [], btn: '', go: '', subject: 'Stark gemacht' },
   gruss: { name: 'Grüße', icon: 'heart', title: 'Danke für die Zusammenarbeit', text: 'Wir wünschen dir und deinem Team schöne Feiertage und einen guten Start ins neue Jahr.', points: [], btn: '', go: '', subject: 'Danke und alles Gute' },
 };
-const MSG_GO = [['', 'Kein Knopf'], ['home', 'Übersicht'], ['contacts', 'Anfragen oder Bewerber'], ['analytics', 'Analytics'], ['push', 'Mitteilungen einschalten'], ['url', 'Eigener Link']];
+const MSG_GO = [['', 'Kein Knopf'], ['home', 'Übersicht'], ['contacts', 'Anfragen oder Bewerber'], ['swipe', 'TapTell Swipe, ohne Login'], ['analytics', 'Analytics'], ['push', 'Mitteilungen einschalten'], ['url', 'Eigener Link']];
 const HI = 'Hallo {{anrede}},';
 const MAX = { hi: 80, title: 80, text: 600, btn: 28, subject: 120, more: 6000, url: 500 };
 const one = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n), many = (s, n) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
@@ -2294,7 +2295,7 @@ const msgUrl = (u) => (/^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/i.test(String(u ?? ''
 // Nur bekannte Felder in fester Länge, sonst nichts. Fehler als Text, null = in Ordnung
 function msgClean(c = {}) {
   const go = MSG_GO.some((x) => x[0] === c.go) ? c.go : '';
-  return { hi: one(c.hi ?? HI, MAX.hi), title: one(c.title, MAX.title), text: many(c.text, MAX.text), points: (Array.isArray(c.points) ? c.points : []).map((p) => one(p, 120)).filter(Boolean).slice(0, 3), btn: go ? one(c.btn, MAX.btn) : '', go, url: go === 'url' ? msgUrl(c.url) : '', subject: one(c.subject, MAX.subject), more: many(c.more, MAX.more) };
+  return { hi: one(c.hi ?? HI, MAX.hi), title: one(c.title, MAX.title), text: many(c.text, MAX.text), points: (Array.isArray(c.points) ? c.points : []).map((p) => one(p, 120)).filter(Boolean).slice(0, 3), btn: go ? one(c.btn, MAX.btn) : '', go, url: go === 'url' ? msgUrl(c.url) : '', ...(go === 'swipe' ? { bw: c.bw === true } : {}), subject: one(c.subject, MAX.subject), more: many(c.more, MAX.more) };
 }
 function msgError(kind, c, popup, mail) {
   if (!MSG_KINDS[kind]) return 'Unbekannter Anlass';
@@ -2324,17 +2325,20 @@ function msgSalute(c, { own = '', mail = '' } = {}) {
   }
   return firm ? 'Team ' + firm : '';
 }
-const msgNeedsOpen = (kind, c) => kind === 'offen' || /\{\{offen\}\}/.test(JSON.stringify(c ?? {}));
+// TapTell Swipe zeigt Bewerbungen nur mit Schalter (content.bw), dann zählen sie auch nur dort mit
+const msgCount = (o, c) => (c?.go === 'swipe' && !c.bw ? { a: o.a, b: 0 } : o);
+const msgNeedsOpen = (kind, c) => kind === 'offen' || c?.go === 'swipe' || /\{\{offen\}\}/.test(JSON.stringify(c ?? {}));
 const msgFill = (s, v = {}) => String(s ?? '').replace(/\{\{(kunde|anrede|offen)\}\}/g, (_, k) => v[k] || '');
 
 const FONT = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
 // Freitext: Absätze, **fett** und Links. Alles andere bleibt Text
 const rich = (s) => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b style="font-weight:600;color:#16161a">$1</b>').replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:#16161a">${u.replace('https://', '')}</a>`).replace(/\n/g, '<br>');
 const paras = (s, st) => String(s).split(/\n{2,}/).filter(Boolean).map((p) => `<p style="margin:0 0 14px;${st}">${rich(p)}</p>`).join('');
-const msgLink = (c, origin) => (c.go === 'url' ? c.url : c.go ? `${origin}/app#${c.go === 'push' ? 'home' : c.go}` : '');
+// Swipe: eigener Schlüssel je Empfänger (vars.swipe, legt lead-notify beim Senden an), Vorschau und Testmail führen in die Testansicht
+const msgLink = (c, origin, token = '') => (c.go === 'url' ? c.url : c.go === 'swipe' ? `${origin}/swipe#${token || 'demo'}` : c.go ? `${origin}/app#${c.go === 'push' ? 'home' : c.go}` : '');
 // Karte wie das Popup. Die Grafik bewegt sich einmal (GIF); altes Outlook zeigt von GIFs nur das erste Bild und bekommt wie „weniger Bewegung“ das Endbild
 function clientMail({ kind, content, vars = {}, origin, unsub = '' }) {
-  const c = msgClean(content), f = (s) => msgFill(s, vars), o = esc(origin), subject = f(c.subject).replace(/\s+/g, ' ').trim(), link = msgLink(c, origin), art = `${o}/assets/mail/msg-${MSG_KINDS[kind] ? kind : 'info'}`;
+  const c = msgClean(content), f = (s) => msgFill(s, vars), o = esc(origin), subject = f(c.subject).replace(/\s+/g, ' ').trim(), link = msgLink(c, origin, vars.swipe), art = `${o}/assets/mail/msg-${MSG_KINDS[kind] ? kind : 'info'}`;
   const body = 'font-size:16px;line-height:25px;color:#6b6b74', img = 'width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:27px 27px 0 0"';
   const pts = c.points.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:24px;border-top:1px solid #ececef"><tr><td style="padding-top:14px">${c.points.map((p) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="34" style="width:34px;padding:8px 0;vertical-align:top"><img src="${o}/assets/mail/st-gewonnen.png" width="20" height="20" alt="" style="display:block;border:0;width:20px;height:20px;margin-top:1px"></td><td style="padding:7px 0;font-size:16px;line-height:23px;color:#2b2b31">${rich(f(p))}</td></tr></table>`).join('')}</td></tr></table>` : '';
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${o}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}@media (max-width:480px){.tt-o{padding:20px 12px 32px!important}.tt-p{padding:0 22px 24px!important}.tt-h{font-size:26px!important;line-height:31px!important}}</style></head>
@@ -2347,7 +2351,7 @@ function clientMail({ kind, content, vars = {}, origin, unsub = '' }) {
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p" style="padding:6px 40px 36px">
 <h1 class="tt-h" style="margin:0 0 14px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${esc(f(c.title))}</h1>
 ${c.hi ? `<p style="margin:0 0 4px;text-align:center;${body}">${esc(f(c.hi).replace(/\s+([,!.])/g, '$1'))}</p>` : ''}${paras(f(c.text), 'text-align:center;text-wrap:balance;' + body)}${pts}
-${link ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0 0"><tr><td align="center" bgcolor="#16161a" style="background:#16161a;border-radius:16px"><a href="${esc(link)}" style="display:block;padding:17px 12px;font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${esc(f(c.btn))}</a></td></tr></table>` : ''}
+${link ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0 0"><tr><td align="center" bgcolor="#16161a" style="background:#16161a;border-radius:16px"><a href="${esc(link)}" style="display:block;padding:17px 12px;font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${esc(f(c.btn))}</a></td></tr></table>${c.go === 'swipe' ? `<p style="margin:14px 0 0;text-align:center;text-wrap:balance;font-size:13.5px;line-height:20px;color:#6f6f79">Der Link zeigt immer den aktuellen Stand, auch was noch dazukommt. Er gilt 30 Tage und öffnet Kontaktdaten ohne Login, gib ihn bitte nur im Team weiter.</p>` : ''}` : ''}
 ${c.more ? `<div style="margin-top:26px;border-top:1px solid #ececef;padding-top:22px">${paras(f(c.more), 'font-size:16px;line-height:26px;color:#52525b')}</div>` : ''}</td></tr></table></td></tr>
 <tr><td align="center" style="padding:28px 16px 0;font-size:15px;line-height:23px;color:#6b6b74">Viele Grüße<br><b style="font-weight:600;color:#16161a">Dein TapTell-Team</b></td></tr>
 <tr><td align="center" style="padding:22px 16px 0;font-size:12.5px;line-height:20px;color:#6f6f79">Du bekommst diese Mail, weil ${vars.kunde ? esc(vars.kunde) : 'dein Betrieb'} TapTell nutzt. Fragen? Antworte einfach.<br>${unsub ? `<a href="${esc(unsub)}" style="color:#6f6f79">Keine solchen Mails mehr</a> &nbsp;·&nbsp; ` : ''}<a href="${o}/impressum" style="color:#6f6f79">Impressum</a> &nbsp;·&nbsp; <a href="${o}/datenschutz" style="color:#6f6f79">Datenschutz</a></td></tr>
@@ -2355,7 +2359,7 @@ ${c.more ? `<div style="margin-top:26px;border-top:1px solid #ececef;padding-top
   return { subject, html };
 }
 
-return {MSG_KINDS, MSG_GO, msgClean, msgError, msgOpen, msgNeedsOpen, msgFill, msgUrl, msgSalute, clientMail};})();
+return {MSG_KINDS, MSG_GO, msgClean, msgError, msgOpen, msgCount, msgNeedsOpen, msgFill, msgUrl, msgSalute, clientMail};})();
 (function(){
 "use strict";
 var T = window.FS_T, esc = FP.esc, uid = T.uid, clone = T.clone;
@@ -2436,6 +2440,7 @@ var IP = {
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   space:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>', minus:'<path d="M4 12h16"/>', code:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',
   
+  cards:'<rect x="9" y="3.5" width="11.500" height="16" rx="2.500"/><path d="M5.500 7.200 4.200 7.700a2 2 0 00-1.100 2.600l3.300 8.600"/>',
   link:'<path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7"/>',
   palette:'<circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><circle cx="6.5" cy="12.5" r="1.2"/><path d="M12 2a10 10 0 000 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0022 9.8C22 5.5 17.5 2 12 2z"/>',
   file:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/>',
@@ -4861,20 +4866,22 @@ function dashSpend(c, x){
 /* ---------- Kundenlink: Eingang ohne Login an den Kunden schicken (taptell.de/lead#…, supabase/lead-link.sql → lead_link_new) ----------
    Jeder Klick erzeugt einen neuen Schlüssel, 90 Tage gültig. Öffnet der Kunde ihn, gilt der Eingang als gelesen. */
 function copyLeadLink(l, btn){
-  if(btn.disabled) return; btn.disabled = true;
-  var base = location.origin, done = function(){ btn.disabled = false; };
   var get = !REMOTE ? Promise.resolve('demo' + ({bewerbung:'-b', feedback:'-f'}[fKind(getF(l.funnelId))] || '')) : sb.rpc('lead_link_new', {p_lead:l.id}).then(function(r){ if(r.error) throw r.error; return r.data; });
-  var url = get.then(function(t){ return base + '/lead#' + t; });
-  var ok = function(){ toast(REMOTE ? 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.' : 'Demo: Testansicht kopiert. Echte Links gibt es mit Datenbank.'); btn.classList.add('okd'); setTimeout(function(){ btn.classList.remove('okd'); }, 1400); };
-  var fail = function(e){ toast(/lead_link_new|function/.test(String(e && e.message)) ? 'Datenbank-Update fehlt: supabase/lead-link.sql ausführen.' : 'Link konnte nicht erstellt werden: ' + ((e && e.message) || e)); };
+  copyLink(btn, get.then(function(t){ return location.origin + '/lead#' + t; }), REMOTE ? 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.' : 'Demo: Testansicht kopiert. Echte Links gibt es mit Datenbank.');
+}
+/* Kopiert einen Link, den der Server erst noch anlegt (url = Versprechen) */
+function copyLink(btn, url, msg){
+  if(btn.disabled) return; btn.disabled = true; var done = function(){ btn.disabled = false; };
+  var ok = function(){ toast(msg); btn.classList.add('okd'); setTimeout(function(){ btn.classList.remove('okd'); }, 1400); };
+  var fail = function(e){ toast('Link konnte nicht erstellt werden: ' + ((e && e.message) || e)); };
   /* Safari: Zwischenablage nur mit Versprechen direkt im Klick, sonst gilt das Kopieren nach dem Warten nicht mehr als Klick */
   try{
     if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
-      navigator.clipboard.write([new ClipboardItem({'text/plain':url.then(function(u){ return new Blob([u], {type:'text/plain'}); })})]).then(ok, function(e){ url.then(function(u){ copyText(u, 'Kundenlink kopiert.'); }, fail); }).then(done, done);
+      navigator.clipboard.write([new ClipboardItem({'text/plain':url.then(function(u){ return new Blob([u], {type:'text/plain'}); })})]).then(ok, function(e){ url.then(function(u){ copyText(u, msg); }, fail); }).then(done, done);
       return;
     }
   }catch(e){}
-  url.then(function(u){ copyText(u, 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.'); }, fail).then(done, done);
+  url.then(function(u){ copyText(u, msg); }, fail).then(done, done);
 }
 /* ---------- Besuch hinter einem Kontakt: Gerät, ungefährer Ort, Zeit pro Seite ---------- */
 var UA_DEMO = ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/22B83 Instagram 360.0', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'];
@@ -8088,7 +8095,7 @@ function exportHtml(f){
 /* ---- Funnel anlegen: Assistent (Vorlage → Details) ---- */
 function uniqueName(n){ var names = db.funnels.map(function(f){ return f.name; }); if(names.indexOf(n) < 0) return n; for(var i = 2; ; i++){ var c = n + ' (' + i + ')'; if(names.indexOf(c) < 0) return c; } }
 /* Reservierte Adressen: kollidieren mit Seiten von TapTell selbst. Dieselbe Liste landet per build.py in vercel.json. */
-var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','abmelden','hilfe','support','status','static','public','fuer','branchen','lead','lead-angebot','leads','leads-demo','leads-kaufen','mitarbeiter-gewinnen','recruiting','immersive-funnels'];
+var RESERVED_SLUGS = ['index','f','src','assets','landing','design','docs','supabase','app','api','admin','auth','login','logout','signup','register','account','settings','dashboard','embed','config','www','impressum','gf','case-studies','use-cases','datenschutz','agb','kontakt','preise','abmelden','hilfe','support','status','static','public','fuer','branchen','lead','lead-angebot','leads','swipe','leads-demo','leads-kaufen','mitarbeiter-gewinnen','recruiting','immersive-funnels'];
 function slugReserved(s){ return RESERVED_SLUGS.indexOf(s) >= 0; }
 function slugTaken(s, exceptId){ return slugReserved(s) || db.funnels.some(function(f){ return f.slug === s && f.id !== exceptId; }); }
 function slugError(s, exceptId){ return !s ? 'Bitte gib eine Adresse ein.' : slugReserved(s) ? 'Diese Adresse ist für TapTell reserviert.' : slugTaken(s, exceptId) ? 'Diese Adresse ist schon vergeben.' : ''; }
@@ -12601,6 +12608,7 @@ function lbkDemo(){
    Popups erreichen nur Kunden mit eigenem Login. Verschicken tut nur der Server, jede Nachricht höchstens einmal je Adresse. */
 /* Grafiken je Anlass. Für die Mail macht src/mail-grafiken.mjs daraus GIF und Standbild (assets/mail/msg-*), nach Änderungen neu ausführen */
 function msgArt(k){
+  if(k === 'swipe') return swipeArt();
   var ava = function(x, y){ return '<circle class="a" cx="' + x + '" cy="' + y + '" r="10"/><circle class="p" cx="' + x + '" cy="' + (y - 3) + '" r="3.500"/><path class="p" d="M' + (x - 6.5) + ' ' + (y + 6) + 'a6.500 5.500 0 0113 0a10 10 0 01-13 0z"/>'; };
   var star = function(x, y, r, c){ var q = r * .22; return '<g class="ms ' + c + '"><path class="p" d="M' + x + ' ' + (y - r) + 'L' + (x + q) + ' ' + (y - q) + 'L' + (x + r) + ' ' + y + 'L' + (x + q) + ' ' + (y + q) + 'L' + x + ' ' + (y + r) + 'L' + (x - q) + ' ' + (y + q) + 'L' + (x - r) + ' ' + y + 'L' + (x - q) + ' ' + (y - q) + 'z"/></g>'; };
   /* Zwei Eingänge werden abgehakt, beim dritten klingelt die Glocke */
@@ -12627,6 +12635,18 @@ function msgArt(k){
   return popArt('g-m6', burst(76, 52, 38, 12, 'f1') + burst(250, 42, 30, 12, 'f2') + '<g class="g1"><rect class="mt2" x="118" y="24" width="98" height="122" rx="14" transform="rotate(6 167 85)"/></g><g class="gc"><rect class="w" x="106" y="22" width="104" height="126" rx="15" filter="url(#popS)"/><path class="p" d="M158 77c-10-7-17-13-17-21a9 9 0 0117-5 9 9 0 0117 5c0 8-7 14-17 21z"/><path class="l d" d="M136 100h44"/><path class="l" d="M130 116h56"/></g>'
     + '<g class="gb"><circle class="kb" cx="212" cy="128" r="21" filter="url(#popS)"/><path class="kk" d="M212 116l3.200 8.800 8.800 3.200-8.800 3.200-3.200 8.800-3.200-8.800-8.800-3.200 8.800-3.200z"/></g>');
 }
+/* TapTell Swipe (src/lead/swipe.js holt sich die Zeichnung über den Build): Eine Karte geht nach rechts, eine nach links, die nächste rückt nach.
+   done: Die Karten legen sich ordentlich auf einen Stapel, der Haken zeichnet sich, daneben dampft ein Kaffee */
+function swipeArt(done){
+  var card = function(x, y){ return '<rect class="w" x="' + x + '" y="' + y + '" width="92" height="118" rx="17" filter="url(#popS)"/><circle class="a" cx="' + (x + 46) + '" cy="' + (y + 31) + '" r="16"/><circle class="p" cx="' + (x + 46) + '" cy="' + (y + 26.5) + '" r="5.500"/><path class="p" d="M' + (x + 35.5) + ' ' + (y + 40.5) + 'a10.500 8.500 0 0121 0a16 16 0 01-21 0z"/><path class="l d" d="M' + (x + 26) + ' ' + (y + 64) + 'h40"/><path class="l" d="M' + (x + 18) + ' ' + (y + 81) + 'h56M' + (x + 18) + ' ' + (y + 96) + 'h34"/>'; };
+  if(!done) return popArt('g-m7', '<g class="sc">' + card(114, 20) + '</g><g class="sl">' + card(114, 20) + '<g class="mk k2"><circle class="sx" cx="120" cy="28" r="15" filter="url(#popS)"/><path class="sy" d="M115 23l10 10M125 23l-10 10"/></g></g>'
+    + '<g class="sr">' + card(114, 20) + '<g class="mk k1"><circle class="kb" cx="200" cy="28" r="17" filter="url(#popS)"/><path class="kh" d="M192.500 28.500l5.200 5.200 10-10.400"/></g></g>');
+  var star = function(x, y, r, c){ var q = r * .22; return '<g class="ms ' + c + '"><path class="p" d="M' + x + ' ' + (y - r) + 'L' + (x + q) + ' ' + (y - q) + 'L' + (x + r) + ' ' + y + 'L' + (x + q) + ' ' + (y + q) + 'L' + x + ' ' + (y + r) + 'L' + (x - q) + ' ' + (y + q) + 'L' + (x - r) + ' ' + y + 'L' + (x - q) + ' ' + (y - q) + 'z"/></g>'; };
+  return popArt('g-done', '<g class="d1">' + card(82, 22) + '</g><g class="d2">' + card(82, 22) + '</g><g class="d3">' + card(82, 22) + '</g>'
+    + '<g class="gb"><circle class="kb" cx="128" cy="84" r="30" filter="url(#popS)"/><path class="kh gk" pathLength="1" d="M115 85l9 9 17.500-18.500"/></g>'
+    + '<g class="dc"><ellipse class="mt2" cx="234" cy="143" rx="38" ry="6"/><path class="dh" d="M259 106h5a9.500 9.500 0 010 19h-8"/><path class="w" d="M206 98h56v17a25 25 0 01-25 25h-6a25 25 0 01-25-25z" filter="url(#popS)"/><ellipse class="a" cx="234" cy="98" rx="28" ry="7.500"/><ellipse class="p" cx="234" cy="99" rx="21.500" ry="4.800"/></g>'
+    + '<g class="dv"><path class="dw w1" d="M225 84c-5-6 5-10 0-17"/><path class="dw w2" d="M235 80c-5-6 5-10 0-17"/><path class="dw w3" d="M245 84c-5-6 5-10 0-17"/></g>' + star(54, 40, 10, 's1') + star(276, 52, 9, 's2') + star(190, 22, 7, 's3'));
+}
 
 /* ---- Inhalt eines Popups, für Kunde und Vorschau gleich ---- */
 /* Eigene Kennungen je Zeichnung: Teilt sie sich Schatten mit einer ausgeblendeten Vorschau, verschwinden ihre Flächen */
@@ -12641,6 +12661,8 @@ function msgFoot(c, v){ return c.go ? '<button class="btn" data-close>Schließen
 function msgGo(c){
   if(c.go === 'url'){ if(TTMsg.msgUrl(c.url)) window.open(c.url, '_blank', 'noopener'); }
   else if(c.go === 'push') openPush();
+  /* Eigener Schlüssel für einen Tag, zurück geht es mit dem Knopf am Ende des Stapels */
+  else if(c.go === 'swipe'){ if(!REMOTE) location.href = '/swipe.html#demo'; else sb.rpc('swipe_mine', {p_bw:!!c.bw}).then(function(r){ if(r.error || !r.data) return go('contacts'); location.href = '/swipe#' + r.data + '.d'; }, function(){ go('contacts'); }); }
   else if(c.go === 'contacts'){ var fs = visibleFunnels(), l = visibleLeads().some(function(x){ return x.status === 'neu' && !isFb(x) && !isBw(x); }); go(!l && fs.some(isBwF) || !fs.some(isCtF) && fs.some(isBwF) ? 'bewerber' : 'contacts'); }
   else if(c.go) go(c.go);
 }
@@ -12656,7 +12678,7 @@ function msgOpenOf(cid){
   db.leads.forEach(function(l){ if(ids[l.funnelId] && !l.test && (l.status || 'neu') === 'neu') n[ids[l.funnelId]]++; });
   return n;
 }
-function msgVars(c){ return {kunde:c ? c.name : '', anrede:c ? realAdmin() ? TTMsg.msgSalute(c, {mail:msgMails(c)[0]}) : hiMine() : '', offen:c ? TTMsg.msgOpen(msgOpenOf(c.id)) : ''}; }
+function msgVars(c, x){ return {kunde:c ? c.name : '', anrede:c ? realAdmin() ? TTMsg.msgSalute(c, {mail:msgMails(c)[0]}) : hiMine() : '', offen:c ? TTMsg.msgOpen(TTMsg.msgCount(msgOpenOf(c.id), x)) : ''}; }
 
 /* ---- Anrede je Kunde (clients.data.hi, Regeln in TTMsg.msgSalute): im Dashboard und in Nachrichten. Ein Zugang gehört einer Person oder einem ganzen Team ---- */
 function hiMine(){ var c = clientById(myClientId()), u = S.user || {}; return c ? TTMsg.msgSalute(c, {own:S.as ? ((db.users || []).filter(function(x){ return x.clientId === c.id && x.role !== 'admin'; })[0] || {}).name : u.name}) : String(u.name || '').split(' ')[0]; }
@@ -12681,10 +12703,10 @@ async function msgCheck(){
   if(!S.user || realAdmin() || S.as || S.needPw || MSGC.m || Date.now() - MSGC.at < 6e5) return;
   MSGC.at = Date.now(); var L;
   try{ if(REMOTE){ var r = await sb.rpc('msg_mine'); if(r.error) return; L = r.data || []; } else L = msgDemoMine(); }catch(e){ return; }
-  var v = msgVars(clientById(myClientId()));
+  var me = clientById(myClientId());
   /* „Offene Eingänge“ kommt nur, solange wirklich etwas offen ist */
-  var m = L.filter(function(x){ return !MSGC.seen[x.id] && TTMsg.MSG_KINDS[x.kind] && (!TTMsg.msgNeedsOpen(x.kind, x.content) || v.offen); })[0];
-  if(!m) return;
+  var m = L.filter(function(x){ return !MSGC.seen[x.id] && TTMsg.MSG_KINDS[x.kind] && (!TTMsg.msgNeedsOpen(x.kind, x.content) || msgVars(me, x.content).offen); })[0];
+  if(!m) return; var v = msgVars(me, m.content);
   if($('.mbg') || $('.drw') || hiNeed() || S.view === 'editor' || document.hidden){ MSGC.at = Date.now() - 54e4; return; } /* gerade ungünstig: in einer Minute wieder */
   MSGC.m = msgPop(m.kind, m.content, v, {done:function(hit){
     MSGC.m = null; MSGC.seen[m.id] = 1;
@@ -12699,7 +12721,7 @@ var MSG = {d:null, tab:'popup', rows:null, err:'', busy:false};
 function msgReply(){ try{ return localStorage.getItem('tt-msg-re') || S.user.email; }catch(e){ return S.user.email; } }
 function msgNew(k, c){
   var K = TTMsg.MSG_KINDS[k]; c = c || K;
-  return {id:null, k:k, c:{hi:c.hi == null ? 'Hallo {{anrede}},' : c.hi, title:c.title, text:c.text, points:(c.points || []).slice(), btn:c.btn || '', go:c.go || '', url:c.url || '', subject:c.subject || K.subject, more:c.more || ''}, to:{}, popup:true, mail:true, days:14};
+  return {id:null, k:k, c:{hi:c.hi == null ? 'Hallo {{anrede}},' : c.hi, title:c.title, text:c.text, points:(c.points || []).slice(), btn:c.btn || '', go:c.go || '', url:c.url || '', bw:!!c.bw, subject:c.subject || K.subject, more:c.more || ''}, to:{}, popup:true, mail:true, days:14};
 }
 function msgKey(){ return self.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function(){ return (Math.random() * 16 | 0).toString(16); }); }
 function msgClients(){ return (db.clients || []).slice().sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); }); }
@@ -12710,13 +12732,13 @@ function msgReach(){
   var d = MSG.d, need = TTMsg.msgNeedsOpen(d.k, d.c), r = {pop:[], mail:[], none:[], idle:[]};
   msgClients().forEach(function(c){
     if(!d.to[c.id]) return;
-    if(need && !msgVars(c).offen) return r.idle.push(c);
+    if(need && !msgVars(c, d.c).offen) return r.idle.push(c);
     var p = d.popup && msgLogins(c).length, m = d.mail && msgMails(c).length;
     if(p) r.pop.push(c); if(m) r.mail.push(c); if(!p && !m) r.none.push(c);
   });
   return r;
 }
-function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClients().filter(function(x){ return MSG.d.to[x.id]; })[0], v = msgVars(c); if(!c){ v.kunde = 'Musterbetrieb'; v.anrede = 'Team Muster'; } if(!v.offen) v.offen = TTMsg.msgOpen({a:3}); return {c:c, v:v}; }
+function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClients().filter(function(x){ return MSG.d.to[x.id]; })[0], v = msgVars(c, MSG.d.c); if(!c){ v.kunde = 'Musterbetrieb'; v.anrede = 'Team Muster'; } if(!v.offen) v.offen = TTMsg.msgOpen({a:3}); return {c:c, v:v}; }
 /* Leere Felder zeigen in der Vorschau, was hineingehört */
 function msgShow(){ var d = MSG.d, c = Object.assign({}, d.c, {points:d.c.points.filter(function(p){ return p.trim(); })}); c.title = c.title.trim() || 'Überschrift'; c.text = c.text.trim() || TTMsg.MSG_KINDS[d.k].ph || 'Text'; if(c.go && !c.btn.trim()) c.btn = 'Ansehen'; return c; }
 function msgMailHtml(){ var d = MSG.d, s = msgSample(); return TTMsg.clientMail({kind:d.k, content:msgShow(), vars:s.v, origin:location.origin, unsub:d.k === 'termin' ? '' : '#'}); }
@@ -12739,7 +12761,7 @@ function msgSum(){
 }
 function msgRows(){
   return msgClients().map(function(c){
-    var L = msgLogins(c).length, m = msgMails(c), o = msgVars(c).offen, how = [L ? 'Popup' : '', m.length ? 'E-Mail an ' + m.join(', ') : ''].filter(Boolean).join(' · ');
+    var L = msgLogins(c).length, m = msgMails(c), o = msgVars(c, MSG.d.c).offen, how = [L ? 'Popup' : '', m.length ? 'E-Mail an ' + m.join(', ') : ''].filter(Boolean).join(' · ');
     return '<div class="msgc' + (how ? '' : ' off') + '"><label><input type="checkbox" data-mto="' + esc(c.id) + '"' + (MSG.d.to[c.id] ? ' checked' : '') + (how ? '' : ' disabled') + '><i aria-hidden="true">' + I('check', 12) + '</i><span><b>' + esc(c.name) + '</b><small>' + esc(how || 'Kein Login und keine E-Mail-Adresse') + (how && !L ? ' · kein Login, daher kein Popup' : '') + '</small></span></label>' + (how ? '<button type="button" class="btn sm ghost msghe" data-mhi="' + esc(c.id) + '" title="Anrede ändern" aria-label="Anrede für ' + esc(c.name) + ' ändern, jetzt ' + esc(msgVars(c).anrede) + '">' + esc(msgVars(c).anrede) + I('edit', 13) + '</button>' : '')
       + (how ? o ? '<em>' + esc(o) + '</em>' : '' : '<button type="button" class="btn sm" data-a="openClient" data-id="' + esc(c.id) + '">Eintragen</button>') + '</div>';
   }).join('') || '<p class="hint">Noch keine Kunden angelegt.</p>';
@@ -12749,6 +12771,7 @@ function msgForm(){
   return '<section><h2>Worum geht es?</h2><div class="msgk" role="group" aria-label="Anlass">' + Object.keys(K).map(function(k){ return '<button type="button" data-mk="' + k + '" class="' + (d.k === k ? 'on' : '') + '" aria-pressed="' + (d.k === k) + '">' + I(K[k].icon, 18) + '<span>' + K[k].name + '</span></button>'; }).join('') + '</div></section>'
     + '<section><h2>Wie soll es ankommen?</h2><div class="msgk w3" role="group" aria-label="Versand">' + [['11', 'layers', 'Popup und E-Mail'], ['10', 'sparkles', 'Nur Popup'], ['01', 'mail', 'Nur E-Mail']].map(function(x){ var on = x[0] === (d.popup ? '1' : '0') + (d.mail ? '1' : '0'); return '<button type="button" data-mway="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + I(x[1], 18) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div></section>'
     + '<section><div class="msgh"><h2>An wen?</h2><div>' + [['all', 'Alle'], ['open', 'Mit offenen Eingängen'], ['no', 'Keine']].map(function(x){ return '<button type="button" class="btn sm ghost" data-mall="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div><div class="msgcl">' + msgRows() + '</div></section>'
+    + (c.go === 'swipe' ? '<section><h2>TapTell Swipe</h2><p class="hint msgsw">Der Link öffnet alle offenen Anfragen als Kartenstapel, ohne Login. Er zeigt immer den aktuellen Stand, auch was nach dem Senden noch reinkommt, und gilt 30 Tage. Wer ihn hat, sieht Namen und Kontaktdaten.</p><label class="tgl"><span><b>Auch Bewerbungen</b><small>Nur einschalten, wenn alle Empfänger Bewerbungen sehen dürfen.</small></span><input type="checkbox" data-mbw' + (c.bw ? ' checked' : '') + '><span class="sw"></span></label><div class="msgbt"><a class="btn" href="/swipe' + (REMOTE ? '' : '.html') + '#demo" target="_blank" rel="noopener">' + I('play', 14) + 'Ausprobieren</a><button type="button" class="btn" data-a="msgSwipe">' + I('link', 14) + 'Link kopieren</button></div></section>' : '')
     + '<section><h2>Inhalt</h2>' + inp('title', 'Überschrift', 80) + '<div class="fld"><label for="mf-text">Text</label><textarea class="inp" id="mf-text" data-mf="text" rows="3" maxlength="600" placeholder="' + esc(K[d.k].ph || '') + '">' + esc(c.text) + '</textarea>'
       + '<div class="msgph"><span>Einfügen:</span>' + [['kunde', 'Name des Betriebs'], ['anrede', 'Anrede'], ['offen', 'Offene Eingänge']].map(function(p){ return '<button type="button" class="varbtn" data-mph="{{' + p[0] + '}}">' + p[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="fld"><label>Punkte <span class="hint" style="margin:0">optional, höchstens drei</span></label><div class="msgp">' + [0, 1, 2].map(function(i){ return '<input class="inp" data-mp="' + i + '" maxlength="120" aria-label="Punkt ' + (i + 1) + '" value="' + esc(c.points[i] || '') + '" placeholder="Punkt ' + (i + 1) + '">'; }).join('') + '</div></div>'
@@ -12820,13 +12843,23 @@ function msgList(){
     return '<details data-id="' + esc(m.id) + '"><summary><span class="msgi">' + I(K.icon, 16) + '</span><span><b>' + esc(TTMsg.msgFill(m.content.title, {kunde:'Kunde', anrede:'Anrede', offen:'offene Eingänge'})) + '</b><small>' + fmtDT(m.at) + (t ? ' · ' + t : '') + '</small></span>' + (again ? '<span class="tag">Fehler</span>' : live ? '<span class="tag a">Aktiv</span>' : '') + I('chevDown', 16) + '</summary><div class="msgx"><ul>'
       + m.to.map(function(id){ var c = clientById(id), s = m.seen.filter(function(x){ return x.c === id; }).sort(function(a, b){ return a.at - b.at; })[0], ml = m.mails.filter(function(x){ return x.c === id; });
         return '<li><b>' + esc(c ? c.name : 'Gelöschter Kunde') + '</b>' + (popTo.indexOf(id) >= 0 ? '<span>Popup: ' + (s ? 'gesehen ' + fmtDT(s.at) + (s.hit ? ', Knopf geklickt' : '') : 'noch nicht gesehen') + '</span>' : '') + ml.map(function(x){ return '<span>' + esc(x.email) + ': ' + (MSG_ST[x.status] || x.status) + (x.error ? ' (' + esc(x.error) + ')' : '') + '</span>'; }).join('') + '</li>'; }).join('')
-      + '</ul><div class="msgbt"><button class="btn sm" data-a="msgUse" data-id="' + esc(m.id) + '">' + I('copy', 13) + 'Als Vorlage nutzen</button>' + (again && REMOTE ? '<button class="btn sm" data-a="msgAgain" data-id="' + esc(m.id) + '">' + I('refresh', 13) + 'Fehlende Mails senden</button>' : '') + (live ? '<button class="btn sm" data-a="msgStop" data-id="' + esc(m.id) + '">' + I('x', 13) + 'Popup zurückziehen</button>' : '') + '</div></div></details>';
+      + '</ul><div class="msgbt"><button class="btn sm" data-a="msgUse" data-id="' + esc(m.id) + '">' + I('copy', 13) + 'Als Vorlage nutzen</button>' + (again && REMOTE ? '<button class="btn sm" data-a="msgAgain" data-id="' + esc(m.id) + '">' + I('refresh', 13) + 'Fehlende Mails senden</button>' : '') + (live ? '<button class="btn sm" data-a="msgStop" data-id="' + esc(m.id) + '">' + I('x', 13) + 'Popup zurückziehen</button>' : '') + (m.content.go === 'swipe' && m.mail && !m.locked && m.at > Date.now() - 30 * 864e5 ? '<button class="btn sm" data-a="msgLock" data-id="' + esc(m.id) + '">' + I('lock', 13) + 'Links sperren</button>' : '') + '</div></div></details>';
   }).join('');
 }
 function msgOne(el){ return (MSG.rows || []).filter(function(m){ return m.id === el.getAttribute('data-id'); })[0]; }
 function msgUse(el){ var m = msgOne(el); if(!m) return; MSG.d = msgNew(m.kind, m.content); MSG.d.popup = m.popup; MSG.d.mail = m.mail; render(); var b = lbkBoxOf($('.msgpg')); if(b) b.scrollTop = 0; window.scrollTo(0, 0); toast('Übernommen. Jetzt noch die Empfänger wählen.'); }
 function lbkBoxOf(e){ while(e && e !== document.body){ if(/auto|scroll/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; } return null; }
 function msgStop(el){ var m = msgOne(el); if(m) confirmBox('Popup zurückziehen?', 'Wer es noch nicht gesehen hat, bekommt es nicht mehr. Schon verschickte E-Mails bleiben.', 'Zurückziehen', async function(){ if(REMOTE){ var r = await sb.rpc('msg_stop', {p_id:m.id}); if(r.error) return toast(r.error.message); } else { m.stopped = true; save(); } toast('Popup zurückgezogen'); msgLoad(); }); }
+/* Swipe-Links aus einer Mail gelten danach nicht mehr */
+function msgLock(el){ var m = msgOne(el); if(m) confirmBox('Links sperren?', 'Die Swipe-Links aus dieser E-Mail öffnen danach nichts mehr. Was schon einsortiert ist, bleibt.', 'Sperren', async function(){ if(REMOTE){ var r = await sb.rpc('swipe_stop', {p_msg:m.id}); if(r.error) return toast(r.error.message); } m.locked = true; toast('Links gesperrt'); msgLoad(); }); }
+/* Link zum Selbstverschicken, zum Beispiel per WhatsApp. Hat ein Kunde nur Testeingänge, öffnet der Link diese */
+function msgSwipe(btn){
+  var ids = Object.keys(MSG.d.to).filter(function(k){ return MSG.d.to[k]; }), c = ids.length === 1 && clientById(ids[0]); if(!c) return toast(ids.length ? 'Bitte nur einen Kunden auswählen, jeder Link gehört zu einem Betrieb' : 'Bitte erst einen Kunden auswählen');
+  var bw = !!MSG.d.c.bw, fs = db.funnels.filter(function(f){ return f.clientId === c.id && f.shared !== false && !isFbF(f) && (bw || !isBwF(f)); }).map(function(f){ return f.id; });
+  var open = db.leads.filter(function(l){ return fs.indexOf(l.funnelId) >= 0 && (l.status || 'neu') === 'neu'; }), test = open.length > 0 && open.every(function(l){ return l.test; });
+  copyLink(btn, (REMOTE ? sb.rpc('swipe_new', {p_client:c.id, p_bw:bw, p_test:test}).then(function(r){ if(r.error) throw r.error; return r.data; }) : Promise.resolve('demo')).then(function(t){ return location.origin + '/swipe' + (REMOTE ? '' : '.html') + '#' + t; }),
+    !REMOTE ? 'Demo: Testansicht kopiert.' : test ? 'Link kopiert. Er öffnet die Testeingänge von ' + c.name + '.' : 'Link für ' + c.name + ' kopiert, 30 Tage gültig.');
+}
 async function msgAgain(el){ el.disabled = true; try{ var r = await msgCall({action:'msg-send', id:el.getAttribute('data-id')}); toast(r.failed ? r.failed + ' weiter nicht zugestellt' : 'Fehlende Mails sind raus'); }catch(e){ toast(e.message); } msgLoad(); }
 
 var msgT = null;
@@ -12835,13 +12868,14 @@ document.addEventListener('click', function(e){
   if(x.dataset.mtab){ MSG.tab = x.dataset.mtab; msgPaint(); var f = $$('[data-mtab="' + MSG.tab + '"]').pop(); if(f) f.focus({preventScroll:true}); }
   else if(x.dataset.mk){
     var old = MSG.d, K = TTMsg.MSG_KINDS[old.k], n = msgNew(x.dataset.mk), ks = ['title', 'text', 'btn', 'go', 'subject', 'url', 'more'];
+    n.c.bw = old.c.bw;
     /* Eigene Texte bleiben beim Wechsel stehen, nur unveränderte Vorgaben wechseln mit */
     ks.forEach(function(k){ if(old.c[k] && old.c[k] !== (K[k] || '')) n.c[k] = old.c[k]; }); if(old.c.points.join('|') !== K.points.join('|') && old.c.points.join('')) n.c.points = old.c.points;
     n.to = old.to; n.popup = old.popup; n.mail = old.mail; n.days = old.days; MSG.d = n; msgRe(); var kb = $('[data-mk="' + n.k + '"]'); if(kb) kb.focus({preventScroll:true});
   }
   else if(x.dataset.mway){ MSG.d.popup = x.dataset.mway[0] === '1'; MSG.d.mail = x.dataset.mway[1] === '1'; msgRe(); var wb = $('[data-mway="' + x.dataset.mway + '"]'); if(wb) wb.focus({preventScroll:true}); }
   else if(x.dataset.mhi){ var hc = clientById(x.dataset.mhi); if(hc) hiEdit(hc, function(){ var hl = $('.msgcl'); if(hl) hl.innerHTML = msgRows(); msgSync(); }); }
-  else if(x.dataset.mall){ MSG.d.to = {}; if(x.dataset.mall !== 'no') msgClients().forEach(function(c){ if((msgLogins(c).length || msgMails(c).length) && (x.dataset.mall === 'all' || msgVars(c).offen)) MSG.d.to[c.id] = 1; }); var cl = $('.msgcl'); if(cl) cl.innerHTML = msgRows(); msgSync(true); }
+  else if(x.dataset.mall){ MSG.d.to = {}; if(x.dataset.mall !== 'no') msgClients().forEach(function(c){ if((msgLogins(c).length || msgMails(c).length) && (x.dataset.mall === 'all' || msgVars(c, MSG.d.c).offen)) MSG.d.to[c.id] = 1; }); var cl = $('.msgcl'); if(cl) cl.innerHTML = msgRows(); msgSync(true); }
   else { var t = $('#mf-text'), a = t.selectionStart, v = x.dataset.mph; t.setRangeText(v, a, t.selectionEnd, 'end'); t.focus(); MSG.d.c.text = t.value; msgSync(true); }
 });
 document.addEventListener('input', function(e){
@@ -12852,7 +12886,8 @@ document.addEventListener('input', function(e){
 });
 document.addEventListener('change', function(e){
   var x = e.target; if(!MSG.d || !x.matches) return;
-  if(x.matches('[data-mto]')){ if(x.checked) MSG.d.to[x.dataset.mto] = 1; else delete MSG.d.to[x.dataset.mto]; msgSync(true); }
+  if(x.matches('[data-mbw]')){ MSG.d.c.bw = x.checked; var cb = $('.msgcl'); if(cb) cb.innerHTML = msgRows(); msgSync(true); }
+  else if(x.matches('[data-mto]')){ if(x.checked) MSG.d.to[x.dataset.mto] = 1; else delete MSG.d.to[x.dataset.mto]; msgSync(true); }
   else if(x.matches('[data-mdays]')) MSG.d.days = +x.value;
   else if(x.matches('select[data-mf]')){ MSG.d.c.go = x.value; if(x.value && !MSG.d.c.btn) MSG.d.c.btn = 'Ansehen'; msgRe(); }
 });
@@ -13364,7 +13399,7 @@ var ACT = {
   edit:function(el){ go('editor', el.getAttribute('data-id')); },
   newFunnel:function(){ newFunnelModal(); },
   scope:function(el){ scopeMenu(el); },
-  msgLook:function(){ msgLook(); }, msgTest:function(el){ msgTest(el); }, msgUse:function(el){ msgUse(el); }, msgStop:function(el){ msgStop(el); }, msgAgain:function(el){ msgAgain(el); },
+  msgLook:function(){ msgLook(); }, msgTest:function(el){ msgTest(el); }, msgUse:function(el){ msgUse(el); }, msgStop:function(el){ msgStop(el); }, msgAgain:function(el){ msgAgain(el); }, msgLock:function(el){ msgLock(el); }, msgSwipe:function(el){ msgSwipe(el); },
   lbkG:function(el){ lbkGroup(el); },
   lbkNew:function(){ var b = $('#lbk'); if(b) b.classList.add('wait'); lbkLoad(); },
   mmore:function(el){ var dark = document.documentElement.getAttribute('data-theme') === 'dark';

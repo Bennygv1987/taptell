@@ -4,6 +4,7 @@
    Popups erreichen nur Kunden mit eigenem Login. Verschicken tut nur der Server, jede Nachricht höchstens einmal je Adresse. */
 /* Grafiken je Anlass. Für die Mail macht src/mail-grafiken.mjs daraus GIF und Standbild (assets/mail/msg-*), nach Änderungen neu ausführen */
 function msgArt(k){
+  if(k === 'swipe') return swipeArt();
   var ava = function(x, y){ return '<circle class="a" cx="' + x + '" cy="' + y + '" r="10"/><circle class="p" cx="' + x + '" cy="' + (y - 3) + '" r="3.500"/><path class="p" d="M' + (x - 6.5) + ' ' + (y + 6) + 'a6.500 5.500 0 0113 0a10 10 0 01-13 0z"/>'; };
   var star = function(x, y, r, c){ var q = r * .22; return '<g class="ms ' + c + '"><path class="p" d="M' + x + ' ' + (y - r) + 'L' + (x + q) + ' ' + (y - q) + 'L' + (x + r) + ' ' + y + 'L' + (x + q) + ' ' + (y + q) + 'L' + x + ' ' + (y + r) + 'L' + (x - q) + ' ' + (y + q) + 'L' + (x - r) + ' ' + y + 'L' + (x - q) + ' ' + (y - q) + 'z"/></g>'; };
   /* Zwei Eingänge werden abgehakt, beim dritten klingelt die Glocke */
@@ -30,6 +31,18 @@ function msgArt(k){
   return popArt('g-m6', burst(76, 52, 38, 12, 'f1') + burst(250, 42, 30, 12, 'f2') + '<g class="g1"><rect class="mt2" x="118" y="24" width="98" height="122" rx="14" transform="rotate(6 167 85)"/></g><g class="gc"><rect class="w" x="106" y="22" width="104" height="126" rx="15" filter="url(#popS)"/><path class="p" d="M158 77c-10-7-17-13-17-21a9 9 0 0117-5 9 9 0 0117 5c0 8-7 14-17 21z"/><path class="l d" d="M136 100h44"/><path class="l" d="M130 116h56"/></g>'
     + '<g class="gb"><circle class="kb" cx="212" cy="128" r="21" filter="url(#popS)"/><path class="kk" d="M212 116l3.200 8.800 8.800 3.200-8.800 3.200-3.200 8.800-3.200-8.800-8.800-3.200 8.800-3.200z"/></g>');
 }
+/* TapTell Swipe (src/lead/swipe.js holt sich die Zeichnung über den Build): Eine Karte geht nach rechts, eine nach links, die nächste rückt nach.
+   done: Die Karten legen sich ordentlich auf einen Stapel, der Haken zeichnet sich, daneben dampft ein Kaffee */
+function swipeArt(done){
+  var card = function(x, y){ return '<rect class="w" x="' + x + '" y="' + y + '" width="92" height="118" rx="17" filter="url(#popS)"/><circle class="a" cx="' + (x + 46) + '" cy="' + (y + 31) + '" r="16"/><circle class="p" cx="' + (x + 46) + '" cy="' + (y + 26.5) + '" r="5.500"/><path class="p" d="M' + (x + 35.5) + ' ' + (y + 40.5) + 'a10.500 8.500 0 0121 0a16 16 0 01-21 0z"/><path class="l d" d="M' + (x + 26) + ' ' + (y + 64) + 'h40"/><path class="l" d="M' + (x + 18) + ' ' + (y + 81) + 'h56M' + (x + 18) + ' ' + (y + 96) + 'h34"/>'; };
+  if(!done) return popArt('g-m7', '<g class="sc">' + card(114, 20) + '</g><g class="sl">' + card(114, 20) + '<g class="mk k2"><circle class="sx" cx="120" cy="28" r="15" filter="url(#popS)"/><path class="sy" d="M115 23l10 10M125 23l-10 10"/></g></g>'
+    + '<g class="sr">' + card(114, 20) + '<g class="mk k1"><circle class="kb" cx="200" cy="28" r="17" filter="url(#popS)"/><path class="kh" d="M192.500 28.500l5.200 5.200 10-10.400"/></g></g>');
+  var star = function(x, y, r, c){ var q = r * .22; return '<g class="ms ' + c + '"><path class="p" d="M' + x + ' ' + (y - r) + 'L' + (x + q) + ' ' + (y - q) + 'L' + (x + r) + ' ' + y + 'L' + (x + q) + ' ' + (y + q) + 'L' + x + ' ' + (y + r) + 'L' + (x - q) + ' ' + (y + q) + 'L' + (x - r) + ' ' + y + 'L' + (x - q) + ' ' + (y - q) + 'z"/></g>'; };
+  return popArt('g-done', '<g class="d1">' + card(82, 22) + '</g><g class="d2">' + card(82, 22) + '</g><g class="d3">' + card(82, 22) + '</g>'
+    + '<g class="gb"><circle class="kb" cx="128" cy="84" r="30" filter="url(#popS)"/><path class="kh gk" pathLength="1" d="M115 85l9 9 17.500-18.500"/></g>'
+    + '<g class="dc"><ellipse class="mt2" cx="234" cy="143" rx="38" ry="6"/><path class="dh" d="M259 106h5a9.500 9.500 0 010 19h-8"/><path class="w" d="M206 98h56v17a25 25 0 01-25 25h-6a25 25 0 01-25-25z" filter="url(#popS)"/><ellipse class="a" cx="234" cy="98" rx="28" ry="7.500"/><ellipse class="p" cx="234" cy="99" rx="21.500" ry="4.800"/></g>'
+    + '<g class="dv"><path class="dw w1" d="M225 84c-5-6 5-10 0-17"/><path class="dw w2" d="M235 80c-5-6 5-10 0-17"/><path class="dw w3" d="M245 84c-5-6 5-10 0-17"/></g>' + star(54, 40, 10, 's1') + star(276, 52, 9, 's2') + star(190, 22, 7, 's3'));
+}
 
 /* ---- Inhalt eines Popups, für Kunde und Vorschau gleich ---- */
 /* Eigene Kennungen je Zeichnung: Teilt sie sich Schatten mit einer ausgeblendeten Vorschau, verschwinden ihre Flächen */
@@ -44,6 +57,8 @@ function msgFoot(c, v){ return c.go ? '<button class="btn" data-close>Schließen
 function msgGo(c){
   if(c.go === 'url'){ if(TTMsg.msgUrl(c.url)) window.open(c.url, '_blank', 'noopener'); }
   else if(c.go === 'push') openPush();
+  /* Eigener Schlüssel für einen Tag, zurück geht es mit dem Knopf am Ende des Stapels */
+  else if(c.go === 'swipe'){ if(!REMOTE) location.href = '/swipe.html#demo'; else sb.rpc('swipe_mine', {p_bw:!!c.bw}).then(function(r){ if(r.error || !r.data) return go('contacts'); location.href = '/swipe#' + r.data + '.d'; }, function(){ go('contacts'); }); }
   else if(c.go === 'contacts'){ var fs = visibleFunnels(), l = visibleLeads().some(function(x){ return x.status === 'neu' && !isFb(x) && !isBw(x); }); go(!l && fs.some(isBwF) || !fs.some(isCtF) && fs.some(isBwF) ? 'bewerber' : 'contacts'); }
   else if(c.go) go(c.go);
 }
@@ -59,7 +74,7 @@ function msgOpenOf(cid){
   db.leads.forEach(function(l){ if(ids[l.funnelId] && !l.test && (l.status || 'neu') === 'neu') n[ids[l.funnelId]]++; });
   return n;
 }
-function msgVars(c){ return {kunde:c ? c.name : '', anrede:c ? realAdmin() ? TTMsg.msgSalute(c, {mail:msgMails(c)[0]}) : hiMine() : '', offen:c ? TTMsg.msgOpen(msgOpenOf(c.id)) : ''}; }
+function msgVars(c, x){ return {kunde:c ? c.name : '', anrede:c ? realAdmin() ? TTMsg.msgSalute(c, {mail:msgMails(c)[0]}) : hiMine() : '', offen:c ? TTMsg.msgOpen(TTMsg.msgCount(msgOpenOf(c.id), x)) : ''}; }
 
 /* ---- Anrede je Kunde (clients.data.hi, Regeln in TTMsg.msgSalute): im Dashboard und in Nachrichten. Ein Zugang gehört einer Person oder einem ganzen Team ---- */
 function hiMine(){ var c = clientById(myClientId()), u = S.user || {}; return c ? TTMsg.msgSalute(c, {own:S.as ? ((db.users || []).filter(function(x){ return x.clientId === c.id && x.role !== 'admin'; })[0] || {}).name : u.name}) : String(u.name || '').split(' ')[0]; }
@@ -84,10 +99,10 @@ async function msgCheck(){
   if(!S.user || realAdmin() || S.as || S.needPw || MSGC.m || Date.now() - MSGC.at < 6e5) return;
   MSGC.at = Date.now(); var L;
   try{ if(REMOTE){ var r = await sb.rpc('msg_mine'); if(r.error) return; L = r.data || []; } else L = msgDemoMine(); }catch(e){ return; }
-  var v = msgVars(clientById(myClientId()));
+  var me = clientById(myClientId());
   /* „Offene Eingänge“ kommt nur, solange wirklich etwas offen ist */
-  var m = L.filter(function(x){ return !MSGC.seen[x.id] && TTMsg.MSG_KINDS[x.kind] && (!TTMsg.msgNeedsOpen(x.kind, x.content) || v.offen); })[0];
-  if(!m) return;
+  var m = L.filter(function(x){ return !MSGC.seen[x.id] && TTMsg.MSG_KINDS[x.kind] && (!TTMsg.msgNeedsOpen(x.kind, x.content) || msgVars(me, x.content).offen); })[0];
+  if(!m) return; var v = msgVars(me, m.content);
   if($('.mbg') || $('.drw') || hiNeed() || S.view === 'editor' || document.hidden){ MSGC.at = Date.now() - 54e4; return; } /* gerade ungünstig: in einer Minute wieder */
   MSGC.m = msgPop(m.kind, m.content, v, {done:function(hit){
     MSGC.m = null; MSGC.seen[m.id] = 1;
@@ -102,7 +117,7 @@ var MSG = {d:null, tab:'popup', rows:null, err:'', busy:false};
 function msgReply(){ try{ return localStorage.getItem('tt-msg-re') || S.user.email; }catch(e){ return S.user.email; } }
 function msgNew(k, c){
   var K = TTMsg.MSG_KINDS[k]; c = c || K;
-  return {id:null, k:k, c:{hi:c.hi == null ? 'Hallo {{anrede}},' : c.hi, title:c.title, text:c.text, points:(c.points || []).slice(), btn:c.btn || '', go:c.go || '', url:c.url || '', subject:c.subject || K.subject, more:c.more || ''}, to:{}, popup:true, mail:true, days:14};
+  return {id:null, k:k, c:{hi:c.hi == null ? 'Hallo {{anrede}},' : c.hi, title:c.title, text:c.text, points:(c.points || []).slice(), btn:c.btn || '', go:c.go || '', url:c.url || '', bw:!!c.bw, subject:c.subject || K.subject, more:c.more || ''}, to:{}, popup:true, mail:true, days:14};
 }
 function msgKey(){ return self.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function(){ return (Math.random() * 16 | 0).toString(16); }); }
 function msgClients(){ return (db.clients || []).slice().sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); }); }
@@ -113,13 +128,13 @@ function msgReach(){
   var d = MSG.d, need = TTMsg.msgNeedsOpen(d.k, d.c), r = {pop:[], mail:[], none:[], idle:[]};
   msgClients().forEach(function(c){
     if(!d.to[c.id]) return;
-    if(need && !msgVars(c).offen) return r.idle.push(c);
+    if(need && !msgVars(c, d.c).offen) return r.idle.push(c);
     var p = d.popup && msgLogins(c).length, m = d.mail && msgMails(c).length;
     if(p) r.pop.push(c); if(m) r.mail.push(c); if(!p && !m) r.none.push(c);
   });
   return r;
 }
-function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClients().filter(function(x){ return MSG.d.to[x.id]; })[0], v = msgVars(c); if(!c){ v.kunde = 'Musterbetrieb'; v.anrede = 'Team Muster'; } if(!v.offen) v.offen = TTMsg.msgOpen({a:3}); return {c:c, v:v}; }
+function msgSample(){ var r = msgReach(), c = r.pop[0] || r.mail[0] || msgClients().filter(function(x){ return MSG.d.to[x.id]; })[0], v = msgVars(c, MSG.d.c); if(!c){ v.kunde = 'Musterbetrieb'; v.anrede = 'Team Muster'; } if(!v.offen) v.offen = TTMsg.msgOpen({a:3}); return {c:c, v:v}; }
 /* Leere Felder zeigen in der Vorschau, was hineingehört */
 function msgShow(){ var d = MSG.d, c = Object.assign({}, d.c, {points:d.c.points.filter(function(p){ return p.trim(); })}); c.title = c.title.trim() || 'Überschrift'; c.text = c.text.trim() || TTMsg.MSG_KINDS[d.k].ph || 'Text'; if(c.go && !c.btn.trim()) c.btn = 'Ansehen'; return c; }
 function msgMailHtml(){ var d = MSG.d, s = msgSample(); return TTMsg.clientMail({kind:d.k, content:msgShow(), vars:s.v, origin:location.origin, unsub:d.k === 'termin' ? '' : '#'}); }
@@ -142,7 +157,7 @@ function msgSum(){
 }
 function msgRows(){
   return msgClients().map(function(c){
-    var L = msgLogins(c).length, m = msgMails(c), o = msgVars(c).offen, how = [L ? 'Popup' : '', m.length ? 'E-Mail an ' + m.join(', ') : ''].filter(Boolean).join(' · ');
+    var L = msgLogins(c).length, m = msgMails(c), o = msgVars(c, MSG.d.c).offen, how = [L ? 'Popup' : '', m.length ? 'E-Mail an ' + m.join(', ') : ''].filter(Boolean).join(' · ');
     return '<div class="msgc' + (how ? '' : ' off') + '"><label><input type="checkbox" data-mto="' + esc(c.id) + '"' + (MSG.d.to[c.id] ? ' checked' : '') + (how ? '' : ' disabled') + '><i aria-hidden="true">' + I('check', 12) + '</i><span><b>' + esc(c.name) + '</b><small>' + esc(how || 'Kein Login und keine E-Mail-Adresse') + (how && !L ? ' · kein Login, daher kein Popup' : '') + '</small></span></label>' + (how ? '<button type="button" class="btn sm ghost msghe" data-mhi="' + esc(c.id) + '" title="Anrede ändern" aria-label="Anrede für ' + esc(c.name) + ' ändern, jetzt ' + esc(msgVars(c).anrede) + '">' + esc(msgVars(c).anrede) + I('edit', 13) + '</button>' : '')
       + (how ? o ? '<em>' + esc(o) + '</em>' : '' : '<button type="button" class="btn sm" data-a="openClient" data-id="' + esc(c.id) + '">Eintragen</button>') + '</div>';
   }).join('') || '<p class="hint">Noch keine Kunden angelegt.</p>';
@@ -152,6 +167,7 @@ function msgForm(){
   return '<section><h2>Worum geht es?</h2><div class="msgk" role="group" aria-label="Anlass">' + Object.keys(K).map(function(k){ return '<button type="button" data-mk="' + k + '" class="' + (d.k === k ? 'on' : '') + '" aria-pressed="' + (d.k === k) + '">' + I(K[k].icon, 18) + '<span>' + K[k].name + '</span></button>'; }).join('') + '</div></section>'
     + '<section><h2>Wie soll es ankommen?</h2><div class="msgk w3" role="group" aria-label="Versand">' + [['11', 'layers', 'Popup und E-Mail'], ['10', 'sparkles', 'Nur Popup'], ['01', 'mail', 'Nur E-Mail']].map(function(x){ var on = x[0] === (d.popup ? '1' : '0') + (d.mail ? '1' : '0'); return '<button type="button" data-mway="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + I(x[1], 18) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div></section>'
     + '<section><div class="msgh"><h2>An wen?</h2><div>' + [['all', 'Alle'], ['open', 'Mit offenen Eingängen'], ['no', 'Keine']].map(function(x){ return '<button type="button" class="btn sm ghost" data-mall="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div><div class="msgcl">' + msgRows() + '</div></section>'
+    + (c.go === 'swipe' ? '<section><h2>TapTell Swipe</h2><p class="hint msgsw">Der Link öffnet alle offenen Anfragen als Kartenstapel, ohne Login. Er zeigt immer den aktuellen Stand, auch was nach dem Senden noch reinkommt, und gilt 30 Tage. Wer ihn hat, sieht Namen und Kontaktdaten.</p><label class="tgl"><span><b>Auch Bewerbungen</b><small>Nur einschalten, wenn alle Empfänger Bewerbungen sehen dürfen.</small></span><input type="checkbox" data-mbw' + (c.bw ? ' checked' : '') + '><span class="sw"></span></label><div class="msgbt"><a class="btn" href="/swipe' + (REMOTE ? '' : '.html') + '#demo" target="_blank" rel="noopener">' + I('play', 14) + 'Ausprobieren</a><button type="button" class="btn" data-a="msgSwipe">' + I('link', 14) + 'Link kopieren</button></div></section>' : '')
     + '<section><h2>Inhalt</h2>' + inp('title', 'Überschrift', 80) + '<div class="fld"><label for="mf-text">Text</label><textarea class="inp" id="mf-text" data-mf="text" rows="3" maxlength="600" placeholder="' + esc(K[d.k].ph || '') + '">' + esc(c.text) + '</textarea>'
       + '<div class="msgph"><span>Einfügen:</span>' + [['kunde', 'Name des Betriebs'], ['anrede', 'Anrede'], ['offen', 'Offene Eingänge']].map(function(p){ return '<button type="button" class="varbtn" data-mph="{{' + p[0] + '}}">' + p[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="fld"><label>Punkte <span class="hint" style="margin:0">optional, höchstens drei</span></label><div class="msgp">' + [0, 1, 2].map(function(i){ return '<input class="inp" data-mp="' + i + '" maxlength="120" aria-label="Punkt ' + (i + 1) + '" value="' + esc(c.points[i] || '') + '" placeholder="Punkt ' + (i + 1) + '">'; }).join('') + '</div></div>'
@@ -223,13 +239,23 @@ function msgList(){
     return '<details data-id="' + esc(m.id) + '"><summary><span class="msgi">' + I(K.icon, 16) + '</span><span><b>' + esc(TTMsg.msgFill(m.content.title, {kunde:'Kunde', anrede:'Anrede', offen:'offene Eingänge'})) + '</b><small>' + fmtDT(m.at) + (t ? ' · ' + t : '') + '</small></span>' + (again ? '<span class="tag">Fehler</span>' : live ? '<span class="tag a">Aktiv</span>' : '') + I('chevDown', 16) + '</summary><div class="msgx"><ul>'
       + m.to.map(function(id){ var c = clientById(id), s = m.seen.filter(function(x){ return x.c === id; }).sort(function(a, b){ return a.at - b.at; })[0], ml = m.mails.filter(function(x){ return x.c === id; });
         return '<li><b>' + esc(c ? c.name : 'Gelöschter Kunde') + '</b>' + (popTo.indexOf(id) >= 0 ? '<span>Popup: ' + (s ? 'gesehen ' + fmtDT(s.at) + (s.hit ? ', Knopf geklickt' : '') : 'noch nicht gesehen') + '</span>' : '') + ml.map(function(x){ return '<span>' + esc(x.email) + ': ' + (MSG_ST[x.status] || x.status) + (x.error ? ' (' + esc(x.error) + ')' : '') + '</span>'; }).join('') + '</li>'; }).join('')
-      + '</ul><div class="msgbt"><button class="btn sm" data-a="msgUse" data-id="' + esc(m.id) + '">' + I('copy', 13) + 'Als Vorlage nutzen</button>' + (again && REMOTE ? '<button class="btn sm" data-a="msgAgain" data-id="' + esc(m.id) + '">' + I('refresh', 13) + 'Fehlende Mails senden</button>' : '') + (live ? '<button class="btn sm" data-a="msgStop" data-id="' + esc(m.id) + '">' + I('x', 13) + 'Popup zurückziehen</button>' : '') + '</div></div></details>';
+      + '</ul><div class="msgbt"><button class="btn sm" data-a="msgUse" data-id="' + esc(m.id) + '">' + I('copy', 13) + 'Als Vorlage nutzen</button>' + (again && REMOTE ? '<button class="btn sm" data-a="msgAgain" data-id="' + esc(m.id) + '">' + I('refresh', 13) + 'Fehlende Mails senden</button>' : '') + (live ? '<button class="btn sm" data-a="msgStop" data-id="' + esc(m.id) + '">' + I('x', 13) + 'Popup zurückziehen</button>' : '') + (m.content.go === 'swipe' && m.mail && !m.locked && m.at > Date.now() - 30 * 864e5 ? '<button class="btn sm" data-a="msgLock" data-id="' + esc(m.id) + '">' + I('lock', 13) + 'Links sperren</button>' : '') + '</div></div></details>';
   }).join('');
 }
 function msgOne(el){ return (MSG.rows || []).filter(function(m){ return m.id === el.getAttribute('data-id'); })[0]; }
 function msgUse(el){ var m = msgOne(el); if(!m) return; MSG.d = msgNew(m.kind, m.content); MSG.d.popup = m.popup; MSG.d.mail = m.mail; render(); var b = lbkBoxOf($('.msgpg')); if(b) b.scrollTop = 0; window.scrollTo(0, 0); toast('Übernommen. Jetzt noch die Empfänger wählen.'); }
 function lbkBoxOf(e){ while(e && e !== document.body){ if(/auto|scroll/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; } return null; }
 function msgStop(el){ var m = msgOne(el); if(m) confirmBox('Popup zurückziehen?', 'Wer es noch nicht gesehen hat, bekommt es nicht mehr. Schon verschickte E-Mails bleiben.', 'Zurückziehen', async function(){ if(REMOTE){ var r = await sb.rpc('msg_stop', {p_id:m.id}); if(r.error) return toast(r.error.message); } else { m.stopped = true; save(); } toast('Popup zurückgezogen'); msgLoad(); }); }
+/* Swipe-Links aus einer Mail gelten danach nicht mehr */
+function msgLock(el){ var m = msgOne(el); if(m) confirmBox('Links sperren?', 'Die Swipe-Links aus dieser E-Mail öffnen danach nichts mehr. Was schon einsortiert ist, bleibt.', 'Sperren', async function(){ if(REMOTE){ var r = await sb.rpc('swipe_stop', {p_msg:m.id}); if(r.error) return toast(r.error.message); } m.locked = true; toast('Links gesperrt'); msgLoad(); }); }
+/* Link zum Selbstverschicken, zum Beispiel per WhatsApp. Hat ein Kunde nur Testeingänge, öffnet der Link diese */
+function msgSwipe(btn){
+  var ids = Object.keys(MSG.d.to).filter(function(k){ return MSG.d.to[k]; }), c = ids.length === 1 && clientById(ids[0]); if(!c) return toast(ids.length ? 'Bitte nur einen Kunden auswählen, jeder Link gehört zu einem Betrieb' : 'Bitte erst einen Kunden auswählen');
+  var bw = !!MSG.d.c.bw, fs = db.funnels.filter(function(f){ return f.clientId === c.id && f.shared !== false && !isFbF(f) && (bw || !isBwF(f)); }).map(function(f){ return f.id; });
+  var open = db.leads.filter(function(l){ return fs.indexOf(l.funnelId) >= 0 && (l.status || 'neu') === 'neu'; }), test = open.length > 0 && open.every(function(l){ return l.test; });
+  copyLink(btn, (REMOTE ? sb.rpc('swipe_new', {p_client:c.id, p_bw:bw, p_test:test}).then(function(r){ if(r.error) throw r.error; return r.data; }) : Promise.resolve('demo')).then(function(t){ return location.origin + '/swipe' + (REMOTE ? '' : '.html') + '#' + t; }),
+    !REMOTE ? 'Demo: Testansicht kopiert.' : test ? 'Link kopiert. Er öffnet die Testeingänge von ' + c.name + '.' : 'Link für ' + c.name + ' kopiert, 30 Tage gültig.');
+}
 async function msgAgain(el){ el.disabled = true; try{ var r = await msgCall({action:'msg-send', id:el.getAttribute('data-id')}); toast(r.failed ? r.failed + ' weiter nicht zugestellt' : 'Fehlende Mails sind raus'); }catch(e){ toast(e.message); } msgLoad(); }
 
 var msgT = null;
@@ -238,13 +264,14 @@ document.addEventListener('click', function(e){
   if(x.dataset.mtab){ MSG.tab = x.dataset.mtab; msgPaint(); var f = $$('[data-mtab="' + MSG.tab + '"]').pop(); if(f) f.focus({preventScroll:true}); }
   else if(x.dataset.mk){
     var old = MSG.d, K = TTMsg.MSG_KINDS[old.k], n = msgNew(x.dataset.mk), ks = ['title', 'text', 'btn', 'go', 'subject', 'url', 'more'];
+    n.c.bw = old.c.bw;
     /* Eigene Texte bleiben beim Wechsel stehen, nur unveränderte Vorgaben wechseln mit */
     ks.forEach(function(k){ if(old.c[k] && old.c[k] !== (K[k] || '')) n.c[k] = old.c[k]; }); if(old.c.points.join('|') !== K.points.join('|') && old.c.points.join('')) n.c.points = old.c.points;
     n.to = old.to; n.popup = old.popup; n.mail = old.mail; n.days = old.days; MSG.d = n; msgRe(); var kb = $('[data-mk="' + n.k + '"]'); if(kb) kb.focus({preventScroll:true});
   }
   else if(x.dataset.mway){ MSG.d.popup = x.dataset.mway[0] === '1'; MSG.d.mail = x.dataset.mway[1] === '1'; msgRe(); var wb = $('[data-mway="' + x.dataset.mway + '"]'); if(wb) wb.focus({preventScroll:true}); }
   else if(x.dataset.mhi){ var hc = clientById(x.dataset.mhi); if(hc) hiEdit(hc, function(){ var hl = $('.msgcl'); if(hl) hl.innerHTML = msgRows(); msgSync(); }); }
-  else if(x.dataset.mall){ MSG.d.to = {}; if(x.dataset.mall !== 'no') msgClients().forEach(function(c){ if((msgLogins(c).length || msgMails(c).length) && (x.dataset.mall === 'all' || msgVars(c).offen)) MSG.d.to[c.id] = 1; }); var cl = $('.msgcl'); if(cl) cl.innerHTML = msgRows(); msgSync(true); }
+  else if(x.dataset.mall){ MSG.d.to = {}; if(x.dataset.mall !== 'no') msgClients().forEach(function(c){ if((msgLogins(c).length || msgMails(c).length) && (x.dataset.mall === 'all' || msgVars(c, MSG.d.c).offen)) MSG.d.to[c.id] = 1; }); var cl = $('.msgcl'); if(cl) cl.innerHTML = msgRows(); msgSync(true); }
   else { var t = $('#mf-text'), a = t.selectionStart, v = x.dataset.mph; t.setRangeText(v, a, t.selectionEnd, 'end'); t.focus(); MSG.d.c.text = t.value; msgSync(true); }
 });
 document.addEventListener('input', function(e){
@@ -255,7 +282,8 @@ document.addEventListener('input', function(e){
 });
 document.addEventListener('change', function(e){
   var x = e.target; if(!MSG.d || !x.matches) return;
-  if(x.matches('[data-mto]')){ if(x.checked) MSG.d.to[x.dataset.mto] = 1; else delete MSG.d.to[x.dataset.mto]; msgSync(true); }
+  if(x.matches('[data-mbw]')){ MSG.d.c.bw = x.checked; var cb = $('.msgcl'); if(cb) cb.innerHTML = msgRows(); msgSync(true); }
+  else if(x.matches('[data-mto]')){ if(x.checked) MSG.d.to[x.dataset.mto] = 1; else delete MSG.d.to[x.dataset.mto]; msgSync(true); }
   else if(x.matches('[data-mdays]')) MSG.d.days = +x.value;
   else if(x.matches('select[data-mf]')){ MSG.d.c.go = x.value; if(x.value && !MSG.d.c.btn) MSG.d.c.btn = 'Ansehen'; msgRe(); }
 });

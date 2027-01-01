@@ -50,7 +50,7 @@ var ACT = {
   edit:function(el){ go('editor', el.getAttribute('data-id')); },
   newFunnel:function(){ newFunnelModal(); },
   scope:function(el){ scopeMenu(el); },
-  msgLook:function(){ msgLook(); }, msgTest:function(el){ msgTest(el); }, msgUse:function(el){ msgUse(el); }, msgStop:function(el){ msgStop(el); }, msgAgain:function(el){ msgAgain(el); },
+  msgLook:function(){ msgLook(); }, msgTest:function(el){ msgTest(el); }, msgUse:function(el){ msgUse(el); }, msgStop:function(el){ msgStop(el); }, msgAgain:function(el){ msgAgain(el); }, msgLock:function(el){ msgLock(el); }, msgSwipe:function(el){ msgSwipe(el); },
   lbkG:function(el){ lbkGroup(el); },
   lbkNew:function(){ var b = $('#lbk'); if(b) b.classList.add('wait'); lbkLoad(); },
   mmore:function(el){ var dark = document.documentElement.getAttribute('data-theme') === 'dark';

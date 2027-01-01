@@ -39,6 +39,21 @@
 .g-sheet .gh{fill:var(--n100)}.g-sheet .gl{fill:none;stroke:var(--line2);stroke-width:1}
 .g-sheet .gs{animation:bwpIn 600ms var(--ease-out) both}.g-sheet .gs3{animation-delay:300ms}.g-sheet .gs2{animation-delay:750ms}.g-sheet .gs1{animation-delay:1150ms}.g-sheet .gs0{animation-delay:1500ms}
 .g-sheet .gb{animation:bwpK 500ms var(--ease-out) 2100ms both}.g-sheet .gk{stroke-dasharray:1;animation:popDraw 450ms var(--ease-in-out) 2400ms both}
+/* TapTell Swipe: Karten gehen nach rechts und links (g-m7); alles erledigt: Stapel, Haken, Kaffee (g-done) */
+.g-m7 .sx{fill:var(--card)}.g-m7 .sy{fill:none;stroke:var(--mut);stroke-width:3.2;stroke-linecap:round}.g-m7 .mk{transform-origin:50% 50%;animation:bwpK 400ms var(--ease-out) 1000ms both}.g-m7 .k2{animation-delay:1950ms}
+.g-m7 .sc{animation:bwpF 400ms var(--ease-out) 100ms both}
+.g-m7 .sr{transform:translate(82px,6px) rotate(12deg);animation:bwpF 400ms var(--ease-out) 100ms both,swGo 650ms var(--ease-in-out) 800ms both}
+.g-m7 .sl{transform:translate(-82px,6px) rotate(-12deg);animation:bwpF 400ms var(--ease-out) 100ms both,swGo 650ms var(--ease-in-out) 1750ms both}
+@keyframes swGo{from{transform:none}}
+.g-done .d1{transform:rotate(-9deg);animation:swL 800ms var(--ease-out) 150ms both}.g-done .d2{transform:rotate(7deg);animation:swR 800ms var(--ease-out) 550ms both}.g-done .d3{animation:swT 800ms var(--ease-out) 950ms both}
+@keyframes swL{from{opacity:0;transform:translate(-120px,10px) rotate(-38deg)}}@keyframes swR{from{opacity:0;transform:translate(130px,6px) rotate(34deg)}}@keyframes swT{from{opacity:0;transform:translateY(-70px) rotate(-6deg)}}
+.g-done .gb{animation:bwpK 500ms var(--ease-out) 1600ms both}.g-done .gk{stroke-width:5.5;stroke-dasharray:1;animation:popDraw 500ms var(--ease-in-out) 1800ms both}
+.g-done .dc{animation:swC 800ms var(--ease-out) 2000ms both}@keyframes swC{from{opacity:0;transform:translateX(46px)}}
+.g-done .mt2{fill:var(--n150)}.g-done .dh{fill:none;stroke:var(--card);stroke-width:7}.g-done .dv{animation:bwpF 700ms ease 2600ms both}
+.g-done .dw{fill:none;stroke:var(--brandP);stroke-width:3.5;stroke-linecap:round;animation:swV 3.6s ease-in-out 2600ms infinite both}.g-done .w2{animation-delay:3200ms}.g-done .w3{animation-delay:3800ms}
+@keyframes swV{0%{opacity:0;transform:translateY(7px)}45%{opacity:.95}100%{opacity:0;transform:translateY(-9px)}}
+.bwpa .ms{transform-origin:50% 50%}.g-done .ms{animation:bwpK 600ms var(--ease-out) 2150ms both}.g-done .s2{animation-delay:2350ms}.g-done .s3{animation-delay:2000ms}
+@media (prefers-reduced-motion:reduce){.g-done .dw{animation:none!important;opacity:.8}}
 @media (prefers-reduced-motion:reduce){.bwpa g,.bwpa .gr,.bwpa .gf{animation:bwpF 200ms ease both!important}.bwpa .gk,.bwpa .gw,.bwpa .kh{animation:none!important}}
 /* Lead ohne Login (taptell.de/lead): weißer Grund ohne Kasten, feine Linien zwischen den Abschnitten, ein Hauptknopf, Status darunter.
    Farben, Schrift und Abstände wie das Dashboard im Design „Neu“ (src/app-neu.css). */

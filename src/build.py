@@ -21,7 +21,7 @@ mail_script += '\nvar TTJob = (function(){\n' + job_module.replace('export funct
 report_module = (d.parent/'supabase/functions/_shared/report.mjs').read_text()
 mail_script += '\nvar TTReport = (function(){\n' + report_module.replace('export function ', 'function ') + '\nreturn {reportData, reportMail, monthKey, monthBefore, monthName, funnelKind};})();'
 msg_module = (d.parent/'supabase/functions/_shared/client-mail.mjs').read_text()
-mail_script += '\nvar TTMsg = (function(){\n' + msg_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {MSG_KINDS, MSG_GO, msgClean, msgError, msgOpen, msgNeedsOpen, msgFill, msgUrl, msgSalute, clientMail};})();'
+mail_script += '\nvar TTMsg = (function(){\n' + msg_module.replace('export function ', 'function ').replace('export const ', 'const ') + '\nreturn {MSG_KINDS, MSG_GO, msgClean, msgError, msgOpen, msgCount, msgNeedsOpen, msgFill, msgUrl, msgSalute, clientMail};})();'
 def page(config_tag):
     return f"""<!DOCTYPE html>
 <html lang="de">
@@ -223,6 +223,35 @@ _sti = (d/'app/12-leadscore.js').read_text(); _sti = _sti[_sti.index('function s
 </html>
 """)
 print('lead.html erzeugt')
+
+# ---- swipe.html: offene Anfragen als Kartenstapel ohne Login (taptell.de/swipe#…) aus src/lead/swipe.*, Grafik aus 50-nachrichten.js ----
+_sa = (d/'app/50-nachrichten.js').read_text(); _sa = _sa[_sa.index('function swipeArt('):_sa.index('/* ---- Inhalt eines Popups')]
+_pa = _rep[:_rep.index('/* repArt:Anfang')]
+(d.parent/'swipe.html').write_text(f"""<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>TapTell Swipe</title>
+<link rel="icon" href="/assets/icon/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/assets/icon/favicon.svg">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="{_cu}" crossorigin>
+<link rel="stylesheet" href="/gf/css2?family=Geist:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
+<style>
+{r('grafik.css')}{(d/'lead/lead.css').read_text()}{(d/'lead/swipe.css').read_text()}</style>
+</head>
+<body>
+<main id="app"></main>
+<script>window.FS_CONFIG={FCFG};</script>
+<script>(function(){{
+{(d/'lead/swipe.js').read_text().replace('/*%%AVATAR%%*/', _av).replace('/*%%STICON%%*/', _sti).replace('/*%%ART%%*/', _pa + _sa).replace('/*%%SYM%%*/', 'var SYM = ' + _json.dumps(sym) + ';')}}})();</script>
+</body>
+</html>
+""")
+print('swipe.html erzeugt')
 
 # ---- lead-angebot.html: ein Lead per Mail zum Direktkauf (taptell.de/lead-angebot#…), gleiche Karte wie lead.html ----
 (d.parent/'lead-angebot.html').write_text(f"""<!DOCTYPE html>

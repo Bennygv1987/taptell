@@ -3302,7 +3302,7 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .msgf section{padding:0 0 28px}.msgf section+section{padding-top:28px;border-top:1px solid var(--line2)}
 .msgf h2,.msgl>h2{margin:0 0 14px;font-size:var(--fs-16);font-weight:600;letter-spacing:-.01em}
 .msgf .inp{height:40px}.msgf textarea.inp{height:auto;padding:10px;line-height:1.5;resize:vertical}
-.msgk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.msgk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .msgk button{display:grid;justify-items:center;gap:8px;min-height:76px;padding:14px 4px 10px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);color:var(--ink2);font:inherit;font-size:var(--fs-12);font-weight:550;line-height:1.25;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease,background-color var(--dur-fast) ease}
 .msgk button:active{transform:scale(.97)}.msgk button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
 .msgh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px}.msgh h2{margin:0}.msgh>div{display:flex;flex-wrap:wrap;margin-right:-8px}
@@ -3315,7 +3315,7 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .msgc em{flex:none;max-width:40%;padding:3px 10px;border-radius:var(--r-pill);background:var(--brandS);color:var(--brandT);font-size:var(--fs-12);font-style:normal;font-weight:600;text-align:center}
 .msghe{flex:none;max-width:38%;color:var(--ink2);font-weight:500}.msghi{margin:-8px 0 16px}
 .msgph{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;color:var(--mut);font-size:var(--fs-12)}
-.msgk.w3{grid-template-columns:repeat(3,minmax(0,1fr))}.msgp{display:grid;gap:8px}
+.msgk.w3{grid-template-columns:repeat(3,minmax(0,1fr))}.msgsw{margin:-6px 0 14px}.msgf .tgl small{display:block;margin-top:2px;color:var(--mut);font-size:var(--fs-12);line-height:1.4}.msgp{display:grid;gap:8px}
 .msgb{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line);background:var(--hbg)}
 .ttn .msgb{background:var(--card)}
 .msgsum{flex:1 1 200px;display:grid;gap:2px;color:var(--mut);font-size:var(--fs-12);line-height:1.4}.msgsum b{color:var(--ink);font-size:var(--fs-14);font-weight:600}.msgsum .warn{color:var(--roseT)}
@@ -3340,7 +3340,7 @@ aside.msgpv{position:sticky;top:20px}
 .msgx{padding:0 0 18px 48px}.msgx ul{margin:0 0 14px;padding:0;list-style:none}.msgx li{display:grid;gap:2px;padding:8px 0;color:var(--mut);font-size:var(--fs-13)}.msgx li b{color:var(--ink);font-weight:600}.msgx li span{overflow-wrap:anywhere}
 @media (hover:hover) and (pointer:fine){.msgk button:not(.on):hover{border-color:var(--n300)}}
 @media (max-width:1180px){.msgg{grid-template-columns:minmax(0,1fr)}aside.msgpv{display:none}}
-@media (max-width:640px){.msgc{flex-wrap:wrap;gap:0 8px;padding-bottom:4px}.msgc label{flex:1 0 100%}.msghe{max-width:none;margin-left:24px}.msgc em{max-width:none}.msgk{grid-template-columns:repeat(3,minmax(0,1fr))}.msgf .inp{height:44px;font-size:16px}.msgb{position:static}.msgb .btn{flex:1;min-height:44px;justify-content:center}.msgbt{width:100%}.msgsd .msgst{padding:16px 10px}.msgx{padding-left:0}.msgh .btn{min-height:44px}.msgdl>div{grid-template-columns:82px minmax(0,1fr)}.msgc .btn{min-height:44px}.msgph .varbtn{min-height:36px}}
+@media (max-width:640px){.msgc{flex-wrap:wrap;gap:0 8px;padding-bottom:4px}.msgc label{flex:1 0 100%}.msghe{max-width:none;margin-left:24px}.msgc em{max-width:none}.msgk{grid-template-columns:repeat(4,minmax(0,1fr))}.msgf .inp{height:44px;font-size:16px}.msgb{position:static}.msgb .btn{flex:1;min-height:44px;justify-content:center}.msgbt{width:100%}.msgsd .msgst{padding:16px 10px}.msgx{padding-left:0}.msgh .btn{min-height:44px}.msgdl>div{grid-template-columns:82px minmax(0,1fr)}.msgc .btn{min-height:44px}.msgph .varbtn{min-height:36px}}
 /* Grafiken je Anlass */
 .bwpa .mt{fill:var(--n100)}.bwpa .mt2{fill:var(--n150)}.bwpa .mb{transform-origin:50% 20%}
 .g-m1 .mo{fill:none;stroke:var(--n200);stroke-width:2.5}.g-m1 .l{stroke-width:5}.g-m1 .mk .kh{stroke-width:2.4}.g-m1 .gb .kh{stroke-width:2.6}
@@ -3982,6 +3982,7 @@ const IC = {
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   space:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>', minus:'<path d="M4 12h16"/>', code:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',
   
+  cards:'<rect x="9" y="3.5" width="11.500" height="16" rx="2.500"/><path d="M5.500 7.200 4.200 7.700a2 2 0 00-1.100 2.600l3.300 8.600"/>',
   link:'<path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7"/>',
   palette:'<circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><circle cx="6.5" cy="12.5" r="1.2"/><path d="M12 2a10 10 0 000 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0022 9.8C22 5.5 17.5 2 12 2z"/>',
   file:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/>',

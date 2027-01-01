@@ -112,18 +112,20 @@ function dashSpend(c, x){
 /* ---------- Kundenlink: Eingang ohne Login an den Kunden schicken (taptell.de/lead#…, supabase/lead-link.sql → lead_link_new) ----------
    Jeder Klick erzeugt einen neuen Schlüssel, 90 Tage gültig. Öffnet der Kunde ihn, gilt der Eingang als gelesen. */
 function copyLeadLink(l, btn){
-  if(btn.disabled) return; btn.disabled = true;
-  var base = location.origin, done = function(){ btn.disabled = false; };
   var get = !REMOTE ? Promise.resolve('demo' + ({bewerbung:'-b', feedback:'-f'}[fKind(getF(l.funnelId))] || '')) : sb.rpc('lead_link_new', {p_lead:l.id}).then(function(r){ if(r.error) throw r.error; return r.data; });
-  var url = get.then(function(t){ return base + '/lead#' + t; });
-  var ok = function(){ toast(REMOTE ? 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.' : 'Demo: Testansicht kopiert. Echte Links gibt es mit Datenbank.'); btn.classList.add('okd'); setTimeout(function(){ btn.classList.remove('okd'); }, 1400); };
-  var fail = function(e){ toast(/lead_link_new|function/.test(String(e && e.message)) ? 'Datenbank-Update fehlt: supabase/lead-link.sql ausführen.' : 'Link konnte nicht erstellt werden: ' + ((e && e.message) || e)); };
+  copyLink(btn, get.then(function(t){ return location.origin + '/lead#' + t; }), REMOTE ? 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.' : 'Demo: Testansicht kopiert. Echte Links gibt es mit Datenbank.');
+}
+/* Kopiert einen Link, den der Server erst noch anlegt (url = Versprechen) */
+function copyLink(btn, url, msg){
+  if(btn.disabled) return; btn.disabled = true; var done = function(){ btn.disabled = false; };
+  var ok = function(){ toast(msg); btn.classList.add('okd'); setTimeout(function(){ btn.classList.remove('okd'); }, 1400); };
+  var fail = function(e){ toast('Link konnte nicht erstellt werden: ' + ((e && e.message) || e)); };
   /* Safari: Zwischenablage nur mit Versprechen direkt im Klick, sonst gilt das Kopieren nach dem Warten nicht mehr als Klick */
   try{
     if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
-      navigator.clipboard.write([new ClipboardItem({'text/plain':url.then(function(u){ return new Blob([u], {type:'text/plain'}); })})]).then(ok, function(e){ url.then(function(u){ copyText(u, 'Kundenlink kopiert.'); }, fail); }).then(done, done);
+      navigator.clipboard.write([new ClipboardItem({'text/plain':url.then(function(u){ return new Blob([u], {type:'text/plain'}); })})]).then(ok, function(e){ url.then(function(u){ copyText(u, msg); }, fail); }).then(done, done);
       return;
     }
   }catch(e){}
-  url.then(function(u){ copyText(u, 'Kundenlink kopiert. Er öffnet nur diesen Eingang, 90 Tage lang.'); }, fail).then(done, done);
+  url.then(function(u){ copyText(u, msg); }, fail).then(done, done);
 }
