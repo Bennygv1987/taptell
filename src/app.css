@@ -3220,7 +3220,7 @@ tr.lvin>td{animation:lvGlow 2600ms var(--ease-out) both}
 .npi b{display:block;overflow:hidden;font-size:var(--fs-14);font-weight:650;letter-spacing:-.01em;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
 .npi>div>span{display:-webkit-box;overflow:hidden;margin-top:2px;color:var(--mut);font-size:var(--fs-12);line-height:1.35;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .nps{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-lg);pointer-events:none}
-.nps:after{content:"";position:absolute;inset:-20% 60% -20% -60%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--brandP) 55%,transparent),transparent);transform:skewX(-14deg);animation:npShine 900ms var(--ease-in-out) 2350ms both}
+.nps:after{content:"";position:absolute;inset:-20% 112% -20% -72%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--brandP) 55%,transparent),transparent);transform:skewX(-14deg);animation:npShine 900ms var(--ease-in-out) 2350ms both}
 @keyframes npShine{from{opacity:1}to{opacity:1;transform:translateX(420%) skewX(-14deg)}}
 .npn{position:absolute;left:246px;top:0;display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border:3px solid var(--card);border-radius:var(--r-pill);background:var(--ink);color:var(--card);font-size:var(--fs-14);font-weight:650;font-variant-numeric:tabular-nums;animation:npPop 480ms cubic-bezier(.34,1.56,.64,1) 2150ms both}
 .npn svg.i{stroke-width:2.6}
@@ -3356,6 +3356,7 @@ aside.msgpv{position:sticky;top:20px}
 .cfas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
 .cfa{display:flex;flex-direction:column;justify-content:flex-end;min-height:88px;padding:0 0 8px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink2);font:inherit;font-size:var(--fs-12);font-weight:500;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),border-color var(--dur-fast) ease}
 /* Grafik-Auswahl nach Thema */
+.nfall{max-width:100%;height:auto;min-height:32px;padding-block:6px;text-align:left;white-space:normal}@media (pointer:coarse){.nfall{min-height:44px}}
 .grfp .segf{margin-bottom:8px;flex-wrap:wrap}.cfas[hidden]{display:none}
 @media (max-width:600px){.grfp .segf{display:grid;grid-template-columns:1fr 1fr}.grfp .segf button{height:40px}}
 .cfa img{display:block;width:100%;height:auto;margin-bottom:auto}.cfa.t{align-items:center;gap:8px}.cfa.t svg{margin:auto auto 0;color:var(--mut)}

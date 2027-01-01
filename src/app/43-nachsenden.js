@@ -16,7 +16,7 @@ function rsConfig(f, l, kind){
   return c;
 }
 /* Eigenes HTML-Layout ohne Baustein für die Nachricht: dann hätte das Textfeld keine Wirkung */
-function rsTextOff(c){ return c.format !== 'plain' && c.format !== 'card' && c.format !== 'bild' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
+function rsTextOff(c){ return c.format !== 'plain' && !TTMail.leadCardFmt(c) && c.format !== 'bild' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
 /* Zustell-Protokoll dieses Eingangs: letzte Zustellung und letzter Fehler je Mail-Art */
 function rsLog(rows, l){
   var out = {notify:{}, confirm:{}}, own = String(l.email || '').trim().toLowerCase();

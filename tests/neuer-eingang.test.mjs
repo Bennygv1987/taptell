@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import * as TTMail from '../supabase/functions/_shared/automation-mail.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const src = read('src/app/52-neuer-eingang.js'), now = Date.now();
 function make(o = {}) {
@@ -10,7 +11,7 @@ function make(o = {}) {
   const env = { S, REMOTE: true, db: { leads: o.leads || [] }, document: { hidden: !!o.hidden, addEventListener() {} }, setInterval() {}, setTimeout() {}, matchMedia: () => ({ matches: true }), TT_SYM: '<svg ></svg>', I: () => '', esc: String,
     sb: { rpc: (n, p) => (calls.rpc.push([n, p]), Promise.resolve({})) }, meId: () => S.user.id, pushPrefs: () => S.user.pushPrefs, fxOn: () => o.fx !== false, leadKind: (l) => l.kind || 'anfrage', isFb: (l) => l.kind === 'feedback', isBw: (l) => l.kind === 'bewerbung',
     seenHere: (l) => !!(l.seen || {})[S.user.id], realAdmin: () => !!o.admin, getF: (id) => F[id], cHidden: (c) => c === o.hide, visibleLeads: () => env.db.leads, liveQuiet: () => o.quiet !== false, hiNeed: () => !!o.hi, bwpOn: () => !!o.priv, leadClient: () => ({ name: 'Holz' }), fmtRel: () => 'gerade eben',
-    leadInterest: () => ['Eiche'], leadNameH: (l) => l.name, leadAv: () => '', anyScore: () => null, scoreBar: () => '', openLead: (id) => calls.open.push(id), go: (v) => calls.go.push(v),
+    leadInterest: () => ['Eiche'], leadNameH: (l) => l.name, leadAv: () => '', TTMail, clientById: () => null, fxClient: () => ({ data: { pop: o.txt } }), anyScore: () => null, scoreBar: () => '', openLead: (id) => calls.open.push(id), go: (v) => calls.go.push(v),
     modal: (x) => { const ok = {}; const m = { x, ok }; calls.modal.push(m); queueMicrotask(() => {}); const el = { classList: { add() {} }, style: {}, querySelector: (s) => (s === '[data-ok]' ? ok : s === '.npb' ? {} : null) }; x.onOpen(el, () => x.onClose()); return m; } };
   const api = new Function(...Object.keys(env), src + ';POP.last=0;return {POP,popFor,popStart,popTry,popAdd,popText};')(...Object.values(env));
   return { ...api, S, calls, start() { api.popStart(); api.POP.last = 0; return api.popTry(); } };
@@ -46,4 +47,13 @@ test('Vertrauliche Bewerbung: kein Name im Popup', () => {
 test('Das Signal vom Server enthält keine Daten, hören darf nur der eigene Betrieb', () => {
   const sql = read('supabase/eingang-live.sql'); assert.equal((sql.match(/realtime\.send\('\{\}'::jsonb/g) || []).length, 2); assert.match(sql, /'eingang:k:' \|\| public\.my_client\(\)/); assert.match(sql, /exception when others then null/);
   assert.match(read('supabase/darstellung.sql'), /'pop'/);
+});
+test('Eigener Titel und Text: je Kunde und für den Admin getrennt, leer = Standard, mehrere bleiben bei der Anzahl', () => {
+  const txt = { a: { h: 'Hey, {{vorname}} fragt an', p: 'Für {{kunde}}' } }, l = L({ name: 'Sabine Kramer' });
+  assert.deepEqual(make({ txt }).popText([l]), { h: 'Hey, Sabine fragt an', p: 'Für Holz' });
+  assert.equal(make({ txt }).popText([L({ kind: 'bewerbung' })]).h, 'Neue Bewerbung'); assert.equal(make({ txt }).popText([l, L({ id: 'b' })]).h, '2 neue Anfragen');
+  assert.equal(make({ admin: true, txt }).popText([l]).h, 'Neue Anfrage'); assert.equal(make({ admin: true, prefs: { popTxt: { a: { h: 'Ka-tsching' } } } }).popText([l]).h, 'Ka-tsching');
+});
+test('Eigener Text verrät bei vertraulichen Bewerbungen keinen Namen', () => {
+  const t = make({ priv: true, txt: { b: { h: '{{name}} bewirbt sich', p: '{{vorname}}' } } }).popText([L({ kind: 'bewerbung', name: 'Tim Brandt' })]); assert.ok(!/Tim|Brandt/.test(t.h + t.p));
 });

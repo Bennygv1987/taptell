@@ -17,7 +17,7 @@
 // Meta Conversions API braucht keine Secrets hier: Pixel-ID und Zugriffsschlüssel stehen pro Funnel
 // in settings.pixel bzw. settings.automation.meta (siehe _shared/meta-capi.mjs).
 // Deploy: supabase functions deploy lead-notify --no-verify-jwt
-import { automationMessage, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText, confirmSender, senderError, followMail, followConfig, followSamples } from '../_shared/automation-mail.mjs';
+import { automationMessage, leadCardFmt, sampleLead, varsFor, renderText, wantsLeadLink, withLeadLink, kindText, confirmSender, senderError, followMail, followConfig, followSamples } from '../_shared/automation-mail.mjs';
 import { funnelKind, monthBefore, monthKey, reportData, reportMail } from '../_shared/report.mjs';
 import { buildLeadEvent, capiSkip, sendLeadEvent } from '../_shared/meta-capi.mjs';
 import { ticketMail, ticketPush } from '../_shared/ticket-mail.mjs';
@@ -40,7 +40,7 @@ type Rule = { id?: string; field: string; op: 'lte' | 'gte' | 'eq' | 'contains' 
 type Hook = { id: string; url: string; secret?: string; active?: boolean; events?: string[]; name?: string };
 type MailOptions = {
   enabled?: boolean; subject?: string; body?: string; html?: string;
-  format?: 'html' | 'plain' | 'card' | 'bild'; plainBody?: string;
+  format?: 'html' | 'plain' | 'card' | 'brief' | 'bild'; plainBody?: string;
   fields?: boolean; total?: boolean; customLayout?: boolean; layoutHtml?: string;
   headingText?: string; footerText?: string; showLogo?: boolean;
 };
@@ -506,11 +506,11 @@ async function sendFollow(admin: any) {
 async function sendNotify(admin: any, cfg: any, lead: any, funnel: any, to: string[], log: (k: 'email', t: string, r: any) => Promise<void>, test = false, suffix = '') {
   const vars = varsFor(lead, funnel, env('APP_URL')), fields: Field[] = lead.data?.fields ?? [];
   const art = funnelKind(funnel), subject = renderText(kindText(cfg?.subject, 'subject', art), vars) + suffix;
-  if (cfg?.format === 'card' && funnel.client_id) {
+  if (leadCardFmt(cfg) && funnel.client_id) {
     const { data: c } = await admin.from('clients').select('stages:data->stages, team:data->team').eq('id', funnel.client_id).maybeSingle();
     funnel.client_stages = c?.stages; funnel.client_team = Array.isArray(c?.team) ? c.team.filter((x: any) => !x?.k || x.k === (art === 'bewerbung' ? 'b' : 'a')).map((x: any) => ({ id: x.id, n: x.n })) : [];
   }
-  if (cfg?.format === 'card') funnel.avatar_style = await avatarStyle(admin, funnel);
+  if (leadCardFmt(cfg)) funnel.avatar_style = await avatarStyle(admin, funnel);
   // Admins bekommen eine eigene Mail: Ihr „Lead öffnen“ markiert nicht als gelesen (nur das des Betriebs)
   const token = await leadToken(admin, cfg, lead, test);
   const adm = await adminMails(admin);

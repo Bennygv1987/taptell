@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import * as TTMail from '../supabase/functions/_shared/automation-mail.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const au = read('src/app/29-automationen.js').match(/function auto\(f\)\{[\s\S]*?\n\}/)[0];
-const env = new Function('TTMail', `var location={origin:'https://x.de'},fKind=function(f){return f.settings.kind};
+const env = new Function('TTMail', `var nfInit=function(){},location={origin:'https://x.de'},fKind=function(f){return f.settings.kind};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 function plainToMail(t){return t?'<p>'+esc(t).replace(/\\n/g,'<br>')+'</p>':''}
 ${au}

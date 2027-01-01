@@ -2,6 +2,7 @@
    Kommt sofort (Signal vom Server, 32-live.js) oder beim nächsten Öffnen des Dashboards, im Stil der übrigen Popups (15c-popups.js).
    Gesehen gilt je Login (profiles.pop_at, supabase/eingang-live.sql): Was der Admin liest, kommt beim Kunden trotzdem.
    Schalter: Effekt „pop“ (16-darstellung.js) für den Admin selbst und je Kunde, dazu beim Admin die Auswahl der Kunden in push_prefs.pop = {<kunde>:1} (1 = aus).
+   Titel und Text (popEdit, nur Admin): eigener in push_prefs.popTxt, je Kunde in clients.data.pop = {a:{h, p}, b:{h, p}} (a Anfrage, b Bewerbung), leer = Standard.
    Nie bei Feedback, Testeingängen, ausgeblendeten Kunden und in „Portal ansehen“, nie über ein offenes Fenster und nie, während jemand tippt. */
 var POP = {q:{}, m:null, n:0, last:0};
 var POP_DAYS = 7;
@@ -42,7 +43,18 @@ setInterval(popTry, 3000);
 /* ---- Inhalt ---- */
 var POP_LINES = ['Da möchte jemand mit dir sprechen.', 'Jemand interessiert sich für dein Angebot.', 'Da hat jemand richtig Interesse.', 'Am besten gleich melden, solange es frisch ist.'];
 var POP_LINES_B = ['Da möchte jemand bei dir arbeiten.', 'Vielleicht dein nächstes Teammitglied.', 'Am besten gleich melden, solange es frisch ist.'];
-function popText(ls){
+/* Eigene Texte dieses Logins. Platzhalter wie in den Mails; bei vertraulichen Bewerbungen bleibt der Name leer */
+var POP_PH = [['name', 'Name'], ['vorname', 'Vorname'], ['funnel', 'Funnel'], ['kunde', 'Kunde'], ['zeit', 'Zeit']];
+function popTxt(){ if(realAdmin()) return pushPrefs().popTxt || {}; var c = fxClient(); return (c && c.data && c.data.pop) || {}; }
+function popFill(s, v){ return TTMail.renderText(s, v).replace(/\s+/g, ' ').replace(/ ([,.!?])/g, '$1').trim(); }
+function popText(ls, o){
+  var l = ls[0], T = popStd(ls, o); if(ls.length > 1) return T;
+  var b = o && o.k ? o.k === 'b' : isBw(l), x = ((o && o.t) || popTxt())[b ? 'b' : 'a'] || {}, c = leadClient(l), nm = b && !(o && o.k) && bwpOn() ? '' : l.name || '';
+  var v = {name:nm, vorname:nm.split(' ')[0], funnel:l.funnelName || '', kunde:(o && o.c) || (c && c.name) || '', zeit:fmtRel(l.createdAt)};
+  return {h:popFill(x.h, v) || T.h, p:popFill(x.p, v) || T.p};
+}
+function popStd(ls, o){
+  if(o && o.k) return {h:o.k === 'b' ? 'Neue Bewerbung' : 'Neue Anfrage', p:o.own ? 'Für ' + o.c + ', gerade eben' : (o.k === 'b' ? POP_LINES_B : POP_LINES)[0]};
   var l = ls[0], n = ls.length, b = ls.filter(isBw).length, w = b === n ? ['Neue Bewerbung', 'neue Bewerbungen'] : !b ? ['Neue Anfrage', 'neue Anfragen'] : ['', 'neue Eingänge'];
   var L = b === n ? POP_LINES_B : POP_LINES, hide = bwpOn(), c = realAdmin() && leadClient(l), sub;
   if(n > 1){
@@ -61,7 +73,7 @@ function popEnv(ls){
     + '<span class="npn" aria-hidden="true">' + (ls.length > 1 ? ls.length : I('check', 15)) + '</span></div></div>';
 }
 function popBox(ls, preview){
-  var l = ls[0], t = popText(ls), s = preview ? {v:92, label:'Ausgezeichnet', tone:'top', tel:2, mail:2} : ls.length === 1 && !(isBw(l) && bwpOn()) ? anyScore(l) : null, at = ls.reduce(function(m, x){ return Math.max(m, x.createdAt); }, 0), fx, go1 = false; POP.n++;
+  var l = ls[0], t = popText(ls, preview), s = preview ? {v:92, label:'Ausgezeichnet', tone:'top', tel:2, mail:2} : ls.length === 1 && !(isBw(l) && bwpOn()) ? anyScore(l) : null, at = ls.reduce(function(m, x){ return Math.max(m, x.createdAt); }, 0), fx, go1 = false; POP.n++;
   POP.m = modal({title:t.h, size:'bwpm npm', body:popEnv(ls) + '<h2>' + esc(t.h) + '</h2><p>' + esc(t.p) + '</p>' + (s ? '<div class="npq">' + scoreBar(s) + '</div>' : ''),
     foot:preview ? '<button class="btn" data-again>Nochmal</button><button class="btn pri" data-close>Fertig</button>' : '<button class="btn" data-close>Später</button><button class="btn pri" data-ok>Ansehen</button>',
     onOpen:function(el, close){
@@ -69,7 +81,7 @@ function popBox(ls, preview){
       fx = popFx(el, el.querySelector('.npb'), POP.n);
       var ok = el.querySelector('[data-ok]'), ag = el.querySelector('[data-again]');
       if(ok) ok.onclick = function(){ go1 = true; close(); };
-      if(ag) ag.onclick = function(){ close(); popDemo(); };
+      if(ag) ag.onclick = function(){ close(); popDemo(preview); };
     },
     onClose:function(){
       if(fx) fx(); POP.m = null; POP.last = Date.now(); if(preview || !S.user) return;
@@ -79,10 +91,11 @@ function popBox(ls, preview){
       go(ls.every(isBw) ? 'bewerber' : ls.some(isBw) ? 'home' : 'contacts');
     }});
 }
-/* Vorschau in den Einstellungen: erfundener Eingang, speichert nichts */
-function popDemo(){
-  var l = {id:'vorschau', funnelId:null, funnelName:'Beispiel', name:'Sabine Kramer', email:'sabine.kramer@example.com', phone:'0151 23456789', status:'neu', createdAt:Date.now(), fields:[{key:'produkt', label:'Produkt', type:'choice', value:'Esstisch aus Eiche'}, {key:'personen', label:'Personen', type:'choice', value:'8 Personen'}]};
-  popBox([l], true);
+/* Vorschau in den Einstellungen: erfundener Eingang, speichert nichts. o = {k:Art, t:Texte, c:Kunde, own:Popup des Admins} */
+function popDemo(o){
+  o = Object.assign({k:'a', own:realAdmin() && !S.as, c:'Musterbetrieb'}, o); if(!o.t) o.t = popTxt();
+  var l = o.k === 'b' ? {id:'vorschau', funnelId:null, funnelName:'Beispiel', name:'Jonas Keller', email:'jonas.keller@example.com', phone:'0151 23456789', status:'neu', createdAt:Date.now(), fields:[{key:'stelle', label:'Stelle', type:'choice', value:'Schreiner in Vollzeit'}, {key:'erfahrung', label:'Erfahrung', type:'choice', value:'5 Jahre Erfahrung'}]} : {id:'vorschau', funnelId:null, funnelName:'Beispiel', name:'Sabine Kramer', email:'sabine.kramer@example.com', phone:'0151 23456789', status:'neu', createdAt:Date.now(), fields:[{key:'produkt', label:'Produkt', type:'choice', value:'Esstisch aus Eiche'}, {key:'personen', label:'Personen', type:'choice', value:'8 Personen'}]};
+  popBox([l], o);
 }
 
 /* ---- Konfetti und Bewegung: eine Leinwand über dem Fenster, räumt sich selbst weg ----
@@ -126,7 +139,7 @@ function popFx(el, box, turn){
 }
 
 /* ---- Schalter: unter dem Effekt „pop“ in Einstellungen, Kundenfenster und Meine Daten ---- */
-function popRow(attr){ var own = attr === 'data-fx'; return '<div class="npr"><button type="button" class="btn sm" data-popv>' + I('play', 13) + 'Ansehen</button>' + (own && fxSelf() ? '<button type="button" class="btn sm" data-popc>' + I('users', 13) + 'Kunden auswählen</button>' : '') + '</div>'; }
+function popRow(attr, cid){ var own = attr === 'data-fx', id = esc(cid || ''); return '<div class="npr"><button type="button" class="btn sm" data-popv="' + id + '">' + I('play', 13) + 'Ansehen</button>' + (realAdmin() && !S.as ? '<button type="button" class="btn sm" data-pope="' + id + '">' + I('edit', 13) + 'Text ändern</button>' : '') + (own && fxSelf() ? '<button type="button" class="btn sm" data-popc>' + I('users', 13) + 'Kunden auswählen</button>' : '') + '</div>'; }
 function popClients(){
   var cls = (db.clients || []).filter(function(c){ return !cHidden(c.id); }).sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); }).concat([{id:'_none', name:'Funnels ohne Kunde'}]);
   var list = function(){ return cls.map(function(c){ return '<label class="tgl"><span>' + (c.id === '_none' ? '<i class="pcn">' + I('funnel', 13) + '</i>' : avatar(c.name, c.logo)) + '<em>' + esc(c.name) + '</em></span><input type="checkbox" data-popid="' + esc(c.id) + '"' + (popOff(c.id) ? '' : ' checked') + '><span class="sw"></span></label>'; }).join(''); };
@@ -138,4 +151,33 @@ function popClients(){
       el.addEventListener('click', function(e){ var b = e.target.closest('[data-popall]'); if(!b) return; var o = {}; if(b.dataset.popall === '0') cls.forEach(function(c){ o[c.id] = 1; }); put(o); el.querySelector('.pcll').innerHTML = list(); });
     }});
 }
-document.addEventListener('click', function(e){ var t = e.target.closest ? e.target : null; if(!t) return; if(t.closest('[data-popv]')) popDemo(); else if(t.closest('[data-popc]')) popClients(); });
+/* Titel und Text ändern: ohne c das eigene Popup des Admins, sonst das Popup dieses Kunden */
+function popEdit(c){
+  var T = JSON.parse(JSON.stringify((c ? c.data && c.data.pop : pushPrefs().popTxt) || {})), k = 'a', last = null, who = c ? c.name : 'Musterbetrieb';
+  var get = function(){ return T[k] = T[k] || {}; };
+  var body = function(){
+    var x = get(), s = popStd([], {k:k, own:!c, c:who});
+    return '<div class="fld"><label for="ppH">Titel</label><input class="inp" id="ppH" data-nptf="h" maxlength="50" value="' + esc(x.h || '') + '" placeholder="' + esc(s.h) + '"></div>'
+      + '<div class="fld"><label for="ppP">Text darunter</label><textarea class="inp" id="ppP" data-nptf="p" rows="3" maxlength="140" placeholder="' + esc(s.p) + '">' + esc(x.p || '') + '</textarea></div>'
+      + '<div class="fld"><label>Platzhalter einfügen</label><div class="chips-l">' + POP_PH.map(function(p){ return '<button type="button" class="chip" data-nptv="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div><div class="hint">Leer lassen für den Standard' + (c ? ', der Satz wechselt dann jedes Mal' : '') + '. Kommen mehrere auf einmal, stehen dort Anzahl und Namen.</div></div>';
+  };
+  modal({title:'Text im Popup', sub:c ? 'So sieht es ' + c.name + '.' : 'Gilt für dein eigenes Popup. Den Text deiner Kunden änderst du im Kundenfenster unter „Dashboard“.', size:'sm',
+    body:'<div class="seg useg" role="group" aria-label="Art" style="margin-bottom:14px">' + [['a', 'Anfrage'], ['b', 'Bewerbung']].map(function(x){ return '<button type="button" data-nptk="' + x[0] + '" class="' + (k === x[0] ? 'on' : '') + '" aria-pressed="' + (k === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="ppB">' + body() + '</div>',
+    foot:'<button class="btn" data-nptd style="margin-right:auto">' + I('play', 13) + 'Ansehen</button><button class="btn pri" data-ok>Speichern</button>',
+    onOpen:function(el, close){
+      el.addEventListener('focusin', function(e){ if(e.target.hasAttribute('data-nptf')) last = e.target; });
+      el.addEventListener('input', function(e){ var f = e.target.getAttribute('data-nptf'); if(f) get()[f] = e.target.value; });
+      el.addEventListener('click', function(e){
+        var a = e.target.closest('[data-nptk]'), v = e.target.closest('[data-nptv]');
+        if(a){ k = a.dataset.nptk; last = null; $$('[data-nptk]', el).forEach(function(x){ x.classList.toggle('on', x === a); x.setAttribute('aria-pressed', x === a); }); el.querySelector('#ppB').innerHTML = body(); }
+        else if(v){ var i = last && last.isConnected ? last : el.querySelector('#ppP'), t = '{{' + v.dataset.nptv + '}}', s = i.selectionStart, n = i.value.slice(0, s) + t + i.value.slice(i.selectionEnd); if(n.length > i.maxLength) return toast('Der Text ist zu lang'); i.value = n; i.focus(); i.setSelectionRange(s + t.length, s + t.length); get()[i.dataset.nptf] = n; }
+        else if(e.target.closest('[data-nptd]')) popDemo({k:k, t:T, own:!c, c:who});
+      });
+      el.querySelector('[data-ok]').onclick = function(){
+        var o = {}; ['a', 'b'].forEach(function(q){ var x = T[q] || {}, h = (x.h || '').replace(/\s+/g, ' ').trim(), p = (x.p || '').replace(/\s+/g, ' ').trim(); if(h || p) o[q] = Object.assign({}, h && {h:h}, p && {p:p}); });
+        if(c){ c.data = c.data || {}; if(o.a || o.b) c.data.pop = o; else delete c.data.pop; save(); } else { var pr = pushPrefs(); pr.popTxt = o; savePushPrefs(pr); }
+        close(); toast('Text gespeichert');
+      };
+    }});
+}
+document.addEventListener('click', function(e){ var t = e.target.closest ? e.target : null; if(!t) return; var v = t.closest('[data-popv]'), d = t.closest('[data-pope]'); if(v){ var c = v.dataset.popv && clientById(v.dataset.popv); popDemo(c ? {own:false, c:c.name, t:(c.data && c.data.pop) || {}} : null); } else if(d) popEdit(d.dataset.pope && clientById(d.dataset.pope)); else if(t.closest('[data-popc]')) popClients(); });

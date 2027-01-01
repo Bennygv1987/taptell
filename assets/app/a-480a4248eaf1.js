@@ -1676,9 +1676,11 @@ function renderText(tpl, vars) {
 }
 /* Link zum Eingang ohne Login (supabase/lead-link.sql). Der Schlüssel steht hinter dem #, damit ihn kein Server mitschreibt.
    Nur für die Mail an den Betrieb, nie für die Bestätigung an den Interessenten. */
-const statusOn = (config) => config?.format === 'card' && config.statusBtns !== false;
+// Formate mit der Karte des Eingangs: „card“ schlicht, „brief“ mit bewegter Grafik, Überschrift und weißer Karte
+const leadCardFmt = (config) => config?.format === 'card' || config?.format === 'brief';
+const statusOn = (config) => leadCardFmt(config) && config.statusBtns !== false;
 // Knöpfe „Wer kümmert sich?“: nur wenn der Kunde Mitarbeiter hat (funnel.client_team = [{id, n}])
-const teamOn = (config) => config?.format === 'card' && config.teamBtns !== false && wantsLeadLink(config);
+const teamOn = (config) => leadCardFmt(config) && config.teamBtns !== false && wantsLeadLink(config);
 const wantsLeadLink = (config) => !!(config?.leadLink || config?.confirmBtn || statusOn(config));
 // admin: Link für das Postfach des Admins. „Lead öffnen“ markiert dort nicht als gelesen (src/lead/lead.js, „.a“).
 function withLeadLink(vars, config, origin, token, admin = false) {
@@ -1771,7 +1773,7 @@ const PASTEL = ['#ffc4b8', '#ffd6b0', '#f6e3c6', '#fdeea0', '#e6f5a6', '#c8efb4'
 // Nummer des Avatars wie im Dashboard (baNum): /av/<nummer>.png zeigt dasselbe Gesicht, ohne den Namen zu verraten (api/avatar.js)
 const faceNo = (s) => { let n = 2166136261; for (let i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0; return n % 1000003; };
 const luminance = (h) => { const n = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * n[0] + .7152 * n[1] + .0722 * n[2]; };
-function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false, avatar = '', art = feedback ? 'feedback' : 'anfrage'}) {
+function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject, lead = {}, feedback = false, avatar = '', art = feedback ? 'feedback' : 'anfrage', still = false}) {
   const W = mailWords(art);
   let home = 'https://taptell.de'; try { home = new URL(origin).origin; } catch { /* Standard-Adresse */ }
   const dz = mailDesign(config, funnel, true), main = dz.main;
@@ -1813,21 +1815,41 @@ function renderLeadCard({config = {}, vars, fields = [], funnel, origin, subject
   const when = new Date(lead.created_at ?? Date.now()).toLocaleString('de-DE', {timeZone:'Europe/Berlin', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}).replace(' um ', ', ') + ' Uhr';
   const body = config.html != null ? kindText(config.html, 'body', art) : esc(kindText(config.body ?? '', 'body', art)).replace(/\n/g, '<br>'), intro = body.replace(/<[^>]*>|&nbsp;|\s/g, '') ? mailRender(body, vars, main, dz) : '';
   const footer = renderText(config.footerText ?? 'Gesendet mit TapTell', {...vars, betreff:subject});
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}</style></head>
+const person = `<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px">${face ? `<img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540">` : `<div style="width:46px;height:46px;border-radius:23px;background:${AV_INI[no % 8][0]};color:${AV_INI[no % 8][1]};text-align:center;font-size:16px;line-height:46px;font-weight:650;letter-spacing:.2px">${esc(initials)}</div>`}</td>
+<td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a;word-break:break-word">${name === email ? `<a href="mailto:${esc(email)}" style="color:#16161a;text-decoration:none">${esc(name)}</a>` : esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
+${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>`;
+  const rest = `${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}
+${pair.length ? row(pair, true) : ''}${dashLink.length ? row(dashLink, !pair.length) : ''}
+${team ? h2('Wer kümmert sich?') + `<div style="font-size:0;line-height:0">${team}</div>` : ''}
+${pills ? h2('Status ändern') + `<div style="font-size:0;line-height:0">${pills}</div>` : ''}
+${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}
+${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececef;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececef;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}`;
+  const top = (css) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${esc(home)}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}${css}</style></head>`;
+  if (config.format === 'brief') {
+    const c = notifyOpts(config, funnel, art, fields), bg = HEX.test(config.design?.bg || '') ? dz.bg : c.pic === 'ohne' || c.pic === 'eigen' ? CF_BG.grau : CF_BG[c.tone], f = (t) => esc(renderText(t, {...vars, name}).replace(/\s+([,!.])/g, '$1').trim());
+    const pic = cardPic(c, config.img, origin, still), title = f(c.title), txt = intro.replace(/font-size:15px;line-height:1\.6;color:#3d424d/g, 'font-size:16px;line-height:25px;color:#6b6b74'), long = txt.replace(/<[^>]*>/g, '').length > 260 || /<(ul|ol)\b/.test(txt);
+    return `${top('@media (max-width:480px){.tt-o{padding:20px 12px 32px!important}.tt-p{padding:6px 18px 22px!important}.tt-h{font-size:26px!important;line-height:31px!important}.tt-n{padding-top:24px!important}}')}
+<body style="margin:0;padding:0;background:${bg};color:#16161a;${font}"><div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0;color:${bg}">${esc(name)}${txt ? ': ' + txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) : ''}</div>
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${bg}" style="background:${bg}"><tr><td class="tt-o" align="center" style="padding:32px 16px 44px">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;${font}">
+<tr><td align="center" style="padding:0 0 20px;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.2px;color:#16161a">${logo ? `<img src="${esc(logo)}" height="36" alt="${esc(brand)}" style="display:block;height:36px;width:auto;max-width:220px;border:0;margin:0 auto">` : esc(brand)}</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e8ee;border-radius:28px;box-shadow:0 18px 44px -18px rgba(22,22,26,.18)">
+${pic}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p${pic ? '' : ' tt-n'}" style="padding:${pic ? 6 : 36}px 32px 28px">
+${title ? `<h1 class="tt-h" style="margin:0 0 10px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${title}</h1>` : ''}${txt ? `<div style="font-size:16px;line-height:25px;color:#6b6b74;text-align:${long ? 'left' : 'center;text-wrap:balance'}">${txt}</div>` : ''}
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:${!title && !txt ? 0 : /<\/p>\s*$/.test(txt) ? 8 : 20}px"><tr><td style="border:1px solid #e9e8ee;border-radius:20px;padding:16px">${person}</td></tr></table>${acts.length ? '' : '<div style="height:10px;font-size:0;line-height:10px">&nbsp;</div>'}
+${rest}
+</td></tr></table></td></tr>
+<tr><td align="center" style="padding:22px 16px 0;font-size:12.5px;line-height:19px;color:#6b6b74">${esc(when)}${footer ? `<br>${esc(footer)}` : ''}</td></tr>
+</table></td></tr></table></body></html>`;
+  }
+  return `${top('')}
 <body style="margin:0;padding:0;background:${dz.bg};color:#16161a;${font}"><table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${dz.bg}" style="background:${dz.bg}"><tr><td align="center" style="padding:24px 12px 32px">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;text-align:left;${font}">
 <tr><td style="padding:0 6px 14px"><table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td style="font-size:14px;line-height:20px;font-weight:600;color:#16161a">${logo ? `<img src="${esc(logo)}" height="30" alt="${esc(brand)}" style="display:block;height:30px;border:0">` : esc(brand)}</td><td align="right" style="font-size:12.5px;line-height:20px;color:#65656e">${esc(when)}</td></tr></table></td></tr>
 ${intro ? `<tr><td style="padding:0 6px 6px">${intro}</td></tr>` : ''}
 <tr><td bgcolor="#ffffff" style="${mailPanel(dz.bg)}">
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td width="46" style="width:46px">${face ? `<img src="${esc(face)}" width="46" height="46" alt="${esc(initials)}" style="display:block;width:46px;height:46px;border:0;border-radius:23px;background:${PASTEL[no % PASTEL.length]};text-align:center;font-size:15px;line-height:46px;font-weight:600;color:#2b2540">` : `<div style="width:46px;height:46px;border-radius:23px;background:${AV_INI[no % 8][0]};color:${AV_INI[no % 8][1]};text-align:center;font-size:16px;line-height:46px;font-weight:650;letter-spacing:.2px">${esc(initials)}</div>`}</td>
-<td style="padding-left:12px"><div style="font-size:19px;line-height:24px;font-weight:700;letter-spacing:-.3px;color:#16161a;word-break:break-word">${name === email ? `<a href="mailto:${esc(email)}" style="color:#16161a;text-decoration:none">${esc(name)}</a>` : esc(name)}</div><div style="font-size:13px;line-height:19px;color:#65656e">${esc(funnel.name || '')}</div></td>
-${total ? `<td align="right" style="padding-left:10px;font-size:15px;font-weight:600;color:#16161a;white-space:nowrap">${esc(total)}</td>` : ''}</tr></table>
-${acts.length ? `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:18px;table-layout:fixed"><tr>${acts.map((x) => soft(x[0], x[1], x[2])).join(gap)}</tr></table>` : ''}
-${pair.length ? row(pair, true) : ''}${dashLink.length ? row(dashLink, !pair.length) : ''}
-${team ? h2('Wer kümmert sich?') + `<div style="font-size:0;line-height:0">${team}</div>` : ''}
-${pills ? h2('Status ändern') + `<div style="font-size:0;line-height:0">${pills}</div>` : ''}
-${rows ? h2('Antworten') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${rows}</table>` : ''}
-${items ? h2('Preis') + `<table width="100%" cellpadding="0" cellspacing="0" role="presentation">${items}<tr><td style="border-top:1px solid #ececef;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">Gesamt</td><td align="right" style="border-top:1px solid #ececef;padding:11px 0;font-size:14px;font-weight:600;color:#16161a">${esc(total)}</td></tr></table>` : ''}
+${person}
+${rest}
 </td></tr>
 ${footer ? `<tr><td align="center" style="padding:18px 12px 0;font-size:12px;line-height:18px;color:#65656e">${esc(footer)}</td></tr>` : ''}
 </table></td></tr></table></body></html>`;
@@ -1908,6 +1930,23 @@ function confirmTone(hex) {
   const h = ((hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360;
   return h < 65 || h >= 340 ? 'warm' : h < 172 ? 'gruen' : h < 246 ? 'blau' : 'lila';
 }
+// Bild oben in der Karte: bewegt als GIF, Standbild für altes Outlook, für weniger Bewegung und in der Vorschau beim Tippen
+function cardPic(c, img, origin, still) {
+  const pic = `${assetUrl('/', origin).replace(/\/$/, '')}/assets/mail/cf-${c.pic}-${c.tone}`, own = c.pic === 'eigen' ? assetUrl(img, origin) : '', im = 'width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:27px 27px 0 0"';
+  return c.pic === 'ohne' || (c.pic === 'eigen' && !own) ? '' : own ? `<img src="${esc(own)}" ${im}>` : still ? `<img src="${esc(pic)}.png" ${im}>` : `<!--[if mso]><img src="${esc(pic)}.png" ${im}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${esc(pic)}.png"><img src="${esc(pic)}.gif" ${im}></picture><!--<![endif]-->`;
+}
+/* ---------- Mail an den Betrieb als Karte mit Animation (Format „brief“) ----------
+   Der Brief aus dem Popup (src/app/52-neuer-eingang.js) als Bild, dazu alle Grafiken der Bestätigung. Zeichnung in src/mail-grafiken.mjs, nie mit Namen im Bild. */
+const NF_ARTS = [['brief', 'Brief mit Konfetti'], ['brief3', 'Konfettiregen'], ['brief2', 'Brief, ruhig']];
+const NF_TITLE = { anfrage: 'Neue Anfrage', bewerbung: 'Neue Bewerbung', feedback: 'Neues Feedback', bericht: 'Neuer Bericht' };
+// Bewertung höchstens 3 von 5 (oder 60 %): kein Konfetti
+const poorRating = (fields) => (fields || []).some((x) => { const m = x.type === 'rating' && /([\d.,]+)\s*(?:\/|von)\s*(\d+)/.exec(String(x.value ?? '')); return m && +m[1].replace(',', '.') / +m[2] <= .6; });
+function notifyOpts(config, funnel, art, fields) {
+  const c = config || {}, std = art === 'feedback' || art === 'bericht' ? 'brief2' : 'brief';
+  let pic = c.pic === 'ohne' || (c.pic === 'eigen' && c.img) || [...NF_ARTS, ...CF_ARTS].some((x) => x[0] === c.pic) ? c.pic : std;
+  if (/^brief3?$/.test(pic) && poorRating(fields)) pic = 'brief2';
+  return { pic, tone: CF_TONES.some((x) => x[0] === c.tone) ? c.tone : confirmTone(funnel?.theme?.primary), title: c.title ?? NF_TITLE[art] ?? NF_TITLE.anfrage };
+}
 // Eingestellte Werte samt Vorgaben je Funnel-Art, für Mail und Dashboard gleich
 function confirmOpts(config, funnel, art) {
   const c = config || {}, w = CF_TEXT[art] || CF_TEXT.anfrage, pic = c.pic === 'ohne' || (c.pic === 'eigen' && c.img) || CF_ARTS.some((x) => x[0] === c.pic) ? c.pic : w.pic;
@@ -1932,8 +1971,7 @@ function confirmSender(client, config, login = '') {
 function renderConfirmCard({ config = {}, vars, fields = [], funnel, origin, subject, art = 'anfrage', sender = {}, still = false }) {
   const c = confirmOpts(config, funnel, art), o = assetUrl('/', origin).replace(/\/$/, ''), dz = mailDesign(config, funnel, true), bg = c.pic === 'ohne' || c.pic === 'eigen' ? CF_BG.grau : CF_BG[c.tone];
   const FONT = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif", f = (s) => esc(renderText(s, vars).replace(/\s+([,!.])/g, '$1').trim()), sm = 'font-size:13px;line-height:21px;color:#6b6b74';
-  const pic = `${o}/assets/mail/cf-${c.pic}-${c.tone}`, own = c.pic === 'eigen' ? assetUrl(config.img, origin) : '', im = 'width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:27px 27px 0 0"';
-  const top = c.pic === 'ohne' || (c.pic === 'eigen' && !own) ? '' : own ? `<img src="${esc(own)}" ${im}>` : still ? `<img src="${esc(pic)}.png" ${im}>` : `<!--[if mso]><img src="${esc(pic)}.png" ${im}><![endif]--><!--[if !mso]><!--><picture><source media="(prefers-reduced-motion: reduce)" srcset="${esc(pic)}.png"><img src="${esc(pic)}.gif" ${im}></picture><!--<![endif]-->`;
+  const top = cardPic(c, config.img, origin, still);
   const plain = kindText(config.body, 'confirmBody', art), msg = mailRender((config.html == null ? null : kindText(config.html, 'confirmBody', art)) ?? `<p>${esc(plain).replace(/\n/g, '<br>')}</p>`, vars, dz.main, dz).replace(/font-size:15px;line-height:1\.6;color:#3d424d/g, 'font-size:16px;line-height:25px;color:#6b6b74');
   const long = msg.replace(/<[^>]*>/g, '').length > 260 || /<(ul|ol)\b/.test(msg), al = long ? 'left' : 'center';
   const steps = c.stepsOn ? c.steps.map(f).filter(Boolean) : [];
@@ -1944,13 +1982,13 @@ function renderConfirmCard({ config = {}, vars, fields = [], funnel, origin, sub
   const logo = config.showLogo === false ? '' : assetUrl(funnel.theme?.logoImg, origin), firm = sender.name || funnel.name || '';
   const web = sender.web ? (/^https?:/i.test(sender.web) ? sender.web : 'https://' + sender.web) : '', link = (h, t) => `<a href="${esc(h)}" style="color:#6b6b74;text-decoration:none">${esc(t)}</a>`;
   const card = config.addr === false ? [] : [sender.addr && esc(sender.addr), [sender.phone && link('tel:' + sender.phone.replace(/[^\d+]/g, ''), sender.phone), web && link(web, web.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''))].filter(Boolean).join(' &nbsp;·&nbsp; ')].filter(Boolean);
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${o}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}@media (max-width:480px){.tt-o{padding:20px 12px 32px!important}.tt-p{padding:6px 22px 26px!important}.tt-h{font-size:26px!important;line-height:31px!important}}</style></head>
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title><style>@font-face{font-family:Inter;src:url(${o}/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900}@media (max-width:480px){.tt-o{padding:20px 12px 32px!important}.tt-p{padding:6px 22px 26px!important}.tt-h{font-size:26px!important;line-height:31px!important}.tt-n{padding-top:24px!important}}</style></head>
 <body style="margin:0;padding:0;background:${bg};color:#16161a;${FONT}"><div style="display:none;max-height:0;overflow:hidden;font-size:0;line-height:0;color:${bg}">${msg.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)}</div>
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="${bg}" style="background:${bg}"><tr><td class="tt-o" align="center" style="padding:32px 16px 44px">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;${FONT}">
 <tr><td align="center" style="padding:0 0 20px;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.2px;color:#16161a">${logo ? `<img src="${esc(logo)}" height="36" alt="${esc(firm)}" style="display:block;height:36px;width:auto;max-width:220px;border:0;margin:0 auto">` : esc(firm)}</td></tr>
 <tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e8ee;border-radius:28px;box-shadow:0 18px 44px -18px rgba(22,22,26,.18)">
-${top}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p" style="padding:${top ? 6 : 36}px 40px 36px">
+${top}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="text-align:left"><tr><td class="tt-p${top ? '' : ' tt-n'}" style="padding:${top ? 6 : 36}px 40px 36px">
 ${c.title ? `<h1 class="tt-h" style="margin:0 0 14px;font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.8px;text-align:center;text-wrap:balance;color:#16161a">${f(c.title)}</h1>` : ''}
 <div style="text-align:${al};${long ? '' : 'text-wrap:balance'}">${c.hi ? `<p style="margin:0 0 4px;font-size:16px;line-height:25px;color:#6b6b74">${f(c.hi)}</p>` : ''}${msg}</div>${stepHtml}${answers}</td></tr></table></td></tr>
 <tr><td align="center" style="padding:26px 16px 0;${sm}">${sender.reply ? 'Fragen? Antworte einfach auf diese Mail.<br>' : ''}<b style="font-weight:600;color:#16161a;font-size:15px;line-height:28px">${esc(firm)}</b>${card.map((x) => '<br>' + x).join('')}</td></tr>
@@ -1966,7 +2004,7 @@ function automationMessage(options) {
     return {text:renderText(body, options.vars) + links.map((x) => `\n\n${x[1]}:\n${x[0]}`).join('')};
   }
   if (config.format === 'bild' && options.kind === 'confirm') return {html:renderConfirmCard(options)};
-  return {html:config.format === 'card' && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
+  return {html:leadCardFmt(config) && options.kind === 'notify' ? renderLeadCard(options) : renderAutomationEmail(options)};
 }
 
 /* ---------- Nachfassen: „Wie ist der Stand?“ (supabase/nachfassen.sql) ----------
@@ -2032,7 +2070,7 @@ function followSamples(funnels, kindOf, config) {
   return c.digest === false ? one : one.concat([{lead:{...sampleLead(g), name:'Erika Beispiel', email:'erika@beispiel.de', status:'neu'}, funnel:g, art:kindOf(g), days:d('neu'), token:tok(g)}]);
 }
 
-return {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_GROUPS, confirmTone, CF_ARTS, CF_TONES, confirmOpts, confirmSender, senderError};})();
+return {LOST_REASONS, leadStages, FOLLOW_DEFAULTS, followConfig, followMail, followSamples, LEAD_STATUS, FEEDBACK_STATUS, BEWERBUNG_STATUS, MAIL_WORDS, mailWords, kindText, automationMessage, sampleLead, varsFor, renderText, withLeadLink, mailDesign, CF_GROUPS, confirmTone, CF_ARTS, CF_TONES, confirmOpts, NF_ARTS, notifyOpts, leadCardFmt, confirmSender, senderError};})();
 var TTJob = (function(){
 /* Google-Jobsuche: Angaben zur Stelle → JobPosting-Markierung (schema.org).
    Genutzt von api/f.js (Ausgabe) und vom Dashboard (Prüfung, der Build bettet die Datei als TTJob ein).
@@ -3409,7 +3447,7 @@ function viewHome(){
   var pl = {heute:'Heute', w:'7 Tage', m:'30 Tage', q:'90 Tage'}, unit = hp === 'q' ? 'zu den 90 Tagen davor' : hp === 'm' ? 'zu den 30 Tagen davor' : hp === 'w' ? 'zur Vorwoche' : 'zu gestern';
   var lastTxt = new Date(since).toLocaleString('de-DE', {weekday:'long', hour:'2-digit', minute:'2-digit'}).replace(',', ' um');
   var h = '<div class="page home v3">';
-  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+waveHtml()+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) sind <b>'+nNew+' neue Eingänge</b> da'+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.'+(nOpen ? ' <b>'+nOpen+(nOpen === 1 ? ' Eingang' : ' Eingänge')+'</b> '+(nOpen === 1 ? 'steht' : 'stehen')+' noch auf „Neu“.' : ''))+'</p></div><div class="sp"></div>'
+  h += '<div class="ph hrv"><div><h1>'+hi+(name ? ', '+esc(name) : '')+waveHtml()+'</h1><p>'+(nNew ? 'Seit deinem letzten Besuch ('+esc(lastTxt)+' Uhr) '+(nNew === 1 ? 'ist <b>ein neuer Eingang</b> da' : 'sind <b>'+nNew+' neue Eingänge</b> da')+(wait.length ? '. '+(wait.length === 1 ? 'Ein Eingang ist' : wait.length+' Eingänge sind')+' heute dran.' : '.') : 'Seit deinem letzten Besuch ist nichts Neues reingekommen.'+(nOpen ? ' <b>'+nOpen+(nOpen === 1 ? ' Eingang' : ' Eingänge')+'</b> '+(nOpen === 1 ? 'steht' : 'stehen')+' noch auf „Neu“.' : ''))+'</p></div><div class="sp"></div>'
     + '<div class="hseg" role="tablist" aria-label="Zeitraum"><i></i>'+['heute','w','m','q'].map(function(k){ return '<button role="tab" class="'+(hp===k?'on':'')+'" data-a="homeP" data-v="'+k+'">'+pl[k]+'</button>'; }).join('')+'</div></div>';
   h += alertsHtml();
   /* Kennzahlen */
@@ -4777,7 +4815,7 @@ function dashTab(c){
     + '<div class="dsec">Anfragen-Score</div><div class="fld"><label>Einzugsgebiet</label><select class="inp" data-drad>'+[[0, 'Egal, Entfernung zählt nicht'], [15, 'bis 15 km'], [25, 'bis 25 km'], [50, 'bis 50 km'], [100, 'bis 100 km'], [200, 'bis 200 km'], [400, 'bis 400 km']].map(function(o){ return '<option value="'+o[0]+'"'+((+d.radius || 0) === o[0] ? ' selected' : '')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
     + '<p class="hint" style="margin:-4px 0 8px">Anfragen innerhalb des Gebiets bekommen volle Punkte, weiter entfernte etwas weniger. Gemessen ab der Anschrift des Kunden, '+(GEO_EST_ALL ? 'geschätzte Standorte zählen schwächer.' : 'gezählt wird nur ein angegebener Ort.')+(d.zip || d.city || c.zip || c.city ? '' : ' Dafür braucht der Kunde eine Anschrift mit PLZ oder Ort.')+'</p>'
     + winTab(c)
-    + '<div class="dsec">Darstellung</div><p class="hint" style="margin:0 0 10px">So sieht der Kunde sein Dashboard. Er kann es selbst unter „Meine Daten“ ändern.</p>' + fxPanel((c.data || {}).fx || {}, 'data-cfx')
+    + '<div class="dsec">Darstellung</div><p class="hint" style="margin:0 0 10px">So sieht der Kunde sein Dashboard. Er kann es selbst unter „Meine Daten“ ändern.</p>' + fxPanel((c.data || {}).fx || {}, 'data-cfx', c.id)
     + '<div class="dsec">Profilbilder</div><p class="hint" style="margin:0 0 10px">So sehen der Kunde und seine Mails die Kontakte. Der Kunde kann es selbst unter „Meine Daten“ ändern.</p>' + avPicker(avStyleOf(c.id))
     + (!COST_ON ? '' : '<div class="dsec">Werbeausgaben</div>'
     + '<div class="spl">'+(sp.length ? sp.map(function(x){ var i = (d.spend || []).indexOf(x); return '<div class="spr"><input class="inp" type="month" data-sp="m" data-i="'+i+'" value="'+esc(x.m || '')+'" aria-label="Monat"><div class="spv"><input class="inp" type="number" min="0" step="1" inputmode="decimal" data-sp="v" data-i="'+i+'" value="'+esc(x.v == null ? '' : x.v)+'" aria-label="Betrag in Euro"><span>€</span></div><div class="spd"><span>Stand</span><input class="inp" type="date" data-sp="to" data-i="'+i+'" value="'+esc(x.to || spendTo(x.m))+'" min="'+esc((x.m || '') + '-01')+'" max="'+esc(spendTo(x.m))+'" aria-label="Ausgegeben bis"></div><select class="inp" data-sp="t" data-i="'+i+'" aria-label="Wofür"><option value="lead"'+(x.t !== 'job' ? ' selected' : '')+'>für Anfragen</option><option value="job"'+(x.t === 'job' ? ' selected' : '')+'>für Bewerbungen</option></select><button class="btn ghost sm ic" data-spdel="'+i+'" aria-label="Eintrag löschen">'+I('trash', 14)+'</button></div>'; }).join('') : '<p class="hint" style="margin:0 0 10px">Noch keine Ausgaben eingetragen.</p>')+'</div>'
@@ -5692,9 +5730,9 @@ function fxApply(){
 }
 
 /* Schalter-Liste, wiederverwendet in „Meine Daten“ und im Kundenfenster */
-function fxPanel(o, attr){ attr = attr || 'data-fx';
+function fxPanel(o, attr, cid){ attr = attr || 'data-fx';
   return '<div class="fxl">' + FX.map(function(x){
-    return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+x[1]+'</b><span class="sub" style="display:block">'+x[2]+'</span></span><input type="checkbox" '+attr+'="'+x[0]+'"'+(fxVal(o, x[0]) ? ' checked' : '')+'><span class="sw"></span></label>' + (x[0] === 'pop' ? popRow(attr) : '');
+    return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+x[1]+'</b><span class="sub" style="display:block">'+x[2]+'</span></span><input type="checkbox" '+attr+'="'+x[0]+'"'+(fxVal(o, x[0]) ? ' checked' : '')+'><span class="sw"></span></label>' + (x[0] === 'pop' ? popRow(attr, cid) : '');
   }).join('') + '</div>';
 }
 /* Speichern für den Admin selbst oder den eigenen Betrieb (Kunde) */
@@ -8989,7 +9027,7 @@ function startCheckModal(f){
 // Texte passend zur Art des Funnels (Anfrage, Bewerbung, Feedback, Bericht); alte Standardtexte für Anfragen werden ersetzt
 function auto(f){
   f.settings.automation = f.settings.automation || {}; var a = f.settings.automation, art = fKind(f), W = TTMail.mailWords(art);
-  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; if(!a.confirm.enabled && a.confirm.format == null && !a.confirm.customLayout) a.confirm.format = 'bild'; a.rules = a.rules || []; a.webhooks = a.webhooks || [];
+  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; if(!a.confirm.enabled && a.confirm.format == null && !a.confirm.customLayout) a.confirm.format = 'bild'; nfInit(f, a.notify); a.rules = a.rules || []; a.webhooks = a.webhooks || [];
   [['notify', 'subject', 'subject'], ['notify', 'body', 'body'], ['notify', 'html', 'body'], ['notify', 'plainBody', 'body'], ['confirm', 'subject', 'confirmSubject'], ['confirm', 'body', 'confirmBody'], ['confirm', 'html', 'confirmBody'], ['confirm', 'plainBody', 'confirmBody']].forEach(function(x){
     var v = a[x[0]][x[1]]; if(typeof v === 'string') a[x[0]][x[1]] = TTMail.kindText(v, x[2], art);
   });
@@ -9129,13 +9167,13 @@ function autoModal(f, tab){
   var tgl = function(k, on, label){ return '<label class="tgl"><span>'+label+'</span><input type="checkbox" data-au="'+k+'" data-bool'+(on?' checked':'')+'><span class="sw"></span></label>'; };
   function messageEditor(kind){
     var c = a[kind], plain = c.format === 'plain';
-    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || c.format === 'card' || c.format === 'bild'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option>' : '<option value="bild"'+(c.format === 'bild'?' selected':'')+'>Karte mit Grafik</option>')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
+    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || TTMail.leadCardFmt(c) || c.format === 'bild'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option><option value="brief"'+(c.format === 'brief'?' selected':'')+'>Karte mit Animation</option>' : '<option value="bild"'+(c.format === 'bild'?' selected':'')+'>Karte mit Grafik</option>')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
     if(!plain) return format + fld('Nachricht', rte(kind, c.html ?? plainToMail(c.body), f));
     return format + '<div class="fld"><div class="flh"><label for="plain-mail-'+kind+'">Nachricht</label><button type="button" class="varbtn" data-mail-var>Platzhalter</button></div>'
       + '<textarea class="inp" rows="8" id="plain-mail-'+kind+'" data-au="'+kind+'.plainBody">'+esc((c.plainBody ?? c.body ?? '').replace(/^\n/,'\n\n'))+'</textarea></div>';
   }
   function layoutControls(kind){
-    var c = a[kind], card = kind === 'notify' && c.format === 'card';
+    var c = a[kind], card = kind === 'notify' && TTMail.leadCardFmt(c);
     function textOption(key,label,fallback){
       return fld(label,'<input class="inp" data-au="'+kind+'.'+key+'" value="'+esc(c[key] ?? fallback)+'">','Zum Ausblenden leer lassen.');
     }
@@ -9156,7 +9194,7 @@ function autoModal(f, tab){
   }
   /* Design der Mail wie im Funnel-Builder: Button-Farbe, Stil, Form, Hintergrund (TTMail.mailDesign) */
   function designControls(kind){
-    var c = a[kind], d = c.design || {}, card = kind === 'notify' && c.format === 'card', dz = TTMail.mailDesign(c, f, card); if(kind === 'notify' && !d.bg) dz.bg = '#ffffff';
+    var c = a[kind], d = c.design || {}, card = kind === 'notify' && TTMail.leadCardFmt(c), dz = TTMail.mailDesign(c, f, card); var nf = kind === 'notify' && c.format === 'brief'; if(kind === 'notify' && !d.bg) dz.bg = nf ? '#f3f2f7' : '#ffffff';
     var seg = function(k, opts, cur){ return '<div class="segf">' + opts.map(function(o){ return '<button type="button" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="'+o[0]+'" class="'+(cur === o[0] ? 'on' : '')+'">'+o[1]+'</button>'; }).join('') + '</div>'; };
     var col = function(k, val, label, def){ return '<div class="mdzc"><input type="color" aria-label="'+label+'" data-au="'+kind+'.design.'+k+'" value="'+esc(val)+'">'
       + (d[k] ? '<button type="button" class="btn ghost sm" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="">'+def+'</button>' : '<span class="hint" style="margin:0">'+def+'</span>') + '</div>'; };
@@ -9164,7 +9202,7 @@ function autoModal(f, tab){
       + '<div class="mdzr"><span>Button-Farbe</span>' + col('color', dz.main, 'Button-Farbe', 'Funnel-Farbe') + '</div>'
       + '<div class="mdzr"><span>Stil</span>' + seg('style', [['voll','Gefüllt'],['weich','Getönt'],['kontur','Kontur']], dz.style) + '</div>'
       + '<div class="mdzr"><span>Form</span>' + seg('shape', [['eckig','Eckig'],['rund','Rund'],['pille','Pille']], d.shape || '') + '</div>'
-      + '<div class="mdzr"><span>Hintergrund</span>' + col('bg', dz.bg, 'Hintergrund der Mail', 'Hellgrau') + '</div>'
+      + '<div class="mdzr"><span>Hintergrund</span>' + col('bg', dz.bg, 'Hintergrund der Mail', nf ? 'Passend zum Farbton' : 'Hellgrau') + '</div>'
       + (kind === 'notify' ? '<div class="hint">Gilt auch für die Seite hinter „'+TTMail.mailWords(fKind(f)).open+'“.</div>' : '') + '</div>';
   }
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
@@ -9178,7 +9216,8 @@ function autoModal(f, tab){
         + fld('Empfängerlisten', listChips(a.notify.lists, 'notify.lists'))
         + flds('Betreff', '<input class="inp" data-au="notify.subject" value="'+esc(a.notify.subject||'')+'">')
         + messageEditor('notify')
-        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (a.notify.format === 'card' ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') + (fKind(f) === 'feedback' ? '' : tgl('notify.teamBtns', a.notify.teamBtns !== false, 'Mitarbeiter zum Zuweisen')) : '')
+        + (a.notify.format === 'brief' ? nfLook(f, a.notify) : '')
+        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (TTMail.leadCardFmt(a.notify) ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') + (fKind(f) === 'feedback' ? '' : tgl('notify.teamBtns', a.notify.teamBtns !== false, 'Mitarbeiter zum Zuweisen')) : '')
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'
@@ -9235,7 +9274,7 @@ function autoModal(f, tab){
       var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
       var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(true); };
       paint();
-      cfmWire(el, f, function(){ return a.confirm; }, changed);
+      cfmWire(el, f, function(){ return tab === 'notify' ? a.notify : a.confirm; }, changed);
       stagesWire(el, function(){ return auto(f); }, function(){ touch(); rerender(); });
       followWire(el, function(){ return followFunnel(f, true); }, function(){ touch(); if(S.view === 'editor') renderRight(); }, function(){ rerender(); }, {funnel_id:f.id});
       /* Editor: speichern, Werkzeugleiste, Emojis, Platzhalter */
@@ -11756,7 +11795,7 @@ function rsConfig(f, l, kind){
   return c;
 }
 /* Eigenes HTML-Layout ohne Baustein für die Nachricht: dann hätte das Textfeld keine Wirkung */
-function rsTextOff(c){ return c.format !== 'plain' && c.format !== 'card' && c.format !== 'bild' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
+function rsTextOff(c){ return c.format !== 'plain' && !TTMail.leadCardFmt(c) && c.format !== 'bild' && !!c.customLayout && !/\{\{\s*nachricht_html\b/.test(c.layoutHtml == null ? '{{nachricht_html}}' : c.layoutHtml); }
 /* Zustell-Protokoll dieses Eingangs: letzte Zustellung und letzter Fehler je Mail-Art */
 function rsLog(rows, l){
   var out = {notify:{}, confirm:{}}, own = String(l.email || '').trim().toLowerCase();
@@ -12819,10 +12858,11 @@ function cfmArt(k){
 
 /* ---- Einstellungen im Reiter „Bestätigung“ ---- */
 /* Auswahl der Grafiken nach Thema, für die Bestätigung und das Element „Grafik“ im Funnel. at(name) = Attribute des Knopfs */
-function grafGrid(sel, tone, first, at){
-  var cur = TTMail.CF_ARTS.filter(function(a){ return a[0] === sel; })[0], g = cur ? cur[2] : TTMail.CF_GROUPS.some(function(x){ return x[0] === first; }) ? first : '';
+/* extra = weitere Grafiken vorn unter „Allgemein“ (Brief in der Mail an den Betrieb) */
+function grafGrid(sel, tone, first, at, extra){
+  var ALL = (extra || []).map(function(a){ return [a[0], a[1], '']; }).concat(TTMail.CF_ARTS), cur = ALL.filter(function(a){ return a[0] === sel; })[0], g = cur ? cur[2] : TTMail.CF_GROUPS.some(function(x){ return x[0] === first; }) ? first : '';
   return '<div class="grfp"><div class="segf" role="group" aria-label="Thema">' + TTMail.CF_GROUPS.map(function(x){ return '<button type="button" data-grg="' + x[0] + '" class="' + (x[0] === g ? 'on' : '') + '" aria-pressed="' + (x[0] === g) + '">' + x[1] + '</button>'; }).join('') + '</div>'
-    + TTMail.CF_GROUPS.map(function(x){ return '<div class="cfas" data-grs="' + x[0] + '" role="group" aria-label="' + x[1] + '"' + (x[0] === g ? '' : ' hidden') + '>' + TTMail.CF_ARTS.filter(function(a){ return a[2] === x[0]; }).map(function(a){ return '<button type="button" ' + at(a[0]) + ' class="cfa' + (sel === a[0] ? ' on' : '') + '" aria-pressed="' + (sel === a[0]) + '"><img src="' + (location.protocol === 'file:' ? '' : '/') + 'assets/mail/cf-' + a[0] + '-' + tone + '.png" alt="" width="560" height="250" loading="lazy"><span>' + a[1] + '</span></button>'; }).join('') + '</div>'; }).join('') + '</div>';
+    + TTMail.CF_GROUPS.map(function(x){ return '<div class="cfas" data-grs="' + x[0] + '" role="group" aria-label="' + x[1] + '"' + (x[0] === g ? '' : ' hidden') + '>' + ALL.filter(function(a){ return a[2] === x[0]; }).map(function(a){ return '<button type="button" ' + at(a[0]) + ' class="cfa' + (sel === a[0] ? ' on' : '') + '" aria-pressed="' + (sel === a[0]) + '"><img src="' + (location.protocol === 'file:' ? '' : '/') + 'assets/mail/cf-' + a[0] + '-' + tone + '.png" alt="" width="560" height="250" loading="lazy"><span>' + a[1] + '</span></button>'; }).join('') + '</div>'; }).join('') + '</div>';
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-grg]'); if(!b) return; var p = b.closest('.grfp');
@@ -12830,13 +12870,37 @@ document.addEventListener('click', function(e){
 });
 function cfmClient(f){ return f && f.clientId ? clientById(f.clientId) : null; }
 function cfmSender(f, cfg){ var c = cfmClient(f); return TTMail.confirmSender(c, cfg, c ? (msgLogins(c)[0] || {}).email : ''); }
+/* Grafik und Farbton, gleich für die Bestätigung und die Mail an den Betrieb */
+function cfmLook(f, o, extra){
+  return '<div class="fld"><label>Grafik</label>' + grafGrid(o.pic, o.tone, extra ? '' : fKind(f), function(id){ return 'data-cfa="' + id + '"'; }, extra)
+      + '<div class="cfas" style="margin-top:8px">' + '<button type="button" class="cfa t' + (o.pic === 'eigen' ? ' on' : '') + '" data-cfa="eigen" aria-pressed="' + (o.pic === 'eigen') + '">' + I('image', 18) + '<span>Eigenes Bild</span></button><button type="button" class="cfa t' + (o.pic === 'ohne' ? ' on' : '') + '" data-cfa="ohne" aria-pressed="' + (o.pic === 'ohne') + '">' + I('x', 18) + '<span>Ohne</span></button></div></div>'
+      + ((extra || []).concat(TTMail.CF_ARTS).some(function(a){ return a[0] === o.pic; }) ? '<div class="fld"><label>Farbton</label><div class="cfts" role="group" aria-label="Farbton">' + TTMail.CF_TONES.map(function(t){ return '<button type="button" class="cft' + (o.tone === t[0] ? ' on' : '') + '" data-cft="' + t[0] + '" aria-pressed="' + (o.tone === t[0]) + '"><i style="background:' + t[2] + '"></i>' + t[1] + '</button>'; }).join('') + '</div><div class="hint">Ohne Auswahl richtet sich der Ton nach der Farbe des Funnels.</div></div>' : '');
+}
+/* ---- Mail an den Betrieb als „Karte mit Animation“ (Format „brief“, renderLeadCard) ----
+   Auf Klick übernimmt jeder Funnel des Kunden das Aussehen; clients.data.nfMail ist dann die Vorgabe für seine neuen Funnels. */
+var NF_KEYS = ['format', 'pic', 'img', 'tone', 'design', 'fields', 'total', 'showLogo', 'statusBtns', 'teamBtns', 'leadLink', 'confirmBtn', 'footerText', 'buttonText'];
+function nfLook(f, c){
+  var o = TTMail.notifyOpts(c, f, fKind(f)), cl = cfmClient(f);
+  return cfmLook(f, o, TTMail.NF_ARTS) + '<div class="fld"><label for="nf-title">Überschrift</label><input class="inp" id="nf-title" data-au="notify.title" maxlength="80" value="' + esc(o.title) + '"><div class="hint">Platzhalter wie {{vorname}} gehen auch hier. Leer lassen zum Ausblenden.</div></div>'
+    + (cl ? '<div class="fld"><button type="button" class="btn sm nfall" data-nfall>' + I('copy', 13) + 'Für alle Funnels von ' + esc(cl.name) + ' übernehmen</button></div>' : '');
+}
+function nfPick(n){ var o = {}; NF_KEYS.forEach(function(k){ if(n[k] !== undefined) o[k] = JSON.parse(JSON.stringify(n[k])); }); return o; }
+/* Vorgabe des Kunden für einen Funnel, dessen Mail noch nie eingerichtet wurde */
+function nfInit(f, n){ var cl = cfmClient(f), t = cl && cl.data && cl.data.nfMail; if(t && !n.enabled && n.format == null && !n.customLayout) Object.assign(n, JSON.parse(JSON.stringify(t))); }
+function nfAll(f, n){
+  var cl = cfmClient(f); if(!cl) return;
+  var fs = db.funnels.filter(function(x){ return x.clientId === cl.id && x.id !== f.id && !x.deletedAt; });
+  confirmBox('Für alle Funnels übernehmen?', (fs.length ? (fs.length === 1 ? 'Ein weiterer Funnel' : fs.length + ' weitere Funnels') + ' von ' + cl.name + (fs.length === 1 ? ' bekommt' : ' bekommen') + ' diese Mail-Ansicht, neue Funnels ebenfalls.' : 'Neue Funnels von ' + cl.name + ' bekommen diese Mail-Ansicht.') + ' Empfänger, Betreff, Überschrift und Text bleiben je Funnel, wie sie sind.', 'Übernehmen', function(){
+    var t = nfPick(n); cl.data = cl.data || {}; cl.data.nfMail = t;
+    fs.forEach(function(x){ var q = auto(x).notify; NF_KEYS.forEach(function(k){ delete q[k]; }); Object.assign(q, JSON.parse(JSON.stringify(t))); x.updatedAt = Date.now(); });
+    save(); toast('Übernommen');
+  });
+}
 function cfmControls(f, c){
   var o = TTMail.confirmOpts(c, f, fKind(f)), v = function(k, label, val, max, ph, hint){ return '<div class="fld"><label for="cf-' + k + '">' + label + '</label><input class="inp" id="cf-' + k + '" data-au="confirm.' + k + '" maxlength="' + max + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>'; };
   var tgl = function(k, on, label){ return '<label class="tgl"><span>' + label + '</span><input type="checkbox" data-au="confirm.' + k + '" data-bool' + (on ? ' checked' : '') + '><span class="sw"></span></label>'; };
   return {
-    look:'<div class="fld"><label>Grafik</label>' + grafGrid(o.pic, o.tone, fKind(f), function(id){ return 'data-cfa="' + id + '"'; })
-      + '<div class="cfas" style="margin-top:8px">' + '<button type="button" class="cfa t' + (o.pic === 'eigen' ? ' on' : '') + '" data-cfa="eigen" aria-pressed="' + (o.pic === 'eigen') + '">' + I('image', 18) + '<span>Eigenes Bild</span></button><button type="button" class="cfa t' + (o.pic === 'ohne' ? ' on' : '') + '" data-cfa="ohne" aria-pressed="' + (o.pic === 'ohne') + '">' + I('x', 18) + '<span>Ohne</span></button></div></div>'
-      + (TTMail.CF_ARTS.some(function(a){ return a[0] === o.pic; }) ? '<div class="fld"><label>Farbton</label><div class="cfts" role="group" aria-label="Farbton">' + TTMail.CF_TONES.map(function(t){ return '<button type="button" class="cft' + (o.tone === t[0] ? ' on' : '') + '" data-cft="' + t[0] + '" aria-pressed="' + (o.tone === t[0]) + '"><i style="background:' + t[2] + '"></i>' + t[1] + '</button>'; }).join('') + '</div><div class="hint">Ohne Auswahl richtet sich der Ton nach der Farbe des Funnels.</div></div>' : '')
+    look:cfmLook(f, o)
       + v('title', 'Überschrift', o.title, 80) + v('hi', 'Begrüßung', o.hi, 80, 'Ohne Begrüßung', '{{vorname}} ist der Vorname aus dem Funnel. Fehlt er, steht nur „Hallo“ da.'),
     more:'<div class="fld cfs"><label>So geht es weiter</label>' + tgl('stepsOn', o.stepsOn, 'Schritte anzeigen') + (o.stepsOn ? [0, 1, 2].map(function(i){ return '<input class="inp" data-cfs="' + i + '" maxlength="90" aria-label="Schritt ' + (i + 1) + '" value="' + esc(o.steps[i] || '') + '" placeholder="Schritt ' + (i + 1) + ', leer lassen zum Ausblenden">'; }).join('') : '') + '</div>'
       + tgl('fields', o.fields, 'Antworten anhängen') + tgl('total', o.total, 'Gesamtpreis anhängen') + tgl('showLogo', c.showLogo !== false, 'Logo anzeigen') + tgl('addr', c.addr !== false, 'Kontaktdaten des Betriebs am Ende') };
@@ -12847,6 +12911,7 @@ function cfmWire(el, f, cfg, changed){
     var a = e.target.closest('[data-cfa]'), t = e.target.closest('[data-cft]'), c = cfg();
     if(a){ var k = a.dataset.cfa; if(k === 'eigen') mediaModal(function(src){ c.pic = 'eigen'; c.img = src; changed(true); }); else { c.pic = k; changed(true); } }
     else if(t){ c.tone = t.dataset.cft; changed(true); }
+    else if(e.target.closest('[data-nfall]')) nfAll(f, c);
     else if(e.target.closest('[data-sender]')){ var cl = cfmClient(f); if(cl) senderBox(cl, function(){ changed(true); }); }
   });
   el.addEventListener('input', function(e){ var i = e.target.getAttribute && e.target.getAttribute('data-cfs'); if(i == null) return; var c = cfg(); c.steps = TTMail.confirmOpts(c, f, fKind(f)).steps.slice(); while(c.steps.length < 3) c.steps.push(''); c.steps[+i] = e.target.value; changed(false); });
@@ -12905,6 +12970,7 @@ function senderBox(c, after){
    Kommt sofort (Signal vom Server, 32-live.js) oder beim nächsten Öffnen des Dashboards, im Stil der übrigen Popups (15c-popups.js).
    Gesehen gilt je Login (profiles.pop_at, supabase/eingang-live.sql): Was der Admin liest, kommt beim Kunden trotzdem.
    Schalter: Effekt „pop“ (16-darstellung.js) für den Admin selbst und je Kunde, dazu beim Admin die Auswahl der Kunden in push_prefs.pop = {<kunde>:1} (1 = aus).
+   Titel und Text (popEdit, nur Admin): eigener in push_prefs.popTxt, je Kunde in clients.data.pop = {a:{h, p}, b:{h, p}} (a Anfrage, b Bewerbung), leer = Standard.
    Nie bei Feedback, Testeingängen, ausgeblendeten Kunden und in „Portal ansehen“, nie über ein offenes Fenster und nie, während jemand tippt. */
 var POP = {q:{}, m:null, n:0, last:0};
 var POP_DAYS = 7;
@@ -12945,7 +13011,18 @@ setInterval(popTry, 3000);
 /* ---- Inhalt ---- */
 var POP_LINES = ['Da möchte jemand mit dir sprechen.', 'Jemand interessiert sich für dein Angebot.', 'Da hat jemand richtig Interesse.', 'Am besten gleich melden, solange es frisch ist.'];
 var POP_LINES_B = ['Da möchte jemand bei dir arbeiten.', 'Vielleicht dein nächstes Teammitglied.', 'Am besten gleich melden, solange es frisch ist.'];
-function popText(ls){
+/* Eigene Texte dieses Logins. Platzhalter wie in den Mails; bei vertraulichen Bewerbungen bleibt der Name leer */
+var POP_PH = [['name', 'Name'], ['vorname', 'Vorname'], ['funnel', 'Funnel'], ['kunde', 'Kunde'], ['zeit', 'Zeit']];
+function popTxt(){ if(realAdmin()) return pushPrefs().popTxt || {}; var c = fxClient(); return (c && c.data && c.data.pop) || {}; }
+function popFill(s, v){ return TTMail.renderText(s, v).replace(/\s+/g, ' ').replace(/ ([,.!?])/g, '$1').trim(); }
+function popText(ls, o){
+  var l = ls[0], T = popStd(ls, o); if(ls.length > 1) return T;
+  var b = o && o.k ? o.k === 'b' : isBw(l), x = ((o && o.t) || popTxt())[b ? 'b' : 'a'] || {}, c = leadClient(l), nm = b && !(o && o.k) && bwpOn() ? '' : l.name || '';
+  var v = {name:nm, vorname:nm.split(' ')[0], funnel:l.funnelName || '', kunde:(o && o.c) || (c && c.name) || '', zeit:fmtRel(l.createdAt)};
+  return {h:popFill(x.h, v) || T.h, p:popFill(x.p, v) || T.p};
+}
+function popStd(ls, o){
+  if(o && o.k) return {h:o.k === 'b' ? 'Neue Bewerbung' : 'Neue Anfrage', p:o.own ? 'Für ' + o.c + ', gerade eben' : (o.k === 'b' ? POP_LINES_B : POP_LINES)[0]};
   var l = ls[0], n = ls.length, b = ls.filter(isBw).length, w = b === n ? ['Neue Bewerbung', 'neue Bewerbungen'] : !b ? ['Neue Anfrage', 'neue Anfragen'] : ['', 'neue Eingänge'];
   var L = b === n ? POP_LINES_B : POP_LINES, hide = bwpOn(), c = realAdmin() && leadClient(l), sub;
   if(n > 1){
@@ -12964,7 +13041,7 @@ function popEnv(ls){
     + '<span class="npn" aria-hidden="true">' + (ls.length > 1 ? ls.length : I('check', 15)) + '</span></div></div>';
 }
 function popBox(ls, preview){
-  var l = ls[0], t = popText(ls), s = preview ? {v:92, label:'Ausgezeichnet', tone:'top', tel:2, mail:2} : ls.length === 1 && !(isBw(l) && bwpOn()) ? anyScore(l) : null, at = ls.reduce(function(m, x){ return Math.max(m, x.createdAt); }, 0), fx, go1 = false; POP.n++;
+  var l = ls[0], t = popText(ls, preview), s = preview ? {v:92, label:'Ausgezeichnet', tone:'top', tel:2, mail:2} : ls.length === 1 && !(isBw(l) && bwpOn()) ? anyScore(l) : null, at = ls.reduce(function(m, x){ return Math.max(m, x.createdAt); }, 0), fx, go1 = false; POP.n++;
   POP.m = modal({title:t.h, size:'bwpm npm', body:popEnv(ls) + '<h2>' + esc(t.h) + '</h2><p>' + esc(t.p) + '</p>' + (s ? '<div class="npq">' + scoreBar(s) + '</div>' : ''),
     foot:preview ? '<button class="btn" data-again>Nochmal</button><button class="btn pri" data-close>Fertig</button>' : '<button class="btn" data-close>Später</button><button class="btn pri" data-ok>Ansehen</button>',
     onOpen:function(el, close){
@@ -12972,7 +13049,7 @@ function popBox(ls, preview){
       fx = popFx(el, el.querySelector('.npb'), POP.n);
       var ok = el.querySelector('[data-ok]'), ag = el.querySelector('[data-again]');
       if(ok) ok.onclick = function(){ go1 = true; close(); };
-      if(ag) ag.onclick = function(){ close(); popDemo(); };
+      if(ag) ag.onclick = function(){ close(); popDemo(preview); };
     },
     onClose:function(){
       if(fx) fx(); POP.m = null; POP.last = Date.now(); if(preview || !S.user) return;
@@ -12982,10 +13059,11 @@ function popBox(ls, preview){
       go(ls.every(isBw) ? 'bewerber' : ls.some(isBw) ? 'home' : 'contacts');
     }});
 }
-/* Vorschau in den Einstellungen: erfundener Eingang, speichert nichts */
-function popDemo(){
-  var l = {id:'vorschau', funnelId:null, funnelName:'Beispiel', name:'Sabine Kramer', email:'sabine.kramer@example.com', phone:'0151 23456789', status:'neu', createdAt:Date.now(), fields:[{key:'produkt', label:'Produkt', type:'choice', value:'Esstisch aus Eiche'}, {key:'personen', label:'Personen', type:'choice', value:'8 Personen'}]};
-  popBox([l], true);
+/* Vorschau in den Einstellungen: erfundener Eingang, speichert nichts. o = {k:Art, t:Texte, c:Kunde, own:Popup des Admins} */
+function popDemo(o){
+  o = Object.assign({k:'a', own:realAdmin() && !S.as, c:'Musterbetrieb'}, o); if(!o.t) o.t = popTxt();
+  var l = o.k === 'b' ? {id:'vorschau', funnelId:null, funnelName:'Beispiel', name:'Jonas Keller', email:'jonas.keller@example.com', phone:'0151 23456789', status:'neu', createdAt:Date.now(), fields:[{key:'stelle', label:'Stelle', type:'choice', value:'Schreiner in Vollzeit'}, {key:'erfahrung', label:'Erfahrung', type:'choice', value:'5 Jahre Erfahrung'}]} : {id:'vorschau', funnelId:null, funnelName:'Beispiel', name:'Sabine Kramer', email:'sabine.kramer@example.com', phone:'0151 23456789', status:'neu', createdAt:Date.now(), fields:[{key:'produkt', label:'Produkt', type:'choice', value:'Esstisch aus Eiche'}, {key:'personen', label:'Personen', type:'choice', value:'8 Personen'}]};
+  popBox([l], o);
 }
 
 /* ---- Konfetti und Bewegung: eine Leinwand über dem Fenster, räumt sich selbst weg ----
@@ -13029,7 +13107,7 @@ function popFx(el, box, turn){
 }
 
 /* ---- Schalter: unter dem Effekt „pop“ in Einstellungen, Kundenfenster und Meine Daten ---- */
-function popRow(attr){ var own = attr === 'data-fx'; return '<div class="npr"><button type="button" class="btn sm" data-popv>' + I('play', 13) + 'Ansehen</button>' + (own && fxSelf() ? '<button type="button" class="btn sm" data-popc>' + I('users', 13) + 'Kunden auswählen</button>' : '') + '</div>'; }
+function popRow(attr, cid){ var own = attr === 'data-fx', id = esc(cid || ''); return '<div class="npr"><button type="button" class="btn sm" data-popv="' + id + '">' + I('play', 13) + 'Ansehen</button>' + (realAdmin() && !S.as ? '<button type="button" class="btn sm" data-pope="' + id + '">' + I('edit', 13) + 'Text ändern</button>' : '') + (own && fxSelf() ? '<button type="button" class="btn sm" data-popc>' + I('users', 13) + 'Kunden auswählen</button>' : '') + '</div>'; }
 function popClients(){
   var cls = (db.clients || []).filter(function(c){ return !cHidden(c.id); }).sort(function(a, b){ return a.name.localeCompare(b.name, 'de'); }).concat([{id:'_none', name:'Funnels ohne Kunde'}]);
   var list = function(){ return cls.map(function(c){ return '<label class="tgl"><span>' + (c.id === '_none' ? '<i class="pcn">' + I('funnel', 13) + '</i>' : avatar(c.name, c.logo)) + '<em>' + esc(c.name) + '</em></span><input type="checkbox" data-popid="' + esc(c.id) + '"' + (popOff(c.id) ? '' : ' checked') + '><span class="sw"></span></label>'; }).join(''); };
@@ -13041,7 +13119,36 @@ function popClients(){
       el.addEventListener('click', function(e){ var b = e.target.closest('[data-popall]'); if(!b) return; var o = {}; if(b.dataset.popall === '0') cls.forEach(function(c){ o[c.id] = 1; }); put(o); el.querySelector('.pcll').innerHTML = list(); });
     }});
 }
-document.addEventListener('click', function(e){ var t = e.target.closest ? e.target : null; if(!t) return; if(t.closest('[data-popv]')) popDemo(); else if(t.closest('[data-popc]')) popClients(); });
+/* Titel und Text ändern: ohne c das eigene Popup des Admins, sonst das Popup dieses Kunden */
+function popEdit(c){
+  var T = JSON.parse(JSON.stringify((c ? c.data && c.data.pop : pushPrefs().popTxt) || {})), k = 'a', last = null, who = c ? c.name : 'Musterbetrieb';
+  var get = function(){ return T[k] = T[k] || {}; };
+  var body = function(){
+    var x = get(), s = popStd([], {k:k, own:!c, c:who});
+    return '<div class="fld"><label for="ppH">Titel</label><input class="inp" id="ppH" data-nptf="h" maxlength="50" value="' + esc(x.h || '') + '" placeholder="' + esc(s.h) + '"></div>'
+      + '<div class="fld"><label for="ppP">Text darunter</label><textarea class="inp" id="ppP" data-nptf="p" rows="3" maxlength="140" placeholder="' + esc(s.p) + '">' + esc(x.p || '') + '</textarea></div>'
+      + '<div class="fld"><label>Platzhalter einfügen</label><div class="chips-l">' + POP_PH.map(function(p){ return '<button type="button" class="chip" data-nptv="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div><div class="hint">Leer lassen für den Standard' + (c ? ', der Satz wechselt dann jedes Mal' : '') + '. Kommen mehrere auf einmal, stehen dort Anzahl und Namen.</div></div>';
+  };
+  modal({title:'Text im Popup', sub:c ? 'So sieht es ' + c.name + '.' : 'Gilt für dein eigenes Popup. Den Text deiner Kunden änderst du im Kundenfenster unter „Dashboard“.', size:'sm',
+    body:'<div class="seg useg" role="group" aria-label="Art" style="margin-bottom:14px">' + [['a', 'Anfrage'], ['b', 'Bewerbung']].map(function(x){ return '<button type="button" data-nptk="' + x[0] + '" class="' + (k === x[0] ? 'on' : '') + '" aria-pressed="' + (k === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="ppB">' + body() + '</div>',
+    foot:'<button class="btn" data-nptd style="margin-right:auto">' + I('play', 13) + 'Ansehen</button><button class="btn pri" data-ok>Speichern</button>',
+    onOpen:function(el, close){
+      el.addEventListener('focusin', function(e){ if(e.target.hasAttribute('data-nptf')) last = e.target; });
+      el.addEventListener('input', function(e){ var f = e.target.getAttribute('data-nptf'); if(f) get()[f] = e.target.value; });
+      el.addEventListener('click', function(e){
+        var a = e.target.closest('[data-nptk]'), v = e.target.closest('[data-nptv]');
+        if(a){ k = a.dataset.nptk; last = null; $$('[data-nptk]', el).forEach(function(x){ x.classList.toggle('on', x === a); x.setAttribute('aria-pressed', x === a); }); el.querySelector('#ppB').innerHTML = body(); }
+        else if(v){ var i = last && last.isConnected ? last : el.querySelector('#ppP'), t = '{{' + v.dataset.nptv + '}}', s = i.selectionStart, n = i.value.slice(0, s) + t + i.value.slice(i.selectionEnd); if(n.length > i.maxLength) return toast('Der Text ist zu lang'); i.value = n; i.focus(); i.setSelectionRange(s + t.length, s + t.length); get()[i.dataset.nptf] = n; }
+        else if(e.target.closest('[data-nptd]')) popDemo({k:k, t:T, own:!c, c:who});
+      });
+      el.querySelector('[data-ok]').onclick = function(){
+        var o = {}; ['a', 'b'].forEach(function(q){ var x = T[q] || {}, h = (x.h || '').replace(/\s+/g, ' ').trim(), p = (x.p || '').replace(/\s+/g, ' ').trim(); if(h || p) o[q] = Object.assign({}, h && {h:h}, p && {p:p}); });
+        if(c){ c.data = c.data || {}; if(o.a || o.b) c.data.pop = o; else delete c.data.pop; save(); } else { var pr = pushPrefs(); pr.popTxt = o; savePushPrefs(pr); }
+        close(); toast('Text gespeichert');
+      };
+    }});
+}
+document.addEventListener('click', function(e){ var t = e.target.closest ? e.target : null; if(!t) return; var v = t.closest('[data-popv]'), d = t.closest('[data-pope]'); if(v){ var c = v.dataset.popv && clientById(v.dataset.popv); popDemo(c ? {own:false, c:c.name, t:(c.data && c.data.pop) || {}} : null); } else if(d) popEdit(d.dataset.pope && clientById(d.dataset.pope)); else if(t.closest('[data-popc]')) popClients(); });
 /* ================= EVENTS ================= */
 var ACT = {
   logout:function(){ logout(); },

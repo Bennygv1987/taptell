@@ -27,10 +27,11 @@ function cfmArt(k){
 
 /* ---- Einstellungen im Reiter „Bestätigung“ ---- */
 /* Auswahl der Grafiken nach Thema, für die Bestätigung und das Element „Grafik“ im Funnel. at(name) = Attribute des Knopfs */
-function grafGrid(sel, tone, first, at){
-  var cur = TTMail.CF_ARTS.filter(function(a){ return a[0] === sel; })[0], g = cur ? cur[2] : TTMail.CF_GROUPS.some(function(x){ return x[0] === first; }) ? first : '';
+/* extra = weitere Grafiken vorn unter „Allgemein“ (Brief in der Mail an den Betrieb) */
+function grafGrid(sel, tone, first, at, extra){
+  var ALL = (extra || []).map(function(a){ return [a[0], a[1], '']; }).concat(TTMail.CF_ARTS), cur = ALL.filter(function(a){ return a[0] === sel; })[0], g = cur ? cur[2] : TTMail.CF_GROUPS.some(function(x){ return x[0] === first; }) ? first : '';
   return '<div class="grfp"><div class="segf" role="group" aria-label="Thema">' + TTMail.CF_GROUPS.map(function(x){ return '<button type="button" data-grg="' + x[0] + '" class="' + (x[0] === g ? 'on' : '') + '" aria-pressed="' + (x[0] === g) + '">' + x[1] + '</button>'; }).join('') + '</div>'
-    + TTMail.CF_GROUPS.map(function(x){ return '<div class="cfas" data-grs="' + x[0] + '" role="group" aria-label="' + x[1] + '"' + (x[0] === g ? '' : ' hidden') + '>' + TTMail.CF_ARTS.filter(function(a){ return a[2] === x[0]; }).map(function(a){ return '<button type="button" ' + at(a[0]) + ' class="cfa' + (sel === a[0] ? ' on' : '') + '" aria-pressed="' + (sel === a[0]) + '"><img src="' + (location.protocol === 'file:' ? '' : '/') + 'assets/mail/cf-' + a[0] + '-' + tone + '.png" alt="" width="560" height="250" loading="lazy"><span>' + a[1] + '</span></button>'; }).join('') + '</div>'; }).join('') + '</div>';
+    + TTMail.CF_GROUPS.map(function(x){ return '<div class="cfas" data-grs="' + x[0] + '" role="group" aria-label="' + x[1] + '"' + (x[0] === g ? '' : ' hidden') + '>' + ALL.filter(function(a){ return a[2] === x[0]; }).map(function(a){ return '<button type="button" ' + at(a[0]) + ' class="cfa' + (sel === a[0] ? ' on' : '') + '" aria-pressed="' + (sel === a[0]) + '"><img src="' + (location.protocol === 'file:' ? '' : '/') + 'assets/mail/cf-' + a[0] + '-' + tone + '.png" alt="" width="560" height="250" loading="lazy"><span>' + a[1] + '</span></button>'; }).join('') + '</div>'; }).join('') + '</div>';
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-grg]'); if(!b) return; var p = b.closest('.grfp');
@@ -38,13 +39,37 @@ document.addEventListener('click', function(e){
 });
 function cfmClient(f){ return f && f.clientId ? clientById(f.clientId) : null; }
 function cfmSender(f, cfg){ var c = cfmClient(f); return TTMail.confirmSender(c, cfg, c ? (msgLogins(c)[0] || {}).email : ''); }
+/* Grafik und Farbton, gleich für die Bestätigung und die Mail an den Betrieb */
+function cfmLook(f, o, extra){
+  return '<div class="fld"><label>Grafik</label>' + grafGrid(o.pic, o.tone, extra ? '' : fKind(f), function(id){ return 'data-cfa="' + id + '"'; }, extra)
+      + '<div class="cfas" style="margin-top:8px">' + '<button type="button" class="cfa t' + (o.pic === 'eigen' ? ' on' : '') + '" data-cfa="eigen" aria-pressed="' + (o.pic === 'eigen') + '">' + I('image', 18) + '<span>Eigenes Bild</span></button><button type="button" class="cfa t' + (o.pic === 'ohne' ? ' on' : '') + '" data-cfa="ohne" aria-pressed="' + (o.pic === 'ohne') + '">' + I('x', 18) + '<span>Ohne</span></button></div></div>'
+      + ((extra || []).concat(TTMail.CF_ARTS).some(function(a){ return a[0] === o.pic; }) ? '<div class="fld"><label>Farbton</label><div class="cfts" role="group" aria-label="Farbton">' + TTMail.CF_TONES.map(function(t){ return '<button type="button" class="cft' + (o.tone === t[0] ? ' on' : '') + '" data-cft="' + t[0] + '" aria-pressed="' + (o.tone === t[0]) + '"><i style="background:' + t[2] + '"></i>' + t[1] + '</button>'; }).join('') + '</div><div class="hint">Ohne Auswahl richtet sich der Ton nach der Farbe des Funnels.</div></div>' : '');
+}
+/* ---- Mail an den Betrieb als „Karte mit Animation“ (Format „brief“, renderLeadCard) ----
+   Auf Klick übernimmt jeder Funnel des Kunden das Aussehen; clients.data.nfMail ist dann die Vorgabe für seine neuen Funnels. */
+var NF_KEYS = ['format', 'pic', 'img', 'tone', 'design', 'fields', 'total', 'showLogo', 'statusBtns', 'teamBtns', 'leadLink', 'confirmBtn', 'footerText', 'buttonText'];
+function nfLook(f, c){
+  var o = TTMail.notifyOpts(c, f, fKind(f)), cl = cfmClient(f);
+  return cfmLook(f, o, TTMail.NF_ARTS) + '<div class="fld"><label for="nf-title">Überschrift</label><input class="inp" id="nf-title" data-au="notify.title" maxlength="80" value="' + esc(o.title) + '"><div class="hint">Platzhalter wie {{vorname}} gehen auch hier. Leer lassen zum Ausblenden.</div></div>'
+    + (cl ? '<div class="fld"><button type="button" class="btn sm nfall" data-nfall>' + I('copy', 13) + 'Für alle Funnels von ' + esc(cl.name) + ' übernehmen</button></div>' : '');
+}
+function nfPick(n){ var o = {}; NF_KEYS.forEach(function(k){ if(n[k] !== undefined) o[k] = JSON.parse(JSON.stringify(n[k])); }); return o; }
+/* Vorgabe des Kunden für einen Funnel, dessen Mail noch nie eingerichtet wurde */
+function nfInit(f, n){ var cl = cfmClient(f), t = cl && cl.data && cl.data.nfMail; if(t && !n.enabled && n.format == null && !n.customLayout) Object.assign(n, JSON.parse(JSON.stringify(t))); }
+function nfAll(f, n){
+  var cl = cfmClient(f); if(!cl) return;
+  var fs = db.funnels.filter(function(x){ return x.clientId === cl.id && x.id !== f.id && !x.deletedAt; });
+  confirmBox('Für alle Funnels übernehmen?', (fs.length ? (fs.length === 1 ? 'Ein weiterer Funnel' : fs.length + ' weitere Funnels') + ' von ' + cl.name + (fs.length === 1 ? ' bekommt' : ' bekommen') + ' diese Mail-Ansicht, neue Funnels ebenfalls.' : 'Neue Funnels von ' + cl.name + ' bekommen diese Mail-Ansicht.') + ' Empfänger, Betreff, Überschrift und Text bleiben je Funnel, wie sie sind.', 'Übernehmen', function(){
+    var t = nfPick(n); cl.data = cl.data || {}; cl.data.nfMail = t;
+    fs.forEach(function(x){ var q = auto(x).notify; NF_KEYS.forEach(function(k){ delete q[k]; }); Object.assign(q, JSON.parse(JSON.stringify(t))); x.updatedAt = Date.now(); });
+    save(); toast('Übernommen');
+  });
+}
 function cfmControls(f, c){
   var o = TTMail.confirmOpts(c, f, fKind(f)), v = function(k, label, val, max, ph, hint){ return '<div class="fld"><label for="cf-' + k + '">' + label + '</label><input class="inp" id="cf-' + k + '" data-au="confirm.' + k + '" maxlength="' + max + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>'; };
   var tgl = function(k, on, label){ return '<label class="tgl"><span>' + label + '</span><input type="checkbox" data-au="confirm.' + k + '" data-bool' + (on ? ' checked' : '') + '><span class="sw"></span></label>'; };
   return {
-    look:'<div class="fld"><label>Grafik</label>' + grafGrid(o.pic, o.tone, fKind(f), function(id){ return 'data-cfa="' + id + '"'; })
-      + '<div class="cfas" style="margin-top:8px">' + '<button type="button" class="cfa t' + (o.pic === 'eigen' ? ' on' : '') + '" data-cfa="eigen" aria-pressed="' + (o.pic === 'eigen') + '">' + I('image', 18) + '<span>Eigenes Bild</span></button><button type="button" class="cfa t' + (o.pic === 'ohne' ? ' on' : '') + '" data-cfa="ohne" aria-pressed="' + (o.pic === 'ohne') + '">' + I('x', 18) + '<span>Ohne</span></button></div></div>'
-      + (TTMail.CF_ARTS.some(function(a){ return a[0] === o.pic; }) ? '<div class="fld"><label>Farbton</label><div class="cfts" role="group" aria-label="Farbton">' + TTMail.CF_TONES.map(function(t){ return '<button type="button" class="cft' + (o.tone === t[0] ? ' on' : '') + '" data-cft="' + t[0] + '" aria-pressed="' + (o.tone === t[0]) + '"><i style="background:' + t[2] + '"></i>' + t[1] + '</button>'; }).join('') + '</div><div class="hint">Ohne Auswahl richtet sich der Ton nach der Farbe des Funnels.</div></div>' : '')
+    look:cfmLook(f, o)
       + v('title', 'Überschrift', o.title, 80) + v('hi', 'Begrüßung', o.hi, 80, 'Ohne Begrüßung', '{{vorname}} ist der Vorname aus dem Funnel. Fehlt er, steht nur „Hallo“ da.'),
     more:'<div class="fld cfs"><label>So geht es weiter</label>' + tgl('stepsOn', o.stepsOn, 'Schritte anzeigen') + (o.stepsOn ? [0, 1, 2].map(function(i){ return '<input class="inp" data-cfs="' + i + '" maxlength="90" aria-label="Schritt ' + (i + 1) + '" value="' + esc(o.steps[i] || '') + '" placeholder="Schritt ' + (i + 1) + ', leer lassen zum Ausblenden">'; }).join('') : '') + '</div>'
       + tgl('fields', o.fields, 'Antworten anhängen') + tgl('total', o.total, 'Gesamtpreis anhängen') + tgl('showLogo', c.showLogo !== false, 'Logo anzeigen') + tgl('addr', c.addr !== false, 'Kontaktdaten des Betriebs am Ende') };
@@ -55,6 +80,7 @@ function cfmWire(el, f, cfg, changed){
     var a = e.target.closest('[data-cfa]'), t = e.target.closest('[data-cft]'), c = cfg();
     if(a){ var k = a.dataset.cfa; if(k === 'eigen') mediaModal(function(src){ c.pic = 'eigen'; c.img = src; changed(true); }); else { c.pic = k; changed(true); } }
     else if(t){ c.tone = t.dataset.cft; changed(true); }
+    else if(e.target.closest('[data-nfall]')) nfAll(f, c);
     else if(e.target.closest('[data-sender]')){ var cl = cfmClient(f); if(cl) senderBox(cl, function(){ changed(true); }); }
   });
   el.addEventListener('input', function(e){ var i = e.target.getAttribute && e.target.getAttribute('data-cfs'); if(i == null) return; var c = cfg(); c.steps = TTMail.confirmOpts(c, f, fKind(f)).steps.slice(); while(c.steps.length < 3) c.steps.push(''); c.steps[+i] = e.target.value; changed(false); });

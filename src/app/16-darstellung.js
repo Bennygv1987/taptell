@@ -40,9 +40,9 @@ function fxApply(){
 }
 
 /* Schalter-Liste, wiederverwendet in „Meine Daten“ und im Kundenfenster */
-function fxPanel(o, attr){ attr = attr || 'data-fx';
+function fxPanel(o, attr, cid){ attr = attr || 'data-fx';
   return '<div class="fxl">' + FX.map(function(x){
-    return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+x[1]+'</b><span class="sub" style="display:block">'+x[2]+'</span></span><input type="checkbox" '+attr+'="'+x[0]+'"'+(fxVal(o, x[0]) ? ' checked' : '')+'><span class="sw"></span></label>' + (x[0] === 'pop' ? popRow(attr) : '');
+    return '<label class="tgl crow fxr"><span style="flex:1;min-width:0"><b>'+x[1]+'</b><span class="sub" style="display:block">'+x[2]+'</span></span><input type="checkbox" '+attr+'="'+x[0]+'"'+(fxVal(o, x[0]) ? ' checked' : '')+'><span class="sw"></span></label>' + (x[0] === 'pop' ? popRow(attr, cid) : '');
   }).join('') + '</div>';
 }
 /* Speichern für den Admin selbst oder den eigenen Betrieb (Kunde) */

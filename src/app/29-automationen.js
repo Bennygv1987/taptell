@@ -2,7 +2,7 @@
 // Texte passend zur Art des Funnels (Anfrage, Bewerbung, Feedback, Bericht); alte Standardtexte für Anfragen werden ersetzt
 function auto(f){
   f.settings.automation = f.settings.automation || {}; var a = f.settings.automation, art = fKind(f), W = TTMail.mailWords(art);
-  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; if(!a.confirm.enabled && a.confirm.format == null && !a.confirm.customLayout) a.confirm.format = 'bild'; a.rules = a.rules || []; a.webhooks = a.webhooks || [];
+  a.notify = a.notify || {enabled:false, to:'', lists:[], subject:W.subject, body:W.body}; a.confirm = a.confirm || {enabled:false, subject:W.confirmSubject, body:W.confirmBody, replyTo:''}; if(!a.confirm.enabled && a.confirm.format == null && !a.confirm.customLayout) a.confirm.format = 'bild'; nfInit(f, a.notify); a.rules = a.rules || []; a.webhooks = a.webhooks || [];
   [['notify', 'subject', 'subject'], ['notify', 'body', 'body'], ['notify', 'html', 'body'], ['notify', 'plainBody', 'body'], ['confirm', 'subject', 'confirmSubject'], ['confirm', 'body', 'confirmBody'], ['confirm', 'html', 'confirmBody'], ['confirm', 'plainBody', 'confirmBody']].forEach(function(x){
     var v = a[x[0]][x[1]]; if(typeof v === 'string') a[x[0]][x[1]] = TTMail.kindText(v, x[2], art);
   });
@@ -142,13 +142,13 @@ function autoModal(f, tab){
   var tgl = function(k, on, label){ return '<label class="tgl"><span>'+label+'</span><input type="checkbox" data-au="'+k+'" data-bool'+(on?' checked':'')+'><span class="sw"></span></label>'; };
   function messageEditor(kind){
     var c = a[kind], plain = c.format === 'plain';
-    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || c.format === 'card' || c.format === 'bild'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option>' : '<option value="bild"'+(c.format === 'bild'?' selected':'')+'>Karte mit Grafik</option>')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
+    var format = fld('E-Mail-Format', '<select class="inp" data-au="'+kind+'.format"><option value="html"'+(plain || TTMail.leadCardFmt(c) || c.format === 'bild'?'':' selected')+'>Formatiert</option>'+(kind === 'notify' ? '<option value="card"'+(c.format === 'card'?' selected':'')+'>Kartenansicht</option><option value="brief"'+(c.format === 'brief'?' selected':'')+'>Karte mit Animation</option>' : '<option value="bild"'+(c.format === 'bild'?' selected':'')+'>Karte mit Grafik</option>')+'<option value="plain"'+(plain?' selected':'')+'>Klartext</option></select>');
     if(!plain) return format + fld('Nachricht', rte(kind, c.html ?? plainToMail(c.body), f));
     return format + '<div class="fld"><div class="flh"><label for="plain-mail-'+kind+'">Nachricht</label><button type="button" class="varbtn" data-mail-var>Platzhalter</button></div>'
       + '<textarea class="inp" rows="8" id="plain-mail-'+kind+'" data-au="'+kind+'.plainBody">'+esc((c.plainBody ?? c.body ?? '').replace(/^\n/,'\n\n'))+'</textarea></div>';
   }
   function layoutControls(kind){
-    var c = a[kind], card = kind === 'notify' && c.format === 'card';
+    var c = a[kind], card = kind === 'notify' && TTMail.leadCardFmt(c);
     function textOption(key,label,fallback){
       return fld(label,'<input class="inp" data-au="'+kind+'.'+key+'" value="'+esc(c[key] ?? fallback)+'">','Zum Ausblenden leer lassen.');
     }
@@ -169,7 +169,7 @@ function autoModal(f, tab){
   }
   /* Design der Mail wie im Funnel-Builder: Button-Farbe, Stil, Form, Hintergrund (TTMail.mailDesign) */
   function designControls(kind){
-    var c = a[kind], d = c.design || {}, card = kind === 'notify' && c.format === 'card', dz = TTMail.mailDesign(c, f, card); if(kind === 'notify' && !d.bg) dz.bg = '#ffffff';
+    var c = a[kind], d = c.design || {}, card = kind === 'notify' && TTMail.leadCardFmt(c), dz = TTMail.mailDesign(c, f, card); var nf = kind === 'notify' && c.format === 'brief'; if(kind === 'notify' && !d.bg) dz.bg = nf ? '#f3f2f7' : '#ffffff';
     var seg = function(k, opts, cur){ return '<div class="segf">' + opts.map(function(o){ return '<button type="button" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="'+o[0]+'" class="'+(cur === o[0] ? 'on' : '')+'">'+o[1]+'</button>'; }).join('') + '</div>'; };
     var col = function(k, val, label, def){ return '<div class="mdzc"><input type="color" aria-label="'+label+'" data-au="'+kind+'.design.'+k+'" value="'+esc(val)+'">'
       + (d[k] ? '<button type="button" class="btn ghost sm" data-a="auDz" data-k="'+kind+'|'+k+'" data-v="">'+def+'</button>' : '<span class="hint" style="margin:0">'+def+'</span>') + '</div>'; };
@@ -177,7 +177,7 @@ function autoModal(f, tab){
       + '<div class="mdzr"><span>Button-Farbe</span>' + col('color', dz.main, 'Button-Farbe', 'Funnel-Farbe') + '</div>'
       + '<div class="mdzr"><span>Stil</span>' + seg('style', [['voll','Gefüllt'],['weich','Getönt'],['kontur','Kontur']], dz.style) + '</div>'
       + '<div class="mdzr"><span>Form</span>' + seg('shape', [['eckig','Eckig'],['rund','Rund'],['pille','Pille']], d.shape || '') + '</div>'
-      + '<div class="mdzr"><span>Hintergrund</span>' + col('bg', dz.bg, 'Hintergrund der Mail', 'Hellgrau') + '</div>'
+      + '<div class="mdzr"><span>Hintergrund</span>' + col('bg', dz.bg, 'Hintergrund der Mail', nf ? 'Passend zum Farbton' : 'Hellgrau') + '</div>'
       + (kind === 'notify' ? '<div class="hint">Gilt auch für die Seite hinter „'+TTMail.mailWords(fKind(f)).open+'“.</div>' : '') + '</div>';
   }
   var listChips = function(sel, path){ return lists().length ? '<div class="chips-l">'+lists().map(function(l){ var on = (sel||[]).indexOf(l.id) >= 0; return '<button class="chip'+(on?' on':'')+'" data-a="auList" data-path="'+path+'" data-id="'+l.id+'">'+esc(l.name)+' <span style="opacity:.6">('+l.emails.length+')</span></button>'; }).join('')+'</div>' : '<div class="hint" style="margin:0">Noch keine Listen. Lege sie unter <b>Einstellungen → Empfängerlisten</b> an.</div>'; };
@@ -191,7 +191,8 @@ function autoModal(f, tab){
         + fld('Empfängerlisten', listChips(a.notify.lists, 'notify.lists'))
         + flds('Betreff', '<input class="inp" data-au="notify.subject" value="'+esc(a.notify.subject||'')+'">')
         + messageEditor('notify')
-        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (a.notify.format === 'card' ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') + (fKind(f) === 'feedback' ? '' : tgl('notify.teamBtns', a.notify.teamBtns !== false, 'Mitarbeiter zum Zuweisen')) : '')
+        + (a.notify.format === 'brief' ? nfLook(f, a.notify) : '')
+        + '<div class="fld"><label>Ohne Login</label>' + tgl('notify.leadLink', a.notify.leadLink, 'Button „'+TTMail.mailWords(fKind(f)).open+'“') + tgl('notify.confirmBtn', a.notify.confirmBtn, 'Button „Als gelesen markieren“') + (TTMail.leadCardFmt(a.notify) ? tgl('notify.statusBtns', a.notify.statusBtns !== false, 'Buttons zum Ändern des Status') + (fKind(f) === 'feedback' ? '' : tgl('notify.teamBtns', a.notify.teamBtns !== false, 'Mitarbeiter zum Zuweisen')) : '')
         + '<div class="hint">Öffnet nur diesen einen Eingang, 90 Tage lang. Dort lässt sich auch der Status ändern. Wer die E-Mail weiterleitet, gibt den Zugriff mit weiter.</div></div>'
         + layoutControls('notify')
         + '<div style="display:flex;gap:8px"><button class="btn sm" data-a="auTest" data-k="email">'+I('send',13)+'Testmail an mich</button></div></div>'
@@ -248,7 +249,7 @@ function autoModal(f, tab){
       var setPath = function(path, val){ var p = path.split('.'), o = a; for(var i=0;i<p.length-1;i++) o = o[p[i]] = o[p[i]] || {}; o[p[p.length-1]] = val; };
       var changed = function(full){ touch(); if(S.view === 'editor') renderRight(); if(full) rerender(); else paint(true); };
       paint();
-      cfmWire(el, f, function(){ return a.confirm; }, changed);
+      cfmWire(el, f, function(){ return tab === 'notify' ? a.notify : a.confirm; }, changed);
       stagesWire(el, function(){ return auto(f); }, function(){ touch(); rerender(); });
       followWire(el, function(){ return followFunnel(f, true); }, function(){ touch(); if(S.view === 'editor') renderRight(); }, function(){ rerender(); }, {funnel_id:f.id});
       /* Editor: speichern, Werkzeugleiste, Emojis, Platzhalter */
