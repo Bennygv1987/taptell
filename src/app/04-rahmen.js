@@ -19,6 +19,7 @@ function fromHash(){
   if(/^analytics\//.test(h)){ var ap = h.slice(10).split('/'); S.view = 'analytics'; S.afid = ap[0] || null; S.amode = ap[1] === 'smart' ? 'smart' : ''; return; }
   if(/^edit-/.test(h) && getF(h.slice(5))){ S.view = 'editor'; S.fid = h.slice(5); }
   else if(/^eingang\//.test(h)){ S.view = 'home'; S.pendingLead = h.slice(8); S.pendingFull = true; }
+  else if(/^watch=/.test(h)){ S.view = 'home'; S.pendingWatch = decodeURIComponent(h.slice(6)); }
   else if(/^lead=/.test(h)){ S.view = 'home'; S.pendingLead = h.slice(5); }
   else if(['home','funnels','contacts','bewerber','feedback','analytics','settings','customers','social','media','log','messages'].indexOf(h) >= 0) S.view = h;
   else if(/^settings\//.test(h)){ S.view = 'settings'; S.setTab = h.slice(9); }

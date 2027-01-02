@@ -204,6 +204,7 @@ function viewHome(){
     + (onlyFb ? card('', 'apri', 'star', 'Ø Bewertung', '0', 'data-to="'+fbAvg(FL).toFixed(1)+'" data-dec="1"', starsHtml({v:fbAvg(FL), max:5}, 'sm')+'<span class="x">gesamt</span>', null)
       : costCard())
     + '</section>';
+  h += wwtCard(); /* Werbe-Wächter: 54-werbe-waechter.js */
   /* Neue Eingänge + Braucht dich */
   var cnt = {all:0, anfrage:0, feedback:0, bericht:0, bewerbung:0}, rows = VL.slice(0, 40);
   rows.forEach(function(l){ var k = fKind(getF(l.funnelId)); cnt.all++; cnt[k]++; });

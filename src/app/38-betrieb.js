@@ -86,7 +86,7 @@ function leadTrashModal(){
 var BTR = {alerts:[], runs:null, at:0, busy:false};
 async function betriebLoad(){
   if(!REMOTE || !sb || !realAdmin()) return;
-  BTR.at = Date.now();
+  BTR.at = Date.now(); wwtLoad();
   var q = await Promise.all([sb.from('admin_alerts').select('*').is('resolved_at', null).order('last_at', {ascending:false}).limit(20), sb.from('backup_runs').select('*').order('started_at', {ascending:false}).limit(20)]);
   var old = BTR.alerts.map(function(a){ return a.id + ':' + a.count; }).join();
   BTR.alerts = q[0].error ? [] : q[0].data || []; BTR.runs = q[1].error ? null : q[1].data || [];
@@ -94,11 +94,13 @@ async function betriebLoad(){
   if($('#bkc')) $('#bkc').innerHTML = backupBody();
 }
 function alertsHtml(){
+  if(!REMOTE) wwtDemo();
   if(!isAdmin() || !BTR.alerts.length) return '';
   return '<section class="alrt card" aria-label="Störungen">' + BTR.alerts.slice(0, 3).map(function(a){
     var why = String(a.body || '').split('\n').filter(function(x){ return !/^Eingang: /.test(x) || !a.lead_id; });
+    var ad = wwtOk() && (/^besuche:(.+)/.exec(a.key || '') || [])[1]; /* Werbe-Wächter: erledigt wird mit einem Grund */
     var l = a.lead_id && db.leads.filter(function(x){ return x.id === a.lead_id; })[0];
-    return '<div class="alri"><span class="hic">'+I('info', 18)+'</span><div><b>'+esc(a.title)+(l ? ' · '+leadNameH(l) : '')+'</b><small>'+esc(why.join(' · '))+'</small><small>'+(a.count > 1 ? a.count + '-mal, zuletzt ' : '')+fmtRel(Date.parse(a.last_at))+'</small></div><span class="alrb">'+(l ? '<button class="btn sm" data-a="lead" data-id="'+esc(l.id)+'">Öffnen</button>' : '')+'<button class="btn sm" data-a="alertDone" data-id="'+a.id+'">'+I('check', 13)+'Erledigt</button></span></div>'; }).join('')
+    return '<div class="alri"><span class="hic">'+I('info', 18)+'</span><div><b>'+esc(a.title)+(l ? ' · '+leadNameH(l) : '')+'</b><small>'+esc(why.join(' · '))+'</small><small>'+(a.count > 1 ? a.count + '-mal, zuletzt ' : '')+fmtRel(Date.parse(a.last_at))+'</small></div><span class="alrb">'+(l ? '<button class="btn sm" data-a="lead" data-id="'+esc(l.id)+'">Öffnen</button>' : '')+(ad && getF(ad) ? '<button class="btn sm" data-a="wwt" data-id="'+esc(ad)+'">Grund angeben</button>' : '<button class="btn sm" data-a="alertDone" data-id="'+a.id+'">'+I('check', 13)+'Erledigt</button>')+'</span></div>'; }).join('')
     + (BTR.alerts.length > 3 ? '<p class="hint">und '+(BTR.alerts.length - 3)+' weitere</p>' : '') + '</section>';
 }
 async function alertDone(id){

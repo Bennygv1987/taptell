@@ -13,7 +13,7 @@ self.addEventListener('push', function(e){
     icon: '/assets/app/icon-192.png?v=2',
     tag: d.tag || undefined,
     timestamp: d.ts || Date.now(),
-    data: {url: d.url || '/app#home', lead: d.lead || null, offer: d.offer || null, ticket: d.ticket || null}
+    data: {url: d.url || '/app#home', lead: d.lead || null, offer: d.offer || null, ticket: d.ticket || null, watch: d.watch || null}
   }));
 });
 
@@ -23,7 +23,7 @@ self.addEventListener('notificationclick', function(e){
   e.waitUntil(self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
     /* Dashboard schon offen: dorthin wechseln und den Eingang öffnen, statt ein zweites Fenster aufzumachen */
     var open = list.filter(function(c){ return new URL(c.url).pathname.replace(/\.html$/, '') === url.pathname; })[0];
-    if(open){ open.postMessage({type:'tt-open-lead', lead:data.lead, offer:data.offer, ticket:data.ticket}); return open.focus(); }
+    if(open){ open.postMessage({type:'tt-open-lead', lead:data.lead, offer:data.offer, ticket:data.ticket, watch:data.watch}); return open.focus(); }
     return self.clients.openWindow(url.href);
   }));
 });

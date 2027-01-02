@@ -11,7 +11,8 @@ function b64key(s){ var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p)
 if('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
   navigator.serviceWorker.register('/sw.js').then(function(r){ PUSH.reg = r; }).catch(function(){});
   navigator.serviceWorker.addEventListener('message', function(e){
-    var m = e.data || {}; if(m.type !== 'tt-open-lead' || !m.lead || !S.user) return;
+    var m = e.data || {}; if(m.type === 'tt-open-lead' && m.watch && S.user){ S.pendingWatch = m.watch; if(S.view === 'editor') go('home'); else render(); return; }
+    if(m.type !== 'tt-open-lead' || !m.lead || !S.user) return;
     if(db.leads.some(function(l){ return l.id === m.lead; })){ if(S.view === 'editor') go('home'); openLead(m.lead); }
     else { location.hash = 'lead=' + m.lead; location.reload(); }
   });

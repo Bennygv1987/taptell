@@ -136,6 +136,7 @@ function funnelMenu(btn, id){
     {k:'s', l:f.status==='live'?'Offline nehmen':'Live schalten', ic:'rocket', fn:function(){ f.status = f.status==='live'?'draft':'live'; save(); render(); toast(f.status==='live'?'Funnel ist live':'Funnel ist jetzt Entwurf'); }},
     {k:'x', l:'Exportieren / Einbetten', ic:'code', fn:function(){ publishModal(f); }},
     {k:'a', l:'Analytics', ic:'chart', fn:function(){ S.afid = id; go('analytics'); }},
+    {k:'ww', l:'Werbung überwachen', ic:'bell', fn:function(){ wwtBox(id); }},
     {k:'reset', l:'Daten zurücksetzen', ic:'refresh', fn:function(){ resetData([id], '„' + f.name + '“'); }},
     '-',
     {k:'del', l:'In den Papierkorb', ic:'trash', danger:true, fn:function(){ trashFunnel(f); }}

@@ -3388,3 +3388,44 @@ aside.msgpv{position:sticky;top:20px}
 .shtt b{display:block;overflow:hidden;color:var(--ink);font-weight:600;text-overflow:ellipsis;white-space:nowrap}.shtt span{display:block;color:var(--mut);font-size:var(--fs-12)}.shtt span.bad{color:var(--badT)}
 .shtf{display:grid;gap:10px;margin:20px 0 0}.shtf>b{font-size:var(--fs-13);font-weight:600}.shtf .tgl{margin:0}.shtf .segf button{padding:0 4px;transition:transform var(--dur-fast) var(--ease-out)}.shtf .segf button:active{transform:scale(.97)}
 @media (pointer:coarse){.shtf .segf button,.shtt .btn{min-height:44px}.shtt .btn.ic{width:40px}.shtl,.shts a,.shtc{padding-block:6px}}
+
+/* ---------- Werbe-Wächter (54-werbe-waechter.js) ---------- */
+.wwt{margin-bottom:16px}
+.wwt-list{padding:8px 8px 8px}
+.wwt-row{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 12px;border:0;border-radius:var(--r-lg);background:none;color:var(--ink);font:inherit;text-align:left;transition:background-color var(--dur-fast) ease,transform var(--dur-press) var(--ease-out)}
+button.wwt-row{cursor:pointer}button.wwt-row:active{transform:scale(.99)}
+.wwt-row>svg{color:var(--mut);flex:none}
+@media (hover:hover) and (pointer:fine){button.wwt-row:hover{background:var(--hover)}}
+.wwt-n{flex:1;min-width:0}.wwt-t{flex:none;width:150px;text-align:right}
+.wwt-row b,.wwt-row small{display:block}.wwt-row b{font-weight:600;font-size:var(--fs-14)}.wwt-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wwt-row small{color:var(--mut);font-size:var(--fs-12);margin-top:2px}
+.wwt-t b{font-variant-numeric:tabular-nums}
+.wwt-b{display:flex;gap:8px;flex:none}
+.wwt-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--n300)}
+.wwt-dot.ok{background:var(--mint)}.wwt-dot.warn{background:var(--apri)}.wwt-dot.bad{background:var(--bad)}
+.wwt-bars{display:flex;align-items:flex-end;gap:3px}
+.wwt-bars span{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end}
+.wwt-bars i{display:block;width:100%;min-height:3px;border-radius:var(--r-xs);background:var(--brandP)}
+.wwt-bars span:last-child i{background:var(--brand)}.wwt-bars i.z{background:var(--n200)!important}
+.wwt-row .wwt-bars{flex:none;width:120px;height:30px}
+.modal .wwt-bars{height:84px;margin-top:16px}
+.wwt-ax{display:flex;justify-content:space-between;margin-top:6px;color:var(--mut);font-size:var(--fs-12)}
+.wwt-st{display:flex;gap:12px;padding:14px 16px;border-radius:var(--r-lg);background:var(--n50)}
+.wwt-st.ok{background:var(--mintS)}.wwt-st.warn{background:var(--apriS)}.wwt-st.bad{background:var(--badS)}
+.wwt-st .wwt-dot{margin-top:5px}.wwt-st b{font-weight:650}.wwt-st p{margin:2px 0 0;color:var(--ink2);font-size:var(--fs-13)}
+.wwt-tip,.wwt-in,.wwt-due{margin:12px 0 0;color:var(--ink2);font-size:var(--fs-13);line-height:1.5}.wwt-in{margin:0 0 18px}
+.wwtm h3{margin:22px 0 10px;font-size:var(--fs-14);font-weight:650}
+.wwt-why+.wwt-more{margin-top:10px}.wwt-more .fld{margin:12px 0 0}
+.wwt-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wwt-d{margin-top:18px;border-top:1px solid var(--line)}.wwt-d+.wwt-d{margin-top:0}
+.wwt-d summary{padding:13px 0;font-size:var(--fs-13);font-weight:600;cursor:pointer}
+.wwt-d[open]{padding-bottom:16px}.wwt-d .hint{margin-bottom:12px}
+.wwt-log{list-style:none;margin:0;padding:0}.wwt-log li{display:flex;gap:12px;padding:6px 0;font-size:var(--fs-13)}
+.wwt-log time{flex:none;width:130px;color:var(--mut)}.wwt-log span{overflow-wrap:anywhere}
+@media (max-width:700px){
+  .wwt-row{flex-wrap:wrap;gap:4px 12px}.wwt-row .wwt-bars,button.wwt-row>svg{display:none}
+  .wwt-t{width:auto}.wwt-t small{display:none}
+  .cand .wwt-n{flex:1 0 70%}.wwt-b{width:100%;padding-left:22px}.wwt-b .btn{min-height:44px;flex:1}
+  .wwt-2{grid-template-columns:1fr;gap:0}.wwt-why button{min-height:44px}.wwt-d summary{padding:15px 0}
+  .wwtm .mf .btn,.wwt-d .btn{min-height:44px}
+}

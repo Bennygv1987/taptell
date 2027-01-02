@@ -3,6 +3,7 @@
 // Aufruf nur aus der Datenbank mit x-taptell-secret. Nutzt dieselben Secrets wie lead-notify.
 //   {action:'alert', id}            Meldung per Push und Mail an alle Admins
 //   {action:'backup', run, whole}   alle Tabellen nacheinander sichern, alte Stände und Papierkorb aufräumen
+//   {action:'pages'}                Seiten der überwachten Funnels aufrufen (supabase/werbe-waechter.sql)
 //   {action:'table', …}             eine große Tabelle (eigener Aufruf, damit sie ihr eigenes Rechenzeit-Budget hat)
 // Deploy: supabase functions deploy waechter --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
@@ -19,7 +20,7 @@ async function sendAlert(admin: any, id: number) {
   if (!a) return { error: 'Meldung nicht gefunden' };
   let { data: profs, error } = await admin.from('profiles').select('id, email, extra_mails').eq('role', 'admin');
   if (error) throw new Error(error.message);
-  const base = (env('APP_URL') || 'https://taptell.de/app').replace(/\/app\/?$/, '').replace(/\/$/, ''), link = `/app#${a.lead_id ? 'lead=' + a.lead_id : 'home'}`;
+  const base = (env('APP_URL') || 'https://taptell.de/app').replace(/\/app\/?$/, '').replace(/\/$/, ''), ads = /^besuche:(.+)/.exec(String(a.key))?.[1] /* Werbe-Wächter */, link = `/app#${a.lead_id ? 'lead=' + a.lead_id : ads ? 'watch=' + encodeURIComponent(ads) : 'home'}`;
   const sent: any = { push: 0, mail: '' }, told = String(a.key).startsWith('meldung:'); // vom Kunden gemeldet (supabase/meldungen.sql), keine Störung
   // Push zuerst: Er funktioniert auch, wenn gerade der Mailversand das Problem ist
   if (env('VAPID_PUBLIC_KEY') && env('VAPID_PRIVATE_KEY')) {
@@ -27,7 +28,7 @@ async function sendAlert(admin: any, id: number) {
     const { data: subs } = await admin.from('push_subscriptions').select('*').in('user_id', profs!.map((p: any) => p.id)).eq('dash', true);
     await Promise.all((subs ?? []).map(async (s: any) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: a.title, body: String(a.body).split('\n').slice(0, 3).join(' · '), url: link, tag: 'alert-' + a.id }), { TTL: 86400, urgency: 'high' });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: a.title, body: String(a.body).split('\n').slice(0, 3).join(' · '), url: link, watch: ads, tag: 'alert-' + a.id }), { TTL: 86400, urgency: 'high' });
         sent.push++;
       } catch (e) { console.error('Push', (e as any)?.statusCode ?? e); }
     }));
@@ -37,14 +38,33 @@ async function sendAlert(admin: any, id: number) {
   else if (to.length) {
     try {
       const lines = String(a.body).split('\n').map((l) => { const i = l.indexOf(': '); return i > 0 && i < 20 ? `<tr><td style="padding:4px 16px 4px 0;color:#71717a;vertical-align:top">${esc(l.slice(0, i))}</td><td style="padding:4px 0">${esc(l.slice(i + 2))}</td></tr>` : `<tr><td colspan="2" style="padding:4px 0">${esc(l)}</td></tr>`; }).join('');
-      const html = `<div style="font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#18181b;max-width:560px;margin:0 auto;padding:24px"><h1 style="font-size:20px;margin:0 0 12px">${esc(a.title)}</h1><table style="border-collapse:collapse;font-size:15px">${lines}</table>${a.count > 1 ? `<p style="color:#71717a;margin:12px 0 0">Schon ${a.count}-mal seit ${esc(new Date(a.first_at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }))} Uhr.</p>` : ''}<p style="margin:20px 0"><a href="${esc(base + link)}" style="background:#18181b;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block">${a.lead_id ? 'Eingang öffnen' : 'Dashboard öffnen'}</a></p><p style="color:#71717a;font-size:13px;margin:0">${told ? (a.reply_to ? 'Antworte einfach auf diese Mail, dann landet deine Antwort direkt beim Kunden.' : 'Gemeldet über den Link ohne Login. Eine Antwort auf diese Mail erreicht den Kunden nicht.') : 'Dieselbe Störung melden wir höchstens alle 6 Stunden.'}</p></div>`;
+      const html = `<div style="font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#18181b;max-width:560px;margin:0 auto;padding:24px"><h1 style="font-size:20px;margin:0 0 12px">${esc(a.title)}</h1><table style="border-collapse:collapse;font-size:15px">${lines}</table>${a.count > 1 ? `<p style="color:#71717a;margin:12px 0 0">Schon ${a.count}-mal seit ${esc(new Date(a.first_at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }))} Uhr.</p>` : ''}<p style="margin:20px 0"><a href="${esc(base + link)}" style="background:#18181b;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block">${a.lead_id ? 'Eingang öffnen' : ads ? 'Ansehen und Grund angeben' : 'Dashboard öffnen'}</a></p><p style="color:#71717a;font-size:13px;margin:0">${told ? (a.reply_to ? 'Antworte einfach auf diese Mail, dann landet deine Antwort direkt beim Kunden.' : 'Gemeldet über den Link ohne Login. Eine Antwort auf diese Mail erreicht den Kunden nicht.') : ads ? 'Kommen wieder Besucher an, verschwindet die Meldung von selbst.' : 'Dieselbe Störung melden wir höchstens alle 6 Stunden.'}</p></div>`;
       const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000),
-        body: JSON.stringify({ from: env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>', to, subject: (told ? '' : 'Störung: ') + a.title, html, ...(a.reply_to ? { reply_to: a.reply_to } : {}) }) });
+        body: JSON.stringify({ from: env('MAIL_FROM') || 'TapTell <anfragen@taptell.de>', to, subject: (told || ads ? '' : 'Störung: ') + a.title, html, ...(a.reply_to ? { reply_to: a.reply_to } : {}) }) });
       sent.mail = r.ok ? 'ok' : (await r.text()).slice(0, 200);
     } catch (e) { sent.mail = String((e as Error)?.message ?? e).slice(0, 200); }
   }
   await admin.from('admin_alerts').update({ sent }).eq('id', a.id);
   return { ok: true, sent };
+}
+
+// ---------- Werbe-Wächter: Laden die Seiten, auf die Anzeigen zeigen? ----------
+// Aufruf wie ein Besucher, ohne Skripte: Es entsteht kein Besuch in der Auswertung. Gemeldet wird erst nach zwei Fehlern hintereinander.
+async function checkPages(admin: any) {
+  const { data: rows, error } = await admin.from('ad_watch').select('funnel_id, slug').eq('active', true).is('paused_at', null);
+  if (error) throw new Error(error.message);
+  const base = (env('APP_URL') || 'https://taptell.de/app').replace(/\/app\/?$/, '').replace(/\/$/, ''), res: any = {};
+  await Promise.all((rows ?? []).map(async (w: any) => {
+    let err: string | null = null;
+    try {
+      const r = await fetch(`${base}/${encodeURIComponent(w.slug)}`, { headers: { 'User-Agent': 'TapTell-Waechter' }, signal: AbortSignal.timeout(15000) }), t = await r.text();
+      if (!r.ok) err = `Die Seite antwortet mit Fehler ${r.status}`;
+      else if (!t.includes(`"${w.funnel_id}"`)) err = 'Unter dieser Adresse ist der Funnel nicht mehr zu finden (offline oder Adresse geändert)';
+    } catch (e) { err = (e as Error)?.name === 'TimeoutError' ? 'Die Seite antwortet nicht innerhalb von 15 Sekunden' : 'Die Seite ist nicht erreichbar'; }
+    res[w.slug] = err ?? 'ok';
+    const { error: x } = await admin.rpc('watch_page', { p_funnel: w.funnel_id, p_err: err }); if (x) console.error('watch_page', x.message);
+  }));
+  return { ok: true, res };
 }
 
 // ---------- Backup ----------
@@ -132,6 +152,7 @@ Deno.serve(async (req) => {
     const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
     const body = await req.json().catch(() => ({}));
     if (body.action === 'alert') return json(await sendAlert(admin, +body.id));
+    if (body.action === 'pages') return json(await checkPages(admin));
     if (body.action === 'table') return json(await backupTable(admin, String(body.folder), body.table));
     if (body.action === 'backup') {
       // Sofort antworten, der Lauf geht im Hintergrund weiter (die Datenbank wartet nur 5 Sekunden)

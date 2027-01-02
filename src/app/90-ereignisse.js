@@ -99,6 +99,9 @@ var ACT = {
   bulkdel:function(){ trashLeads(db.leads.filter(function(l){ return S.csel[l.id]; })); S.csel = {}; render(); },
   leadTrash:function(){ leadTrashModal(); },
   manual:function(el){ manualModal(el.getAttribute('data-v')); },
+  wwt:function(el){ wwtBox(el.getAttribute('data-id')); },
+  wwtOn:function(el){ el.disabled = true; wwtSave(el.getAttribute('data-id'), true).then(function(ok){ if(ok) toast('TapTell passt jetzt auf'); else el.disabled = false; }); },
+  wwtNo:function(el){ el.disabled = true; wwtSave(el.getAttribute('data-id'), false).then(function(ok){ if(!ok) el.disabled = false; }); },
   alertDone:function(el){ alertDone(el.getAttribute('data-id')); },
   socOpen:function(el){ socOpen(el.getAttribute('data-id')); },
   socReview:function(){ socReview(); },
@@ -573,6 +576,7 @@ render = function(){
   ldGuard();
   render0.apply(this, arguments);
   ldPlace(); ldMark();
+  wwtPending();
   var pl = S.pendingLead;
   if(pl && S.user && S.view !== 'editor' && db.leads.some(function(l){ return l.id === pl; })){
     var full = S.pendingFull; S.pendingLead = null; S.pendingFull = false;
